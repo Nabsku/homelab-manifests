@@ -1,0 +1,36 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "enabledManagers": [
+    "kustomize",
+    "custom.regex"
+  ],
+  "packageRules": [
+    {
+      "matchPackageNames": [
+        "prometheus-blackbox-exporter",
+        "quay.io/prometheus/blackbox-exporter"
+      ],
+      "groupName": "Blackbox Exporter",
+      "automerge": false
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^apps\\/blackbox-exporter\\/values\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?<indentation>[ \\t]*)registry:[ \\t]*quay\\.io[ \\t]*\\n[ \\t]+repository:[ \\t]*prometheus/blackbox-exporter[ \\t]*\\n[ \\t]+tag:[ \\t]*(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)[ \\t]*\\n[ \\t]+digest:[ \\t]*(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "depNameTemplate": "quay.io/prometheus/blackbox-exporter",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker",
+      "depTypeTemplate": "container",
+      "autoReplaceStringTemplate": "{{{indentation}}}registry: quay.io\n{{{indentation}}}repository: prometheus/blackbox-exporter\n{{{indentation}}}tag: {{{newValue}}}\n{{{indentation}}}digest: {{{newDigest}}}"
+    }
+  ]
+}

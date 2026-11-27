@@ -1,0 +1,67 @@
+fullnameOverride: blackbox-exporter
+image:
+  registry: quay.io
+  repository: prometheus/blackbox-exporter
+  tag: v0.29.1
+  digest: sha256:ea1c7aa3ef3f307cd03e85f34abb604478ccb90b567fc690da0cd9776da76b13
+  pullPolicy: IfNotPresent
+nodeSelector:
+  kubernetes.io/arch: amd64
+  kubernetes.io/os: linux
+automountServiceAccountToken: false
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    cpu: 100m
+    memory: 64Mi
+service:
+  type: ClusterIP
+  port: 9115
+config:
+  modules:
+    kubiosity_health:
+      prober: http
+      timeout: 10s
+      http:
+        method: GET
+        follow_redirects: false
+        valid_status_codes: [200]
+        fail_if_not_ssl: true
+        preferred_ip_protocol: ip4
+        ip_protocol_fallback: false
+    homelab_https:
+      prober: http
+      timeout: 10s
+      http:
+        method: GET
+        follow_redirects: false
+        valid_status_codes: [200]
+        fail_if_not_ssl: true
+        preferred_ip_protocol: ip4
+        ip_protocol_fallback: false
+        tls_config:
+          insecure_skip_verify: false
+# Resolve dotted targets first; DNS policy permits only configured names.
+dnsConfig:
+  options:
+    - name: ndots
+      value: "1"
+networkPolicy:
+  enabled: false
