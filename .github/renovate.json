@@ -6,8 +6,13 @@
   ],
   "enabledManagers": [
     "kustomize",
+    "helm-values",
     "custom.regex"
   ],
+  "helm-values": {
+    "includePaths": ["apps/homepage/values.yaml"],
+    "pinDigests": true
+  },
   "dependencyDashboard": {
     "enabled": true
   },
