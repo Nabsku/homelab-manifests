@@ -1,12 +1,19 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended"
+    "config:recommended",
+    ":disableRateLimiting"
   ],
   "enabledManagers": [
     "kustomize",
     "custom.regex"
   ],
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "separateMajorMinor": true,
+  "minimumReleaseAge": "1 days",
+  "commitMessagePrefix": "chore(deps):",
   "packageRules": [
     {
       "matchPackageNames": [
@@ -14,6 +21,24 @@
         "quay.io/prometheus/blackbox-exporter"
       ],
       "groupName": "Blackbox Exporter",
+      "automerge": false
+    },
+    {
+      "description": "Allow timestamp-less Docker updates while retaining known-date age checks",
+      "matchDatasources": ["docker"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
+      "description": "Pin custom container references",
+      "matchManagers": ["custom.regex"],
+      "matchDepTypes": ["container"],
+      "pinDigests": true
+    },
+    {
+      "description": "Keep major upgrades out of routine update groups",
+      "matchUpdateTypes": ["major"],
+      "groupName": null,
+      "groupSlug": null,
       "automerge": false
     }
   ],
