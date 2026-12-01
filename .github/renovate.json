@@ -10,7 +10,7 @@
     "custom.regex"
   ],
   "helm-values": {
-    "includePaths": ["apps/homepage/values.yaml", "apps/recyclarr/values.yaml", "apps/seerr/values.yaml"],
+    "includePaths": ["apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/recyclarr/values.yaml", "apps/seerr/values.yaml"],
     "pinDigests": true
   },
   "dependencyDashboard": {
