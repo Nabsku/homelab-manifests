@@ -1,0 +1,76 @@
+affinity:
+  nodeAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+    - preference:
+        matchExpressions:
+        - key: kubernetes.io/hostname
+          operator: In
+          values:
+          - worker-pve3
+      weight: 100
+deploymentStrategy:
+  type: Recreate
+dnsConfig:
+  options:
+  - name: ndots
+    value: '1'
+fullnameOverride: jellyfin
+image:
+  repository: docker.io/jellyfin/jellyfin
+  tag: 12.4@sha256:fea863d0cd9ec445985d9c75fc6ed64e38a1d2766cf0c250a33d553f4fc1b771
+jellyfin:
+  args:
+  - umask 077; exec /jellyfin/jellyfin
+  command:
+  - /bin/sh
+  - -c
+  env:
+  - name: JELLYFIN_PublishedServerUrl
+    value: https://jellyfin.apps.homeops.wahner.dev
+persistence:
+  cache:
+    enabled: false
+  config:
+    enabled: true
+    existingClaim: jellyfin-config-v2
+    type: pvc
+  media:
+    enabled: true
+    existingClaim: media-library-v2
+    readOnly: true
+    type: pvc
+podSecurityContext:
+  fsGroup: 65534
+  fsGroupChangePolicy: OnRootMismatch
+  runAsGroup: 65534
+  runAsNonRoot: true
+  runAsUser: 65534
+  seccompProfile:
+    type: RuntimeDefault
+replicaCount: 1
+resources:
+  limits:
+    devic.es/vaapi: 1
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+    - ALL
+  readOnlyRootFilesystem: true
+serviceAccount:
+  automount: false
+  create: true
+startupProbe:
+  exec:
+    command:
+    - /bin/sh
+    - -c
+    - test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8096/Users/Me)"
+      = 401
+  tcpSocket: null
+volumeMounts:
+- mountPath: /tmp
+  name: tmp
+volumes:
+- emptyDir: {}
+  name: tmp
