@@ -10,7 +10,7 @@
     "custom.regex"
   ],
   "helm-values": {
-    "includePaths": ["apps/homepage/values.yaml"],
+    "includePaths": ["apps/homepage/values.yaml", "apps/seerr/values.yaml"],
     "pinDigests": true
   },
   "dependencyDashboard": {
