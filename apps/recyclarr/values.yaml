@@ -1,0 +1,518 @@
+global:
+  nameOverride: recyclarr
+  fullnameOverride: recyclarr
+  createDefaultServiceAccount: false
+controllers:
+  main:
+    type: cronjob
+    cronjob:
+      schedule: '@daily'
+      timeZone: Etc/UTC
+      concurrencyPolicy: Forbid
+      backoffLimit: 0
+      successfulJobsHistory: 3
+      failedJobsHistory: 1
+    pod:
+      automountServiceAccountToken: false
+      enableServiceLinks: true
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 65534
+        runAsGroup: 65534
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      dnsConfig:
+        options:
+          - name: ndots
+            value: '1'
+    containers:
+      recyclarr:
+        image:
+          repository: ghcr.io/recyclarr/recyclarr
+          tag: 8.8.1@sha256:3e9c41b9ec29bbf65fe846864058730d321a21f7695d8c0d9437b73e34d50ad9
+        args:
+          - sync
+          - --log
+          - info
+        env:
+          HOME: /config
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+persistence:
+  data:
+    type: emptyDir
+    globalMounts:
+      - path: /config
+  tmp:
+    type: emptyDir
+    globalMounts:
+      - path: /tmp
+  sonarr-api-key:
+    type: secret
+    name: sonarr
+    defaultMode: 0440
+    items:
+      - key: api-key
+        path: api-key
+    globalMounts:
+      - path: /run/secrets/sonarr
+        readOnly: true
+  radarr-api-key:
+    type: secret
+    name: radarr
+    defaultMode: 0440
+    items:
+      - key: api-key
+        path: api-key
+    globalMounts:
+      - path: /run/secrets/radarr
+        readOnly: true
+  config:
+    type: configMap
+    identifier: config
+    items:
+      - key: recyclarr.yml
+        path: recyclarr.yml
+      - key: settings.yml
+        path: settings.yml
+      - key: metadata.json
+        path: metadata.json
+      - key: sonarr-original-audio.json
+        path: sonarr/custom-formats/original-audio.json
+      - key: sonarr-not-original-or-german.json
+        path: sonarr/custom-formats/not-original-or-german.json
+      - key: sonarr-1080p.json
+        path: sonarr/quality-profiles/1080p.json
+      - key: sonarr-4k.json
+        path: sonarr/quality-profiles/4k.json
+      - key: radarr-original-audio.json
+        path: radarr/custom-formats/original-audio.json
+      - key: radarr-not-original-or-german.json
+        path: radarr/custom-formats/not-original-or-german.json
+      - key: radarr-1080p.json
+        path: radarr/quality-profiles/1080p.json
+      - key: radarr-4k.json
+        path: radarr/quality-profiles/4k.json
+    globalMounts:
+      - path: /config/recyclarr.yml
+        readOnly: true
+        subPath: recyclarr.yml
+      - path: /config/settings.yml
+        readOnly: true
+        subPath: settings.yml
+      - path: /guides
+        readOnly: true
+configMaps:
+  config:
+    forceRename: recyclarr-config-9k82ch877g
+    data:
+      metadata.json: |
+        {
+          "json_paths": {
+            "sonarr": {
+              "custom_formats": [
+                "sonarr/custom-formats"
+              ],
+              "quality_profiles": [
+                "sonarr/quality-profiles"
+              ]
+            },
+            "radarr": {
+              "custom_formats": [
+                "radarr/custom-formats"
+              ],
+              "quality_profiles": [
+                "radarr/quality-profiles"
+              ]
+            }
+          }
+        }
+      radarr-4k.json: |
+        {
+          "trash_id": "homeops-radarr-4k",
+          "name": "Recyclarr 4K",
+          "trash_score_set": "default",
+          "upgradeAllowed": true,
+          "cutoff": "2160p encodes",
+          "minFormatScore": 0,
+          "cutoffFormatScore": 1,
+          "minUpgradeFormatScore": 1,
+          "language": "Any",
+          "items": [
+            {
+              "name": "2160p encodes",
+              "allowed": true,
+              "items": [
+                "HDTV-2160p",
+                "WEBDL-2160p",
+                "WEBRip-2160p",
+                "Bluray-2160p"
+              ]
+            },
+            {
+              "name": "1080p encodes",
+              "allowed": true,
+              "items": [
+                "HDTV-1080p",
+                "WEBDL-1080p",
+                "WEBRip-1080p",
+                "Bluray-1080p"
+              ]
+            }
+          ],
+          "formatItems": {
+            "Recyclarr - Original audio": "homeops-radarr-original-audio",
+            "Recyclarr - Not original or German": "homeops-radarr-not-original-or-german"
+          }
+        }
+      radarr-1080p.json: |
+        {
+          "trash_id": "homeops-radarr-1080p",
+          "name": "Recyclarr 1080p",
+          "trash_score_set": "default",
+          "upgradeAllowed": true,
+          "cutoff": "1080p encodes",
+          "minFormatScore": 0,
+          "cutoffFormatScore": 1,
+          "minUpgradeFormatScore": 1,
+          "language": "Any",
+          "items": [
+            {
+              "name": "2160p encodes",
+              "allowed": false,
+              "items": [
+                "HDTV-2160p",
+                "WEBDL-2160p",
+                "WEBRip-2160p",
+                "Bluray-2160p"
+              ]
+            },
+            {
+              "name": "1080p encodes",
+              "allowed": true,
+              "items": [
+                "HDTV-1080p",
+                "WEBDL-1080p",
+                "WEBRip-1080p",
+                "Bluray-1080p"
+              ]
+            }
+          ],
+          "formatItems": {
+            "Recyclarr - Original audio": "homeops-radarr-original-audio",
+            "Recyclarr - Not original or German": "homeops-radarr-not-original-or-german"
+          }
+        }
+      radarr-not-original-or-german.json: |
+        {
+          "trash_id": "homeops-radarr-not-original-or-german",
+          "trash_scores": {
+            "default": -2
+          },
+          "name": "Recyclarr - Not original or German",
+          "includeCustomFormatWhenRenaming": false,
+          "specifications": [
+            {
+              "name": "Not original",
+              "implementation": "LanguageSpecification",
+              "negate": true,
+              "required": true,
+              "fields": {
+                "value": -2,
+                "exceptLanguage": false
+              }
+            },
+            {
+              "name": "Not German",
+              "implementation": "LanguageSpecification",
+              "negate": true,
+              "required": true,
+              "fields": {
+                "value": 4,
+                "exceptLanguage": false
+              }
+            }
+          ]
+        }
+      radarr-original-audio.json: |
+        {
+          "trash_id": "homeops-radarr-original-audio",
+          "trash_scores": {
+            "default": 1
+          },
+          "name": "Recyclarr - Original audio",
+          "includeCustomFormatWhenRenaming": false,
+          "specifications": [
+            {
+              "name": "Original",
+              "implementation": "LanguageSpecification",
+              "negate": false,
+              "required": true,
+              "fields": {
+                "value": -2,
+                "exceptLanguage": false
+              }
+            }
+          ]
+        }
+      recyclarr.yml: |-
+        # Instance names must be unique across both services in Recyclarr v8.
+        sonarr:
+          sonarr-trial:
+            base_url: http://sonarr.sabnzbd.svc.cluster.local:8989
+            api_key: !file /run/secrets/sonarr/api-key
+            delete_old_custom_formats: false
+            quality_profiles:
+              - trash_id: homeops-sonarr-1080p
+                reset_unmatched_scores:
+                  enabled: false
+              - trash_id: homeops-sonarr-4k
+                reset_unmatched_scores:
+                  enabled: false
+            custom_formats:
+              - trash_ids:
+                  - 9c11cd3f07101cdba90a2d81cf0e56b4 # LQ
+                  - e2315f990da2e2cbfc9fa5b7a6fcfe48 # LQ (Release Title)
+                assign_scores_to:
+                  - name: Recyclarr 1080p
+                  - name: Recyclarr 4K
+        radarr:
+          radarr-trial:
+            base_url: http://radarr.sabnzbd.svc.cluster.local:7878
+            api_key: !file /run/secrets/radarr/api-key
+            delete_old_custom_formats: false
+            quality_profiles:
+              - trash_id: homeops-radarr-1080p
+                reset_unmatched_scores:
+                  enabled: false
+              - trash_id: homeops-radarr-4k
+                reset_unmatched_scores:
+                  enabled: false
+            custom_formats:
+              - trash_ids:
+                  - 90a6f9a284dff5103f6346090e6280c8 # LQ
+                  - e204b80c87be9497a8a6eaff48f72905 # LQ (Release Title)
+                assign_scores_to:
+                  - name: Recyclarr 1080p
+                  - name: Recyclarr 4K
+      settings.yml: |-
+        resource_providers:
+          - name: homeops-trial
+            type: trash-guides
+            path: /guides
+      sonarr-4k.json: |
+        {
+          "trash_id": "homeops-sonarr-4k",
+          "name": "Recyclarr 4K",
+          "trash_score_set": "default",
+          "upgradeAllowed": true,
+          "cutoff": "2160p encodes",
+          "minFormatScore": 0,
+          "cutoffFormatScore": 1,
+          "minUpgradeFormatScore": 1,
+          "language": "Any",
+          "items": [
+            {
+              "name": "2160p encodes",
+              "allowed": true,
+              "items": [
+                "HDTV-2160p",
+                "WEBDL-2160p",
+                "WEBRip-2160p",
+                "Bluray-2160p"
+              ]
+            },
+            {
+              "name": "1080p encodes",
+              "allowed": true,
+              "items": [
+                "HDTV-1080p",
+                "WEBDL-1080p",
+                "WEBRip-1080p",
+                "Bluray-1080p"
+              ]
+            }
+          ],
+          "formatItems": {
+            "Recyclarr - Original audio": "homeops-sonarr-original-audio",
+            "Recyclarr - Not original or German": "homeops-sonarr-not-original-or-german"
+          }
+        }
+      sonarr-1080p.json: |
+        {
+          "trash_id": "homeops-sonarr-1080p",
+          "name": "Recyclarr 1080p",
+          "trash_score_set": "default",
+          "upgradeAllowed": true,
+          "cutoff": "1080p encodes",
+          "minFormatScore": 0,
+          "cutoffFormatScore": 1,
+          "minUpgradeFormatScore": 1,
+          "language": "Any",
+          "items": [
+            {
+              "name": "2160p encodes",
+              "allowed": false,
+              "items": [
+                "HDTV-2160p",
+                "WEBDL-2160p",
+                "WEBRip-2160p",
+                "Bluray-2160p"
+              ]
+            },
+            {
+              "name": "1080p encodes",
+              "allowed": true,
+              "items": [
+                "HDTV-1080p",
+                "WEBDL-1080p",
+                "WEBRip-1080p",
+                "Bluray-1080p"
+              ]
+            }
+          ],
+          "formatItems": {
+            "Recyclarr - Original audio": "homeops-sonarr-original-audio",
+            "Recyclarr - Not original or German": "homeops-sonarr-not-original-or-german"
+          }
+        }
+      sonarr-not-original-or-german.json: |
+        {
+          "trash_id": "homeops-sonarr-not-original-or-german",
+          "trash_scores": {
+            "default": -2
+          },
+          "name": "Recyclarr - Not original or German",
+          "includeCustomFormatWhenRenaming": false,
+          "specifications": [
+            {
+              "name": "Does not contain German",
+              "implementation": "LanguageSpecification",
+              "negate": true,
+              "required": true,
+              "fields": {
+                "value": 4,
+                "exceptLanguage": false
+              }
+            },
+            {
+              "name": "Does not contain series original language",
+              "implementation": "LanguageSpecification",
+              "negate": true,
+              "required": true,
+              "fields": {
+                "value": -2,
+                "exceptLanguage": false
+              }
+            }
+          ]
+        }
+      sonarr-original-audio.json: |
+        {
+          "trash_id": "homeops-sonarr-original-audio",
+          "trash_scores": {
+            "default": 1
+          },
+          "name": "Recyclarr - Original audio",
+          "includeCustomFormatWhenRenaming": false,
+          "specifications": [
+            {
+              "name": "Contains series original language",
+              "implementation": "LanguageSpecification",
+              "negate": false,
+              "required": true,
+              "fields": {
+                "value": -2,
+                "exceptLanguage": false
+              }
+            }
+          ]
+        }
+networkpolicies:
+  external:
+    type: cilium
+    forceRename: recyclarr
+    egress:
+      - toFQDNs:
+          - matchName: github.com
+        toPorts:
+          - ports:
+              - port: '443'
+                protocol: TCP
+      - toEndpoints:
+          - matchLabels:
+              k8s:io.kubernetes.pod.namespace: kube-system
+              k8s:k8s-app: kube-dns
+        toPorts:
+          - ports:
+              - port: '53'
+                protocol: ANY
+            rules:
+              dns:
+                - matchPattern: '*'
+    endpointSelector:
+      matchLabels:
+        app.kubernetes.io/name: recyclarr
+  main:
+    forceRename: recyclarr
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: recyclarr
+    policyTypes:
+      - Ingress
+      - Egress
+    rules:
+      ingress: []
+      egress:
+        - ports:
+            - port: 8989
+              protocol: TCP
+          to:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: sonarr
+        - ports:
+            - port: 7878
+              protocol: TCP
+          to:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: radarr
+  radarr:
+    forceRename: recyclarr-radarr
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: radarr
+    policyTypes:
+      - Ingress
+    rules:
+      ingress:
+        - from:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: recyclarr
+          ports:
+            - port: 7878
+              protocol: TCP
+  sonarr:
+    forceRename: recyclarr-sonarr
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: sonarr
+    policyTypes:
+      - Ingress
+    rules:
+      ingress:
+        - from:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: recyclarr
+          ports:
+            - port: 8989
+              protocol: TCP
