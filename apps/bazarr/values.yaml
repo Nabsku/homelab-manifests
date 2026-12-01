@@ -1,0 +1,200 @@
+global:
+  nameOverride: bazarr
+  fullnameOverride: bazarr
+  createDefaultServiceAccount: false
+controllers:
+  main:
+    type: deployment
+    replicas: 1
+    strategy: Recreate
+    pod:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      dnsConfig:
+        options:
+        - name: ndots
+          value: '1'
+    defaultContainerOptions:
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+          - ALL
+    containers:
+      bazarr:
+        image:
+          repository: ghcr.io/hotio/bazarr
+          tag: release-1.6.2@sha256:d5c9377b947b7265ed1c4c7ae63d2088213d47a14908836961f041d70a89c46d
+        workingDir: /app/bin
+        command:
+        - /bin/sh
+        - -c
+        args:
+        - umask 077; exec /usr/bin/python3 /app/bin/bazarr.py --no-update --config
+          /config --port 6767
+        env:
+          DYNACONF_AUTH__TYPE: form
+          DYNACONF_GENERAL__AUTO_UPDATE: 'false'
+        ports:
+        - name: http
+          containerPort: 6767
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                - /bin/sh
+                - -c
+                - test "$(curl --silent --output /dev/null --write-out '%{http_code}'
+                  http://127.0.0.1:6767/api/system/status)" = 401
+service:
+  main:
+    controller: main
+    type: ClusterIP
+    ports:
+      http:
+        port: 6767
+        targetPort: http
+persistence:
+  config:
+    type: persistentVolumeClaim
+    existingClaim: bazarr-config-v2
+    advancedMounts:
+      main:
+        bazarr:
+        - path: /config
+  media:
+    type: persistentVolumeClaim
+    existingClaim: media-library-v2
+    advancedMounts:
+      main:
+        bazarr:
+        - path: /media/tv
+          subPath: tv
+        - path: /media/movies
+          subPath: movies
+  tmp:
+    type: emptyDir
+    advancedMounts:
+      main:
+        bazarr:
+        - path: /tmp
+networkpolicies:
+  main:
+    type: native
+    forceRename: bazarr
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: bazarr
+    policyTypes:
+    - Ingress
+    - Egress
+    rules:
+      ingress:
+      - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: proxy
+              gateway.envoyproxy.io/owning-gateway-name: homelab
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: proxy
+              gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+        ports:
+        - protocol: TCP
+          port: 6767
+      egress:
+      - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sonarr
+        ports:
+        - protocol: TCP
+          port: 8989
+      - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: radarr
+        ports:
+        - protocol: TCP
+          port: 7878
+      - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: jellyfin
+        ports:
+        - protocol: TCP
+          port: 8096
+  external:
+    type: cilium
+    forceRename: bazarr
+    endpointSelector:
+      matchLabels:
+        app.kubernetes.io/name: bazarr
+    egress:
+    - toFQDNs:
+      - matchName: api.opensubtitles.com
+      - matchName: dl.opensubtitles.com
+      - matchName: api.subdl.com
+      - matchName: dl.subdl.com
+      toPorts:
+      - ports:
+        - port: '443'
+          protocol: TCP
+    - toEndpoints:
+      - matchLabels:
+          k8s:io.kubernetes.pod.namespace: kube-system
+          k8s:k8s-app: kube-dns
+      toPorts:
+      - ports:
+        - port: '53'
+          protocol: ANY
+        rules:
+          dns:
+          - matchPattern: '*'
+route:
+  main:
+    namespaceOverride: envoy-gateway-system
+    parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+      sectionName: https
+    - name: homelab-tailscale
+      namespace: envoy-gateway-system
+      sectionName: https
+    hostnames:
+    - bazarr.apps.homeops.wahner.dev
+    rules:
+    - matches:
+      - path:
+          type: PathPrefix
+          value: /
+      filters:
+      - type: RequestHeaderModifier
+        requestHeaderModifier:
+          set:
+          - name: X-Forwarded-Host
+            value: bazarr.apps.homeops.wahner.dev
+          - name: X-Forwarded-Proto
+            value: https
+      backendRefs:
+      - identifier: main
+        port: http
