@@ -1,0 +1,47 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: seerr
+  namespace: envoy-gateway-system
+spec:
+  parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+      sectionName: https
+    - name: homelab-tailscale
+      namespace: envoy-gateway-system
+      sectionName: https
+  hostnames:
+    - seerr.apps.homeops.wahner.dev
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        - type: RequestHeaderModifier
+          requestHeaderModifier:
+            remove:
+              - X-Forwarded-Host
+            set:
+              - name: X-Forwarded-Proto
+                value: https
+      backendRefs:
+        - name: seerr
+          namespace: sabnzbd
+          port: 5055
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: seerr-gateway
+  namespace: sabnzbd
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: envoy-gateway-system
+  to:
+    - group: ""
+      kind: Service
+      name: seerr

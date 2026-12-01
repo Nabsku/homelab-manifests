@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - storage-class.yaml
+  - persistent-volume-claim.yaml
+  - http-route.yaml
+  - network-policy.yaml
+  - media-api-access.yaml
+  - cilium-network-policy.yaml
