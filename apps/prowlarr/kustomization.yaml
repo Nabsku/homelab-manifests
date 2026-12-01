@@ -1,0 +1,42 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+helmCharts:
+  - name: app-template
+    repo: oci://ghcr.io/bjw-s-labs/helm
+    version: 5.3.0
+    releaseName: prowlarr
+    namespace: prowlarr
+    valuesFile: values.yaml
+    skipTests: true
+    apiVersions:
+      - gateway.networking.k8s.io/v1/HTTPRoute
+      - gateway.networking.k8s.io/v1beta1/ReferenceGrant
+resources:
+  - persistent-volume-claim.yaml
+  - storage-class.yaml
+patches:
+  # Preserve the existing Deployment and Service selectors during chart adoption.
+  - target:
+      kind: Deployment
+      name: prowlarr
+    patch: |-
+      - op: replace
+        path: /spec/selector/matchLabels
+        value:
+          app.kubernetes.io/name: prowlarr
+  - target:
+      kind: Service
+      name: prowlarr
+    patch: |-
+      - op: replace
+        path: /spec/selector
+        value:
+          app.kubernetes.io/name: prowlarr
+  # The chart names its automatic grant after the route; retain the existing identity.
+  - target:
+      kind: ReferenceGrant
+      name: prowlarr
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: prowlarr-gateway

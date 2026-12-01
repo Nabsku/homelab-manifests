@@ -10,7 +10,7 @@
     "custom.regex"
   ],
   "helm-values": {
-    "includePaths": ["apps/bazarr/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/recyclarr/values.yaml", "apps/seerr/values.yaml"],
+    "includePaths": ["apps/bazarr/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/prowlarr/values.yaml", "apps/recyclarr/values.yaml", "apps/seerr/values.yaml"],
     "pinDigests": true
   },
   "dependencyDashboard": {
@@ -43,7 +43,7 @@
     {
       "description": "Recognize stable Hotio release tags, including four-part versions",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["ghcr.io/hotio/bazarr"],
+      "matchPackageNames": ["ghcr.io/hotio/bazarr", "ghcr.io/hotio/prowlarr"],
       "versionCompatibility": "^(?<compatibility>release-)(?<version>.+)$",
       "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.(?<build>\\d+))?$"
     },
@@ -53,6 +53,13 @@
       "matchPackageNames": ["ghcr.io/hotio/bazarr"],
       "matchUpdateTypes": ["major", "minor", "patch"],
       "sourceUrl": "https://github.com/morpheus65535/bazarr"
+    },
+    {
+      "description": "Use upstream Prowlarr release notes for Hotio version updates",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/hotio/prowlarr"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "sourceUrl": "https://github.com/Prowlarr/Prowlarr"
     },
     {
       "description": "Pin custom container references",
