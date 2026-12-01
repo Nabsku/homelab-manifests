@@ -10,7 +10,7 @@
     "custom.regex"
   ],
   "helm-values": {
-    "includePaths": ["apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/recyclarr/values.yaml", "apps/seerr/values.yaml"],
+    "includePaths": ["apps/bazarr/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/recyclarr/values.yaml", "apps/seerr/values.yaml"],
     "pinDigests": true
   },
   "dependencyDashboard": {
@@ -39,6 +39,20 @@
       "description": "Allow timestamp-less Docker updates while retaining known-date age checks",
       "matchDatasources": ["docker"],
       "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
+      "description": "Recognize stable Hotio release tags, including four-part versions",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/hotio/bazarr"],
+      "versionCompatibility": "^(?<compatibility>release-)(?<version>.+)$",
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.(?<build>\\d+))?$"
+    },
+    {
+      "description": "Use upstream Bazarr release notes for Hotio version updates",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/hotio/bazarr"],
+      "matchUpdateTypes": ["major", "minor", "patch"],
+      "sourceUrl": "https://github.com/morpheus65535/bazarr"
     },
     {
       "description": "Pin custom container references",
