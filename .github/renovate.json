@@ -29,6 +29,13 @@
       "automerge": false
     },
     {
+      "matchPackageNames": [
+        "ghcr.io/seerr-team/seerr/seerr-chart",
+        "ghcr.io/seerr-team/seerr"
+      ],
+      "groupName": "Seerr"
+    },
+    {
       "description": "Allow timestamp-less Docker updates while retaining known-date age checks",
       "matchDatasources": ["docker"],
       "minimumReleaseAgeBehaviour": "timestamp-optional"
