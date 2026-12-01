@@ -4,6 +4,9 @@ resources:
   - storage-class.yaml
   - persistent-volume-claim.yaml
   - http-route.yaml
+  - reference-grant.yaml
   - network-policy.yaml
-  - media-api-access.yaml
+  - jellyfin-api-access.yaml
+  - sonarr-api-access.yaml
+  - radarr-api-access.yaml
   - cilium-network-policy.yaml

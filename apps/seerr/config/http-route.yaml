@@ -30,18 +30,3 @@ spec:
         - name: seerr
           namespace: sabnzbd
           port: 5055
----
-apiVersion: gateway.networking.k8s.io/v1beta1
-kind: ReferenceGrant
-metadata:
-  name: seerr-gateway
-  namespace: sabnzbd
-spec:
-  from:
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      namespace: envoy-gateway-system
-  to:
-    - group: ""
-      kind: Service
-      name: seerr
