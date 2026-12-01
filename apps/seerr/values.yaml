@@ -1,0 +1,42 @@
+nameOverride: seerr
+fullnameOverride: seerr
+image:
+  registry: ghcr.io
+  repository: seerr-team/seerr
+  tag: v3.5.2@sha256:aadee014b40e28cf9aa4928bc9d1183a6eb08f8c44d543cddc9efdcb16549be2
+serviceAccount:
+  create: true
+  automount: false
+podSecurityContext:
+  fsGroup: 1000
+  fsGroupChangePolicy: OnRootMismatch
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 1000
+  runAsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+dnsConfig:
+  options:
+    - name: ndots
+      value: "1"
+extraEnv:
+  - name: LOG_LEVEL
+    value: info
+service:
+  type: ClusterIP
+  port: 5055
+config:
+  persistence:
+    existingClaim: seerr-config-v2
+volumes:
+  - name: tmp
+    emptyDir: {}
+volumeMounts:
+  - name: tmp
+    mountPath: /tmp
