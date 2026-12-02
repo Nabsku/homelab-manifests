@@ -1,0 +1,27 @@
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: jellystat-db-b2
+  namespace: jellystat
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  retentionPolicy: 30d
+  configuration:
+    destinationPath: s3://nb-hl-backups/cnpg/
+    endpointURL: https://s3.us-east-005.backblazeb2.com
+    s3Credentials:
+      accessKeyId:
+        name: jellystat-db-b2
+        key: AWS_ACCESS_KEY_ID
+      secretAccessKey:
+        name: jellystat-db-b2
+        key: AWS_SECRET_ACCESS_KEY
+    data:
+      compression: gzip
+    wal:
+      compression: gzip
+  instanceSidecarConfiguration:
+    env:
+      - name: AWS_DEFAULT_REGION
+        value: us-east-005

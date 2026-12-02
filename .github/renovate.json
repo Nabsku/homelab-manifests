@@ -10,7 +10,7 @@
     "custom.regex"
   ],
   "helm-values": {
-    "includePaths": ["apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml"],
+    "includePaths": ["apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml"],
     "pinDigests": true
   },
   "dependencyDashboard": {
@@ -103,6 +103,20 @@
       "versioningTemplate": "docker",
       "depTypeTemplate": "container",
       "autoReplaceStringTemplate": "{{{indentation}}}registry: quay.io\n{{{indentation}}}repository: prometheus/blackbox-exporter\n{{{indentation}}}tag: {{{newValue}}}\n{{{indentation}}}digest: {{{newDigest}}}"
+    },
+    {
+      "description": "Update Jellystat's CloudNativePG imageName pin",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^apps\\/jellystat\\/config\\/database-v2\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?<indentation>(?:^|\\r?\\n)[ \\t]+)imageName:[ \\t]*(?<depName>ghcr\\.io/cloudnative-pg/postgresql):(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker",
+      "depTypeTemplate": "container",
+      "autoReplaceStringTemplate": "{{{indentation}}}imageName: {{{depName}}}:{{{newValue}}}{{#if newDigest}}@{{{newDigest}}}{{/if}}"
     }
   ]
 }

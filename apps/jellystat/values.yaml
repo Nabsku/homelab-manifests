@@ -1,0 +1,210 @@
+global:
+  nameOverride: jellystat
+  fullnameOverride: jellystat
+  createDefaultServiceAccount: false
+controllers:
+  main:
+    type: deployment
+    replicas: 1
+    revisionHistoryLimit: 10
+    strategy: Recreate
+    pod:
+      automountServiceAccountToken: false
+      dnsConfig:
+        options:
+          - name: ndots
+            value: '1'
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      enableServiceLinks: true
+    initContainers:
+      prepare-runtime:
+        image:
+          repository: docker.io/cyfershepard/jellystat
+          tag: 1.1.12@sha256:e61c759ec706da378bc8374e797da1dfd298ab30f804cefd82d192c301a888c7
+        command:
+          - /bin/sh
+          - -c
+          - umask 077; mkdir -p /runtime/backups; touch /runtime/env.js
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+    containers:
+      jellystat:
+        image:
+          repository: docker.io/cyfershepard/jellystat
+          tag: 1.1.12@sha256:e61c759ec706da378bc8374e797da1dfd298ab30f804cefd82d192c301a888c7
+        command:
+          - /bin/sh
+          - -c
+          - umask 077; cp /etc/jellystat-db-ca/ca.crt /runtime/ca.crt && exec node server.js
+        workingDir: /app/backend
+        env:
+          - name: JS_LISTEN_IP
+            value: 127.0.0.1
+          - name: POSTGRES_IP
+            value: jellystat-db-v2-rw.jellystat.svc.cluster.local
+          - name: POSTGRES_PORT
+            value: '5432'
+          - name: POSTGRES_DB
+            value: jfstat
+          - name: POSTGRES_USER
+            valueFrom:
+              secretKeyRef:
+                name: jellystat-db-v2-app
+                key: username
+          - name: POSTGRES_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: jellystat-db-v2-app
+                key: password
+          - name: POSTGRES_SSL_ENABLED
+            value: 'true'
+          - name: POSTGRES_SSL_REJECT_UNAUTHORIZED
+            value: 'true'
+          - name: NODE_EXTRA_CA_CERTS
+            value: /runtime/ca.crt
+          - name: JWT_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: jellystat
+                key: jwt-secret
+          - name: TZ
+            value: Etc/UTC
+          - name: HOME
+            value: /tmp
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        probes:
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                  - cmp
+                  - -s
+                  - /runtime/ca.crt
+                  - /etc/jellystat-db-ca/ca.crt
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                  - node
+                  - -e
+                  - |
+                    Promise.all([
+                      fetch('http://127.0.0.1:3000/auth/isConfigured').then(r => r.ok ? r.json() : Promise.reject()),
+                      fetch('http://127.0.0.1:3000/env.js').then(r => r.ok ? r.text() : Promise.reject())
+                    ]).then(([config, env]) => process.exit(Number.isInteger(config.state) && env.includes('window.env') ? 0 : 1)).catch(() => process.exit(1));
+              periodSeconds: 10
+              timeoutSeconds: 5
+      oidc-proxy:
+        image:
+          repository: quay.io/oauth2-proxy/oauth2-proxy
+          tag: v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
+        args:
+          - --http-address=0.0.0.0:4180
+          - --provider=oidc
+          - --oidc-issuer-url=https://zitadel.apps.homeops.wahner.dev
+          - --redirect-url=https://jellystat.apps.homeops.wahner.dev/oauth2/callback
+          - --cookie-secure=true
+          - --cookie-samesite=lax
+          - --email-domain=*
+          - --scope=openid email profile
+          - --code-challenge-method=S256
+          - --upstream=http://127.0.0.1:3000/
+          - --reverse-proxy=true
+          - --skip-provider-button=true
+          - --pass-basic-auth=false
+          - --pass-user-headers=false
+          - --pass-access-token=false
+          - --pass-authorization-header=false
+          - --request-logging=false
+          - --auth-logging=false
+        env:
+          - name: OAUTH2_PROXY_CLIENT_ID
+            valueFrom:
+              secretKeyRef:
+                name: jellystat
+                key: oidc-client-id
+          - name: OAUTH2_PROXY_CLIENT_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: jellystat
+                key: oidc-client-secret
+          - name: OAUTH2_PROXY_COOKIE_SECRET
+            valueFrom:
+              secretKeyRef:
+                name: jellystat
+                key: cookie-secret
+        ports:
+          - name: proxy
+            containerPort: 4180
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /ping
+                port: proxy
+service:
+  main:
+    controller: main
+    type: ClusterIP
+    ports:
+      http:
+        port: 4180
+        targetPort: proxy
+persistence:
+  runtime:
+    type: emptyDir
+    advancedMounts:
+      main:
+        prepare-runtime:
+          - path: /runtime
+        jellystat:
+          - path: /runtime
+          - path: /app/dist/env.js
+            subPath: env.js
+          - path: /app/backend/backup-data
+            subPath: backups
+  tmp:
+    type: emptyDir
+    advancedMounts:
+      main:
+        jellystat:
+          - path: /tmp
+  database-ca:
+    type: secret
+    name: jellystat-db-v2-ca
+    items:
+      - key: ca.crt
+        path: ca.crt
+    advancedMounts:
+      main:
+        jellystat:
+          - path: /etc/jellystat-db-ca
+            readOnly: true
