@@ -33,11 +33,14 @@ controllers:
           repository: ghcr.io/recyclarr/recyclarr
           tag: 9.0.0@sha256:4973d11b18b5ef09fb226f4161eecb16434ff7e6b43c56d50fceb52fb22c66c7
         args:
+          - recyclarr
           - sync
           - --log
           - info
         env:
           HOME: /config
+          # Override the image's server URL so the CLI starts a server for this Job only.
+          RECYCLARR_SERVER_URL: ''
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -262,7 +265,7 @@ configMaps:
           ]
         }
       recyclarr.yml: |-
-        # Instance names must be unique across both services in Recyclarr v8.
+        # Instance names must be unique across both services.
         sonarr:
           sonarr-trial:
             base_url: http://sonarr.sabnzbd.svc.cluster.local:8989
