@@ -1,0 +1,252 @@
+global:
+  nameOverride: bookshelf
+  fullnameOverride: bookshelf
+  createDefaultServiceAccount: false
+controllers:
+  main:
+    type: deployment
+    replicas: 1
+    strategy: Recreate
+    pod:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+    defaultContainerOptions:
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+            - ALL
+    initContainers:
+      calibre-library:
+        image:
+          repository: ghcr.io/linuxserver/calibre
+          tag: version-v9.19.0@sha256:b7b1d5d64d510d8b7b890ff5ed1692bdceb13bd6290d371859c9eeb973395d6f
+        command:
+          - /bin/sh
+          - -c
+        args:
+          - |
+            set -eu
+            umask 077
+            mkdir -p /calibre/config /calibre/library
+            if [ ! -e /calibre/config/users.sqlite ]; then
+              if [ -e /calibre/config/users.sqlite.new ]; then
+                echo 'Calibre initialization interrupted: inspect users.sqlite.new before retrying' >&2
+                exit 1
+              fi
+              username="$(cat /credentials/username)"
+              : "${username:?Calibre username is empty}"
+              /opt/calibre/calibre-server --userdb /calibre/config/users.sqlite.new --manage-users -- add "$username" < /credentials/password
+              chmod 600 /calibre/config/users.sqlite.new
+              mv /calibre/config/users.sqlite.new /calibre/config/users.sqlite
+            fi
+            /opt/calibre/calibredb list --with-library /calibre/library > /dev/null
+        env:
+          HOME: /calibre/config
+          CALIBRE_CONFIG_DIRECTORY: /calibre/config
+          QT_QPA_PLATFORM: offscreen
+    containers:
+      bookshelf:
+        image:
+          repository: ghcr.io/pennydreadful/bookshelf
+          tag: hardcover@sha256:67498dd5ece516867d72ee642abd6c1a66b36a135c8f7da0127109564372beb1
+        workingDir: /app/readarr/bin
+        command:
+          - /bin/sh
+          - -c
+        args:
+          - umask 077; exec /app/readarr/bin/Readarr -nobrowser -data=/config
+        env:
+          HOME: /config
+          TMPDIR: /tmp
+          READARR__SERVER__BINDADDRESS: "*"
+          READARR__SERVER__PORT: "8787"
+          READARR__APP__INSTANCENAME: Bookshelf
+          READARR__APP__LAUNCHBROWSER: "false"
+          READARR__AUTH__METHOD: Forms
+          READARR__AUTH__REQUIRED: Enabled
+          READARR__AUTH__APIKEY:
+            valueFrom:
+              secretKeyRef:
+                name: bookshelf
+                key: api-key
+          READARR__UPDATE__MECHANISM: Docker
+          READARR__UPDATE__AUTOMATICALLY: "false"
+        ports:
+          - name: http
+            containerPort: 8787
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /ping
+                port: http
+      calibre:
+        image:
+          repository: ghcr.io/linuxserver/calibre
+          tag: version-v9.19.0@sha256:b7b1d5d64d510d8b7b890ff5ed1692bdceb13bd6290d371859c9eeb973395d6f
+        command:
+          - /bin/sh
+          - -c
+        args:
+          - umask 077; exec /opt/calibre/calibre-server /books --port 8081 --enable-auth --auth-mode basic --userdb /config/users.sqlite --disable-use-bonjour
+        env:
+          HOME: /config
+          CALIBRE_CONFIG_DIRECTORY: /config
+          QT_QPA_PLATFORM: offscreen
+        ports:
+          - name: calibre
+            containerPort: 8081
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  - test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8081/ajax/library-info)" = 401
+      calibre-compat:
+        image:
+          repository: ghcr.io/linuxserver/calibre
+          tag: version-v9.19.0@sha256:b7b1d5d64d510d8b7b890ff5ed1692bdceb13bd6290d371859c9eeb973395d6f
+        command:
+          - /bin/sh
+          - -c
+        # Match Bookshelf's HTTP timeout and avoid nginx's 1 MiB upload cap.
+        args:
+          - |
+            set -eu
+            cat > /tmp/nginx.conf <<'NGINX'
+            pid /tmp/calibre-compat.pid;
+            error_log /dev/stderr warn;
+            events {}
+            http {
+                access_log off;
+                client_max_body_size 0;
+                client_header_timeout 100s;
+                client_body_timeout 100s;
+                client_body_temp_path /tmp/nginx-client;
+                proxy_temp_path /tmp/nginx-proxy;
+                fastcgi_temp_path /tmp/nginx-fastcgi;
+                uwsgi_temp_path /tmp/nginx-uwsgi;
+                scgi_temp_path /tmp/nginx-scgi;
+                proxy_http_version 1.1;
+                proxy_request_buffering off;
+                proxy_buffering off;
+                proxy_connect_timeout 100s;
+                proxy_send_timeout 100s;
+                proxy_read_timeout 100s;
+                map $request_method $calibre_status_method {
+                    default $request_method;
+                    GET POST;
+                }
+                server {
+                    listen 127.0.0.1:8082;
+                    location ~ ^/conversion/status/[0-9]+$ {
+                        proxy_method $calibre_status_method;
+                        proxy_pass http://127.0.0.1:8081;
+                    }
+                    location / {
+                        proxy_pass http://127.0.0.1:8081;
+                    }
+                }
+            }
+            NGINX
+            exec /usr/sbin/nginx -c /tmp/nginx.conf -g 'daemon off;'
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  - test "$(curl --noproxy '*' --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8082/ajax/library-info)" = 401
+service:
+  main:
+    controller: main
+    type: ClusterIP
+    ports:
+      http:
+        port: 8787
+        targetPort: http
+      calibre:
+        port: 8081
+        targetPort: calibre
+persistence:
+  config:
+    type: persistentVolumeClaim
+    existingClaim: bookshelf-config-v2
+    advancedMounts:
+      main:
+        bookshelf:
+          - path: /config
+  library:
+    type: persistentVolumeClaim
+    existingClaim: calibre-library-v2
+    advancedMounts:
+      main:
+        calibre-library:
+          - path: /calibre
+        bookshelf:
+          - path: /books
+            subPath: library
+        calibre:
+          - path: /config
+            subPath: config
+          - path: /books
+            subPath: library
+  credentials:
+    type: secret
+    name: calibre
+    defaultMode: 0440
+    advancedMounts:
+      main:
+        calibre-library:
+          - path: /credentials
+            readOnly: true
+  media:
+    type: persistentVolumeClaim
+    existingClaim: media-library-v2
+    advancedMounts:
+      main:
+        bookshelf:
+          - path: /media/downloads
+            subPath: downloads
+  bookshelf-tmp:
+    type: emptyDir
+    advancedMounts:
+      main:
+        bookshelf:
+          - path: /tmp
+  calibre-tmp:
+    type: emptyDir
+    advancedMounts:
+      main:
+        calibre-library:
+          - path: /tmp
+        calibre:
+          - path: /tmp
+  calibre-compat-tmp:
+    type: emptyDir
+    advancedMounts:
+      main:
+        calibre-compat:
+          - path: /tmp
