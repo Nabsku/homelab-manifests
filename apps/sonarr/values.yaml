@@ -1,0 +1,125 @@
+global:
+  nameOverride: sonarr
+  fullnameOverride: sonarr
+  createDefaultServiceAccount: false
+controllers:
+  main:
+    type: deployment
+    replicas: 1
+    revisionHistoryLimit: 0
+    strategy: Recreate
+    pod:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: sabnzbd
+            topologyKey: kubernetes.io/hostname
+      dnsConfig:
+        options:
+        - name: ndots
+          value: '1'
+    defaultContainerOptions:
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+          - ALL
+    initContainers:
+      library-directory:
+        image:
+          repository: ghcr.io/hotio/sonarr
+          tag: release-4.0.20.3014@sha256:0e0909e87f5d9ceb462b94590e44b1b0a645ed5c7414326bfee9624f44c266bb
+        command:
+        - /bin/sh
+        - -c
+        args:
+        - umask 077; mkdir -p /media/tv
+    containers:
+      sonarr:
+        image:
+          repository: ghcr.io/hotio/sonarr
+          tag: release-4.0.20.3014@sha256:0e0909e87f5d9ceb462b94590e44b1b0a645ed5c7414326bfee9624f44c266bb
+        workingDir: /app/bin
+        command:
+        - /bin/sh
+        - -c
+        args:
+        - umask 077; exec /app/bin/Sonarr -nobrowser -data=/config
+        env:
+          HOME: /config
+          SONARR__SERVER__BINDADDRESS: '*'
+          SONARR__SERVER__PORT: '8989'
+          SONARR__SERVER__TRUSTEDNETWORKS: 10.244.0.0/16
+          SONARR__APP__INSTANCENAME: Sonarr
+          SONARR__APP__LAUNCHBROWSER: 'false'
+          SONARR__AUTH__METHOD: Forms
+          SONARR__AUTH__REQUIRED: Enabled
+          SONARR__AUTH__APIKEY:
+            valueFrom:
+              secretKeyRef:
+                name: sonarr
+                key: api-key
+          SONARR__LOG__ANALYTICSENABLED: 'false'
+          SONARR__UPDATE__MECHANISM: Docker
+          SONARR__UPDATE__AUTOMATICALLY: 'false'
+        ports:
+        - name: http
+          containerPort: 8989
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /ping
+                port: http
+service:
+  main:
+    controller: main
+    type: ClusterIP
+    ports:
+      http:
+        port: 8989
+        targetPort: http
+persistence:
+  config:
+    type: persistentVolumeClaim
+    existingClaim: sonarr-config-v2
+    advancedMounts:
+      main:
+        sonarr:
+        - path: /config
+  downloads:
+    type: persistentVolumeClaim
+    existingClaim: sabnzbd-downloads-v2
+    advancedMounts:
+      main:
+        sonarr:
+        - path: /downloads
+  media:
+    type: persistentVolumeClaim
+    existingClaim: media-library-v2
+    advancedMounts:
+      main:
+        library-directory:
+        - path: /media
+        sonarr:
+        - path: /media
+  tmp:
+    type: emptyDir
+    advancedMounts:
+      main:
+        sonarr:
+        - path: /tmp
