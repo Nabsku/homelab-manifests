@@ -1,0 +1,365 @@
+global:
+  nameOverride: sabnzbd
+  fullnameOverride: sabnzbd
+  createDefaultServiceAccount: false
+controllers:
+  main:
+    type: deployment
+    replicas: 1
+    revisionHistoryLimit: 0
+    strategy: Recreate
+    pod:
+      automountServiceAccountToken: false
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchExpressions:
+                  - key: app.kubernetes.io/name
+                    operator: In
+                    values:
+                      - sabnzbd
+                      - sonarr
+                      - radarr
+              topologyKey: kubernetes.io/hostname
+      securityContext:
+        fsGroup: 65534
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 65534
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      enableServiceLinks: true
+    initContainers:
+      download-directories:
+        image:
+          repository: ghcr.io/home-operations/sabnzbd
+          tag: 5.1.3@sha256:07790a7829201d9ea302e8b862078beac4b1a07003fe8359e3f069b6bcd84a95
+        command:
+          - /bin/sh
+          - -c
+        args:
+          - umask 077; mkdir -p /media/downloads/incomplete /media/downloads/complete/sonarr /media/downloads/complete/radarr
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+      initialize:
+        image:
+          repository: ghcr.io/home-operations/sabnzbd
+          tag: 5.1.3@sha256:07790a7829201d9ea302e8b862078beac4b1a07003fe8359e3f069b6bcd84a95
+        command:
+          - python
+          - /bootstrap/initialize.py
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+        dependsOn: download-directories
+    containers:
+      sabnzbd:
+        image:
+          repository: ghcr.io/home-operations/sabnzbd
+          tag: 5.1.3@sha256:07790a7829201d9ea302e8b862078beac4b1a07003fe8359e3f069b6bcd84a95
+        env:
+          - name: SABNZBD__ADDRESS
+            value: 0.0.0.0
+        ports:
+          - containerPort: 8080
+            name: http
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                httpHeaders:
+                  - name: Host
+                    value: sabnzbd.apps.homeops.wahner.dev
+                path: /sabnzbd/api?mode=version&output=json
+                port: http
+service:
+  main:
+    controller: main
+    type: ClusterIP
+    ports:
+      http:
+        port: 8080
+        targetPort: http
+persistence:
+  config:
+    type: persistentVolumeClaim
+    existingClaim: sabnzbd-config-v2
+    advancedMounts:
+      main:
+        sabnzbd:
+          - path: /config
+        initialize:
+          - path: /config
+  downloads:
+    type: persistentVolumeClaim
+    existingClaim: sabnzbd-downloads-v2
+    advancedMounts:
+      main:
+        sabnzbd:
+          - path: /downloads
+  media:
+    type: persistentVolumeClaim
+    existingClaim: media-library-v2
+    advancedMounts:
+      main:
+        sabnzbd:
+          - path: /media/downloads
+            subPath: downloads
+        download-directories:
+          - path: /media
+  bootstrap:
+    type: configMap
+    identifier: bootstrap
+    advancedMounts:
+      main:
+        initialize:
+          - path: /bootstrap
+            readOnly: true
+  secrets:
+    type: secret
+    name: sabnzbd
+    defaultMode: 288
+    advancedMounts:
+      main:
+        initialize:
+          - path: /secrets
+            readOnly: true
+  tmp:
+    type: emptyDir
+    advancedMounts:
+      main:
+        sabnzbd:
+          - path: /tmp
+configMaps:
+  bootstrap:
+    forceRename: sabnzbd-bootstrap-t4699bddgt
+    # Keep bootstrap-triggered rollouts while retaining the existing name.
+    includeInChecksum: true
+    data:
+      initialize.py: |
+        #!/usr/bin/env python3
+        """Seed SABnzbd once; keep the operator's persisted configuration on restart."""
+
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+
+        def initialize(config_dir: Path, secret_dir: Path) -> None:
+            destination = config_dir / "sabnzbd.ini"
+            if destination.exists():
+                return
+
+            # ConfigObj is provided by the pinned SABnzbd image and quotes INI values.
+            from configobj import ConfigObj, ConfigObjError
+
+            config = ConfigObj(
+                str(Path(__file__).with_name("sabnzbd.ini")),
+                encoding="utf-8",
+                interpolation=False,
+            )
+            values = {}
+            for name in ("web-username", "web-password", "api-key", "nzb-key", "eweka-username", "eweka-password"):
+                value = (secret_dir / name).read_text(encoding="utf-8")
+                if not value or any(character in value for character in "\x00\r\n"):
+                    raise ValueError(f"invalid single-line credential: {name}")
+                if "%(" in value:
+                    raise ValueError(f"INI interpolation is not allowed in credential: {name}")
+                values[name] = value
+
+            config["misc"].update({
+                "username": values["web-username"],
+                "password": values["web-password"],
+                "api_key": values["api-key"],
+                "nzb_key": values["nzb-key"],
+            })
+            config["servers"]["eweka"].update({
+                "username": values["eweka-username"],
+                "password": values["eweka-password"],
+            })
+            with TemporaryDirectory(dir=config_dir) as directory:
+                staged = Path(directory) / "sabnzbd.ini"
+                staged.touch(mode=0o600)
+                with staged.open("wb") as stream:
+                    try:
+                        config.write(stream)
+                    except ConfigObjError:
+                        raise ValueError("credential cannot be safely serialized as INI") from None
+                staged.replace(destination)
+
+
+        if __name__ == "__main__":
+            initialize(Path("/config"), Path("/secrets"))
+      sabnzbd.ini: |
+        [misc]
+        host = 0.0.0.0
+        port = 8080
+        url_base = /sabnzbd
+        host_whitelist = sabnzbd.apps.homeops.wahner.dev,
+        inet_exposure = 4
+        html_login = 1
+        disable_api_key = 0
+        verify_xff_header = 1
+        enable_broadcast = 0
+        check_new_rel = 0
+        download_dir = /media/downloads/incomplete
+        complete_dir = /media/downloads/complete
+        socks5_proxy_url = socks5://sab-mullvad.tailscale.svc.cluster.local:1055
+
+        [servers]
+            [[eweka]]
+            host = news.eweka.nl
+            port = 563
+            ssl = 1
+            ssl_verify = 3
+            enable = 1
+externalSecrets:
+  main:
+    data:
+      - remoteRef:
+          key: Sabnzbd/SABNZBD_USERNAME
+        secretKey: web-username
+      - remoteRef:
+          key: Sabnzbd/SABNZBD_PASSWORD
+        secretKey: web-password
+      - remoteRef:
+          key: Sabnzbd/SABNZBD_API_KEY
+        secretKey: api-key
+      - remoteRef:
+          key: Sabnzbd/SABNZBD_NZB_KEY
+        secretKey: nzb-key
+      - remoteRef:
+          key: Sabnzbd/EWEKA_USERNAME
+        secretKey: eweka-username
+      - remoteRef:
+          key: Sabnzbd/EWEKA_PASSWORD
+        secretKey: eweka-password
+    refreshInterval: 1h
+    refreshPolicy: Periodic
+    secretStoreRef:
+      kind: ClusterSecretStore
+      name: homelab-infisical
+    target:
+      creationPolicy: Owner
+      deletionPolicy: Retain
+      name: sabnzbd
+      template:
+        type: Opaque
+networkpolicies:
+  main:
+    type: native
+    forceRename: sabnzbd
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: sabnzbd
+    policyTypes:
+      - Ingress
+      - Egress
+    rules:
+      ingress:
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: envoy-gateway-system
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/component: proxy
+                  app.kubernetes.io/name: envoy
+                  gateway.envoyproxy.io/owning-gateway-name: homelab
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: envoy-gateway-system
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/component: proxy
+                  app.kubernetes.io/name: envoy
+                  gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+          ports:
+            - port: 8080
+              protocol: TCP
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: prowlarr
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: prowlarr
+          ports:
+            - port: 8080
+              protocol: TCP
+        - from:
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: sonarr
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: radarr
+            - podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: bookshelf
+          ports:
+            - port: 8080
+              protocol: TCP
+      egress: []
+  external:
+    type: cilium
+    forceRename: sabnzbd
+    egress:
+      - toEndpoints:
+          - matchLabels:
+              k8s:app.kubernetes.io/name: sab-mullvad
+              k8s:io.kubernetes.pod.namespace: tailscale
+        toPorts:
+          - ports:
+              - port: '1055'
+                protocol: TCP
+      - toEndpoints:
+          - matchLabels:
+              k8s:io.kubernetes.pod.namespace: kube-system
+              k8s:k8s-app: kube-dns
+        toPorts:
+          - ports:
+              - port: '53'
+                protocol: ANY
+            rules:
+              dns:
+                - matchPattern: '*'
+    endpointSelector:
+      matchLabels:
+        app.kubernetes.io/name: sabnzbd
+route:
+  main:
+    namespaceOverride: envoy-gateway-system
+    hostnames:
+      - sabnzbd.apps.homeops.wahner.dev
+    parentRefs:
+      - name: homelab
+        namespace: envoy-gateway-system
+        sectionName: https
+      - name: homelab-tailscale
+        namespace: envoy-gateway-system
+        sectionName: https
+    rules:
+      - backendRefs:
+          - identifier: main
+            port: http
+        matches:
+          - path:
+              type: PathPrefix
+              value: /
