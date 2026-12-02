@@ -1,0 +1,30 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+helmCharts:
+  - name: app-template
+    repo: oci://ghcr.io/bjw-s-labs/helm
+    version: 5.3.0
+    releaseName: jellystat
+    namespace: jellystat
+    valuesFile: values.yaml
+    skipTests: true
+resources:
+  - config
+patches:
+  # Preserve the Deployment's immutable selector and the Service's existing targets.
+  - target:
+      kind: Deployment
+      name: jellystat
+    patch: |-
+      - op: replace
+        path: /spec/selector/matchLabels
+        value:
+          app.kubernetes.io/name: jellystat
+  - target:
+      kind: Service
+      name: jellystat
+    patch: |-
+      - op: replace
+        path: /spec/selector
+        value:
+          app.kubernetes.io/name: jellystat
