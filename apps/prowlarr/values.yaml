@@ -27,7 +27,7 @@ controllers:
       prowlarr:
         image:
           repository: ghcr.io/hotio/prowlarr
-          tag: release-3.1.0.5799@sha256:a05d74c63c00d6fda36fcdf63c1d31a67f94383f8da15ed969fc6f097566d94a
+          tag: release-3.1.0.5799@sha256:8cd3b8fd58dafd9e0c57cbd11becb4401fdc3973a08442ddb15d06a6a2ad204b
         workingDir: /app/bin
         command:
           - /bin/sh
