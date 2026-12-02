@@ -1,0 +1,39 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+helmCharts:
+  - name: app-template
+    repo: oci://ghcr.io/bjw-s-labs/helm
+    version: 5.3.0
+    releaseName: protect-stream
+    namespace: protect-stream
+    valuesFile: values.yaml
+    skipTests: true
+    apiVersions:
+      - gateway.networking.k8s.io/v1/HTTPRoute
+      - gateway.networking.k8s.io/v1beta1/ReferenceGrant
+patches:
+  # Preserve the immutable selector and keep the Service selecting old pods during adoption.
+  - target:
+      kind: Deployment
+      name: protect-stream
+    patch: |-
+      - op: replace
+        path: /spec/selector/matchLabels
+        value:
+          app.kubernetes.io/name: protect-stream
+  - target:
+      kind: Service
+      name: protect-stream
+    patch: |-
+      - op: replace
+        path: /spec/selector
+        value:
+          app.kubernetes.io/name: protect-stream
+  # The chart names its automatic grant after the route; retain the existing identity.
+  - target:
+      kind: ReferenceGrant
+      name: protect-stream
+    patch: |-
+      - op: replace
+        path: /metadata/name
+        value: protect-stream-gateway
