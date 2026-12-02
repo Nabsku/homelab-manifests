@@ -1,0 +1,453 @@
+global:
+  nameOverride: protect-stream
+  fullnameOverride: protect-stream
+  createDefaultServiceAccount: false
+controllers:
+  main:
+    type: deployment
+    replicas: 1
+    revisionHistoryLimit: 10
+    strategy: RollingUpdate
+    pod:
+      automountServiceAccountToken: false
+      dnsConfig:
+        options:
+          - name: ndots
+            value: '1'
+      hostAliases:
+        - hostnames:
+            - unifi.local
+          ip: 192.168.4.1
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      enableServiceLinks: true
+    containers:
+      auth:
+        image:
+          repository: quay.io/oauth2-proxy/oauth2-proxy
+          tag: v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
+        args:
+          - --provider=oidc
+          - --oidc-issuer-url=https://zitadel.apps.homeops.wahner.dev
+          - --redirect-url=https://protect-stream.apps.homeops.wahner.dev/oauth2/callback
+          - --http-address=0.0.0.0:4180
+          - --upstream=http://127.0.0.1:8080/
+          - --proxy-websockets=true
+          - --skip-provider-button=true
+          - --reverse-proxy=true
+          - --trusted-proxy-ip=10.244.0.0/16
+          - --trusted-proxy-ip=fdcd:339a:53c5:100::/56
+          - --email-domain=*
+          - --scope=openid
+          - --oidc-email-claim=sub
+          - --skip-claims-from-profile-url=true
+          - --insecure-oidc-skip-nonce=false
+          - --code-challenge-method=S256
+          - --cookie-name=__Host-protect_stream
+          - --cookie-secure=true
+          - --cookie-httponly=true
+          - --cookie-samesite=lax
+          - --pass-user-headers=false
+          - --pass-basic-auth=false
+          - --request-logging=false
+        ports:
+          - containerPort: 4180
+            name: http
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+        env:
+          OAUTH2_PROXY_CLIENT_ID:
+            valueFrom:
+              secretKeyRef:
+                key: client-id
+                name: protect-stream-oidc
+          OAUTH2_PROXY_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                key: client-secret
+                name: protect-stream-oidc
+          OAUTH2_PROXY_COOKIE_SECRET:
+            valueFrom:
+              secretKeyRef:
+                key: cookie-secret
+                name: protect-stream-oidc
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: http
+      go2rtc:
+        image:
+          repository: docker.io/alexxit/go2rtc
+          tag: 1.9.15@sha256:e098de5c2f8040dc3d4784ed2d5cfdac3b0979f9349afe587ef6a670a14b9f4d
+        command:
+          - /bin/sh
+          - /etc/protect-stream/start-go2rtc.sh
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+        env:
+          PROTECT_STREAM_TOKEN:
+            valueFrom:
+              secretKeyRef:
+                key: token
+                name: protect-stream-source
+          SSL_CERT_FILE: /etc/protect-ca/ca.crt
+      proxy:
+        image:
+          repository: docker.io/library/caddy
+          tag: 2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+        command:
+          - caddy
+          - run
+          - --config
+          - /etc/protect-stream/Caddyfile
+          - --adapter
+          - caddyfile
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command:
+                  - wget
+                  - -q
+                  - -O
+                  - /dev/null
+                  - http://127.0.0.1:8080/video-rtc.js
+service:
+  main:
+    controller: main
+    type: ClusterIP
+    ports:
+      http:
+        port: 8080
+        targetPort: http
+persistence:
+  config:
+    type: configMap
+    identifier: config
+    advancedMounts:
+      main:
+        go2rtc:
+          - path: /etc/protect-stream
+            readOnly: true
+        proxy:
+          - path: /etc/protect-stream
+            readOnly: true
+  ca:
+    type: secret
+    name: protect-stream-source
+    items:
+      - key: ca.crt
+        path: ca.crt
+    advancedMounts:
+      main:
+        go2rtc:
+          - path: /etc/protect-ca
+            readOnly: true
+  tmp:
+    type: emptyDir
+    advancedMounts:
+      main:
+        go2rtc:
+          - path: /tmp
+        proxy:
+          - path: /tmp
+  go2rtc-config:
+    type: emptyDir
+    advancedMounts:
+      main:
+        go2rtc:
+          - path: /config
+  caddy-config:
+    type: emptyDir
+    advancedMounts:
+      main:
+        proxy:
+          - path: /config
+  caddy-data:
+    type: emptyDir
+    advancedMounts:
+      main:
+        proxy:
+          - path: /data
+configMaps:
+  config:
+    forceRename: protect-stream-config-km58t99hcc
+    # Keep configuration-triggered rollouts while retaining the existing name.
+    includeInChecksum: true
+    data:
+      Caddyfile: "{\n\tadmin off\n\tauto_https off\n}\n\nhttp://:8080 {\n\tbind 127.0.0.1\n\theader {\n\t\tContent-Security-Policy\
+        \ \"default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;\
+        \ media-src 'self' blob:; connect-src 'self' wss://protect-stream.apps.homeops.wahner.dev; frame-ancestors https://homepage.apps.homeops.wahner.dev;\
+        \ object-src 'none'; base-uri 'none'; form-action 'none'\"\n\t\tReferrer-Policy no-referrer\n\t\tX-Content-Type-Options\
+        \ nosniff\n\t}\n\n\t@player {\n\t\tmethod GET\n\t\tpath /player.html\n\t}\n\thandle @player {\n\t\troot * /etc/protect-stream\n\
+        \t\tfile_server\n\t}\n\n\t@module {\n\t\tmethod GET\n\t\tpath /video-rtc.js\n\t}\n\thandle @module {\n\t\treverse_proxy\
+        \ 127.0.0.1:1984\n\t}\n\n\t@camera_ws {\n\t\tmethod GET\n\t\tpath /api/ws\n\t\theader Origin https://protect-stream.apps.homeops.wahner.dev\n\
+        \t}\n\thandle @camera_ws {\n\t\trewrite /api/ws /api/ws?src=camera\n\t\treverse_proxy 127.0.0.1:1984\n\t}\n\n\thandle\
+        \ {\n\t\trespond 404\n\t}\n}\n"
+      go2rtc.yaml: |
+        app:
+          modules: [api, ws, rtsp, mp4]
+        api:
+          listen: 127.0.0.1:1984
+          allow_paths: [/, /api/ws]
+        rtsp:
+          listen: ""
+        streams:
+          camera: 'rtsps://unifi.local:7441/${PROTECT_STREAM_TOKEN}#backchannel=0'
+      player.html: |
+        <!doctype html>
+        <html lang="en">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Live camera</title>
+          <style>
+            html, body, #view, live-camera { width: 100%; height: 100%; margin: 0; }
+            body { background: #000; color: #fff; font: 14px system-ui, sans-serif; }
+            live-camera { display: block; }
+            #status, #sound { position: absolute; background: #111; color: #fff; }
+            #status { top: 0.5rem; left: 0.5rem; padding: 0.4rem; margin: 0; }
+            #sound { right: 0.5rem; bottom: 0.5rem; padding: 0.5rem 0.75rem; border: 1px solid #fff; border-radius: 0.3rem; cursor: pointer; }
+            #sound:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+          </style>
+        </head>
+        <body>
+          <div id="view"></div>
+          <p id="status" role="status">Connecting…</p>
+          <button id="sound" type="button">Mute</button>
+          <script type="module">
+            import { VideoRTC } from './video-rtc.js';
+
+            const status = document.querySelector('#status');
+            const sound = document.querySelector('#sound');
+            const showStatus = (message) => {
+              status.textContent = message;
+              status.hidden = !message;
+            };
+
+            class LiveCamera extends VideoRTC {
+              oninit() {
+                super.oninit();
+                this.video.controls = false;
+                this.video.setAttribute('aria-label', 'Live camera');
+                this.video.addEventListener('playing', () => showStatus(''));
+                this.video.addEventListener('waiting', () => showStatus('Waiting for video'));
+                this.video.addEventListener('error', () => showStatus('Video unavailable'));
+                this.video.addEventListener('volumechange', updateSound);
+                updateSound();
+              }
+
+              onopen() {
+                const result = super.onopen();
+                if (!result.length) showStatus('This browser does not support live video');
+                this.onmessage.status = (message) => {
+                  if (message.type === 'error') {
+                    showStatus('Stream unavailable');
+                    this.ws.close();
+                  }
+                };
+                return result;
+              }
+
+              onclose() {
+                this.video.pause();
+                this.video.srcObject = null;
+                this.video.removeAttribute('src');
+                this.video.load();
+                showStatus('Reconnecting…');
+                return super.onclose();
+              }
+            }
+
+            customElements.define('live-camera', LiveCamera);
+            const camera = document.createElement('live-camera');
+            const updateSound = () => { sound.textContent = camera.video.muted ? 'Unmute' : 'Mute'; };
+            camera.mode = 'mse';
+            camera.media = 'video,audio';
+            camera.background = true;
+            camera.src = new URL('/api/ws?src=camera', location.href);
+            document.querySelector('#view').append(camera);
+            sound.addEventListener('click', () => {
+              camera.video.muted = !camera.video.muted;
+              updateSound();
+              if (!camera.video.muted) camera.play();
+            });
+          </script>
+        </body>
+        </html>
+      start-go2rtc.sh: |
+        #!/bin/sh
+        set -eu
+        export LC_ALL=C
+
+        case "${PROTECT_STREAM_TOKEN:-}" in
+          ''|*[!A-Za-z0-9_-]*)
+            printf '%s\n' 'invalid Protect stream token: expected only letters, digits, hyphens or underscores; check the configured secret' >&2
+            exit 1
+            ;;
+        esac
+
+        exec go2rtc -config /etc/protect-stream/go2rtc.yaml
+externalSecrets:
+  source:
+    forceRename: protect-stream-source
+    data:
+      - remoteRef:
+          key: /kubernetes/ProtectStream/PROTECT_STREAM_TOKEN
+        secretKey: token
+      - remoteRef:
+          key: /kubernetes/ProtectStream/PROTECT_STREAM_CA_CERT
+        secretKey: ca.crt
+    refreshInterval: 1h
+    refreshPolicy: Periodic
+    secretStoreRef:
+      kind: ClusterSecretStore
+      name: homelab-infisical
+    target:
+      creationPolicy: Owner
+      deletionPolicy: Retain
+      name: protect-stream-source
+      template:
+        type: Opaque
+  oidc:
+    forceRename: protect-stream-oidc
+    data:
+      - remoteRef:
+          key: /kubernetes/ProtectStream/PROTECT_STREAM_OIDC_CLIENT_ID
+        secretKey: client-id
+      - remoteRef:
+          key: /kubernetes/ProtectStream/PROTECT_STREAM_OIDC_CLIENT_SECRET
+        secretKey: client-secret
+      - remoteRef:
+          key: /kubernetes/ProtectStream/PROTECT_STREAM_COOKIE_SECRET
+        secretKey: cookie-secret
+    refreshInterval: 1h
+    refreshPolicy: Periodic
+    secretStoreRef:
+      kind: ClusterSecretStore
+      name: homelab-infisical
+    target:
+      creationPolicy: Owner
+      deletionPolicy: Retain
+      name: protect-stream-oidc
+      template:
+        type: Opaque
+networkpolicies:
+  main:
+    forceRename: protect-stream
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: protect-stream
+    policyTypes:
+      - Ingress
+      - Egress
+    rules:
+      ingress:
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: envoy-gateway-system
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/component: proxy
+                  app.kubernetes.io/name: envoy
+                  gateway.envoyproxy.io/owning-gateway-name: homelab
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: envoy-gateway-system
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/component: proxy
+                  app.kubernetes.io/name: envoy
+                  gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+          ports:
+            - port: 4180
+              protocol: TCP
+      egress:
+        - ports:
+            - port: 53
+              protocol: UDP
+            - port: 53
+              protocol: TCP
+          to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: kube-system
+              podSelector:
+                matchLabels:
+                  k8s-app: kube-dns
+        - ports:
+            - port: 10443
+              protocol: TCP
+          to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: envoy-gateway-system
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/component: proxy
+                  app.kubernetes.io/name: envoy
+                  gateway.envoyproxy.io/owning-gateway-name: homelab
+        - ports:
+            - port: 7441
+              protocol: TCP
+          to:
+            - ipBlock:
+                cidr: 192.168.4.1/32
+route:
+  main:
+    forceRename: protect-stream
+    namespaceOverride: envoy-gateway-system
+    hostnames:
+      - protect-stream.apps.homeops.wahner.dev
+    parentRefs:
+      - name: homelab
+        namespace: envoy-gateway-system
+        sectionName: https
+      - name: homelab-tailscale
+        namespace: envoy-gateway-system
+        sectionName: https
+    rules:
+      - backendRefs:
+          - name: protect-stream
+            namespace: protect-stream
+            port: 8080
+        filters:
+          - requestHeaderModifier:
+              set:
+                - name: X-Forwarded-Host
+                  value: protect-stream.apps.homeops.wahner.dev
+                - name: X-Forwarded-Proto
+                  value: https
+            type: RequestHeaderModifier
+        matches:
+          - path:
+              type: PathPrefix
+              value: /
+        timeouts:
+          backendRequest: 0s
+          request: 0s
