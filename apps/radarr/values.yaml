@@ -1,0 +1,314 @@
+global:
+  nameOverride: radarr
+  fullnameOverride: radarr
+  createDefaultServiceAccount: false
+controllers:
+  main:
+    type: deployment
+    replicas: 1
+    revisionHistoryLimit: 0
+    strategy: Recreate
+    pod:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - labelSelector:
+              matchLabels:
+                app.kubernetes.io/name: sabnzbd
+            topologyKey: kubernetes.io/hostname
+      dnsConfig:
+        options:
+        - name: ndots
+          value: '1'
+    defaultContainerOptions:
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop:
+          - ALL
+    initContainers:
+      library-directory:
+        image:
+          repository: ghcr.io/hotio/radarr
+          tag: release-7.0.3.10918@sha256:b35190aa9714d4e84c99923cf2e95fa6de5b695a8edd935c6c4ffd9bb1dbdc66
+        command:
+        - /bin/sh
+        - -c
+        args:
+        - umask 077; mkdir -p /media/movies
+    containers:
+      radarr:
+        image:
+          repository: ghcr.io/hotio/radarr
+          tag: release-7.0.3.10918@sha256:b35190aa9714d4e84c99923cf2e95fa6de5b695a8edd935c6c4ffd9bb1dbdc66
+        workingDir: /app/bin
+        command:
+        - /bin/sh
+        - -c
+        args:
+        - umask 077; exec /app/bin/Radarr -nobrowser -data=/config
+        env:
+          HOME: /config
+          RADARR__SERVER__BINDADDRESS: '*'
+          RADARR__SERVER__PORT: '7878'
+          RADARR__SERVER__TRUSTEDNETWORKS: 10.244.0.0/16
+          RADARR__APP__INSTANCENAME: Radarr
+          RADARR__APP__LAUNCHBROWSER: 'false'
+          RADARR__AUTH__METHOD: Oidc
+          RADARR__AUTH__REQUIRED: Enabled
+          RADARR__AUTH__APIKEY:
+            valueFrom:
+              secretKeyRef:
+                name: radarr
+                key: api-key
+          RADARR__AUTH__OIDCAUTHORITY: https://zitadel.apps.homeops.wahner.dev
+          RADARR__AUTH__OIDCSCOPES: openid
+          RADARR__AUTH__OIDCCLIENTID:
+            valueFrom:
+              secretKeyRef:
+                name: radarr-oidc
+                key: client-id
+          RADARR__AUTH__OIDCCLIENTSECRET:
+            valueFrom:
+              secretKeyRef:
+                name: radarr-oidc
+                key: client-secret
+          RADARR__AUTH__OIDCUSERIDENTIFIER:
+            valueFrom:
+              secretKeyRef:
+                name: radarr-oidc
+                key: owner-subject
+          RADARR__LOG__ANALYTICSENABLED: 'false'
+          RADARR__UPDATE__MECHANISM: Docker
+          RADARR__UPDATE__AUTOMATICALLY: 'false'
+        ports:
+        - name: http
+          containerPort: 7878
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /ping
+                port: http
+service:
+  main:
+    controller: main
+    type: ClusterIP
+    ports:
+      http:
+        port: 7878
+        targetPort: http
+persistence:
+  config:
+    type: persistentVolumeClaim
+    existingClaim: radarr-config-v2
+    advancedMounts:
+      main:
+        radarr:
+        - path: /config
+  downloads:
+    type: persistentVolumeClaim
+    existingClaim: sabnzbd-downloads-v2
+    advancedMounts:
+      main:
+        radarr:
+        - path: /downloads
+  media:
+    type: persistentVolumeClaim
+    existingClaim: media-library-v2
+    advancedMounts:
+      main:
+        library-directory:
+        - path: /media
+        radarr:
+        - path: /media
+  tmp:
+    type: emptyDir
+    advancedMounts:
+      main:
+        radarr:
+        - path: /tmp
+externalSecrets:
+  main:
+    forceRename: radarr
+    refreshPolicy: Periodic
+    refreshInterval: 1h
+    secretStoreRef:
+      name: homelab-infisical
+      kind: ClusterSecretStore
+    target:
+      name: radarr
+      creationPolicy: Owner
+      deletionPolicy: Retain
+      template:
+        type: Opaque
+    data:
+    - secretKey: api-key
+      remoteRef:
+        key: Radarr/RADARR_API_KEY
+  oidc:
+    forceRename: radarr-oidc
+    refreshPolicy: Periodic
+    refreshInterval: 1h
+    secretStoreRef:
+      name: homelab-infisical
+      kind: ClusterSecretStore
+    target:
+      name: radarr-oidc
+      creationPolicy: Owner
+      deletionPolicy: Retain
+      template:
+        type: Opaque
+    data:
+    - secretKey: client-id
+      remoteRef:
+        key: Radarr/RADARR_OIDC_CLIENT_ID
+    - secretKey: client-secret
+      remoteRef:
+        key: Radarr/RADARR_OIDC_CLIENT_SECRET
+    - secretKey: owner-subject
+      remoteRef:
+        key: Radarr/RADARR_OIDC_OWNER_SUBJECT
+networkpolicies:
+  main:
+    type: native
+    forceRename: radarr
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: radarr
+    policyTypes:
+    - Ingress
+    - Egress
+    rules:
+      ingress:
+      - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: proxy
+              gateway.envoyproxy.io/owning-gateway-name: homelab
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: proxy
+              gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: prowlarr
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prowlarr
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: bazarr
+        ports:
+        - protocol: TCP
+          port: 7878
+      egress:
+      - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sabnzbd
+        ports:
+        - protocol: TCP
+          port: 8080
+      - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: prowlarr
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prowlarr
+        ports:
+        - protocol: TCP
+          port: 9696
+      - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: jellyfin
+        ports:
+        - protocol: TCP
+          port: 8096
+      - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: proxy
+              gateway.envoyproxy.io/owning-gateway-name: homelab
+        ports:
+        - protocol: TCP
+          port: 10443
+  external:
+    type: cilium
+    forceRename: radarr
+    endpointSelector:
+      matchLabels:
+        app.kubernetes.io/name: radarr
+    egress:
+    - toFQDNs:
+      - matchName: api.radarr.video
+      - matchName: image.tmdb.org
+      - matchName: treasure-maps.com
+      - matchName: file.treasure-maps.com
+      - matchName: api.nzbgeek.info
+      toPorts:
+      - ports:
+        - port: '443'
+          protocol: TCP
+    - toEndpoints:
+      - matchLabels:
+          k8s:io.kubernetes.pod.namespace: kube-system
+          k8s:k8s-app: kube-dns
+      toPorts:
+      - ports:
+        - port: '53'
+          protocol: ANY
+        rules:
+          dns:
+          - matchPattern: '*'
+route:
+  main:
+    namespaceOverride: envoy-gateway-system
+    hostnames:
+    - radarr.apps.homeops.wahner.dev
+    parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+      sectionName: https
+    - name: homelab-tailscale
+      namespace: envoy-gateway-system
+      sectionName: https
+    rules:
+    - matches:
+      - path:
+          type: PathPrefix
+          value: /
+      filters:
+      - type: RequestHeaderModifier
+        requestHeaderModifier:
+          remove:
+          - X-Forwarded-Host
+      backendRefs:
+      - identifier: main
+        port: http
