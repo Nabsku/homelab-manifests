@@ -10,7 +10,7 @@
     "custom.regex"
   ],
   "helm-values": {
-    "includePaths": ["apps/bazarr/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml"],
+    "includePaths": ["apps/bazarr/values.yaml", "apps/digarr/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml"],
     "pinDigests": true
   },
   "dependencyDashboard": {
