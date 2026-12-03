@@ -32,7 +32,7 @@ controllers:
       bazarr:
         image:
           repository: ghcr.io/hotio/bazarr
-          tag: release-1.6.2@sha256:d5c9377b947b7265ed1c4c7ae63d2088213d47a14908836961f041d70a89c46d
+          tag: release-1.6.2@sha256:f2ded23c9789cf1b3a3ecda1e52c5c9bcf231e39cc57ae2e36ccc1d060d2b783
         workingDir: /app/bin
         command:
         - /bin/sh
