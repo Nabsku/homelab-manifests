@@ -1,0 +1,101 @@
+global:
+  nameOverride: prometheus-auth
+  fullnameOverride: prometheus-auth
+  createDefaultServiceAccount: false
+controllers:
+  main:
+    type: deployment
+    replicas: 1
+    strategy: RollingUpdate
+    pod:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+    containers:
+      auth:
+        image:
+          repository: quay.io/oauth2-proxy/oauth2-proxy
+          tag: v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
+        args:
+          - --alpha-config=/etc/oauth2-proxy/oauth2-proxy.yaml
+          - --redirect-url=https://prometheus.apps.homeops.wahner.dev/oauth2/callback
+          - --skip-provider-button=true
+          - --reverse-proxy=true
+          - --trusted-proxy-ip=10.244.0.0/16
+          - --trusted-proxy-ip=fdcd:339a:53c5:100::/56
+          - --email-domain=*
+          - --ssl-insecure-skip-verify=false
+          - --cookie-name=__Host-prometheus-operator
+          - --cookie-path=/
+          - --cookie-secure=true
+          - --cookie-httponly=true
+          - --cookie-samesite=lax
+          - --cookie-expire=24h
+          - --cookie-refresh=0
+          - --skip-jwt-bearer-tokens=false
+          - --request-logging=false
+          - --auth-logging=false
+          # Preserve the proxy's message-free runtime template through Helm's tpl pass.
+          - --standard-logging-format={{ "{{.Timestamp}}" }} {{ "{{.File}}" }}
+          - --show-debug-on-error=false
+        env:
+          OAUTH2_PROXY_CLIENT_ID:
+            valueFrom:
+              secretKeyRef:
+                name: prometheus-auth
+                key: client-id
+          OAUTH2_PROXY_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: prometheus-auth
+                key: client-secret
+          OAUTH2_PROXY_COOKIE_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: prometheus-auth
+                key: cookie-secret
+        ports:
+          - name: http
+            containerPort: 4180
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /ready
+                port: http
+service:
+  main:
+    controller: main
+    type: ClusterIP
+    ports:
+      http:
+        port: 4180
+        targetPort: http
+persistence:
+  config:
+    type: configMap
+    name: prometheus-auth-config
+    globalMounts:
+      - path: /etc/oauth2-proxy
+        readOnly: true

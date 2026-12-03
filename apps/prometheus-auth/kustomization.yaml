@@ -1,0 +1,18 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+helmCharts:
+  - name: app-template
+    repo: oci://ghcr.io/bjw-s-labs/helm
+    version: 5.3.0
+    releaseName: prometheus-auth
+    namespace: monitoring
+    valuesFile: values.yaml
+    skipTests: true
+resources:
+  - external-secret.yaml
+  - network-policy.yaml
+configMapGenerator:
+  - name: prometheus-auth-config
+    namespace: monitoring
+    files:
+      - oauth2-proxy.yaml
