@@ -40,7 +40,7 @@ controllers:
       library-directory:
         image:
           repository: ghcr.io/hotio/radarr
-          tag: release-7.0.3.10918@sha256:b35190aa9714d4e84c99923cf2e95fa6de5b695a8edd935c6c4ffd9bb1dbdc66
+          tag: release-7.0.3.10918@sha256:a7aae64feb5e19d73b0e861e48b09c3ac9fac8fb17bd76a58fae4e0367b00865
         command:
         - /bin/sh
         - -c
@@ -50,7 +50,7 @@ controllers:
       radarr:
         image:
           repository: ghcr.io/hotio/radarr
-          tag: release-7.0.3.10918@sha256:b35190aa9714d4e84c99923cf2e95fa6de5b695a8edd935c6c4ffd9bb1dbdc66
+          tag: release-7.0.3.10918@sha256:a7aae64feb5e19d73b0e861e48b09c3ac9fac8fb17bd76a58fae4e0367b00865
         workingDir: /app/bin
         command:
         - /bin/sh
