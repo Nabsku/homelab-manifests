@@ -1,0 +1,96 @@
+replicas: 1
+rbac:
+  create: false
+serviceAccount:
+  create: false
+  name: kube-prometheus-stack-grafana
+image:
+  registry: docker.io
+  repository: grafana/grafana
+  tag: 13.3.1-distroless@sha256:54e297ac67e2b72572f926892f4e06074dc4f79f2a56ed9a9ca9a88a46f28733
+sidecar:
+  image:
+    registry: quay.io
+    repository: kiwigrid/k8s-sidecar
+    tag: 2.14.3@sha256:52d311dcedd587421a236c4d6c621f05614c40a51386e955e0699dca97ec0880
+  dashboards:
+    enabled: true
+    labelValue: "1"
+    searchNamespace: monitoring
+    resource: configmap
+  datasources:
+    enabled: true
+    labelValue: "1"
+    searchNamespace: monitoring
+    resource: configmap
+testFramework:
+  image:
+    registry: docker.io
+    repository: bats/bats
+    tag: 1.14.0@sha256:5322b877351fda0cc435de8c6116de7d0a2ec79d7c680132a0ef329a633bc66f
+deploymentStrategy:
+  type: Recreate
+# Keep the Pod template identical to the existing release.
+podAnnotations:
+  homeops.wahner.dev/recreate-transition: "true"
+admin:
+  existingSecret: grafana-admin
+initChownData:
+  enabled: false
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 472
+  runAsGroup: 472
+  fsGroup: 472
+  fsGroupChangePolicy: OnRootMismatch
+  seccompProfile:
+    type: RuntimeDefault
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  privileged: false
+  capabilities:
+    drop:
+      - ALL
+  seccompProfile:
+    type: RuntimeDefault
+envFromSecrets:
+  - name: grafana-oidc
+grafana.ini:
+  server:
+    root_url: https://grafana.apps.homeops.wahner.dev/
+  auth.generic_oauth:
+    enabled: true
+    name: ZITADEL
+    allow_sign_up: true
+    auto_login: true
+    scopes: openid profile email offline_access
+    auth_url: https://zitadel.apps.homeops.wahner.dev/oauth/v2/authorize
+    token_url: https://zitadel.apps.homeops.wahner.dev/oauth/v2/token
+    api_url: https://zitadel.apps.homeops.wahner.dev/oidc/v1/userinfo
+    use_pkce: true
+    use_refresh_token: true
+    validate_id_token: true
+    jwk_set_url: https://zitadel.apps.homeops.wahner.dev/oauth/v2/keys
+    groups_attribute_path: groups
+    allowed_groups: grafana_admin grafana_viewer
+    role_attribute_path: "contains(groups[*], 'grafana_admin') && 'Admin' || 'Viewer'"
+    role_attribute_strict: true
+    allow_assign_grafana_admin: false
+ingress:
+  enabled: false
+service:
+  type: ClusterIP
+  portName: http-web
+serviceMonitor:
+  enabled: true
+persistence:
+  enabled: true
+  type: pvc
+  existingClaim: grafana-config-v2
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 500m
+    memory: 512Mi
