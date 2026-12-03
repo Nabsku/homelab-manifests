@@ -1,0 +1,24 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: prometheus-tailscale
+  namespace: envoy-gateway-system
+spec:
+  parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+      sectionName: https
+    - name: homelab-tailscale
+      namespace: envoy-gateway-system
+      sectionName: https
+  hostnames:
+    - prometheus.apps.homeops.wahner.dev
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: prometheus-auth
+          namespace: monitoring
+          port: 4180
