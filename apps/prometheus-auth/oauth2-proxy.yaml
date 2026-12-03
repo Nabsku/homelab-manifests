@@ -1,0 +1,48 @@
+server:
+  bindAddress: 0.0.0.0:4180
+upstreamConfig:
+  upstreams:
+    - id: prometheus
+      path: /
+      uri: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090/
+      passHostHeader: true
+providers:
+  - id: zitadel
+    provider: oidc
+    clientID: "${OAUTH2_PROXY_CLIENT_ID}"
+    clientSecret: "${OAUTH2_PROXY_CLIENT_SECRET}"
+    scope: openid
+    allowedGroups:
+      - prometheus_operator
+    code_challenge_method: S256
+    skipClaimsFromProfileURL: true
+    oidcConfig:
+      issuerURL: https://zitadel.apps.homeops.wahner.dev
+      emailClaim: sub
+      insecureSkipNonce: false
+      insecureSkipIssuerVerification: false
+# Empty values strip incoming credentials without injecting user or token claims.
+injectRequestHeaders:
+  - name: Authorization
+    preserveRequestValue: false
+  - name: X-Forwarded-User
+    preserveRequestValue: false
+  - name: X-Forwarded-Email
+    preserveRequestValue: false
+  - name: X-Forwarded-Groups
+    preserveRequestValue: false
+  - name: X-Forwarded-Preferred-Username
+    preserveRequestValue: false
+  - name: X-Forwarded-Access-Token
+    preserveRequestValue: false
+  - name: X-Auth-Request-User
+    preserveRequestValue: false
+  - name: X-Auth-Request-Email
+    preserveRequestValue: false
+  - name: X-Auth-Request-Groups
+    preserveRequestValue: false
+  - name: X-Auth-Request-Preferred-Username
+    preserveRequestValue: false
+  - name: X-Auth-Request-Access-Token
+    preserveRequestValue: false
+injectResponseHeaders: []
