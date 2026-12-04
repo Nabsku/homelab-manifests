@@ -1,0 +1,182 @@
+commonLabels:
+  helm.sh/chart: wanderer-0.4.3
+web:
+  replicaCount: 1
+  origin: https://wanderer.apps.homeops.wahner.dev
+  image:
+    repository: docker.io/flomp/wanderer-web
+    digest: sha256:1b5c37484eafc983fdcffa08596d941f63a9942a02de8cd5c6f697036cbc4d7c
+    pullPolicy: IfNotPresent
+  config:
+    bodySizeLimit: "104857600"
+    publicPocketbaseURL: https://wanderer-pb.apps.homeops.wahner.dev
+    disableSignup: false
+    privateInstance: true
+  ingress:
+    enabled: false
+  persistence:
+    existingClaim: wanderer-web-uploads-v2
+    storageClass: longhorn
+    size: 20Gi
+database:
+  replicaCount: 1
+  image:
+    repository: docker.io/flomp/wanderer-db
+    digest: sha256:772f52a394c99f6c6a8d11cbb6e3e4e834e64e9755320c3a0300bbe6c2b984a3
+    pullPolicy: IfNotPresent
+  ingress:
+    enabled: false
+  persistence:
+    data:
+      existingClaim: wanderer-database-data-v2
+      storageClass: longhorn
+      size: 20Gi
+    plugins:
+      existingClaim: wanderer-database-plugins-v2
+      storageClass: longhorn
+      size: 2Gi
+search:
+  replicaCount: 1
+  # Review database migration and rollback before upgrading the search image.
+  image:
+    repository: docker.io/getmeili/meilisearch
+    tag: v1.56.2
+    digest: sha256:84d916d788ebf0c19f9bd0cc880bdac5d5ff9a42b82230dc43abadd7db306a8f
+    pullPolicy: IfNotPresent
+  persistence:
+    existingClaim: wanderer-search-data-v2
+    storageClass: longhorn
+    size: 20Gi
+  config:
+    environment: production
+    noAnalytics: true
+  extraEnv:
+    - name: MEILI_UPGRADE_DB
+      value: "true"
+tools:
+  curl:
+    image:
+      repository: docker.io/curlimages/curl
+      tag: 8.23.0
+      digest: sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+      pullPolicy: IfNotPresent
+garminSync:
+  enabled: true
+  schedule: "0 */6 * * *"
+  suspend: false
+  image:
+    repository: ghcr.io/nabsku/wanderer-garmin-sync
+    tag: 0.4.5
+    digest: sha256:955f1178f8f1124af004dc0cdd67288fa12067ad0402807bec23041a5ef2beaf
+    pullPolicy: IfNotPresent
+  sources:
+    garminConnect:
+      enabled: true
+      secret:
+        existingSecret: garmin-connect
+        emailKey: garmin-email
+        passwordKey: garmin-password
+      downloadFormat: original
+      pageSize: 1000
+      maxPages: 2000
+    officialExport:
+      enabled: false
+  fitMode: preserve
+  wanderer:
+    url: ""
+    existingSecret: wanderer-garmin-sync
+    tokenKey: api-token
+  persistence:
+    enabled: true
+    existingClaim: wanderer-garmin-sync-v2
+    storageClass: longhorn
+    accessModes:
+      - ReadWriteOnce
+    size: 50Gi
+    keep: true
+secret:
+  existingSecret: wanderer-secrets
+serviceAccount:
+  automountServiceAccountToken: false
+networkPolicy:
+  enabled: true
+  webIngress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: proxy
+              gateway.envoyproxy.io/owning-gateway-name: homelab
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: proxy
+              gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: wanderer
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: garmin-sync
+      ports:
+        - protocol: TCP
+          port: 3000
+  webEgress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: proxy
+              gateway.envoyproxy.io/owning-gateway-name: homelab
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: proxy
+              gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+      ports:
+        - protocol: TCP
+          port: 10443
+  databaseEgress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: proxy
+              gateway.envoyproxy.io/owning-gateway-name: homelab
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: envoy
+              app.kubernetes.io/component: proxy
+              gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+      ports:
+        - protocol: TCP
+          port: 10443
+  searchEgress: []
+  garminSyncEgress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: wanderer
+              app.kubernetes.io/instance: wanderer
+              app.kubernetes.io/component: web
+      ports:
+        - protocol: TCP
+          port: 3000

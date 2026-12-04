@@ -36,6 +36,12 @@
       "groupName": "Seerr"
     },
     {
+      "description": "Update Wanderer and its application images together",
+      "matchFileNames": ["apps/wanderer/**"],
+      "matchDepNames": ["!docker.io/getmeili/meilisearch"],
+      "groupName": "Wanderer"
+    },
+    {
       "description": "Allow timestamp-less Docker updates while retaining known-date age checks",
       "matchDatasources": ["docker"],
       "minimumReleaseAgeBehaviour": "timestamp-optional"
@@ -117,6 +123,31 @@
       "versioningTemplate": "docker",
       "depTypeTemplate": "container",
       "autoReplaceStringTemplate": "{{{indentation}}}imageName: {{{depName}}}:{{{newValue}}}{{#if newDigest}}@{{{newDigest}}}{{/if}}"
+    },
+    {
+      "description": "Update the digest-only Wanderer web and database images",
+      "customType": "regex",
+      "managerFilePatterns": ["/^apps\\/wanderer\\/values\\.yaml$/"],
+      "matchStrings": [
+        "(?<indentation>[ \\t]*)repository:[ \\t]*(?<depName>docker\\.io/flomp/wanderer-(?:web|db))[ \\t]*\\n[ \\t]+digest:[ \\t]*(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "currentValueTemplate": "latest",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker",
+      "depTypeTemplate": "container",
+      "autoReplaceStringTemplate": "{{{indentation}}}repository: {{{depName}}}\n{{{indentation}}}digest: {{{newDigest}}}"
+    },
+    {
+      "description": "Update Wanderer image tags with their separate digests",
+      "customType": "regex",
+      "managerFilePatterns": ["/^apps\\/wanderer\\/values\\.yaml$/"],
+      "matchStrings": [
+        "(?<indentation>[ \\t]*)repository:[ \\t]*(?<depName>ghcr\\.io/nabsku/wanderer-garmin-sync|docker\\.io/curlimages/curl|docker\\.io/getmeili/meilisearch)[ \\t]*\\n[ \\t]+tag:[ \\t]*(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)[ \\t]*\\n[ \\t]+digest:[ \\t]*(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker",
+      "depTypeTemplate": "container",
+      "autoReplaceStringTemplate": "{{{indentation}}}repository: {{{depName}}}\n{{{indentation}}}tag: {{{newValue}}}\n{{{indentation}}}digest: {{{newDigest}}}"
     }
   ]
 }
