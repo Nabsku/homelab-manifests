@@ -1,0 +1,65 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: wanderer-private-gateway-routes
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: wanderer
+    resourceRules:
+      - apiGroups: [gateway.networking.k8s.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [httproutes, grpcroutes]
+        scope: Namespaced
+  variables:
+    # Only HTTPRoute may pass; GRPCRoute has a different rule schema.
+    - name: route
+      expression: dyn(object.spec)
+    - name: rule
+      expression: variables.route.rules[0]
+    - name: backend
+      expression: variables.rule.backendRefs[0]
+  validations:
+    - expression: >-
+        request.resource.resource == 'httproutes' &&
+        size(variables.route.parentRefs) == 2 &&
+        variables.route.parentRefs.exists(p, p.name == 'homelab') &&
+        variables.route.parentRefs.exists(p, p.name == 'homelab-tailscale') &&
+        variables.route.parentRefs.all(p,
+          p.namespace == 'envoy-gateway-system' &&
+          (!has(p.group) || p.group == 'gateway.networking.k8s.io') &&
+          (!has(p.kind) || p.kind == 'Gateway') &&
+          p.sectionName == 'https' && !has(p.port)) &&
+        size(variables.route.rules) == 1 &&
+        !has(variables.rule.name) &&
+        (!has(variables.rule.filters) || size(variables.rule.filters) == 0) &&
+        !has(variables.rule.timeouts) && !has(variables.rule.retry) &&
+        !has(variables.rule.sessionPersistence) &&
+        size(variables.rule.matches) == 1 &&
+        variables.rule.matches.all(m,
+          m.path.type == 'PathPrefix' && m.path.value == '/' &&
+          !has(m.method) && !has(m.headers) && !has(m.queryParams)) &&
+        size(variables.rule.backendRefs) == 1 &&
+        (!has(variables.backend.namespace) || variables.backend.namespace == 'wanderer') &&
+        (!has(variables.backend.group) || variables.backend.group == '') &&
+        (!has(variables.backend.kind) || variables.backend.kind == 'Service') &&
+        (!has(variables.backend.weight) || variables.backend.weight == 1) &&
+        (!has(variables.backend.filters) || size(variables.backend.filters) == 0) &&
+        ((object.metadata.name == 'wanderer' &&
+          variables.route.hostnames == ['wanderer.apps.homeops.wahner.dev'] &&
+          variables.backend.name == 'wanderer-web' && variables.backend.port == 3000) ||
+         (object.metadata.name == 'wanderer-pocketbase' &&
+          variables.route.hostnames == ['wanderer-pb.apps.homeops.wahner.dev'] &&
+          variables.backend.name == 'wanderer-database' && variables.backend.port == 8090))
+      message: Only the Wanderer web and PocketBase HTTPS routes are allowed in this namespace.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: wanderer-private-gateway-routes
+spec:
+  policyName: wanderer-private-gateway-routes
+  validationActions: [Deny]
