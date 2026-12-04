@@ -7,15 +7,11 @@
   "enabledManagers": [
     "kustomize",
     "helm-values",
-    "kubernetes",
     "custom.regex"
   ],
   "helm-values": {
     "includePaths": ["apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/victorialogs/values.yaml"],
     "pinDigests": true
-  },
-  "kubernetes": {
-    "managerFilePatterns": ["/^platform\\/cilium\\/bootstrap\\/cilium\\.yaml$/"]
   },
   "dependencyDashboard": {
     "enabled": true
@@ -25,17 +21,16 @@
   "commitMessagePrefix": "chore(deps):",
   "packageRules": [
     {
-      "description": "Open Cilium chart updates as drafts for seed regeneration",
+      "description": "Require manual merges for Cilium chart updates",
       "matchManagers": ["kustomize"],
       "matchFileNames": ["platform/cilium/kustomization.yaml"],
       "matchDatasources": ["helm"],
       "matchPackageNames": ["cilium"],
-      "draftPR": true,
       "automerge": false
     },
     {
-      "description": "Keep Cilium values and seed image pins together",
-      "matchFileNames": ["platform/cilium/values.yaml", "platform/cilium/bootstrap/cilium.yaml"],
+      "description": "Group Cilium runtime image overrides",
+      "matchFileNames": ["platform/cilium/values.yaml"],
       "matchDatasources": ["docker"],
       "groupName": "Cilium images",
       "automerge": false
