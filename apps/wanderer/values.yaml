@@ -40,8 +40,8 @@ search:
   # Review database migration and rollback before upgrading the search image.
   image:
     repository: docker.io/getmeili/meilisearch
-    tag: v1.56.2
-    digest: sha256:84d916d788ebf0c19f9bd0cc880bdac5d5ff9a42b82230dc43abadd7db306a8f
+    tag: v1.59.0
+    digest: sha256:f87f19d4f165dafa4fd62cfb8696794f875b330248d59dc8ae21b4ec368dcd1b
     pullPolicy: IfNotPresent
   persistence:
     existingClaim: wanderer-search-data-v2
