@@ -1,0 +1,32 @@
+serviceAccount:
+  create: false
+  # The chart omits the pod's automount setting unless an account name is set.
+  name: default
+  automountToken: false
+server:
+  fullnameOverride: victorialogs
+  replicaCount: 1
+  image:
+    registry: docker.io
+    repository: victoriametrics/victoria-logs
+    tag: v1.55.0@sha256:7bec543b83cbff641e4b568c6f28d8e9cd779e4eab3add9f8806c32af23ea1e1
+  retentionPeriod: 15d
+  persistentVolume:
+    existingClaim: victorialogs-data-v2
+  podSecurityContext:
+    runAsGroup: 2000
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+  service:
+    type: ClusterIP
+  ingress:
+    enabled: false
+  route:
+    enabled: false
+  serviceMonitor:
+    enabled: true
+    extraLabels:
+      release: kube-prometheus-stack
+vector:
+  enabled: false

@@ -10,7 +10,7 @@
     "custom.regex"
   ],
   "helm-values": {
-    "includePaths": ["apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml"],
+    "includePaths": ["apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/victorialogs/values.yaml"],
     "pinDigests": true
   },
   "dependencyDashboard": {
@@ -34,6 +34,10 @@
         "ghcr.io/seerr-team/seerr"
       ],
       "groupName": "Seerr"
+    },
+    {
+      "matchFileNames": ["apps/victorialogs/**"],
+      "groupName": "VictoriaLogs"
     },
     {
       "description": "Update Wanderer and its application images together",

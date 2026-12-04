@@ -1,0 +1,59 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: victorialogs
+  namespace: victorialogs
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: victorialogs
+      app.kubernetes.io/name: victoria-logs-single
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": vector-logs
+            "k8s:io.cilium.k8s.policy.serviceaccount": vector
+      toPorts:
+        - ports:
+            - port: "9428"
+              protocol: TCP
+          rules:
+            http:
+              - method: "^POST$"
+                path: '^/insert/jsonline(\?.*)?$'
+              - method: "^(GET|HEAD)$"
+                path: "^/health$"
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": monitoring
+            "k8s:io.cilium.k8s.policy.serviceaccount": kube-prometheus-stack-grafana
+      toPorts:
+        - ports:
+            - port: "9428"
+              protocol: TCP
+          rules:
+            http:
+              - method: "^(GET|POST)$"
+                path: '^/select/logsql/[a-z_]+(\?.*)?$'
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": monitoring
+            "k8s:io.cilium.k8s.policy.serviceaccount": kube-prometheus-stack-prometheus
+      toPorts:
+        - ports:
+            - port: "9428"
+              protocol: TCP
+          rules:
+            http:
+              - method: "^GET$"
+                path: "^/metrics$"
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "9428"
+              protocol: TCP
+  egress:
+    - {}
