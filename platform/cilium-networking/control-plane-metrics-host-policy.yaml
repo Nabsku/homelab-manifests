@@ -1,0 +1,72 @@
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: control-plane-metrics-host
+spec:
+  description: Restrict control-plane metrics ports without restricting other host traffic
+  nodeSelector:
+    matchExpressions:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+  enableDefaultDeny:
+    ingress: false
+    egress: false
+  ingress:
+    - fromEntities:
+        - all
+  ingressDeny:
+    - fromEntities:
+        - world
+        - remote-node
+        # kube-apiserver also matches the local host on control-plane nodes;
+        # non-host API-server identities are denied separately below.
+        - init
+        - health
+        - unmanaged
+        - ingress
+      toPorts:
+        - ports:
+            - port: "10257"
+              protocol: TCP
+            - port: "10259"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            "reserved:kube-apiserver": ""
+          matchExpressions:
+            - key: "reserved:host"
+              operator: DoesNotExist
+      toPorts:
+        - ports:
+            - port: "10257"
+              protocol: TCP
+            - port: "10259"
+              protocol: TCP
+    - fromEndpoints:
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: Exists
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: NotIn
+              values:
+                - monitoring
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: Exists
+            - key: k8s:app.kubernetes.io/name
+              operator: NotIn
+              values:
+                - prometheus
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: Exists
+            - key: k8s:prometheus
+              operator: NotIn
+              values:
+                - kube-prometheus-stack-prometheus
+      toPorts:
+        - ports:
+            - port: "10257"
+              protocol: TCP
+            - port: "10259"
+              protocol: TCP
