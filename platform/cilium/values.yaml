@@ -1,0 +1,93 @@
+ipam:
+  mode: kubernetes
+
+image:
+  # renovate: datasource=docker
+  override: quay.io/cilium/cilium:v1.20.5@sha256:aa72499f075ad729947ea91b026218aceba24f1a8e4534bf36b8368c7c561526
+envoy:
+  image:
+    # renovate: datasource=docker
+    override: quay.io/cilium/cilium-envoy:v1.40.2-1795609771-5e051cda96b19825796c95997bea02dbb51b9fc6@sha256:618393c3220fdd8279ff8b35a1eb1bc52b00f81fbdad99f0f9cd16bf0c6a28d4
+
+ipv6:
+  enabled: false
+
+# Match Envoy's exclusion label to quiesce both before releasing Node CIDRs.
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - key: cilium.io/no-schedule
+              operator: NotIn
+              values: ["true"]
+
+kubeProxyReplacement: true
+socketLB:
+  hostNamespaceOnly: true
+k8sServiceHost: localhost
+k8sServicePort: 7445
+
+# Native BPF masquerading uses the Talos node's primary network device.
+bpf:
+  masquerade: true
+devices: ens18
+hostFirewall:
+  enabled: true
+
+# Argo CD reuses this file after bootstrap and must roll both components when
+# the shared Cilium configuration changes.
+rollOutCiliumPods: true
+operator:
+  image:
+    # renovate: datasource=docker
+    override: quay.io/cilium/operator-generic:v1.20.5@sha256:c6e7de6665aa9701db86c4fe46828a75a0d167afe084a9ffb5bce34b2c4fa8c4
+  rollOutPods: true
+  skipCRDCreation: false
+
+securityContext:
+  capabilities:
+    ciliumAgent:
+      - CHOWN
+      - KILL
+      - NET_ADMIN
+      - NET_RAW
+      - IPC_LOCK
+      - SYS_ADMIN
+      - SYS_RESOURCE
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    cleanCiliumState:
+      - NET_ADMIN
+      - SYS_ADMIN
+      - SYS_RESOURCE
+
+cgroup:
+  autoMount:
+    enabled: false
+  hostRoot: /sys/fs/cgroup
+
+hubble:
+  enabled: false
+
+l2announcements:
+  enabled: true
+
+# The /26 pool has 62 usable addresses after reserving both ends.
+# Cilium's worst-case formula is services / 5s renew deadline = 12.4 QPS.
+# 15 QPS plus a 20-request burst is the next round tripwire above that load.
+k8sClientRateLimit:
+  qps: 15
+  burst: 20
+
+# Make the rendered Kubernetes objects stable across supported Helm releases.
+debug:
+  enabled: false
+  verbose: ""
+policyCIDRMatchMode: []
+nodePort:
+  addresses: []
+k8s:
+  apiServerURLs: https://localhost:7445
