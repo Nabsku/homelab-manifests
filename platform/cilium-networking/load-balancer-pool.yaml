@@ -1,0 +1,8 @@
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: homenet
+spec:
+  allowFirstLastIPs: "No"
+  blocks:
+    - cidr: 10.10.10.128/26
