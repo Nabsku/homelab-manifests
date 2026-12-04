@@ -7,11 +7,15 @@
   "enabledManagers": [
     "kustomize",
     "helm-values",
+    "kubernetes",
     "custom.regex"
   ],
   "helm-values": {
     "includePaths": ["apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/victorialogs/values.yaml"],
     "pinDigests": true
+  },
+  "kubernetes": {
+    "managerFilePatterns": ["/^platform\\/cilium\\/bootstrap\\/cilium\\.yaml$/"]
   },
   "dependencyDashboard": {
     "enabled": true
@@ -20,6 +24,28 @@
   "minimumReleaseAge": "1 days",
   "commitMessagePrefix": "chore(deps):",
   "packageRules": [
+    {
+      "description": "Open Cilium chart updates as drafts for seed regeneration",
+      "matchManagers": ["kustomize"],
+      "matchFileNames": ["platform/cilium/kustomization.yaml"],
+      "matchDatasources": ["helm"],
+      "matchPackageNames": ["cilium"],
+      "draftPR": true,
+      "automerge": false
+    },
+    {
+      "description": "Keep Cilium values and seed image pins together",
+      "matchFileNames": ["platform/cilium/values.yaml", "platform/cilium/bootstrap/cilium.yaml"],
+      "matchDatasources": ["docker"],
+      "groupName": "Cilium images",
+      "automerge": false
+    },
+    {
+      "description": "Recognize Cilium Envoy releases with changing build timestamps and hashes",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["quay.io/cilium/cilium-envoy"],
+      "versioning": "regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-(?<build>\\d+)-[a-f0-9]+$"
+    },
     {
       "matchPackageNames": [
         "prometheus-blackbox-exporter",
@@ -100,6 +126,17 @@
     }
   ],
   "customManagers": [
+    {
+      "description": "Update annotated Cilium image overrides",
+      "customType": "regex",
+      "managerFilePatterns": ["/^platform\\/cilium\\/values\\.yaml$/"],
+      "matchStrings": [
+        "# renovate: datasource=docker\\n[ \\t]+[A-Za-z][A-Za-z0-9_-]*:[ \\t]*(?<depName>[A-Za-z0-9][A-Za-z0-9._/-]*):(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker",
+      "depTypeTemplate": "container"
+    },
     {
       "customType": "regex",
       "managerFilePatterns": [
