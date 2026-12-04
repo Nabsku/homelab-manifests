@@ -13,5 +13,6 @@ _Kubernetes workloads for my homelab_
 ## Workloads
 
 - [Blackbox Exporter](apps/blackbox-exporter) — HTTP probes for Prometheus.
+- [VictoriaLogs](apps/victorialogs) — internal Kubernetes log storage and search through Grafana.
 
 <sub>Layout inspired by <a href="https://github.com/onedr0p/home-ops">onedr0p/home-ops</a>.</sub>
