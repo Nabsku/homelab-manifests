@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - garmin-sync-v2.yaml
+  - web-uploads-v2.yaml
+  - database-data-v2.yaml
+  - database-plugins-v2.yaml
+  - search-data-v2.yaml
+  - external-secret.yaml
+  - garmin-connect-external-secret.yaml
+  - garmin-sync-external-secret.yaml
+  - private-gateway-routes-policy.yaml
+  - internal-service-policy.yaml
+  - network-policy.yaml
+  - cilium-network-policy.yaml

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wanderer-database-data-v2
+  namespace: wanderer
+  labels:
+    homeops.wahner.dev/migration: wanderer-database-v2-20261115
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+  storageClassName: longhorn-v2
+  volumeMode: Filesystem

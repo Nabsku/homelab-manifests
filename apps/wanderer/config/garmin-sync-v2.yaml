@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wanderer-garmin-sync-v2
+  namespace: wanderer
+  labels:
+    homeops.wahner.dev/migration: wanderer-garmin-sync-v2-20261119
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: longhorn-v2
+  volumeMode: Filesystem

@@ -10,3 +10,4 @@ helmCharts:
     skipTests: true
 resources:
   - httproutes.yaml
+  - config
