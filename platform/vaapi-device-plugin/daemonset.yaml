@@ -1,0 +1,49 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: vaapi-device-plugin
+  labels:
+    app.kubernetes.io/name: vaapi-device-plugin
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vaapi-device-plugin
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vaapi-device-plugin
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 0
+        runAsGroup: 0
+        seccompProfile:
+          type: RuntimeDefault
+      nodeSelector:
+        feature.node.kubernetes.io/vaapi-candidate: "true"
+      containers:
+        - name: device-plugin
+          image: docker.io/squat/generic-device-plugin:0.2.0@sha256:66c8d5c270eb2b721f1064c549b9b7898152a6d2f0163380a5d37dc7636c20ff
+          args:
+            - --listen=127.0.0.1:8080
+            - --device={"name":"vaapi","groups":[{"paths":[{"path":"/dev/dri/renderD128","permissions":"rw"}]}]}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: kubelet-device-plugins
+              mountPath: /var/lib/kubelet/device-plugins
+            - name: drm
+              mountPath: /dev/dri
+              readOnly: true
+      volumes:
+        - name: kubelet-device-plugins
+          hostPath:
+            path: /var/lib/kubelet/device-plugins
+            type: Directory
+        - name: drm
+          hostPath:
+            path: /dev/dri
+            type: Directory
