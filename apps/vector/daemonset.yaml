@@ -1,0 +1,122 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: vector
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vector
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vector
+        vector.dev/exclude: "true"
+    spec:
+      serviceAccountName: vector
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        kubernetes.io/os: linux
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+        - key: homelab.wahner.dev/runtime
+          value: kata
+          effect: NoSchedule
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        # Talos CRI log files are 0640 root:root.
+        supplementalGroups: [0]
+        supplementalGroupsPolicy: Strict
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: own-checkpoint
+          image: docker.io/library/busybox:1.37.0@sha256:66a6306db78bf2dbf3487f293aa8d6990d8e506fdffab9cc43fe422becf886e4
+          command: [chown, "65532:65532", /state]
+          securityContext:
+            runAsNonRoot: false
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+              add: [CHOWN]
+          volumeMounts:
+            - name: state
+              mountPath: /state
+      containers:
+        - name: vector
+          image: docker.io/timberio/vector:0.63.0-debian@sha256:2539fba41503cb254d07478067d3f2d5fef14c131169ead5ab6ce575bb1e3a64
+          command: [/bin/sh, -ec]
+          args:
+            - |
+              # Keep the first start time across collector restarts.
+              if [ ! -e /state/cutover ]; then
+                date -u +%Y-%m-%dT%H:%M:%S.%NZ > /state/.cutover
+                mv /state/.cutover /state/cutover
+              fi
+              VECTOR_CUTOVER_AT="$(cat /state/cutover)"
+              export VECTOR_CUTOVER_AT
+              exec vector --config /etc/vector/vector.yaml
+          env:
+            - name: VECTOR_SELF_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          resources:
+            requests:
+              cpu: 10m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: pod-logs
+              mountPath: /var/log/pods
+              readOnly: true
+            - name: state
+              mountPath: /state
+            - name: config
+              mountPath: /etc/vector
+              readOnly: true
+            - name: api
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+      volumes:
+        - name: pod-logs
+          hostPath:
+            path: /var/log/pods
+            type: Directory
+        - name: state
+          hostPath:
+            path: /var/lib/vector-logs
+            type: DirectoryOrCreate
+        - name: config
+          configMap:
+            name: vector
+        - name: api
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: token
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+              - downwardAPI:
+                  items:
+                    - path: namespace
+                      fieldRef:
+                        fieldPath: metadata.namespace
