@@ -15,7 +15,7 @@
     "pinDigests": true
   },
   "kubernetes": {
-    "managerFilePatterns": ["/^apps\\/vector\\/daemonset\\.yaml$/"],
+    "managerFilePatterns": ["/^apps\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/daemonset\\.yaml$/"],
     "pinDigests": true
   },
   "dependencyDashboard": {
