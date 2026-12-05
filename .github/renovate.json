@@ -11,7 +11,7 @@
     "custom.regex"
   ],
   "helm-values": {
-    "includePaths": ["apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/victorialogs/values.yaml"],
+    "includePaths": ["apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/node-exporter/values.yaml", "apps/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/victorialogs/values.yaml"],
     "pinDigests": true
   },
   "kubernetes": {
@@ -58,6 +58,12 @@
         "quay.io/prometheus/blackbox-exporter"
       ],
       "groupName": "Blackbox Exporter",
+      "automerge": false
+    },
+    {
+      "matchFileNames": ["apps/node-exporter/**"],
+      "matchDepNames": ["prometheus-node-exporter", "quay.io/prometheus/node-exporter"],
+      "groupName": "Node exporter",
       "automerge": false
     },
     {
