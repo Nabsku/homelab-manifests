@@ -1,0 +1,39 @@
+data_dir: /state
+sources:
+  pods:
+    type: kubernetes_logs
+    insert_namespace_fields: false
+    glob_minimum_cooldown_ms: 15000
+transforms:
+  since_cutover:
+    type: filter
+    inputs: [pods]
+    # Keep the first line of new Pods without sending logs from before our first start.
+    condition: >-
+      timestamp!(.timestamp) >= parse_timestamp!(get_env_var!("VECTOR_CUTOVER_AT"), format: "%+")
+  log_fields:
+    type: remap
+    inputs: [since_cutover]
+    # Keep the existing log fields without storing Pod annotations or labels.
+    source: |
+      . = {
+        "message": .message,
+        "timestamp": .timestamp,
+        "cluster": "homelab",
+        "namespace": .kubernetes.pod_namespace,
+        "container": .kubernetes.container_name,
+        "pod": .kubernetes.pod_name,
+        "collector": "vector",
+      }
+sinks:
+  victorialogs:
+    type: http
+    inputs: [log_fields]
+    uri: http://victorialogs.victorialogs.svc.cluster.local:9428/insert/jsonline?_stream_fields=cluster,namespace,container&_msg_field=message&_time_field=timestamp
+    compression: gzip
+    encoding:
+      codec: json
+    framing:
+      method: newline_delimited
+    healthcheck:
+      uri: http://victorialogs.victorialogs.svc.cluster.local:9428/health
