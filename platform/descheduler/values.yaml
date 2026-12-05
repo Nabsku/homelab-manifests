@@ -1,0 +1,52 @@
+kind: CronJob
+# Use the Kubernetes 1.36 runtime with the newer chart's narrower eviction RBAC.
+image:
+  repository: ghcr.io/nabsku/descheduler
+  tag: v0.36.0-nabsku.1@sha256:8ddfb5dd3fd4135f31b6595d2c6376905e7aa2e1e45b158a9e104711427123ee
+imagePullSecrets:
+  - name: descheduler-ghcr-pull
+priorityClassName: ""
+schedule: "0 * * * *"
+cmdOptions:
+  dry-run: false
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault
+deschedulerPolicy:
+  nodeSelector: "node-role.kubernetes.io/worker,!node-role.kubernetes.io/control-plane,!extensions.talos.dev/kata-containers"
+  maxNoOfPodsToEvictTotal: 1
+  profiles:
+    - name: default
+      pluginConfig:
+        - name: DefaultEvictor
+          args:
+            nodeFit: true
+            minReplicas: 2
+            podProtections:
+              extraEnabled:
+                - PodsWithPVC
+                - PodsWithoutPDB
+            namespaceLabelSelector:
+              matchExpressions:
+                - key: kubernetes.io/metadata.name
+                  operator: NotIn
+                  values:
+                    - kube-system
+                - key: descheduler-protected
+                  operator: DoesNotExist
+        - name: RemoveDuplicates
+        - name: LowNodeUtilization
+          args:
+            thresholds:
+              cpu: 40
+              memory: 20
+              pods: 15
+            targetThresholds:
+              cpu: 70
+              memory: 70
+              pods: 60
+      plugins:
+        balance:
+          enabled:
+            - RemoveDuplicates
+            - LowNodeUtilization
