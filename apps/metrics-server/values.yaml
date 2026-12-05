@@ -1,0 +1,51 @@
+image:
+  repository: registry.k8s.io/metrics-server/metrics-server
+  tag: v0.9.1@sha256:9b0ba1926e1d3089673f45461c3c1416109dea33b3ba3434048defd380df329b
+apiService:
+  create: true
+  insecureSkipTLSVerify: false
+tls:
+  type: cert-manager
+  clusterDomain: cluster.local
+  certManager:
+    addInjectorAnnotations: true
+replicas: 1
+priorityClassName: system-cluster-critical
+defaultArgs:
+  - --cert-dir=/tmp
+  - --kubelet-preferred-address-types=InternalIP,Hostname
+  - --kubelet-use-node-status-port
+  - --metric-resolution=15s
+args:
+  - --kubelet-certificate-authority=/etc/metrics-server/kubelet-ca/ca.crt
+extraVolumeMounts:
+  - name: kubelet-ca
+    mountPath: /etc/metrics-server/kubelet-ca
+    readOnly: true
+extraVolumes:
+  - name: kubelet-ca
+    configMap:
+      name: kube-root-ca.crt
+      items:
+        - key: ca.crt
+          path: ca.crt
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  privileged: false
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 1000
+  seccompProfile:
+    type: RuntimeDefault
+  capabilities:
+    drop:
+      - ALL
+    add:
+      - NET_BIND_SERVICE
+resources:
+  requests:
+    cpu: 100m
+    memory: 200Mi
