@@ -1,0 +1,28 @@
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: vaapi-candidate
+spec:
+  rules:
+    - name: intel-display-with-i915
+      labels:
+        feature.node.kubernetes.io/vaapi-candidate: "true"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            class: {op: InRegexp, value: ["^03"]}
+            vendor: {op: In, value: ["8086"]}
+        - feature: kernel.loadedmodule
+          matchExpressions:
+            i915: {op: Exists}
+    - name: amd-display-with-amdgpu
+      labels:
+        feature.node.kubernetes.io/vaapi-candidate: "true"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            class: {op: InRegexp, value: ["^03"]}
+            vendor: {op: In, value: ["1002"]}
+        - feature: kernel.loadedmodule
+          matchExpressions:
+            amdgpu: {op: Exists}
