@@ -1,0 +1,340 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: arc-controller
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames:
+      - arc-systems
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: arc
+      app.kubernetes.io/name: gha-rs-controller
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: arc-listener
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames:
+      - arc-systems
+  selector:
+    matchLabels:
+      actions.github.com/scale-set-name: homelab
+      actions.github.com/scale-set-namespace: github-runners
+      app.kubernetes.io/component: runner-scale-set-listener
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: kubiosity-arc-listener
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames:
+      - arc-systems
+  selector:
+    matchLabels:
+      actions.github.com/scale-set-name: kubiosity-amd64
+      actions.github.com/scale-set-namespace: kubiosity-runners
+      app.kubernetes.io/component: runner-scale-set-listener
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: kubiosity-ci-arc-listener
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames:
+      - arc-systems
+  selector:
+    matchLabels:
+      actions.github.com/scale-set-name: kubiosity-ci-amd64
+      actions.github.com/scale-set-namespace: kubiosity-runners
+      app.kubernetes.io/component: runner-scale-set-listener
+  podMetricsEndpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: arc-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: arc.health
+      rules:
+        - alert: ARCControllerMetricsUnavailable
+          expr: |
+            (max(up{job="monitoring/arc-controller"}) == 0)
+            or max(absent(up{job="monitoring/arc-controller"}))
+          for: 10m
+          labels:
+            component: arc
+            severity: warning
+          annotations:
+            summary: ARC controller metrics are unavailable
+            description: >-
+              Prometheus has not successfully scraped the ARC controller for
+              10 minutes. Check the controller pod, its metrics endpoint, and
+              Prometheus target discovery.
+        - alert: ARCScaleSetListenerUnavailable
+          expr: |
+            (max(gha_controller_running_listeners{
+              job="monitoring/arc-controller",
+              name=~"homelab-[^-]+-listener",
+              exported_namespace="arc-systems",
+              organization="Nabsku",
+              repository="homelab-gitops"
+            }) == 0)
+            or (max(up{job="monitoring/arc-listener"}) == 0)
+          for: 10m
+          labels:
+            component: arc
+            runner_scale_set: homelab
+            severity: warning
+          annotations:
+            summary: ARC listener is unavailable
+            description: >-
+              The homelab listener has been reported stopped or its metrics
+              endpoint has been unreachable for 10 minutes. Check the listener
+              pod and scrape path; GitHub jobs may not be assigned.
+        - alert: ARCScaleSetQueueStalled
+          expr: |
+            sum by (name, exported_namespace) (
+              gha_assigned_jobs{
+                name="homelab",
+                exported_namespace="github-runners"
+              }
+            ) > 0
+            and on (name, exported_namespace)
+            sum by (name, exported_namespace) (
+              gha_running_jobs{
+                name="homelab",
+                exported_namespace="github-runners"
+              }
+            ) == 0
+          for: 10m
+          labels:
+            component: arc
+            runner_scale_set: homelab
+            severity: critical
+          annotations:
+            summary: ARC job queue is stalled
+            description: >-
+              The homelab scale set has assigned GitHub jobs but no running
+              jobs for 10 minutes. Check runner provisioning, listener health,
+              and the ARC controller before rerunning workflows.
+        - alert: ARCScaleSetRunnerFailures
+          expr: |
+            gha_controller_failed_ephemeral_runners{
+              name="homelab",
+              exported_namespace="github-runners"
+            } > 0
+          for: 5m
+          labels:
+            component: arc
+            runner_scale_set: homelab
+            severity: critical
+          annotations:
+            summary: ARC ephemeral runners are failing
+            description: >-
+              The homelab scale set has reported failed ephemeral runners for
+              5 minutes. Check runner pod events, image admission, and ARC
+              controller logs.
+        - alert: ARCListenerMetricsUnavailable
+          expr: absent(up{job="monitoring/arc-listener"})
+          for: 10m
+          labels:
+            component: arc
+            runner_scale_set: homelab
+            severity: warning
+          annotations:
+            summary: ARC listener metrics target is missing
+            description: >-
+              Prometheus has not discovered the homelab listener metrics target
+              for 10 minutes. Check the listener Pod and its PodMonitor.
+    - name: arc.kubiosity.health
+      rules:
+        - alert: ARCScaleSetListenerUnavailable
+          expr: |
+            (max(gha_controller_running_listeners{
+              job="monitoring/arc-controller",
+              name=~"kubiosity-amd64-[^-]+-listener",
+              exported_namespace="arc-systems",
+              organization="Nabsku",
+              repository="Kubiosity"
+            }) == 0)
+            or (max(up{job="monitoring/kubiosity-arc-listener"}) == 0)
+          for: 10m
+          labels:
+            component: arc
+            runner_scale_set: kubiosity-amd64
+            severity: warning
+          annotations:
+            summary: ARC listener is unavailable
+            description: >-
+              The kubiosity-amd64 listener has been reported stopped or its
+              metrics endpoint has been unreachable for 10 minutes. Check the
+              listener pod and scrape path; GitHub jobs may not be assigned.
+        - alert: ARCScaleSetQueueStalled
+          expr: |
+            sum by (name, exported_namespace) (
+              gha_assigned_jobs{
+                name="kubiosity-amd64",
+                exported_namespace="kubiosity-runners"
+              }
+            ) > 0
+            and on (name, exported_namespace)
+            sum by (name, exported_namespace) (
+              gha_running_jobs{
+                name="kubiosity-amd64",
+                exported_namespace="kubiosity-runners"
+              }
+            ) == 0
+          for: 10m
+          labels:
+            component: arc
+            runner_scale_set: kubiosity-amd64
+            severity: critical
+          annotations:
+            summary: ARC job queue is stalled
+            description: >-
+              The kubiosity-amd64 scale set has assigned GitHub jobs but no running
+              jobs for 10 minutes. Check runner provisioning, listener health,
+              and the ARC controller before rerunning workflows.
+        - alert: ARCScaleSetRunnerFailures
+          expr: |
+            gha_controller_failed_ephemeral_runners{
+              name="kubiosity-amd64",
+              exported_namespace="kubiosity-runners"
+            } > 0
+          for: 5m
+          labels:
+            component: arc
+            runner_scale_set: kubiosity-amd64
+            severity: critical
+          annotations:
+            summary: ARC ephemeral runners are failing
+            description: >-
+              The kubiosity-amd64 scale set has reported failed ephemeral runners for
+              5 minutes. Check runner pod events, image admission, and ARC
+              controller logs.
+        - alert: ARCListenerMetricsUnavailable
+          expr: absent(up{job="monitoring/kubiosity-arc-listener"})
+          for: 10m
+          labels:
+            component: arc
+            runner_scale_set: kubiosity-amd64
+            severity: warning
+          annotations:
+            summary: ARC listener metrics target is missing
+            description: >-
+              Prometheus has not discovered the kubiosity-amd64 listener metrics
+              target for 10 minutes. Check the listener Pod and its PodMonitor.
+    - name: arc.kubiosity.ci.health
+      rules:
+        - alert: ARCScaleSetListenerUnavailable
+          expr: |
+            (max(gha_controller_running_listeners{
+              job="monitoring/arc-controller",
+              name=~"kubiosity-ci-amd64-[^-]+-listener",
+              exported_namespace="arc-systems",
+              organization="Nabsku",
+              repository="Kubiosity"
+            }) == 0)
+            or (max(up{job="monitoring/kubiosity-ci-arc-listener"}) == 0)
+          for: 10m
+          labels:
+            component: arc
+            runner_scale_set: kubiosity-ci-amd64
+            severity: warning
+          annotations:
+            summary: ARC listener is unavailable
+            description: >-
+              The kubiosity-ci-amd64 listener has been reported stopped or its
+              metrics endpoint has been unreachable for 10 minutes. Check the
+              listener pod and scrape path; GitHub jobs may not be assigned.
+        - alert: ARCScaleSetQueueStalled
+          expr: |
+            sum by (name, exported_namespace) (
+              gha_assigned_jobs{
+                name="kubiosity-ci-amd64",
+                exported_namespace="kubiosity-runners"
+              }
+            ) > 0
+            and on (name, exported_namespace)
+            sum by (name, exported_namespace) (
+              gha_running_jobs{
+                name="kubiosity-ci-amd64",
+                exported_namespace="kubiosity-runners"
+              }
+            ) == 0
+          for: 10m
+          labels:
+            component: arc
+            runner_scale_set: kubiosity-ci-amd64
+            severity: critical
+          annotations:
+            summary: ARC job queue is stalled
+            description: >-
+              The kubiosity-ci-amd64 scale set has assigned GitHub jobs but no running
+              jobs for 10 minutes. Check runner provisioning, listener health,
+              and the ARC controller before rerunning workflows.
+        - alert: ARCScaleSetRunnerFailures
+          expr: |
+            gha_controller_failed_ephemeral_runners{
+              name="kubiosity-ci-amd64",
+              exported_namespace="kubiosity-runners"
+            } > 0
+          for: 5m
+          labels:
+            component: arc
+            runner_scale_set: kubiosity-ci-amd64
+            severity: critical
+          annotations:
+            summary: ARC ephemeral runners are failing
+            description: >-
+              The kubiosity-ci-amd64 scale set has reported failed ephemeral runners for
+              5 minutes. Check runner pod events, image admission, and ARC
+              controller logs.
+        - alert: ARCListenerMetricsUnavailable
+          expr: absent(up{job="monitoring/kubiosity-ci-arc-listener"})
+          for: 10m
+          labels:
+            component: arc
+            runner_scale_set: kubiosity-ci-amd64
+            severity: warning
+          annotations:
+            summary: ARC listener metrics target is missing
+            description: >-
+              Prometheus has not discovered the kubiosity-ci-amd64 listener metrics
+              target for 10 minutes. Check the listener Pod and its PodMonitor.

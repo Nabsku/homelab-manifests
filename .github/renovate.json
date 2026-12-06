@@ -11,7 +11,7 @@
     "custom.regex"
   ],
   "helm-values": {
-    "includePaths": ["apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/metrics-server/values.yaml", "apps/node-exporter/values.yaml", "apps/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/victorialogs/values.yaml", "platform/descheduler/values.yaml", "platform/node-feature-discovery/values.yaml"],
+    "includePaths": ["apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/metrics-server/values.yaml", "apps/node-exporter/values.yaml", "apps/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/victorialogs/values.yaml", "platform/descheduler/values.yaml", "platform/kube-prometheus-stack/values.yaml", "platform/node-feature-discovery/values.yaml"],
     "pinDigests": true
   },
   "kubernetes": {
@@ -65,6 +65,18 @@
       "matchDepNames": ["prometheus-node-exporter", "quay.io/prometheus/node-exporter"],
       "groupName": "Node exporter",
       "automerge": false
+    },
+    {
+      "matchFileNames": ["platform/kube-prometheus-stack/**"],
+      "groupName": "Prometheus stack",
+      "automerge": false
+    },
+    {
+      "description": "Use the coupled image and CR version updates for Prometheus and Alertmanager",
+      "matchManagers": ["helm-values"],
+      "matchFileNames": ["platform/kube-prometheus-stack/values.yaml"],
+      "matchPackageNames": ["quay.io/prometheus/prometheus", "quay.io/prometheus/alertmanager"],
+      "enabled": false
     },
     {
       "matchPackageNames": [
@@ -138,6 +150,21 @@
     }
   ],
   "customManagers": [
+    {
+      "description": "Update Prometheus and Alertmanager image pins with their CR version fields",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^platform\\/kube-prometheus-stack\\/values\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?<indentation>[ \\t]*)image:[ \\t]*\\n[ \\t]+registry:[ \\t]*quay\\.io[ \\t]*\\n[ \\t]+repository:[ \\t]*(?<repository>prometheus/(?:prometheus|alertmanager))[ \\t]*\\n[ \\t]+tag:[ \\t]*(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)@(?<currentDigest>sha256:[a-f0-9]{64})[ \\t]*\\n[ \\t]+version:[ \\t]*[A-Za-z0-9_][A-Za-z0-9_.-]*"
+      ],
+      "depNameTemplate": "quay.io/{{{repository}}}",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker",
+      "depTypeTemplate": "container",
+      "autoReplaceStringTemplate": "{{{indentation}}}image:\n{{{indentation}}}  registry: quay.io\n{{{indentation}}}  repository: {{{replace '^quay.io/' '' depName}}}\n{{{indentation}}}  tag: {{{newValue}}}@{{{newDigest}}}\n{{{indentation}}}version: {{{newValue}}}"
+    },
     {
       "description": "Update annotated Cilium image overrides",
       "customType": "regex",

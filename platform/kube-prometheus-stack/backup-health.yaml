@@ -1,0 +1,241 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: backup-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: cnpg.backup.health
+      interval: 1m
+      rules:
+        - alert: CNPGBackupFailed
+          expr: |
+            max by (namespace) (barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp{namespace="zitadel", job="zitadel/zitadel-db-monitor"})
+            >
+            max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="zitadel", job="zitadel/zitadel-db-monitor"})
+          for: 5m
+          labels:
+            component: cnpg
+            severity: warning
+          annotations:
+            summary: ZITADEL database backup failed
+            description: >-
+              The latest recorded Barman backup failure (Unix time {{$value}})
+              is newer than the last success for 5 minutes. Check the CNPG Backup,
+              ObjectStore and plugin logs. Early setup failures may only appear
+              through the nightly freshness alert. Do not retry without approval.
+        - alert: CNPGBackupStale
+          # Latest 02:00 UTC start whose approved 1h completion allowance expired.
+          expr: |
+            max by (namespace) (barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="zitadel", job="zitadel/zitadel-db-monitor"})
+            < time() - ((time() - 3 * 3600) % 86400) - 3600
+          labels:
+            component: cnpg
+            severity: warning
+          annotations:
+            summary: ZITADEL database nightly backup is overdue
+            description: >-
+              No successful backup covers the latest 02:00 UTC run due by 03:00
+              UTC. Last success is Unix time {{$value}} (0 means none recorded).
+              Check ScheduledBackup, Backup and ObjectStore status. The owner
+              approved a 1h initial allowance; revise it after measuring real runs.
+        - alert: CNPGBackupMetricsUnavailable
+          expr: |
+            absent(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="zitadel", job="zitadel/zitadel-db-monitor"})
+            or
+            absent(barman_cloud_cloudnative_pg_io_last_failed_backup_timestamp{namespace="zitadel", job="zitadel/zitadel-db-monitor"})
+          for: 10m
+          labels:
+            component: cnpg
+            severity: critical
+          annotations:
+            summary: ZITADEL database backup metrics are missing
+            description: >-
+              A native Barman backup timestamp metric has been absent for 10
+              minutes. Backup alerts are blind. Check the existing CNPG PodMonitor,
+              instance exporter and plugin. Deprecated cnpg_collector backup
+              timestamps do not describe plugin-managed backups.
+        - alert: CNPGWALArchiveFailed
+          expr: |
+            (cnpg_pg_stat_archiver_last_failed_time{namespace="zitadel", job="zitadel/zitadel-db-monitor"}
+              > cnpg_pg_stat_archiver_last_archived_time{namespace="zitadel", job="zitadel/zitadel-db-monitor"})
+            and on (namespace, pod)
+            (cnpg_pg_replication_in_recovery{namespace="zitadel", job="zitadel/zitadel-db-monitor"} == 0)
+          for: 10m
+          labels:
+            component: cnpg
+            severity: critical
+          annotations:
+            summary: ZITADEL database WAL archiving has an unresolved failure
+            description: >-
+              The primary's last WAL failure (Unix time {{$value}}) is newer than
+              its last successful archive for 10 minutes, twice the configured
+              300s archive timeout. Check pg_stat_archiver and plugin/ObjectStore
+              errors. A successful archive clears this alert; old failures do not page.
+        # One sample per minute only while primary, pending, and metrics present.
+        - record: homelab:cnpg_pending_primary_wal:last_archive_timestamp_seconds
+          expr: |
+            cnpg_pg_stat_archiver_last_archived_time{namespace="zitadel", job="zitadel/zitadel-db-monitor"}
+            and on (namespace, pod)
+            (cnpg_collector_pg_wal_archive_status{namespace="zitadel", job="zitadel/zitadel-db-monitor", value="ready"} > 0)
+            and on (namespace, pod)
+            (cnpg_pg_replication_in_recovery{namespace="zitadel", job="zitadel/zitadel-db-monitor"} == 0)
+        - alert: CNPGWALArchiveStalled
+          # 11 consecutive 1m samples span the approved 10m observation budget.
+          expr: |
+            (cnpg_collector_pg_wal_archive_status{namespace="zitadel", job="zitadel/zitadel-db-monitor", value="ready"} > 0)
+            and on (namespace, pod)
+            (count_over_time(homelab:cnpg_pending_primary_wal:last_archive_timestamp_seconds[11m]) == 11)
+            and on (namespace, pod)
+            (changes(homelab:cnpg_pending_primary_wal:last_archive_timestamp_seconds[11m]) == 0)
+          labels:
+            component: cnpg
+            severity: critical
+          annotations:
+            summary: ZITADEL database WAL archiving has stopped progressing
+            description: >-
+              The primary has {{$value}} WAL files pending after 10 minutes of
+              confirmed primary-role pending with no archive timestamp progress.
+              This is twice the configured 300s archive timeout. Check archiver
+              and plugin logs. An idle database with no pending WAL does not alert.
+        - alert: CNPGWALMetricsUnavailable
+          expr: |
+            absent(
+              (cnpg_pg_replication_in_recovery{namespace="zitadel", job="zitadel/zitadel-db-monitor"} == 0)
+              and on (namespace, pod)
+              cnpg_pg_stat_archiver_last_archived_time{namespace="zitadel", job="zitadel/zitadel-db-monitor"}
+              and on (namespace, pod)
+              cnpg_pg_stat_archiver_last_failed_time{namespace="zitadel", job="zitadel/zitadel-db-monitor"}
+              and on (namespace, pod)
+              cnpg_collector_pg_wal_archive_status{namespace="zitadel", job="zitadel/zitadel-db-monitor", value="ready"}
+            )
+          for: 10m
+          labels:
+            namespace: zitadel
+            component: cnpg
+            severity: critical
+          annotations:
+            summary: ZITADEL database primary WAL metrics are missing
+            description: >-
+              No primary with all required WAL archive metrics has been observed
+              for 10 minutes. WAL failure alerts are blind. Check database role,
+              PodMonitor discovery, instance exporter and scrape health.
+    - name: longhorn.backup.health
+      rules:
+        # Static intent survives PVC deletion or kube-state-metrics inventory loss.
+        - record: homelab:longhorn_backup_expected:info
+          expr: |
+            label_replace(label_replace(vector(1), "pvc_namespace", "sabnzbd", "", ""), "pvc", "bazarr-config-v2", "", "")
+            or label_replace(label_replace(vector(1), "pvc_namespace", "sabnzbd", "", ""), "pvc", "bookshelf-config-v2", "", "")
+            or label_replace(label_replace(vector(1), "pvc_namespace", "sabnzbd", "", ""), "pvc", "jellyfin-config-v2", "", "")
+            or label_replace(label_replace(vector(1), "pvc_namespace", "sabnzbd", "", ""), "pvc", "radarr-config-v2", "", "")
+            or label_replace(label_replace(vector(1), "pvc_namespace", "sabnzbd", "", ""), "pvc", "sabnzbd-config-v2", "", "")
+            or label_replace(label_replace(vector(1), "pvc_namespace", "sabnzbd", "", ""), "pvc", "seerr-config-v2", "", "")
+            or label_replace(label_replace(vector(1), "pvc_namespace", "sabnzbd", "", ""), "pvc", "sonarr-config-v2", "", "")
+            or label_replace(label_replace(vector(1), "pvc_namespace", "prowlarr", "", ""), "pvc", "prowlarr-config-v2", "", "")
+            or label_replace(label_replace(vector(1), "pvc_namespace", "monitoring", "", ""), "pvc", "grafana-config-v2", "", "")
+            or label_replace(label_replace(vector(1), "pvc_namespace", "digarr", "", ""), "pvc", "digarr-data-v2", "", "")
+        # Use the approved claim set until each claim's first eligible run.
+        - record: homelab:longhorn_backup_first_run_grace:info
+          expr: |
+            label_replace(label_replace(
+              kube_persistentvolumeclaim_created
+                >= time() - ((time() - 4 * 3600) % 86400) - 3600,
+              "pvc_namespace", "$1", "namespace", "(.+)"),
+              "pvc", "$1", "persistentvolumeclaim", "(.+)")
+            and on (pvc_namespace, pvc) homelab:longhorn_backup_expected:info
+        - record: homelab:longhorn_backup_bound_volume:info
+          expr: |
+            max by (pvc_namespace, pvc, volume) (
+              label_replace(label_replace(label_replace(
+                label_replace(kube_persistentvolumeclaim_info{volumename!=""},
+                  "persistentvolume", "$1", "volumename", "(.+)")
+                * on (persistentvolume) group_left (csi_volume_handle)
+                max by (persistentvolume, csi_volume_handle) (
+                  kube_persistentvolume_info{csi_driver="driver.longhorn.io", csi_volume_handle!=""}
+                ),
+                "pvc_namespace", "$1", "namespace", "(.+)"),
+                "pvc", "$1", "persistentvolumeclaim", "(.+)"),
+                "volume", "$1", "csi_volume_handle", "(.+)")
+            ) and on (pvc_namespace, pvc) homelab:longhorn_backup_expected:info
+        - record: homelab:longhorn_backup_last_success:timestamp_seconds
+          expr: |
+            max by (pvc_namespace, pvc) (
+              longhorn_volume_last_backup_at
+              and on (pvc_namespace, pvc, volume) homelab:longhorn_backup_bound_volume:info
+            )
+        - alert: LonghornBackupStale
+          # Gate on CronJob creation before the due start: no false first-run page.
+          expr: |
+            (
+              (homelab:longhorn_backup_last_success:timestamp_seconds
+                < time() - ((time() - 4 * 3600) % 86400) - 3600)
+              and on ()
+              (max(kube_cronjob_created{namespace="longhorn-system", cronjob="app-config-nightly"})
+                < time() - ((time() - 4 * 3600) % 86400) - 3600)
+            ) unless on (pvc_namespace, pvc) homelab:longhorn_backup_first_run_grace:info
+          labels:
+            component: longhorn
+            severity: warning
+          annotations:
+            summary: Longhorn nightly config backup is overdue
+            description: >-
+              {{$labels.pvc_namespace}}/{{$labels.pvc}} has no successful backup
+              covering the latest 03:00 UTC run due by 04:00 UTC. Last success is
+              Unix time {{$value}} (0 means none). Check app-config-nightly and
+              this volume's backup status. The owner approved a 1h initial allowance;
+              revise it after measuring real serial runs, not by changing retention.
+        - alert: LonghornBackupMetricsUnavailable
+          expr: |
+            homelab:longhorn_backup_expected:info
+            unless on (pvc_namespace, pvc) homelab:longhorn_backup_last_success:timestamp_seconds
+          for: 10m
+          labels:
+            component: longhorn
+            severity: critical
+          annotations:
+            summary: Longhorn config backup metric is missing
+            description: >-
+              {{$labels.pvc_namespace}}/{{$labels.pvc}} has no backup timestamp
+              metric for 10 minutes. Freshness monitoring for this approved claim
+              is blind. Check PVC/PV inventory, its current CSI volume binding,
+              Longhorn manager and scrape. Retained old volumes do not substitute.
+        - alert: LonghornBackupScheduleUnavailable
+          expr: |
+            absent(kube_cronjob_next_schedule_time{namespace="longhorn-system", cronjob="app-config-nightly"})
+            or absent(kube_cronjob_created{namespace="longhorn-system", cronjob="app-config-nightly"})
+          for: 10m
+          labels:
+            component: longhorn
+            severity: critical
+          annotations:
+            summary: Longhorn nightly backup schedule metric is missing
+            description: >-
+              app-config-nightly has no next-schedule or creation metric for 10 minutes.
+              Check the RecurringJob, generated CronJob and kube-state-metrics.
+              Per-volume freshness does not prove that the next run can start.
+        - alert: LonghornBackupJobFailed
+          expr: |
+            (max by (namespace, job_name) (kube_job_failed{namespace="longhorn-system", condition="true"} == 1)
+              and on (namespace, job_name)
+              kube_job_owner{namespace="longhorn-system", owner_kind="CronJob", owner_name="app-config-nightly", owner_is_controller="true"})
+            and on (namespace, job_name)
+            (kube_job_created{namespace="longhorn-system"}
+              > on (namespace) group_left
+              max by (namespace) (
+                kube_cronjob_status_last_successful_time{namespace="longhorn-system", cronjob="app-config-nightly"}
+                or kube_cronjob_created{namespace="longhorn-system", cronjob="app-config-nightly"}
+              ))
+          for: 5m
+          labels:
+            component: longhorn
+            severity: warning
+          annotations:
+            summary: Longhorn nightly config backup job failed
+            description: >-
+              {{$labels.job_name}} has failed for 5 minutes and no newer successful
+              app-config-nightly run is recorded. Check Job and per-volume backup
+              logs. Retained failed Job history stops alerting after recovery;
+              partial missing volume backups still trigger freshness alerts.

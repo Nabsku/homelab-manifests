@@ -1,0 +1,183 @@
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: kubiosity-published-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: kubiosity-published-health
+  interval: 1m
+  scrapeTimeout: 15s
+  module: kubiosity_health
+  prober:
+    url: blackbox-exporter.monitoring.svc.cluster.local:9115
+    scheme: http
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - https://kubiosity.wahner.dev/data/health.json
+      labels:
+        service: kubiosity
+        team: kubiosity
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kubiosity-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: kubiosity.ci
+      rules:
+        # ARC creates each counter label set only on the first completion (at 1).
+        # increase alone misses that first failure; also detect newly seen series.
+        # ARC passes through GitHub's result string, with no closed enum. Ignore
+        # successful/neutral/skipped outcomes rather than guessing failure aliases.
+        - record: kubiosity:ci_non_success:15m
+          expr: |
+            sum by (repository, organization, job_workflow_ref, job_workflow_name, job_name, job_result, event_name) (
+              (increase(gha_completed_jobs_total{
+                repository="Kubiosity", organization="Nabsku",
+                job_result!="", job_result!~"(?i:success|succeeded|skipped|neutral)"
+              }[15m]) > 0)
+              or
+              (
+                (gha_completed_jobs_total{
+                  repository="Kubiosity", organization="Nabsku",
+                  job_result!="", job_result!~"(?i:success|succeeded|skipped|neutral)"
+                } > 0)
+                unless
+                gha_completed_jobs_total{
+                  repository="Kubiosity", organization="Nabsku",
+                  job_result!="", job_result!~"(?i:success|succeeded|skipped|neutral)"
+                } offset 15m
+              )
+            )
+        - alert: KubiosityCIJobFailed
+          expr: kubiosity:ci_non_success:15m{job_workflow_name!="production-publish"} > 0
+          labels:
+            component: arc
+            runner_scale_set: '{{ if eq $labels.job_workflow_name "workspace" }}kubiosity-ci-amd64{{ else }}kubiosity-amd64{{ end }}'
+            service: kubiosity
+            team: kubiosity
+            workflow_class: ci
+            severity: warning
+          annotations:
+            summary: 'Kubiosity {{$labels.job_name}}: {{$labels.job_result}} ({{$labels.job_workflow_ref}})'
+            description: >-
+              A non-production Kubiosity job reported a non-success result in the
+              last 15 minutes. Check the job in GitHub Actions, including workspace.yml
+              and exporter-proof.yml PR checks. Cancellations can be intentional or
+              an assignment requeue; inspect the run before retrying.
+        - alert: KubiosityProductionPublishFailed
+          expr: kubiosity:ci_non_success:15m{job_workflow_name="production-publish"} > 0
+          labels:
+            component: arc
+            runner_scale_set: kubiosity-amd64
+            service: kubiosity
+            team: kubiosity
+            workflow_class: production
+            severity: critical
+          annotations:
+            summary: 'Kubiosity publication {{$labels.job_name}}: {{$labels.job_result}} ({{$labels.job_workflow_ref}})'
+            description: >-
+              A job in .github/workflows/production-publish.yml reported a non-success
+              result in the last 15 minutes. Inspect the production workflow and the
+              published health record before retrying; do not assume publication
+              completed. Intentional cancellations also alert.
+    - name: kubiosity.published.health
+      rules:
+        - alert: KubiosityHealthStale
+          expr: |
+            (
+              time() - probe_http_last_modified_timestamp_seconds{
+                job="kubiosity-published-health",
+                instance="https://kubiosity.wahner.dev/data/health.json"
+              } > 13 * 3600
+            )
+            and
+            (probe_http_last_modified_timestamp_seconds{
+              job="kubiosity-published-health",
+              instance="https://kubiosity.wahner.dev/data/health.json"
+            } > 0)
+            and on (job, instance)
+            (probe_success{
+              job="kubiosity-published-health",
+              instance="https://kubiosity.wahner.dev/data/health.json"
+            } == 1)
+          for: 15m
+          labels:
+            component: published-health
+            service: kubiosity
+            team: kubiosity
+            severity: critical
+          annotations:
+            summary: Kubiosity published health is older than 13 hours
+            description: >-
+              The HTTPS probe succeeds but Last-Modified has been older than 13h
+              for 15m. Check the six-hour refresh trigger and production publication.
+              Budget: two missed 6h cycles + 0.5h run allowance (steady-state run
+              measured at 7m37s) + 0.5h slack.
+        - alert: KubiosityHealthLastModifiedMissing
+          expr: |
+            (probe_success{
+              job="kubiosity-published-health",
+              instance="https://kubiosity.wahner.dev/data/health.json"
+            } == 1)
+            unless on (job, instance)
+            (probe_http_last_modified_timestamp_seconds{
+              job="kubiosity-published-health",
+              instance="https://kubiosity.wahner.dev/data/health.json"
+            } > 0)
+          for: 1h
+          labels:
+            component: published-health
+            service: kubiosity
+            team: kubiosity
+            severity: warning
+          annotations:
+            summary: Kubiosity published health has no usable Last-Modified header
+            description: >-
+              Probes succeed but the Last-Modified metric is absent or non-positive
+              for 1h. The age heartbeat is blind. This is expected until the Kubiosity
+              Worker Last-Modified change is deployed; afterwards check the Worker
+              response and intermediary caches.
+        - alert: KubiosityHealthProbeFailing
+          expr: |
+            probe_success{
+              job="kubiosity-published-health",
+              instance="https://kubiosity.wahner.dev/data/health.json"
+            } == 0
+          for: 30m
+          labels:
+            component: published-health
+            service: kubiosity
+            team: kubiosity
+            severity: critical
+          annotations:
+            summary: Kubiosity published health HTTPS probe is failing
+            description: >-
+              The health URL has failed probing for 30m. Check DNS, TLS, HTTP 200,
+              Cloudflare and exporter egress. Redirects are deliberately failures.
+        - alert: KubiosityHealthProbeMissing
+          expr: |
+            absent(probe_success{
+              job="kubiosity-published-health",
+              instance="https://kubiosity.wahner.dev/data/health.json"
+            })
+          for: 30m
+          labels:
+            component: published-health
+            service: kubiosity
+            team: kubiosity
+            severity: critical
+          annotations:
+            summary: Kubiosity published health probe metrics are missing
+            description: >-
+              No probe_success series has been observed for 30m. Check Probe
+              discovery (release label), the blackbox exporter, its scrape endpoint
+              and network policy. Missing metrics must not silently disable age alerts.
