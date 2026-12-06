@@ -20,11 +20,3 @@ spec:
         (!has(object.spec.externalIPs) || size(object.spec.externalIPs) == 0) &&
         (!has(object.metadata.annotations) || !('tailscale.com/expose' in object.metadata.annotations))
       message: Wanderer Services must be internal ClusterIP Services without external IPs or Tailscale exposure.
----
-apiVersion: admissionregistration.k8s.io/v1
-kind: ValidatingAdmissionPolicyBinding
-metadata:
-  name: wanderer-internal-services
-spec:
-  policyName: wanderer-internal-services
-  validationActions: [Deny]

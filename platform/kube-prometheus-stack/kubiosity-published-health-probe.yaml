@@ -1,0 +1,23 @@
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: kubiosity-published-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: kubiosity-published-health
+  interval: 1m
+  scrapeTimeout: 15s
+  module: kubiosity_health
+  prober:
+    url: blackbox-exporter.monitoring.svc.cluster.local:9115
+    scheme: http
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - https://kubiosity.wahner.dev/data/health.json
+      labels:
+        service: kubiosity
+        team: kubiosity

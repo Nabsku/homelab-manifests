@@ -9,5 +9,6 @@ helmCharts:
     valuesFile: values.yaml
     skipTests: true
 resources:
-  - httproutes.yaml
+  - http-route.yaml
+  - pocketbase-http-route.yaml
   - config

@@ -27,18 +27,3 @@ spec:
         - name: sonarr
           namespace: sabnzbd
           port: 8989
----
-apiVersion: gateway.networking.k8s.io/v1beta1
-kind: ReferenceGrant
-metadata:
-  name: sonarr-gateway
-  namespace: sabnzbd
-spec:
-  from:
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      namespace: envoy-gateway-system
-  to:
-    - group: ""
-      kind: Service
-      name: sonarr

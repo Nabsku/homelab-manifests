@@ -15,4 +15,8 @@ _Kubernetes workloads for my homelab_
 - [Blackbox Exporter](apps/blackbox-exporter) — HTTP probes for Prometheus.
 - [VictoriaLogs](apps/victorialogs) — internal Kubernetes log storage and search through Grafana.
 
+Keep one YAML document per file and group related resources in
+`kustomization.yaml`. The numbered [Cilium bootstrap manifests](platform/cilium/bootstrap)
+preserve bootstrap order and are not included in the live Cilium Kustomization.
+
 <sub>Layout inspired by <a href="https://github.com/onedr0p/home-ops">onedr0p/home-ops</a>.</sub>
