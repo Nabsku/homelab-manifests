@@ -25,16 +25,9 @@ while IFS= read -r file; do
   esac
 done < <(find apps platform -name '*.yaml' -type f | sort)
 
-# Helm downloads charts next to each Kustomization, so render from a copy.
-cp -R apps platform "$tmp/"
-rendered=()
-while IFS= read -r kustomization; do
-  directory="${kustomization%/kustomization.yaml}"
-  output="$tmp/render-${directory//\//-}.yaml"
-  printf 'render: %s\n' "$directory"
-  kustomize build "$tmp/$directory" --enable-helm --helm-kube-version "$kubernetes_version" >"$output"
-  rendered+=("$output")
-done < <(find apps platform -name kustomization.yaml -type f | sort)
+mkdir "$tmp/rendered"
+"$root/scripts/render.sh" "$tmp/rendered"
+rendered=("$tmp"/rendered/*.yaml)
 
 kubeconform \
   -strict \
