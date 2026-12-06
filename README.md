@@ -30,4 +30,8 @@ The script renders every Kustomization, validates resources against their
 schemas, applies the [policies](policies), and scans the Git history for secrets.
 CI runs the same script on every pull request.
 
+[`scripts/scan-images.sh`](scripts/scan-images.sh) scans every rendered image
+with Grype. It runs after each merge and weekly, and reports findings in the
+workflow summary without failing on them.
+
 <sub>Layout inspired by <a href="https://github.com/onedr0p/home-ops">onedr0p/home-ops</a>.</sub>
