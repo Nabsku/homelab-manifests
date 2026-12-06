@@ -5,9 +5,11 @@
     ":disableRateLimiting"
   ],
   "enabledManagers": [
+    "github-actions",
     "kustomize",
     "helm-values",
     "kubernetes",
+    "mise",
     "custom.regex"
   ],
   "helm-values": {
