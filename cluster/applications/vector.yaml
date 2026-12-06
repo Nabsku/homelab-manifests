@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vector
+  namespace: argocd
+spec:
+  project: vector
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: apps/vector
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: vector-logs
+  syncPolicy:
+    automated:
+      selfHeal: true

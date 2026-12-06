@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: bookshelf-config
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  sourceRepos:
+    - https://github.com/Nabsku/homelab-manifests.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: sabnzbd
+    - server: https://kubernetes.default.svc
+      namespace: envoy-gateway-system
+  clusterResourceWhitelist:
+    - group: storage.k8s.io
+      kind: StorageClass
+      name: longhorn-bookshelf
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: PersistentVolumeClaim
+    - group: cilium.io
+      kind: CiliumNetworkPolicy
+    - group: external-secrets.io
+      kind: ExternalSecret
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+    - group: gateway.networking.k8s.io
+      kind: ReferenceGrant
+    - group: networking.k8s.io
+      kind: NetworkPolicy

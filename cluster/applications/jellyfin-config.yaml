@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: jellyfin-config
+  namespace: argocd
+spec:
+  project: jellyfin-config
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: apps/jellyfin/config
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sabnzbd
+  syncPolicy:
+    automated:
+      selfHeal: true

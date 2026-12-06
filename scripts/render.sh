@@ -9,9 +9,9 @@ trap 'rm -rf "$tmp"' EXIT
 cd "$root"
 
 # Helm downloads charts next to each Kustomization, so render from a copy.
-cp -R apps platform "$tmp/"
+cp -R apps cluster platform "$tmp/"
 while IFS= read -r kustomization; do
   directory="${kustomization%/kustomization.yaml}"
   printf 'render: %s\n' "$directory"
   kustomize build "$tmp/$directory" --enable-helm --helm-kube-version 1.36.6 >"$output/${directory//\//-}.yaml"
-done < <(find apps platform -name kustomization.yaml -type f | sort)
+done < <(find apps cluster platform -name kustomization.yaml -type f | sort)

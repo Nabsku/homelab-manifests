@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: prowlarr
+  namespace: argocd
+spec:
+  project: prowlarr
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: apps/prowlarr
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: prowlarr
+  syncPolicy:
+    automated:
+      selfHeal: true

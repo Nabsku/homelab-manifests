@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: node-exporter
+  namespace: argocd
+spec:
+  project: node-exporter
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: apps/node-exporter
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: node-exporter
+  syncPolicy:
+    automated:
+      selfHeal: true

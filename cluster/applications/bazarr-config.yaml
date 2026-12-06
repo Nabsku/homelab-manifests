@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bazarr-config
+  namespace: argocd
+spec:
+  project: bazarr
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: apps/bazarr
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sabnzbd
+  syncPolicy:
+    automated:
+      selfHeal: true

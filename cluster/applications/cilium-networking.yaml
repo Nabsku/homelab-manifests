@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cilium-networking
+  namespace: argocd
+spec:
+  project: cilium-networking
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/cilium-networking
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      selfHeal: true

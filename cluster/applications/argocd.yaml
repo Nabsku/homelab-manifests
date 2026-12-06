@@ -1,0 +1,80 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  project: homelab
+  source:
+    repoURL: https://argoproj.github.io/argo-helm
+    chart: argo-cd
+    targetRevision: 10.20.0
+    helm:
+      releaseName: argocd
+      valuesObject:
+        global:
+          image:
+            repository: quay.io/argoproj/argocd
+            tag: v3.6.3
+        controller:
+          image:
+            repository: quay.io/argoproj/argocd
+            tag: v3.6.3@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d
+        server:
+          image:
+            repository: quay.io/argoproj/argocd
+            tag: v3.6.3@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d
+        repoServer:
+          image:
+            repository: quay.io/argoproj/argocd
+            tag: v3.6.3@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d
+        applicationSet:
+          image:
+            repository: quay.io/argoproj/argocd
+            tag: v3.6.3@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d
+        redisSecretInit:
+          image:
+            repository: quay.io/argoproj/argocd
+            tag: v3.6.3@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d
+        redis:
+          image:
+            repository: ecr-public.aws.com/docker/library/redis
+            tag: 8.12.0-alpine@sha256:5af80107c1eeecb484a2269b80a26d12bfa6521787da4663bd9f19f60a163483
+        crds:
+          install: true
+          keep: true
+        configs:
+          cm:
+            kustomize.buildOptions: --enable-helm
+            url: https://argocd.apps.homeops.wahner.dev
+            oidc.config: |
+              name: ZITADEL
+              issuer: https://zitadel.apps.homeops.wahner.dev
+              clientID: $argocd-oidc:clientId
+              clientSecret: $argocd-oidc:clientSecret
+              requestedScopes:
+                - openid
+                - profile
+                - email
+                - groups
+              logoutURL: https://zitadel.apps.homeops.wahner.dev/oidc/v1/end_session
+          params:
+            server.insecure: "true"
+          rbac:
+            policy.default: ""
+            policy.csv: |
+              g, admin, role:admin
+            scopes: "[groups]"
+        dex:
+          enabled: false
+        notifications:
+          enabled: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      allowEmpty: false
+      selfHeal: true

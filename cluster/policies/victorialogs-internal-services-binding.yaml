@@ -1,0 +1,9 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: victorialogs-internal-services
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  policyName: victorialogs-internal-services
+  validationActions: [Deny]

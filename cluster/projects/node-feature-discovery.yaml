@@ -1,0 +1,51 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: node-feature-discovery
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  sourceRepos:
+    - https://github.com/Nabsku/homelab-manifests.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: node-feature-discovery
+  clusterResourceWhitelist:
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: nodefeaturegroups.nfd.k8s-sigs.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: nodefeaturerules.nfd.k8s-sigs.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: nodefeatures.nfd.k8s-sigs.io
+    - group: nfd.k8s-sigs.io
+      kind: NodeFeatureRule
+      name: vaapi-candidate
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: node-feature-discovery
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: node-feature-discovery-gc
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: node-feature-discovery
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: node-feature-discovery-gc
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: ServiceAccount
+    - group: apps
+      kind: DaemonSet
+    - group: apps
+      kind: Deployment
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding

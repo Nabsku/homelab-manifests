@@ -1,0 +1,24 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: victorialogs-internal-services
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: victorialogs
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [services]
+        scope: Namespaced
+  validations:
+    - expression: >-
+        object.spec.type == 'ClusterIP' &&
+        (!has(object.spec.externalIPs) || size(object.spec.externalIPs) == 0) &&
+        (!has(object.metadata.annotations) || !('tailscale.com/expose' in object.metadata.annotations))
+      message: VictoriaLogs Services must use ClusterIP without external IPs or Tailscale exposure.

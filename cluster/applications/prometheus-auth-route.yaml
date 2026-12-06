@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: prometheus-auth-route
+  namespace: argocd
+spec:
+  project: prometheus-auth-route
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: apps/prometheus-auth/route
+    targetRevision: main
+    directory:
+      include: httproute.yaml
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: envoy-gateway-system
+  syncPolicy:
+    automated:
+      selfHeal: true

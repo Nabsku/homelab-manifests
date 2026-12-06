@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: protect-stream
+  namespace: argocd
+spec:
+  project: protect-stream
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: apps/protect-stream
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: protect-stream
+  syncPolicy:
+    automated:
+      selfHeal: true

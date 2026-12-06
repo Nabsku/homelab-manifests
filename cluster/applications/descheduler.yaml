@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: descheduler
+  namespace: argocd
+spec:
+  project: descheduler
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/descheduler
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: descheduler
+  syncPolicy:
+    automated:
+      selfHeal: true
