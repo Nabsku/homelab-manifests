@@ -5,6 +5,7 @@
     ":disableRateLimiting"
   ],
   "enabledManagers": [
+    "argocd",
     "github-actions",
     "kustomize",
     "helm-values",
@@ -12,8 +13,11 @@
     "mise",
     "custom.regex"
   ],
+  "argocd": {
+    "managerFilePatterns": ["/^cluster\\/applications\\/argocd\\.yaml$/"]
+  },
   "helm-values": {
-    "includePaths": ["apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/metrics-server/values.yaml", "apps/node-exporter/values.yaml", "apps/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/victorialogs/values.yaml", "platform/descheduler/values.yaml", "platform/kube-prometheus-stack/values.yaml", "platform/node-feature-discovery/values.yaml"],
+    "includePaths": ["cluster/applications/argocd.yaml", "apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/metrics-server/values.yaml", "apps/node-exporter/values.yaml", "apps/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/victorialogs/values.yaml", "platform/descheduler/values.yaml", "platform/kube-prometheus-stack/values.yaml", "platform/node-feature-discovery/values.yaml"],
     "pinDigests": true
   },
   "kubernetes": {
@@ -27,6 +31,19 @@
   "minimumReleaseAge": "1 days",
   "commitMessagePrefix": "chore(deps):",
   "packageRules": [
+    {
+      "matchFileNames": ["cluster/applications/argocd.yaml"],
+      "matchDepNames": ["argo-cd", "quay.io/argoproj/argocd"],
+      "groupName": "Argo CD"
+    },
+    {
+      "description": "Keep Argo CD's label version plain while pinning its component images",
+      "matchManagers": ["helm-values"],
+      "matchFileNames": ["cluster/applications/argocd.yaml"],
+      "matchPackageNames": ["quay.io/argoproj/argocd"],
+      "matchJsonata": ["$not($exists(currentDigest))"],
+      "pinDigests": false
+    },
     {
       "description": "Do not propose Kubernetes API migrations",
       "matchManagers": ["kubernetes"],
