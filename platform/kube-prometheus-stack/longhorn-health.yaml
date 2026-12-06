@@ -1,0 +1,150 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: longhorn-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: longhorn.health
+      rules:
+        - alert: LonghornMetricsUnavailable
+          expr: absent(longhorn_node_count_total)
+          for: 10m
+          labels:
+            component: longhorn
+            severity: critical
+          annotations:
+            summary: Longhorn metrics are unavailable
+            description: >-
+              Prometheus has not observed Longhorn manager metrics for 10 minutes.
+              Check the Longhorn backend Service, ServiceMonitor, and manager Pods.
+        - alert: LonghornVolumeFaulted
+          expr: |
+            max by (pvc_namespace, pvc, volume) (
+              longhorn_volume_robustness{state="faulted"} == 1
+            )
+          for: 5m
+          labels:
+            component: longhorn
+            severity: critical
+          annotations:
+            summary: Longhorn volume is faulted
+            description: >-
+              Longhorn volume {{$labels.volume}} is faulted. Workloads using this
+              volume may be unavailable; inspect replica and engine state.
+        - alert: LonghornVolumeDegraded
+          expr: |
+            max by (pvc_namespace, pvc, volume) (
+              longhorn_volume_robustness{state="degraded"} == 1
+            )
+          for: 10m
+          labels:
+            component: longhorn
+            severity: warning
+          annotations:
+            summary: Longhorn volume has reduced replica protection
+            description: >-
+              Longhorn volume {{$labels.volume}} has been degraded for 10 minutes.
+              It is operating with reduced replica protection; inspect replica
+              placement and rebuild status.
+        - alert: LonghornReplicaNotRunning
+          expr: |
+            max by (pvc_namespace, pvc, volume, replica, node) (
+              longhorn_replica_state{state=~"error|unknown"} == 1
+            )
+          for: 10m
+          labels:
+            component: longhorn
+            severity: critical
+          annotations:
+            summary: Longhorn replica is not running
+            description: >-
+              Longhorn replica {{$labels.replica}} for volume {{$labels.volume}}
+              on node {{$labels.node}} has been in an error or unknown state for
+              10 minutes.
+        - alert: LonghornNodeNotReady
+          expr: longhorn_node_status{condition="ready"} == 0
+          for: 5m
+          labels:
+            component: longhorn
+            severity: critical
+          annotations:
+            summary: Longhorn node is not ready
+            description: >-
+              Longhorn node {{$labels.node}} has been not ready for 5 minutes.
+              Replica scheduling and rebuild capacity may be reduced.
+        - alert: LonghornDiskNotReady
+          expr: longhorn_disk_status{condition="ready"} == 0
+          for: 5m
+          labels:
+            component: longhorn
+            severity: critical
+          annotations:
+            summary: Longhorn disk is not ready
+            description: >-
+              Longhorn disk {{$labels.disk}} on node {{$labels.node}} has been
+              not ready for 5 minutes. New replicas may not be schedulable there.
+        - alert: LonghornNodeStorageUsageHigh
+          expr: |
+            (
+              longhorn_node_storage_usage_bytes
+              / longhorn_node_storage_capacity_bytes
+            ) * 100 > 70
+          for: 5m
+          labels:
+            component: longhorn
+            severity: warning
+          annotations:
+            summary: Longhorn node storage usage is high
+            description: >-
+              Longhorn node {{$labels.node}} is using {{$value}}% of its storage
+              capacity. The 70% warning leaves headroom before storage pressure
+              prevents replica scheduling.
+        - alert: LonghornDiskStorageUsageHigh
+          expr: |
+            (
+              longhorn_disk_usage_bytes
+              / longhorn_disk_capacity_bytes
+            ) * 100 > 70
+          for: 5m
+          labels:
+            component: longhorn
+            severity: warning
+          annotations:
+            summary: Longhorn disk storage usage is high
+            description: >-
+              Longhorn disk {{$labels.disk}} on node {{$labels.node}} is using
+              {{$value}}% of its capacity. The 70% warning leaves headroom before
+              storage pressure prevents replica scheduling.
+        - alert: LonghornNodeScheduledCapacityHigh
+          expr: |
+            (
+              longhorn_node_storage_scheduled_bytes
+              / (
+                longhorn_node_storage_capacity_bytes
+                - longhorn_node_storage_reservation_bytes
+              )
+            ) * 100 > 162
+          for: 10m
+          labels:
+            component: longhorn
+            severity: warning
+          annotations:
+            summary: Longhorn scheduled storage capacity is high
+            description: >-
+              Longhorn node {{$labels.node}} has scheduled {{$value}}% of usable
+              storage. The 162% warning is 90% of the temporary 180% scheduling
+              ceiling; remeasure this threshold if the ceiling changes.
+        - alert: LonghornVolumeReadOnly
+          expr: longhorn_volume_file_system_read_only == 1
+          for: 5m
+          labels:
+            component: longhorn
+            severity: critical
+          annotations:
+            summary: Longhorn volume filesystem is read-only
+            description: >-
+              Longhorn volume {{$labels.volume}} has reported a read-only
+              filesystem for 5 minutes. Check filesystem and replica health.

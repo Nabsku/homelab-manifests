@@ -1,0 +1,137 @@
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: homelab-zitadel-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: homelab-zitadel-health
+  interval: 1m
+  scrapeTimeout: 15s
+  module: homelab_https
+  prober:
+    url: blackbox-exporter.monitoring.svc.cluster.local:9115
+    scheme: http
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - https://zitadel.apps.homeops.wahner.dev/debug/ready
+      labels:
+        service: zitadel
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: homelab-grafana-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: homelab-grafana-health
+  interval: 1m
+  scrapeTimeout: 15s
+  module: homelab_https
+  prober:
+    url: blackbox-exporter.monitoring.svc.cluster.local:9115
+    scheme: http
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - https://grafana.apps.homeops.wahner.dev/api/health
+      labels:
+        service: grafana
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: homelab-argocd-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: homelab-argocd-health
+  interval: 1m
+  scrapeTimeout: 15s
+  module: homelab_https
+  prober:
+    url: blackbox-exporter.monitoring.svc.cluster.local:9115
+    scheme: http
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - https://argocd.apps.homeops.wahner.dev/healthz
+      labels:
+        service: argocd
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: homelab-service-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: homelab.service.health
+      interval: 1m
+      rules:
+        - alert: HomelabServiceProbeFailing
+          expr: |
+            probe_success{job=~"homelab-(zitadel|grafana|argocd)-health"} == 0
+          for: 5m
+          labels:
+            namespace: monitoring
+            component: service-health
+            severity: critical
+          annotations:
+            summary: '{{ $labels.service }} HTTPS health check is failing'
+            description: >-
+              {{ $labels.instance }} has failed its in-cluster readiness-path
+              check for 5m. Probe success is {{ $value }}; its deadline is 10s.
+              Check DNS, the LAN gateway, TLS, the application health endpoint
+              and probe_duration_seconds before changing the deadline. This is
+              not a complete SSO test.
+        - alert: HomelabServiceProbeMissing
+          # Enumerate intent: two healthy services must not hide the third's absence.
+          expr: |
+            absent(probe_success{job="homelab-zitadel-health",service="zitadel"})
+            or
+            absent(probe_success{job="homelab-grafana-health",service="grafana"})
+            or
+            absent(probe_success{job="homelab-argocd-health",service="argocd"})
+          for: 10m
+          labels:
+            namespace: monitoring
+            component: service-health
+            severity: warning
+          annotations:
+            summary: '{{ $labels.service }} health probe data is missing'
+            description: >-
+              No probe_success series has been observed for {{ $labels.job }}
+              for 10m. Check Probe discovery, the exporter, its module and network
+              policy. Missing probe data is not proof that the application is down.
+        - alert: HomelabGatewayCertificateExpiring
+          # All three routes share apps-wildcard-tls: emit one certificate warning.
+          expr: |
+            min(
+              probe_ssl_earliest_cert_expiry{job=~"homelab-(zitadel|grafana|argocd)-health"}
+              and on (job, instance)
+              (probe_success{job=~"homelab-(zitadel|grafana|argocd)-health"} == 1)
+            ) - time() < 14 * 24 * 3600
+          labels:
+            namespace: monitoring
+            component: service-health
+            service: apps-gateway
+            certificate: apps-wildcard-tls
+            severity: warning
+          annotations:
+            summary: Apps gateway TLS certificate expires within 14 days
+            description: >-
+              A successful HTTPS readiness probe sees a gateway certificate with
+              {{ $value | humanizeDuration }} remaining. The warning threshold is
+              14d, inside the observed 30d renewal window. Check apps-wildcard-tls
+              and cert-manager; revise this policy if renewal timing changes.
