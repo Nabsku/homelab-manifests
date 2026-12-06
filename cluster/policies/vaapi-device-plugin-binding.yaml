@@ -1,0 +1,9 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: public-vaapi-device-plugin
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  policyName: public-vaapi-device-plugin
+  validationActions: [Deny]

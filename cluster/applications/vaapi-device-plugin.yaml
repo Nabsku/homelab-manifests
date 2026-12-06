@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vaapi-device-plugin
+  namespace: argocd
+spec:
+  project: vaapi-device-plugin
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/vaapi-device-plugin
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: vaapi-device-plugin
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true

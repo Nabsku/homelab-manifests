@@ -1,0 +1,52 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: worker-role-labeler
+  namespace: kube-system
+spec:
+  schedule: "@hourly"
+  concurrencyPolicy: Forbid
+  # Keep a missed or stuck attempt from blocking later hourly runs.
+  startingDeadlineSeconds: 3600
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          serviceAccountName: worker-role-labeler
+          automountServiceAccountToken: true
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: label-workers
+              image: registry.k8s.io/kubectl:v1.36.6@sha256:0650805141538d13ccbb6bb9e0dd647bc415bc002898357970211c4d47224396
+              # A nonzero --request-timeout skips kubectl's in-cluster config fallback.
+              args:
+                - label
+                - --overwrite
+                - --cache-dir=/tmp/kubectl-cache
+                - node
+                - worker-kata-pve3
+                - worker-pve1
+                - worker-pve2
+                - worker-pve3
+                - node-role.kubernetes.io/worker=
+              resources:
+                requests:
+                  memory: 64Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: cache
+                  mountPath: /tmp
+          volumes:
+            - name: cache
+              emptyDir: {}

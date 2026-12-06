@@ -1,0 +1,14 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: worker-role-labeler
+rules:
+  - apiGroups: [""]
+    resources: [nodes]
+    verbs: [get, patch]
+    # Keep this authorization list in step with worker names in topology.tf.
+    resourceNames:
+      - worker-kata-pve3
+      - worker-pve1
+      - worker-pve2
+      - worker-pve3

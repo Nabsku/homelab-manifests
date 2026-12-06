@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: wanderer
+  namespace: argocd
+spec:
+  project: wanderer
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: apps/wanderer
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: wanderer
+  syncPolicy:
+    automated:
+      selfHeal: true

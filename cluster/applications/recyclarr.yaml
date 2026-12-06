@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: recyclarr
+  namespace: argocd
+spec:
+  project: recyclarr
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: apps/recyclarr
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sabnzbd
+  syncPolicy:
+    automated:
+      selfHeal: true

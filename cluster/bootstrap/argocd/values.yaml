@@ -1,0 +1,10 @@
+crds:
+  install: true
+  keep: true
+configs:
+  cm:
+    kustomize.buildOptions: --enable-helm
+dex:
+  enabled: false
+notifications:
+  enabled: false

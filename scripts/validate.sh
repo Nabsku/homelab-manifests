@@ -23,7 +23,7 @@ while IFS= read -r file; do
     kustomization.yaml | values*.yaml) ;;
     *) source_files+=("$file") ;;
   esac
-done < <(find apps platform -name '*.yaml' -type f | sort)
+done < <(find apps cluster platform -name '*.yaml' -type f | sort)
 
 mkdir "$tmp/rendered"
 "$root/scripts/render.sh" "$tmp/rendered"

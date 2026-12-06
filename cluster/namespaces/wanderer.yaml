@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: wanderer
+  labels:
+    name: wanderer
+    # The published chart does not set runAsNonRoot on its upstream images and
+    # its dependency init containers lack a container security context. Keep
+    # the workload at Baseline enforcement and report Restricted violations.
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"

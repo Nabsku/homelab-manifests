@@ -1,0 +1,17 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sabnzbd
+  namespace: argocd
+spec:
+  project: sabnzbd
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: apps/sabnzbd
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sabnzbd
+  syncPolicy:
+    automated:
+      selfHeal: true

@@ -1,0 +1,9 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: public-metrics-server
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  policyName: public-metrics-server
+  validationActions: [Deny]
