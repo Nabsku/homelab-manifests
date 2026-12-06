@@ -10,6 +10,9 @@ resources:
   - garmin-connect-external-secret.yaml
   - garmin-sync-external-secret.yaml
   - private-gateway-routes-policy.yaml
+  - private-gateway-routes-policy-binding.yaml
   - internal-service-policy.yaml
+  - internal-service-policy-binding.yaml
   - network-policy.yaml
-  - cilium-network-policy.yaml
+  - web-external-cilium-network-policy.yaml
+  - garmin-sync-external-cilium-network-policy.yaml

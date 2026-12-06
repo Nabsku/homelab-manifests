@@ -1,0 +1,22 @@
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: homelab-zitadel-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: homelab-zitadel-health
+  interval: 1m
+  scrapeTimeout: 15s
+  module: homelab_https
+  prober:
+    url: blackbox-exporter.monitoring.svc.cluster.local:9115
+    scheme: http
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - https://zitadel.apps.homeops.wahner.dev/debug/ready
+      labels:
+        service: zitadel

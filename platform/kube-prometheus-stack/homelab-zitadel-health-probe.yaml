@@ -1,0 +1,23 @@
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: homelab-argocd-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobName: homelab-argocd-health
+  interval: 1m
+  scrapeTimeout: 15s
+  module: homelab_https
+  prober:
+    url: blackbox-exporter.monitoring.svc.cluster.local:9115
+    scheme: http
+    path: /probe
+  targets:
+    staticConfig:
+      static:
+        - https://argocd.apps.homeops.wahner.dev/healthz
+      labels:
+        service: argocd

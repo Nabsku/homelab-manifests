@@ -30,18 +30,3 @@ spec:
         - name: jellystat
           namespace: jellystat
           port: 4180
----
-apiVersion: gateway.networking.k8s.io/v1beta1
-kind: ReferenceGrant
-metadata:
-  name: jellystat-gateway
-  namespace: jellystat
-spec:
-  from:
-    - group: gateway.networking.k8s.io
-      kind: HTTPRoute
-      namespace: envoy-gateway-system
-  to:
-    - group: ""
-      kind: Service
-      name: jellystat

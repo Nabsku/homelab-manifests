@@ -4,7 +4,9 @@ namespace: vector-logs
 resources:
   - daemonset.yaml
   - network-policy.yaml
-  - rbac.yaml
+  - service-account.yaml
+  - cluster-role.yaml
+  - cluster-role-binding.yaml
 configMapGenerator:
   - name: vector
     files:

@@ -1,10 +1,18 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  - arc-controller-pod-monitor.yaml
+  - arc-listener-pod-monitor.yaml
+  - kubiosity-arc-listener-pod-monitor.yaml
+  - kubiosity-ci-arc-listener-pod-monitor.yaml
   - arc-health.yaml
   - backup-health.yaml
+  - kubiosity-published-health-probe.yaml
   - kubiosity-health.yaml
   - longhorn-health.yaml
+  - homelab-argocd-health-probe.yaml
+  - homelab-grafana-health-probe.yaml
+  - homelab-zitadel-health-probe.yaml
   - service-health.yaml
   - prometheus-trim-pvc.yaml
   - alertmanager-external-secret.yaml

@@ -55,11 +55,3 @@ spec:
           variables.route.hostnames == ['wanderer-pb.apps.homeops.wahner.dev'] &&
           variables.backend.name == 'wanderer-database' && variables.backend.port == 8090))
       message: Only the Wanderer web and PocketBase HTTPS routes are allowed in this namespace.
----
-apiVersion: admissionregistration.k8s.io/v1
-kind: ValidatingAdmissionPolicyBinding
-metadata:
-  name: wanderer-private-gateway-routes
-spec:
-  policyName: wanderer-private-gateway-routes
-  validationActions: [Deny]
