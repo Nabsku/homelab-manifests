@@ -54,6 +54,7 @@ resources:
   - projects/jellyfin.yaml
   - projects/jellystat.yaml
   - projects/kube-prometheus-stack.yaml
+  - projects/longhorn-config.yaml
   - projects/longhorn.yaml
   - projects/metrics-server.yaml
   - projects/node-exporter.yaml

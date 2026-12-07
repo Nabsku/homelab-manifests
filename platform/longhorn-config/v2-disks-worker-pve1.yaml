@@ -1,0 +1,23 @@
+apiVersion: longhorn.io/v1beta2
+kind: Node
+metadata:
+  name: worker-pve1
+  namespace: longhorn-system
+spec:
+  disks:
+    v2-disk:
+      allowScheduling: true
+      diskDriver: aio
+      diskType: block
+      evictionRequested: false
+      path: /dev/disk/by-path/pci-0000:06:0a.0
+      storageReserved: 0
+      tags: []
+    v2-disk-2:
+      allowScheduling: true
+      diskDriver: aio
+      diskType: block
+      evictionRequested: false
+      path: /dev/disk/by-path/pci-0000:06:0b.0
+      storageReserved: 0
+      tags: []
