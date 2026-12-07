@@ -111,6 +111,7 @@ resources:
   - applications/seerr.yaml
   - applications/sonarr-config.yaml
   - applications/sonarr.yaml
+  - applications/tailscale-operator.yaml
   - applications/vaapi-device-plugin.yaml
   - applications/vector.yaml
   - applications/victorialogs.yaml
