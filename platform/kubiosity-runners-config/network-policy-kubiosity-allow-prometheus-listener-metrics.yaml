@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kubiosity-allow-prometheus-listener-metrics
+  namespace: arc-systems
+spec:
+  podSelector:
+    matchLabels:
+      actions.github.com/scale-set-namespace: kubiosity-runners
+      app.kubernetes.io/component: runner-scale-set-listener
+    matchExpressions:
+      - key: actions.github.com/scale-set-name
+        operator: In
+        values: [kubiosity-amd64, kubiosity-ci-amd64]
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+              prometheus: kube-prometheus-stack-prometheus
+      ports:
+        - protocol: TCP
+          port: 8080

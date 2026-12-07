@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kubiosity-allow-ci-store
+  namespace: kubiosity-runners
+spec:
+  podSelector:
+    matchExpressions:
+      - key: actions.github.com/scale-set-name
+        operator: In
+        values: [kubiosity-amd64, kubiosity-ci-amd64]
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kubiosity-ci-store
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: kubiosity-ci-store
+              app.kubernetes.io/component: seaweedfs-all-in-one
+      ports:
+        - protocol: TCP
+          port: 8333

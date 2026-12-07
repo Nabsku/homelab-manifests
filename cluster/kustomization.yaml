@@ -49,6 +49,7 @@ resources:
   - projects/digarr.yaml
   - projects/envoy-gateway.yaml
   - projects/external-secrets.yaml
+  - projects/github-runners-config.yaml
   - projects/github-runners.yaml
   - projects/grafana.yaml
   - projects/homelab-etcd-backup.yaml
@@ -61,6 +62,7 @@ resources:
   - projects/kubiosity-ci-runners.yaml
   - projects/kubiosity-ci-store-config.yaml
   - projects/kubiosity-ci-store.yaml
+  - projects/kubiosity-runners-config.yaml
   - projects/kubiosity-runners.yaml
   - projects/longhorn-config.yaml
   - projects/longhorn.yaml
