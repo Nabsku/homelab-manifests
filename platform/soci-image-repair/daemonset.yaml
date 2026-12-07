@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: soci-image-repair
+  labels:
+    app.kubernetes.io/name: soci-image-repair
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: soci-image-repair
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: soci-image-repair
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 0
+        runAsGroup: 0
+        seccompProfile:
+          type: RuntimeDefault
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: extensions.talos.dev/soci-snapshotter
+                    operator: Exists
+      containers:
+        - name: repair
+          # Provides ctr; only the client talks to the node's containerd.
+          image: docker.io/library/docker:29.10.1-dind@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679
+          command: ["/bin/sh", "/opt/soci-image-repair/repair.sh"]
+          env:
+            # Log what would be removed until the list is checked on all nodes.
+            - name: DRY_RUN
+              value: "true"
+            # A broken image must stay broken across this window and no
+            # download may be in progress, so a running pull is never touched.
+            - name: CONFIRM_SECONDS
+              value: "600"
+            - name: INTERVAL_SECONDS
+              value: "3600"
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: script
+              mountPath: /opt/soci-image-repair
+              readOnly: true
+            - name: containerd
+              mountPath: /run/containerd/containerd.sock
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: script
+          configMap:
+            name: soci-image-repair
+        - name: containerd
+          hostPath:
+            path: /run/containerd/containerd.sock
+            type: Socket
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi

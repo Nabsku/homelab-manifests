@@ -21,7 +21,7 @@
     "pinDigests": true
   },
   "kubernetes": {
-    "managerFilePatterns": ["/^apps\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/daemonset\\.yaml$/", "/^platform\\/envoy-gateway\\/envoy-proxy(?:-tailscale)?\\.yaml$/", "/^platform\\/tailscale(?:-peer-relay)?\\/[^/]+\\.yaml$/", "/^platform\\/kubiosity-ci-store-config\\/bootstrap\\.yaml$/"],
+    "managerFilePatterns": ["/^apps\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/daemonset\\.yaml$/", "/^platform\\/soci-image-repair\\/daemonset\\.yaml$/", "/^platform\\/envoy-gateway\\/envoy-proxy(?:-tailscale)?\\.yaml$/", "/^platform\\/tailscale(?:-peer-relay)?\\/[^/]+\\.yaml$/", "/^platform\\/kubiosity-ci-store-config\\/bootstrap\\.yaml$/"],
     "pinDigests": true
   },
   "dependencyDashboard": {

@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: soci-image-repair
+  namespace: argocd
+spec:
+  project: soci-image-repair
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/soci-image-repair
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: soci-image-repair
+  syncPolicy:
+    automated:
+      selfHeal: true
+      prune: true
