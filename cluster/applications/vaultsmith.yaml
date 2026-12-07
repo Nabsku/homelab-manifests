@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: vaultsmith
+  namespace: argocd
+spec:
+  project: vaultsmith
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/vaultsmith
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: vaultsmith
+  syncPolicy:
+    automated:
+      allowEmpty: false
+      selfHeal: true
