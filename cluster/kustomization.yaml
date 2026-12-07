@@ -81,6 +81,7 @@ resources:
   - applications/cert-manager.yaml
   - applications/cilium-networking.yaml
   - applications/cilium.yaml
+  - applications/cloudnative-pg.yaml
   - applications/descheduler.yaml
   - applications/digarr.yaml
   - applications/grafana.yaml
@@ -93,6 +94,7 @@ resources:
   - applications/metrics-server.yaml
   - applications/node-exporter.yaml
   - applications/node-feature-discovery.yaml
+  - applications/plugin-barman-cloud.yaml
   - applications/prometheus-auth-route.yaml
   - applications/prometheus-auth.yaml
   - applications/protect-stream.yaml
