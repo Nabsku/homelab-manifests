@@ -1,0 +1,35 @@
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: homelab-kube-apiserver
+spec:
+  metrics:
+    enable: true
+    serviceMonitor:
+      enable: true
+      labels:
+        release: kube-prometheus-stack
+  statefulSet:
+    pod:
+      labels:
+        homelab.wahner.dev/tailscale-proxy: "true"
+      nodeSelector:
+        kubernetes.io/os: linux
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  tailscale.com/parent-resource: homenet-api
+                  tailscale.com/parent-resource-type: proxygroup
+              topologyKey: kubernetes.io/hostname
+      tailscaleContainer:
+        image: tailscale/k8s-proxy:v1.106.3@sha256:623c410f3c7341e7ca18290c399ab8c4e8e6de8bcf7e46d2695b3ac87cb66079
+        imagePullPolicy: IfNotPresent
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            cpu: 250m
+            memory: 256Mi

@@ -21,7 +21,7 @@
     "pinDigests": true
   },
   "kubernetes": {
-    "managerFilePatterns": ["/^apps\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/daemonset\\.yaml$/", "/^platform\\/envoy-gateway\\/envoy-proxy(?:-tailscale)?\\.yaml$/"],
+    "managerFilePatterns": ["/^apps\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/daemonset\\.yaml$/", "/^platform\\/envoy-gateway\\/envoy-proxy(?:-tailscale)?\\.yaml$/", "/^platform\\/tailscale(?:-peer-relay)?\\/[^/]+\\.yaml$/"],
     "pinDigests": true
   },
   "dependencyDashboard": {
@@ -83,6 +83,11 @@
       "matchFileNames": ["platform/cert-manager/**"],
       "matchDepNames": ["cert-manager", "quay.io/jetstack/cert-manager-controller", "quay.io/jetstack/cert-manager-webhook", "quay.io/jetstack/cert-manager-cainjector", "quay.io/jetstack/cert-manager-startupapicheck", "quay.io/jetstack/cert-manager-acmesolver"],
       "groupName": "cert-manager",
+      "automerge": false
+    },
+    {
+      "matchFileNames": ["platform/tailscale/**", "platform/tailscale-peer-relay/**"],
+      "groupName": "Tailscale",
       "automerge": false
     },
     {

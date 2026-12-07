@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: peer-relay-headless
+  namespace: tailscale-relay
+spec:
+  clusterIP: None
+  selector:
+    app.kubernetes.io/name: peer-relay
+  ports:
+    - name: relay
+      port: 41641
+      targetPort: relay
+      protocol: UDP

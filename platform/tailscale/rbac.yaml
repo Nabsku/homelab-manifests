@@ -1,0 +1,15 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: tailscale-yannick-cluster-admin
+  annotations:
+    # The Tailscale API proxy impersonates this identity in auth mode.
+    homelab.wahner.dev/security-review: "explicit-tailnet-admin"
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: User
+    name: p5wnbt66jr@privaterelay.appleid.com

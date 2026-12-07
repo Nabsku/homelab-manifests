@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: peer-relay
+  namespace: tailscale-relay
+spec:
+  replicas: 1
+  serviceName: peer-relay-headless
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: peer-relay
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: peer-relay
+    spec:
+      serviceAccountName: peer-relay
+      automountServiceAccountToken: true
+      nodeSelector:
+        kubernetes.io/os: linux
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: [worker-pve1, worker-pve2, worker-pve3]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        fsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: tailscale
+          image: ghcr.io/tailscale/tailscale:v1.106.3@sha256:c5566a976f36ba480daa74c8cb059eba6004e902c9998c08ab876a643ce050b4
+          env:
+            - name: HOME
+              value: /tmp
+            - name: TS_USERSPACE
+              value: "true"
+            - name: TS_KUBE_SECRET
+              value: peer-relay-state
+            - name: TS_EXPERIMENTAL_VERSIONED_CONFIG_DIR
+              value: /etc/tailscale-config
+            - name: TS_SOCKET
+              value: /tmp/tailscaled.sock
+            - name: TS_ENABLE_HEALTH_CHECK
+              value: "true"
+            - name: TS_LOCAL_ADDR_PORT
+              value: 0.0.0.0:9002
+          ports:
+            - name: relay
+              containerPort: 41641
+              protocol: UDP
+            - name: health
+              containerPort: 9002
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+          volumeMounts:
+            - name: scratch
+              mountPath: /tmp
+            - name: config
+              mountPath: /etc/tailscale-config
+              readOnly: true
+            - name: bootstrap
+              mountPath: /bootstrap
+              readOnly: true
+      volumes:
+        - name: scratch
+          emptyDir: {}
+        - name: config
+          configMap:
+            name: peer-relay-config
+        - name: bootstrap
+          secret:
+            secretName: peer-relay-state
+            defaultMode: 0440
+            items:
+              - key: authkey
+                path: authkey

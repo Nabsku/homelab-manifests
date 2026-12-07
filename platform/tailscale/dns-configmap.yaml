@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: apps-dns
+  namespace: tailscale
+data:
+  Corefile: |
+    apps.homeops.wahner.dev:1053 {
+        errors
+        cache 30
+        template IN ANY {
+            match ^(argocd|grafana|prometheus|zitadel|vaultsmith|wanderer|wanderer-pb|burrito|sabnzbd|prowlarr|sonarr|radarr|jellyfin|jellystat|bazarr|seerr|bookshelf|calibre|homepage|protect-stream)\.apps\.homeops\.wahner\.dev\.$
+            answer "{{ .Name }} 30 IN CNAME gateway-tailscale.tail883a8b.ts.net."
+            fallthrough
+        }
+        template ANY ANY {
+            rcode REFUSED
+        }
+    }
+    .:1053 {
+        errors
+        health :8080
+        ready :8181
+        template ANY ANY {
+            rcode REFUSED
+        }
+        reload
+    }
