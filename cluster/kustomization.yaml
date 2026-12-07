@@ -87,6 +87,7 @@ resources:
   - applications/descheduler.yaml
   - applications/digarr.yaml
   - applications/envoy-gateway.yaml
+  - applications/external-secrets.yaml
   - applications/grafana.yaml
   - applications/homelab-private.yaml
   - applications/homepage.yaml
