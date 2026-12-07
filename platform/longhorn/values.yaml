@@ -1,0 +1,108 @@
+global:
+  tolerations: []
+  nodeSelector: {}
+image:
+  longhorn:
+    engine:
+      registry: docker.io
+      repository: longhornio/longhorn-engine
+      tag: v1.13.0@sha256:b0cc5090889d57705acd69c5106492992e84560170ac3bec4a1cc8dd3fe83ca6
+    manager:
+      registry: docker.io
+      repository: longhornio/longhorn-manager
+      tag: v1.13.0@sha256:7372f3c59239e9a67c0017b3af32fabdf08c4dcc0631140161da9a47e3b142f0
+    ui:
+      registry: docker.io
+      repository: longhornio/longhorn-ui
+      tag: v1.13.0@sha256:f22fb0254ae50195c1635ce428dfae26375956b3d7bd39640fae8fe33a236023
+    instanceManager:
+      registry: docker.io
+      repository: longhornio/longhorn-instance-manager
+      tag: v1.13.1-rc2@sha256:d8beee4ebf2bc4a7efb0cc2b67d73b80ffdc73f12c91f70bf7f2747a734b0fac
+    shareManager:
+      registry: docker.io
+      repository: longhornio/longhorn-share-manager
+      tag: v1.13.0@sha256:53950f78b7af38b8a943c298cd3020622191a4661a13036f69d83c154cc8690d
+    backingImageManager:
+      registry: docker.io
+      repository: longhornio/backing-image-manager
+      tag: v1.13.0@sha256:49779b9a8ab535f1e86d224f8e2eb5c2c3713b8f1783403fe00612a75de2b3b8
+    supportBundleKit:
+      registry: docker.io
+      repository: longhornio/support-bundle-kit
+      tag: v1.1.2@sha256:296351b064625fa0a86333cd4e3d394d4363ada9aa51317f6740c06ea26411e5
+  csi:
+    attacher:
+      registry: docker.io
+      repository: longhornio/csi-attacher
+      tag: v4.13.1@sha256:dc5ec19c6fe06ce01d3ac91bc5e8cf097a359973c75034687c94a59e08448838
+    provisioner:
+      registry: docker.io
+      repository: longhornio/csi-provisioner
+      tag: v6.4.1@sha256:3ac571b5df7382ef3d73fb0fb9f27a2bfebafea30891a04ea39e6c040a58b4f8
+    nodeDriverRegistrar:
+      registry: docker.io
+      repository: longhornio/csi-node-driver-registrar
+      tag: v2.18.1@sha256:748076a7d3a3a024559a71a8833722d2f95be894e8b150a177809f563c039c29
+    resizer:
+      # Longhorn 1.13 passes a recovery feature gate removed in resizer 2.3.
+      registry: docker.io
+      repository: longhornio/csi-resizer
+      tag: v2.2.1@sha256:63d0aef25114d4a682b25afa6d9623a3cfcc19aca910269124408476bbe2c6fd
+    snapshotter:
+      registry: docker.io
+      repository: longhornio/csi-snapshotter
+      tag: v8.7.1@sha256:0a4dda6fde3f18ffb65761fd561026ab4a501945be1c01406a7c298755bf3b1d
+    livenessProbe:
+      registry: docker.io
+      repository: longhornio/livenessprobe
+      tag: v2.20.1@sha256:8a582886ea522df0088c412fefe0a145a3d98d900dd4e256525a2f0870fe193d
+persistence:
+  createStorageClass: true
+  defaultClass: false
+  defaultClassReplicaCount: 2
+  defaultDataLocality: best-effort
+  reclaimPolicy: Retain
+  volumeBindingMode: WaitForFirstConsumer
+preUpgradeChecker:
+  jobEnabled: false
+defaultBackupStore:
+  backupTarget: s3://nb-hl-backups@us-east-005/longhorn/
+  backupTargetCredentialSecret: longhorn-b2-backup
+csi:
+  attacherReplicaCount: 2
+  provisionerReplicaCount: 2
+  resizerReplicaCount: 2
+  snapshotterReplicaCount: 2
+longhornGlobalManager:
+  replicas: 2
+longhornUI:
+  replicas: 1
+metrics:
+  serviceMonitor:
+    enabled: true
+    additionalLabels:
+      release: kube-prometheus-stack
+    interval: 30s
+    scrapeTimeout: 10s
+defaultSettings:
+  v1DataEngine: false
+  v2DataEngine: true
+  dataEngineInterruptModeEnabled: '{"v2":"true"}'
+  # Two SPDK cores need at least 2000m of the workers' 5950m allocatable.
+  guaranteedInstanceManagerCPU: '{"v1":"12","v2":"34"}'
+  autoDeletePodWhenVolumeDetachedUnexpectedly: true
+  autoSalvage: true
+  defaultDataPath: /var/lib/longhorn/
+  defaultDataLocality: best-effort
+  defaultReplicaCount: 2
+  replicaSoftAntiAffinity: false
+  replicaAutoBalance: least-effort
+  allowVolumeCreationWithDegradedAvailability: true
+  # Capacity-only recovery override; review after worker-pve1 returns.
+  storageOverProvisioningPercentage: 180
+  storageMinimalAvailablePercentage: 25
+  storageReservedPercentageForDefaultDisk: 30
+  disableSchedulingOnCordonedNode: true
+  nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
+  concurrentReplicaRebuildPerNodeLimit: 2
