@@ -42,6 +42,7 @@ resources:
   - projects/cert-manager.yaml
   - projects/cilium-networking.yaml
   - projects/cilium.yaml
+  - projects/cloudnative-pg.yaml
   - projects/descheduler.yaml
   - projects/digarr.yaml
   - projects/grafana.yaml
@@ -54,6 +55,7 @@ resources:
   - projects/metrics-server.yaml
   - projects/node-exporter.yaml
   - projects/node-feature-discovery.yaml
+  - projects/plugin-barman-cloud.yaml
   - projects/prometheus-auth-route.yaml
   - projects/prometheus-auth.yaml
   - projects/protect-stream.yaml
