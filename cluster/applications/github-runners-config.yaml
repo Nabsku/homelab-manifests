@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: github-runners-config
+  namespace: argocd
+spec:
+  project: github-runners-config
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/github-runners-config
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: github-runners
+  syncPolicy:
+    automated:
+      allowEmpty: false
+      selfHeal: true
