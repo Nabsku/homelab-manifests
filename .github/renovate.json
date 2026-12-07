@@ -141,7 +141,7 @@
     },
     {
       "description": "Update the ARC controller and runner scale sets together",
-      "matchFileNames": ["platform/arc-controller/**"],
+      "matchFileNames": ["platform/arc-controller/**", "platform/github-runners/**", "platform/kubiosity-runners/**", "platform/kubiosity-ci-runners/**", "platform/homelab-etcd-backup/**"],
       "groupName": "ARC runners",
       "automerge": false
     },
@@ -288,6 +288,33 @@
     }
   ],
   "customManagers": [
+    {
+      "description": "Update tagged runner pod template images in ARC scale set values",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^platform\\/(?:github-runners|kubiosity-runners|kubiosity-ci-runners|homelab-etcd-backup)\\/values\\.yaml$/"
+      ],
+      "matchStrings": [
+        "image:[ \\t]*(?<depName>[a-z0-9][a-z0-9._/-]*):(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker",
+      "depTypeTemplate": "container"
+    },
+    {
+      "description": "Update digest-only runner pod template images in ARC scale set values",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^platform\\/(?:github-runners|kubiosity-runners|kubiosity-ci-runners|homelab-etcd-backup)\\/values\\.yaml$/"
+      ],
+      "matchStrings": [
+        "image:[ \\t]*(?<depName>[a-z0-9][a-z0-9._/-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "currentValueTemplate": "latest",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker",
+      "depTypeTemplate": "container"
+    },
     {
       "description": "Update SeaweedFS main and sidecar image overrides",
       "customType": "regex",

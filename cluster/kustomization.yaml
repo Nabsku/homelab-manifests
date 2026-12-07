@@ -49,15 +49,19 @@ resources:
   - projects/digarr.yaml
   - projects/envoy-gateway.yaml
   - projects/external-secrets.yaml
+  - projects/github-runners.yaml
   - projects/grafana.yaml
+  - projects/homelab-etcd-backup.yaml
   - projects/homelab.yaml
   - projects/homepage.yaml
   - projects/jellyfin-config.yaml
   - projects/jellyfin.yaml
   - projects/jellystat.yaml
   - projects/kube-prometheus-stack.yaml
+  - projects/kubiosity-ci-runners.yaml
   - projects/kubiosity-ci-store-config.yaml
   - projects/kubiosity-ci-store.yaml
+  - projects/kubiosity-runners.yaml
   - projects/longhorn-config.yaml
   - projects/longhorn.yaml
   - projects/metrics-server.yaml
