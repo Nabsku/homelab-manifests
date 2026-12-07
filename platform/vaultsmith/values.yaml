@@ -1,0 +1,57 @@
+image:
+  repository: ghcr.io/forgeplane-io/vaultsmith
+  digest: sha256:a4afb6d3bc85720e9bbeeeb12990abdf673d921c880341cae084b339e0f27a23
+  pullPolicy: IfNotPresent
+auth:
+  mode: native
+  csrf:
+    existingSecret: vaultsmith-auth
+    key: csrf-secret
+  oidc:
+    issuerURL: https://zitadel.apps.homeops.wahner.dev
+    clientIDSecret:
+      existingSecret: vaultsmith-auth
+      key: oidc-client-id
+    clientSecret:
+      existingSecret: vaultsmith-auth
+      key: oidc-client-secret
+    redirectURL: https://vaultsmith.apps.homeops.wahner.dev/auth/callback
+    publicBaseURL: https://vaultsmith.apps.homeops.wahner.dev
+    groupsClaim: groups
+    scopes:
+      - openid
+      - profile
+      - email
+      - offline_access
+  policy:
+    existingConfigMap: vaultsmith-policy
+    key: policy.csv
+mcp:
+  enabled: true
+profiles:
+  - id: dev
+    label: Development
+    passwordEnv: VAULT_PASSWORD_DEV
+    passwordSecretKey: dev
+secret:
+  existingSecret: vaultsmith-passwords
+serviceAccount:
+  automountServiceAccountToken: false
+service:
+  type: ClusterIP
+  port: 8080
+ingress:
+  enabled: false
+valkey:
+  enabled: true
+  image:
+    registry: docker.io
+    repository: valkey/valkey
+    tag: 9.2.0@sha256:1c2b25b09f354c66fe994733acdf12fcfd4bdf6f3bd92b88a93a70378d884056
+  auth:
+    enabled: true
+    usersExistingSecret: vaultsmith-valkey-stable
+  dataStorage:
+    enabled: true
+    requestedSize: 1Gi
+    persistentVolumeClaimName: vaultsmith-valkey-v2

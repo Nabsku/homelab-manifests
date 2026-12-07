@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: vaultsmith-policy
+  namespace: vaultsmith
+data:
+  policy.csv: |
+    g, group:vaultsmith_operator, role:operator
+    p, role:operator, profiles, profiles:list, allow
+    p, role:operator, profile:dev, encrypt, allow
+    p, role:operator, profile:dev, decrypt, allow
