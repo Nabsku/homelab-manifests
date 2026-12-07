@@ -108,6 +108,7 @@ resources:
   - applications/digarr.yaml
   - applications/envoy-gateway.yaml
   - applications/external-secrets.yaml
+  - applications/github-runners-config.yaml
   - applications/github-runners.yaml
   - applications/grafana.yaml
   - applications/homelab-etcd-backup.yaml
@@ -120,6 +121,7 @@ resources:
   - applications/kubiosity-ci-runners.yaml
   - applications/kubiosity-ci-store-config.yaml
   - applications/kubiosity-ci-store.yaml
+  - applications/kubiosity-runners-config.yaml
   - applications/kubiosity-runners.yaml
   - applications/longhorn-config.yaml
   - applications/longhorn.yaml
