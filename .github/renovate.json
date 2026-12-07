@@ -269,6 +269,15 @@
   ],
   "customManagers": [
     {
+      "description": "Update the Talos and Kubernetes versions that tuppr rolls out",
+      "customType": "regex",
+      "managerFilePatterns": ["/^platform\\/tuppr-upgrades\\/[^/]+\\.yaml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>docker) depName=(?<depName>ghcr\\.io/siderolabs/(?:talos|kubelet))\\n[ \\t]+version:[ \\t]*(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+      ],
+      "versioningTemplate": "semver"
+    },
+    {
       "description": "Update Longhorn's nested component image overrides",
       "customType": "regex",
       "managerFilePatterns": ["/^platform\\/longhorn\\/values\\.yaml$/"],
