@@ -7,3 +7,20 @@ rbac:
     - apiGroups: ["postgresql.cnpg.io"]
       resources: ["clusters"]
       verbs: ["get", "list", "watch"]
+silences:
+  enabled: true
+  alertmanager:
+    address: http://kube-prometheus-stack-alertmanager.monitoring.svc:9093
+monitoring:
+  serviceMonitor:
+    enabled: true
+    labels:
+      release: kube-prometheus-stack
+  prometheusRule:
+    enabled: true
+    labels:
+      release: kube-prometheus-stack
+  dashboards:
+    enabled: true
+    # The Grafana sidecar loads grafana_dashboard ConfigMaps from monitoring only.
+    namespace: monitoring

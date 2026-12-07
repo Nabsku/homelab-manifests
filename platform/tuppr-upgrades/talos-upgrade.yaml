@@ -6,6 +6,15 @@ spec:
   talos:
     # renovate: datasource=docker depName=ghcr.io/siderolabs/talos
     version: v1.14.7
+  silences:
+    # Expected while nodes reboot. The Longhorn gate already holds the rollout;
+    # etcd request latency stays live because it can indicate a real fault.
+    - matchers:
+        - name: alertname
+          value: ^(KubeNodeNotReady|KubeNodeUnreachable|TargetDown|etcdHighNumberOfLeaderChanges|LonghornVolumeDegraded)$
+          matchType: "=~"
+      # A full rollout took 78 minutes; a longer hold pages again.
+      maxDuration: 2h
   healthChecks:
     - apiVersion: longhorn.io/v1beta2
       kind: Volume

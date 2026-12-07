@@ -11,6 +11,8 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: system-upgrade
+    - server: https://kubernetes.default.svc
+      namespace: monitoring
   clusterResourceWhitelist:
     - group: apiextensions.k8s.io
       kind: CustomResourceDefinition
@@ -29,6 +31,8 @@ spec:
       name: tuppr-manager-rolebinding
   namespaceResourceWhitelist:
     - group: ""
+      kind: ConfigMap
+    - group: ""
       kind: Secret
     - group: ""
       kind: Service
@@ -36,6 +40,10 @@ spec:
       kind: ServiceAccount
     - group: apps
       kind: Deployment
+    - group: monitoring.coreos.com
+      kind: PrometheusRule
+    - group: monitoring.coreos.com
+      kind: ServiceMonitor
     - group: rbac.authorization.k8s.io
       kind: Role
     - group: rbac.authorization.k8s.io
