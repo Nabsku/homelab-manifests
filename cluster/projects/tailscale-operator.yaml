@@ -1,0 +1,62 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: tailscale-operator
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  sourceRepos:
+    - https://github.com/Nabsku/homelab-manifests.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: tailscale
+  clusterResourceWhitelist:
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: connectors.tailscale.com
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: dnsconfigs.tailscale.com
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: peerrelays.tailscale.com
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: proxyclasses.tailscale.com
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: proxygrouppolicies.tailscale.com
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: proxygroups.tailscale.com
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: recorders.tailscale.com
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: tailnets.tailscale.com
+    - group: networking.k8s.io
+      kind: IngressClass
+      name: tailscale
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: tailscale-auth-proxy
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: tailscale-operator
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: tailscale-auth-proxy
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: tailscale-operator
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ServiceAccount
+    - group: apps
+      kind: Deployment
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding

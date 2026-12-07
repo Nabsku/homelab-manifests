@@ -1,0 +1,29 @@
+installCRDs: true
+oauthSecretVolume:
+  secret:
+    secretName: tailscale-operator-oauth
+operatorConfig:
+  defaultTags:
+    - tag:k8s-operator
+  hostname: tailscale-operator
+  logging: info
+  image:
+    repository: ghcr.io/tailscale/k8s-operator
+    tag: v1.106.3@sha256:b51174bd3fd1bb5076e6d9134257bde440e991de114a4b7022475374b44404b8
+    pullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+proxyConfig:
+  defaultTags: tag:k8s
+  firewallMode: auto
+  image:
+    repository: ghcr.io/tailscale/tailscale
+    tag: v1.106.3@sha256:c5566a976f36ba480daa74c8cb059eba6004e902c9998c08ab876a643ce050b4
+apiServerProxyConfig:
+  allowImpersonation: "true"
+  mode: "false"
