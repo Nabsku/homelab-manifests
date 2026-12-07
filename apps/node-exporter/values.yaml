@@ -38,6 +38,5 @@ resources:
     cpu: 50m
     memory: 64Mi
   limits:
-    # Average use is under 10m, but scrape bursts were throttled at 100m.
-    cpu: 250m
+    # No CPU limit: average use is under 10m, but scrape bursts were throttled even at 250m.
     memory: 128Mi
