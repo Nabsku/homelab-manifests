@@ -1,0 +1,136 @@
+global:
+  seaweedfs:
+    createClusterRole: false
+    serviceAccountName: kubiosity-ci-store
+    automountServiceAccountToken: false
+    loggingLevel: 0
+# allInOne uses master.imageOverride in chart 4.48.0, not allInOne.imageOverride.
+master:
+  enabled: false
+  imageOverride: docker.io/chrislusf/seaweedfs:4.55@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352
+  defaultReplication: "000"
+  # 32 × 512MiB = 16GiB nominal data capacity inside the 20Gi PVC.
+  volumeSizeLimitMB: 512
+  config: |-
+    # Bucket data and the filer's default/system collection both need slots.
+    # The upstream copy_1 default is seven volumes per grow, too coarse here.
+    [master.volume_growth]
+    copy_1 = 1
+    copy_2 = 1
+    copy_3 = 1
+    copy_other = 1
+volume:
+  enabled: false
+  # allInOne reads the first dataDirs entry for its -volume.max flag.
+  dataDirs:
+    - name: data
+      maxVolumes: 32
+  # Disk-backed index keeps per-object index memory bounded.
+  index: leveldb
+filer:
+  enabled: false
+s3:
+  enabled: false
+  existingConfigSecret: kubiosity-ci-store-s3
+admin:
+  enabled: false
+worker:
+  enabled: false
+allInOne:
+  enabled: true
+  replicas: 1
+  serviceAccountName: kubiosity-ci-store
+  updateStrategy:
+    type: Recreate
+  s3:
+    enabled: true
+    enableAuth: true
+    port: 8333
+    existingConfigSecret: kubiosity-ci-store-s3
+  data:
+    type: existingClaim
+    claimName: kubiosity-ci-store-data-v2
+    size: 20Gi
+    # D65: one 20Gi/one-replica recovery exception; includes all metadata.
+    storageClass: longhorn-single
+  nodeSelector: |
+    kubernetes.io/arch: amd64
+    kubernetes.io/os: linux
+  affinity: ""
+  podSecurityContext:
+    enabled: true
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+  containerSecurityContext:
+    enabled: true
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+    readOnlyRootFilesystem: true
+  # One 6.5 GB S3 GET peaked at 1711 MiB anonymous memory in the cluster
+  # (Kubiosity run 40067869819; OOMKilled at 1Gi in run 40001844575).
+  # See memory-evidence-2026-10-23.json.
+  resources:
+    requests:
+      cpu: 125m
+      memory: 1792Mi
+    limits:
+      cpu: '1'
+      memory: 3Gi
+  extraVolumeMounts: |
+    - name: scratch
+      mountPath: /tmp
+  extraVolumes: |
+    - name: scratch
+      emptyDir:
+        sizeLimit: 256Mi
+  # Lifecycle in 4.48 runs through the admin scheduler and an external worker.
+  # Both are loopback-only sidecars: no admin/worker Service or ingress exception.
+  sidecars: |
+    - name: lifecycle-admin
+      image: docker.io/chrislusf/seaweedfs:4.55@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352
+      command: [/usr/bin/weed]
+      args: [admin, '-ip=127.0.0.1', '-master=127.0.0.1:9333', '-dataDir=/data/admin', '-iceberg.port=0', '-lance.port=0']
+      volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: scratch
+          mountPath: /tmp
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]
+        readOnlyRootFilesystem: true
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 250m
+          memory: 256Mi
+    - name: lifecycle-worker
+      image: docker.io/chrislusf/seaweedfs:4.55@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352
+      command: [/usr/bin/weed]
+      args: [worker, '-admin=127.0.0.1:23646', '-jobType=s3_lifecycle', '-maxExecute=1', '-workingDir=/data', '-metricsIp=127.0.0.1']
+      volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: scratch
+          mountPath: /tmp
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: [ALL]
+        readOnlyRootFilesystem: true
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          cpu: 250m
+          memory: 256Mi
