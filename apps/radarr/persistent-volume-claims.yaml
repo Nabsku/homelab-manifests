@@ -6,6 +6,7 @@ metadata:
   labels:
     recurring-job.longhorn.io/source: enabled
     recurring-job.longhorn.io/app-config-nightly: enabled
+    recurring-job.longhorn.io/rebuild-base-daily: enabled
 spec:
   accessModes:
     - ReadWriteOnce
