@@ -20,3 +20,22 @@ test_upstream_push_secrets_rejected if {
     count(deny) == 1 with input as {"kind": kind} with data.homelab_validation as {"origin": "upstream-helm"}
   }
 }
+
+test_push_secret_crds_rejected if {
+  every kind in ["PushSecret", "ClusterPushSecret"] {
+    count(deny) == 1 with input as {"kind": "CustomResourceDefinition", "spec": {"names": {"kind": kind}}} with data.homelab_validation as {"origin": "upstream-helm"}
+  }
+}
+
+test_push_secret_rbac_rejected if {
+  every resource in ["pushsecrets", "clusterpushsecrets/status"] {
+    every kind in ["Role", "ClusterRole"] {
+      count(deny) == 1 with input as {"kind": kind, "rules": [{"apiGroups": ["external-secrets.io"], "resources": [resource], "verbs": ["get"]}]}
+    }
+  }
+}
+
+test_external_secret_crd_and_rbac_allowed if {
+  count(deny) == 0 with input as {"kind": "CustomResourceDefinition", "spec": {"names": {"kind": "ExternalSecret"}}}
+  count(deny) == 0 with input as {"kind": "ClusterRole", "rules": [{"apiGroups": ["external-secrets.io"], "resources": ["externalsecrets"], "verbs": ["get"]}]}
+}
