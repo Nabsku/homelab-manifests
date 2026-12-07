@@ -36,6 +36,7 @@ resources:
   - namespaces/victorialogs.yaml
   - namespaces/wanderer.yaml
   - namespaces/zitadel.yaml
+  - projects/arc-controller.yaml
   - projects/bazarr.yaml
   - projects/blackbox-exporter.yaml
   - projects/bookshelf-config.yaml
