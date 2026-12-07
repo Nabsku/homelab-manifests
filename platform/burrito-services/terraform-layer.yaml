@@ -7,9 +7,9 @@ metadata:
     argocd.argoproj.io/sync-wave: "0"
 spec:
   branch: main
-  path: terraform/services/zitadel
+  path: terraform/zitadel
   repository:
-    name: homelab-gitops
+    name: homelab-manifests
     namespace: burrito-services
   terraform:
     enabled: true
@@ -37,6 +37,11 @@ spec:
           secretKeyRef:
             name: zitadel-terraform-inputs
             key: TF_VAR_zitadel_org_name
+      - name: TF_VAR_zitadel_argocd_admin_login_name
+        valueFrom:
+          secretKeyRef:
+            name: zitadel-terraform-inputs
+            key: TF_VAR_zitadel_argocd_admin_login_name
       - name: TF_VAR_zitadel_jwt_profile_json
         valueFrom:
           secretKeyRef:
