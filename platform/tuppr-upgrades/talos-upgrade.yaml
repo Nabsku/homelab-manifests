@@ -6,11 +6,6 @@ spec:
   talos:
     # renovate: datasource=docker depName=ghcr.io/siderolabs/talos
     version: v1.14.7
-  nodeSelector:
-    matchExpressions:
-      - key: kubernetes.io/hostname
-        operator: NotIn
-        values: ["worker-pve1"]
   healthChecks:
     - apiVersion: longhorn.io/v1beta2
       kind: Volume
@@ -21,3 +16,10 @@ spec:
       kind: Cluster
       expr: has(status.readyInstances) && status.readyInstances == object.spec.instances
       description: CloudNativePG clusters fully ready
+    - apiVersion: v1
+      kind: Node
+      labelSelector:
+        matchLabels:
+          feature.node.kubernetes.io/vaapi-candidate: "true"
+      expr: has(status.allocatable) && "devic.es/vaapi" in status.allocatable && status.allocatable["devic.es/vaapi"] == "1"
+      description: GPU nodes advertise VA-API

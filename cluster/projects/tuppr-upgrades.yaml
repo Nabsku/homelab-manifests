@@ -18,9 +18,6 @@ spec:
     - group: tuppr.home-operations.com
       kind: TalosUpgrade
       name: cluster
-    - group: tuppr.home-operations.com
-      kind: TalosUpgrade
-      name: worker-pve1
   namespaceResourceBlacklist:
     - group: "*"
       kind: "*"
