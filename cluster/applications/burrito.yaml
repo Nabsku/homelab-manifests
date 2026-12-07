@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: burrito
+  namespace: argocd
+spec:
+  project: burrito
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/burrito
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: burrito-system
+  syncPolicy:
+    automated:
+      allowEmpty: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

@@ -105,6 +105,9 @@ resources:
   - applications/blackbox-exporter.yaml
   - applications/bookshelf-config.yaml
   - applications/bookshelf.yaml
+  - applications/burrito-config.yaml
+  - applications/burrito-services.yaml
+  - applications/burrito.yaml
   - applications/cert-manager.yaml
   - applications/cilium-networking.yaml
   - applications/cilium.yaml
