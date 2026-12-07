@@ -299,15 +299,15 @@ configMaps:
                     - label: CPU (5m)
                       query: |-
                         100 * (1 - avg(max by (instance, cpu) (
-                          (rate(node_cpu_seconds_total{namespace="node-exporter",job="prometheus-node-exporter",mode="idle"}[5m])
-                            and on (instance, cpu) node_cpu_seconds_total{namespace="node-exporter",job="prometheus-node-exporter",mode="idle"})
-                          and on (instance) (up{namespace="node-exporter",job="prometheus-node-exporter"} == 1)
+                          (rate(node_cpu_seconds_total{namespace="node-exporter",job="node-exporter",mode="idle"}[5m])
+                            and on (instance, cpu) node_cpu_seconds_total{namespace="node-exporter",job="node-exporter",mode="idle"})
+                          and on (instance) (up{namespace="node-exporter",job="node-exporter"} == 1)
                         ))) and on () (
                           count(count by (instance) (
-                            (rate(node_cpu_seconds_total{namespace="node-exporter",job="prometheus-node-exporter",mode="idle"}[5m])
-                              and on (instance, cpu) node_cpu_seconds_total{namespace="node-exporter",job="prometheus-node-exporter",mode="idle"})
-                            and on (instance) (up{namespace="node-exporter",job="prometheus-node-exporter"} == 1)
-                          )) == count(count by (instance) (up{namespace="node-exporter",job="prometheus-node-exporter"} == 1))
+                            (rate(node_cpu_seconds_total{namespace="node-exporter",job="node-exporter",mode="idle"}[5m])
+                              and on (instance, cpu) node_cpu_seconds_total{namespace="node-exporter",job="node-exporter",mode="idle"})
+                            and on (instance) (up{namespace="node-exporter",job="node-exporter"} == 1)
+                          )) == count(count by (instance) (up{namespace="node-exporter",job="node-exporter"} == 1))
                         )
                       format:
                         type: number
@@ -317,18 +317,18 @@ configMaps:
                     - label: RAM
                       query: |-
                         100 * (1 -
-                          sum(max by (instance) (node_memory_MemAvailable_bytes{namespace="node-exporter",job="prometheus-node-exporter"}
-                            and on (instance) (up{namespace="node-exporter",job="prometheus-node-exporter"} == 1))) /
-                          sum(max by (instance) (node_memory_MemTotal_bytes{namespace="node-exporter",job="prometheus-node-exporter"}
-                            and on (instance) (up{namespace="node-exporter",job="prometheus-node-exporter"} == 1)))
+                          sum(max by (instance) (node_memory_MemAvailable_bytes{namespace="node-exporter",job="node-exporter"}
+                            and on (instance) (up{namespace="node-exporter",job="node-exporter"} == 1))) /
+                          sum(max by (instance) (node_memory_MemTotal_bytes{namespace="node-exporter",job="node-exporter"}
+                            and on (instance) (up{namespace="node-exporter",job="node-exporter"} == 1)))
                         ) and on () (
-                          count(count by (instance) (node_memory_MemAvailable_bytes{namespace="node-exporter",job="prometheus-node-exporter"}
-                            and on (instance) (up{namespace="node-exporter",job="prometheus-node-exporter"} == 1)))
-                            == count(count by (instance) (up{namespace="node-exporter",job="prometheus-node-exporter"} == 1))
+                          count(count by (instance) (node_memory_MemAvailable_bytes{namespace="node-exporter",job="node-exporter"}
+                            and on (instance) (up{namespace="node-exporter",job="node-exporter"} == 1)))
+                            == count(count by (instance) (up{namespace="node-exporter",job="node-exporter"} == 1))
                         ) and on () (
-                          count(count by (instance) (node_memory_MemTotal_bytes{namespace="node-exporter",job="prometheus-node-exporter"}
-                            and on (instance) (up{namespace="node-exporter",job="prometheus-node-exporter"} == 1)))
-                            == count(count by (instance) (up{namespace="node-exporter",job="prometheus-node-exporter"} == 1))
+                          count(count by (instance) (node_memory_MemTotal_bytes{namespace="node-exporter",job="node-exporter"}
+                            and on (instance) (up{namespace="node-exporter",job="node-exporter"} == 1)))
+                            == count(count by (instance) (up{namespace="node-exporter",job="node-exporter"} == 1))
                         )
                       format:
                         type: number
@@ -337,7 +337,7 @@ configMaps:
                           maximumFractionDigits: 0
                     - label: Reporting
                       query: |-
-                        sum(max by (instance) (up{namespace="node-exporter",job="prometheus-node-exporter"} == bool 1))
+                        sum(max by (instance) (up{namespace="node-exporter",job="node-exporter"} == bool 1))
                       format:
                         type: number
                     - label: Nodes
