@@ -1,0 +1,77 @@
+global:
+  deployment:
+    image:
+      repository: ghcr.io/padok-team/burrito
+      tag: "v0.15.0@sha256:124e57acd29aefe4d5d727be79cda7bcb5efc70de9702d1c1d7827b64202ceb9"
+      pullPolicy: IfNotPresent
+    podSecurityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
+config:
+  burrito:
+    controller:
+      namespaces: []
+      timers:
+        driftDetection: 10m
+    datastore:
+      storage:
+        encryption:
+          enabled: true
+        mock: false
+        s3:
+          bucket: nb-burrito
+          usePathStyle: true
+    server:
+      basicAuth:
+        enabled: false
+      oidc:
+        enabled: true
+        issuerUrl: https://zitadel.apps.homeops.wahner.dev
+        clientId: ""
+        redirectUrl: https://burrito.apps.homeops.wahner.dev/auth/callback
+        scopes:
+          - openid
+          - profile
+          - email
+        requiredClaims:
+          groups:
+            - burrito_operator
+      session:
+        secure: true
+    runner:
+      image:
+        repository: ghcr.io/padok-team/burrito
+        tag: "v0.15.0@sha256:124e57acd29aefe4d5d727be79cda7bcb5efc70de9702d1c1d7827b64202ceb9"
+        pullPolicy: IfNotPresent
+server:
+  deployment:
+    envFrom:
+      - secretRef:
+          name: burrito-oidc
+datastore:
+  tls:
+    enabled: true
+    certManager:
+      use: true
+  deployment:
+    envFrom:
+      - configMapRef:
+          name: burrito-datastore-s3
+      - secretRef:
+          name: burrito-datastore-s3
+      - secretRef:
+          name: burrito-datastore-encryption
+tenants:
+  - namespace:
+      create: true
+      name: burrito-services
+    serviceAccounts:
+      - name: terraform-runner
+networkPolicy:
+  enabled: false

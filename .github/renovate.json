@@ -17,7 +17,7 @@
     "managerFilePatterns": ["/^cluster\\/applications\\/argocd\\.yaml$/"]
   },
   "helm-values": {
-    "includePaths": ["cluster/applications/argocd.yaml", "apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/kubelet-serving-cert-approver/values.yaml", "apps/metrics-server/values.yaml", "apps/node-exporter/values.yaml", "apps/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/victorialogs/values.yaml", "platform/cert-manager/values.yaml", "platform/cloudnative-pg/values.yaml", "platform/descheduler/values.yaml", "platform/envoy-gateway/values.yaml", "platform/external-secrets/values.yaml", "platform/kube-prometheus-stack/values.yaml", "platform/node-feature-discovery/values.yaml", "platform/plugin-barman-cloud/values.yaml", "platform/arc-controller/values.yaml", "platform/tailscale-operator/values.yaml", "platform/vaultsmith/values.yaml", "platform/zitadel/values.yaml"],
+    "includePaths": ["cluster/applications/argocd.yaml", "apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/kubelet-serving-cert-approver/values.yaml", "apps/metrics-server/values.yaml", "apps/node-exporter/values.yaml", "apps/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/victorialogs/values.yaml", "platform/cert-manager/values.yaml", "platform/cloudnative-pg/values.yaml", "platform/descheduler/values.yaml", "platform/envoy-gateway/values.yaml", "platform/external-secrets/values.yaml", "platform/kube-prometheus-stack/values.yaml", "platform/node-feature-discovery/values.yaml", "platform/plugin-barman-cloud/values.yaml", "platform/arc-controller/values.yaml", "platform/burrito/values.yaml", "platform/tailscale-operator/values.yaml", "platform/vaultsmith/values.yaml", "platform/zitadel/values.yaml"],
     "pinDigests": true
   },
   "kubernetes": {
@@ -149,6 +149,13 @@
       "description": "Update the Vaultsmith chart and image together",
       "matchFileNames": ["platform/vaultsmith/**", "apps/vaultsmith/**"],
       "groupName": "Vaultsmith",
+      "automerge": false
+    },
+    {
+      "description": "Update the Burrito chart, controller and runner images together",
+      "matchFileNames": ["platform/burrito/**", "platform/burrito-config/**", "platform/burrito-services/**"],
+      "matchPackageNames": ["!hashicorp/terraform"],
+      "groupName": "Burrito",
       "automerge": false
     },
     {
@@ -312,6 +319,20 @@
     }
   ],
   "customManagers": [
+    {
+      "description": "Update the Terraform runtime inherited by Burrito layers",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^platform\\/burrito-services\\/terraform-repository\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\r?\\n)  terraform:[ \\t]*\\r?\\n    enabled:[ \\t]*true[ \\t]*\\r?\\n    version:[ \\t]*\"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "depNameTemplate": "hashicorp/terraform",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$",
+      "versioningTemplate": "semver"
+    },
     {
       "description": "Update digest-only image pins in Vaultsmith values",
       "customType": "regex",

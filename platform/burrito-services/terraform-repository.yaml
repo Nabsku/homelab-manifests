@@ -1,0 +1,15 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRepository
+metadata:
+  name: homelab-gitops
+  namespace: burrito-services
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  repository:
+    url: git@github.com:Nabsku/homelab-gitops.git
+  terraform:
+    enabled: true
+    version: "1.17.2"
+  remediationStrategy:
+    autoApply: true

@@ -1,0 +1,44 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  name: zitadel
+  namespace: burrito-services
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  branch: main
+  path: terraform/services/zitadel
+  repository:
+    name: homelab-gitops
+    namespace: burrito-services
+  terraform:
+    enabled: true
+  remediationStrategy:
+    autoApply: false
+    onError:
+      maxRetries: 0
+  overrideRunnerSpec:
+    serviceAccountName: terraform-runner
+    env:
+      - name: TF_INPUT
+        value: "0"
+      - name: TF_TOKEN_app_eu_terraform_io
+        valueFrom:
+          secretKeyRef:
+            name: hcp-terraform-token
+            key: TF_TOKEN_app_eu_terraform_io
+      - name: TF_VAR_zitadel_org_id
+        valueFrom:
+          secretKeyRef:
+            name: zitadel-terraform-inputs
+            key: TF_VAR_zitadel_org_id
+      - name: TF_VAR_zitadel_org_name
+        valueFrom:
+          secretKeyRef:
+            name: zitadel-terraform-inputs
+            key: TF_VAR_zitadel_org_name
+      - name: TF_VAR_zitadel_jwt_profile_json
+        valueFrom:
+          secretKeyRef:
+            name: zitadel-terraform-inputs
+            key: TF_VAR_zitadel_jwt_profile_json
