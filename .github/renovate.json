@@ -280,6 +280,24 @@
       "pinDigests": true
     },
     {
+      "description": "Propose Talos releases in lockstep with tuppr; keep this rule identical in homelab-gitops and homelab-manifests",
+      "matchPackageNames": ["ghcr.io/siderolabs/talos", "siderolabs/talos"],
+      "groupName": "Talos",
+      "minimumReleaseAge": "1 days",
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
+      "separateMajorMinor": true,
+      "automerge": false
+    },
+    {
+      "description": "Propose Kubernetes releases in lockstep with tuppr; keep this rule identical in homelab-gitops and homelab-manifests",
+      "matchPackageNames": ["ghcr.io/siderolabs/kubelet"],
+      "groupName": "Kubernetes",
+      "minimumReleaseAge": "1 days",
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
+      "separateMajorMinor": true,
+      "automerge": false
+    },
+    {
       "description": "Keep major upgrades out of routine update groups",
       "matchUpdateTypes": ["major"],
       "groupName": null,
@@ -288,6 +306,18 @@
     }
   ],
   "customManagers": [
+    {
+      "description": "Validate and render manifests for the Kubernetes version that tuppr rolls out",
+      "customType": "regex",
+      "managerFilePatterns": ["/^scripts\\/(?:validate|render)\\.sh$/"],
+      "matchStrings": [
+        "(?:--helm-kube-version[ \\t]+|kubernetes_version=)(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "ghcr.io/siderolabs/kubelet",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "semver",
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
+    },
     {
       "description": "Update tagged runner pod template images in ARC scale set values",
       "customType": "regex",

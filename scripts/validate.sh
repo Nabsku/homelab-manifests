@@ -2,7 +2,7 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-kubernetes_version=1.36.6
+kubernetes_version=1.36.7
 # Pinned: later catalog revisions use regex escapes that kubeconform cannot compile.
 crd_catalog='https://raw.githubusercontent.com/datreeio/CRDs-catalog/6ec4c804fcb9b0a90fec9dd468aa57b984be150a/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 # Vendored schemas in schemas/ cover CRDs whose catalog copy is older than the installed release.
