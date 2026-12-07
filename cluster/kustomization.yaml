@@ -107,6 +107,8 @@ resources:
   - applications/jellyfin.yaml
   - applications/jellystat.yaml
   - applications/kube-prometheus-stack.yaml
+  - applications/kubiosity-ci-store-config.yaml
+  - applications/kubiosity-ci-store.yaml
   - applications/longhorn-config.yaml
   - applications/longhorn.yaml
   - applications/metrics-server.yaml

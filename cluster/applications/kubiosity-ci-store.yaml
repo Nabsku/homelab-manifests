@@ -1,0 +1,29 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kubiosity-ci-store
+  namespace: argocd
+spec:
+  project: kubiosity-ci-store
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/kubiosity-ci-store
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kubiosity-ci-store
+  # The chart generates an unused SFTP Secret with new values on every render.
+  ignoreDifferences:
+    - group: ""
+      kind: Secret
+      name: kubiosity-ci-store-seaweedfs-sftp-secret
+      namespace: kubiosity-ci-store
+      jsonPointers:
+        - /data
+        - /stringData
+  syncPolicy:
+    automated:
+      allowEmpty: false
+      selfHeal: true
+    syncOptions:
+      - RespectIgnoreDifferences=true
