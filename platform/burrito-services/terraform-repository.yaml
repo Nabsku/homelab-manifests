@@ -1,13 +1,13 @@
 apiVersion: config.terraform.padok.cloud/v1alpha1
 kind: TerraformRepository
 metadata:
-  name: homelab-gitops
+  name: homelab-manifests
   namespace: burrito-services
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
 spec:
   repository:
-    url: git@github.com:Nabsku/homelab-gitops.git
+    url: https://github.com/Nabsku/homelab-manifests.git
   terraform:
     enabled: true
     version: "1.17.2"

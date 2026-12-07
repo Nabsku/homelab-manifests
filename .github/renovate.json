@@ -11,6 +11,7 @@
     "helm-values",
     "kubernetes",
     "mise",
+    "terraform",
     "custom.regex"
   ],
   "argocd": {
@@ -156,6 +157,17 @@
       "matchFileNames": ["platform/burrito/**", "platform/burrito-config/**", "platform/burrito-services/**"],
       "matchPackageNames": ["!hashicorp/terraform"],
       "groupName": "Burrito",
+      "automerge": false
+    },
+    {
+      "description": "Keep the CI and Burrito runner Terraform versions together",
+      "matchDepNames": ["hashicorp/terraform", "terraform"],
+      "groupName": "Terraform",
+      "automerge": false
+    },
+    {
+      "matchFileNames": ["terraform/zitadel/**"],
+      "groupName": "ZITADEL Terraform provider",
       "automerge": false
     },
     {

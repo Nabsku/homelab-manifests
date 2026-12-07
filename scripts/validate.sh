@@ -46,6 +46,11 @@ conftest test --policy policies "${source_files[@]}"
 printf '%s\n' '{"homelab_validation":{"origin":"upstream-helm"}}' >"$tmp/chart-origin.json"
 conftest test --policy policies --data "$tmp/chart-origin.json" "${rendered[@]}"
 
+terraform_data="$tmp/terraform-data"
+TF_DATA_DIR="$terraform_data" terraform -chdir=terraform/zitadel fmt -check -recursive
+TF_DATA_DIR="$terraform_data" terraform -chdir=terraform/zitadel init -backend=false -input=false -lockfile=readonly -no-color
+TF_DATA_DIR="$terraform_data" terraform -chdir=terraform/zitadel validate -no-color
+
 gitleaks git --redact --no-banner
 
 printf 'validation passed\n'
