@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: homelab-etcd-backup
+  namespace: argocd
+spec:
+  project: homelab-etcd-backup
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/homelab-etcd-backup
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: github-runners
+  syncPolicy:
+    automated:
+      allowEmpty: false
+      selfHeal: true

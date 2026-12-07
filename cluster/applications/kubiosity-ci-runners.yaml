@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kubiosity-ci-runners
+  namespace: argocd
+spec:
+  project: kubiosity-ci-runners
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/kubiosity-ci-runners
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kubiosity-runners
+  syncPolicy:
+    automated:
+      allowEmpty: false
+      selfHeal: true
