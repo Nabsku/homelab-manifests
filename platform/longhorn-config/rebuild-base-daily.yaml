@@ -1,0 +1,14 @@
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: rebuild-base-daily
+  namespace: longhorn-system
+spec:
+  # A checksummed snapshot lets a rebooted replica copy only data written
+  # since the snapshot instead of the whole volume.
+  name: rebuild-base-daily
+  task: snapshot
+  cron: "0 2 * * *"
+  groups: ["default"]
+  retain: 2
+  concurrency: 1

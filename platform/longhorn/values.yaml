@@ -106,3 +106,5 @@ defaultSettings:
   disableSchedulingOnCordonedNode: true
   nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
   concurrentReplicaRebuildPerNodeLimit: 2
+  # V2 rebuilds skip only snapshots with checksums; compute them at creation.
+  snapshotDataIntegrityImmediateCheckAfterSnapshotCreation: '{"v1":"false","v2":"true"}'

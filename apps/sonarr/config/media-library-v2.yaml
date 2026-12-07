@@ -7,6 +7,7 @@ metadata:
   labels:
     recurring-job.longhorn.io/source: enabled
     recurring-job.longhorn.io/filesystem-trim-monthly: enabled
+    recurring-job.longhorn.io/rebuild-base-daily: enabled
 spec:
   accessModes:
     - ReadWriteMany

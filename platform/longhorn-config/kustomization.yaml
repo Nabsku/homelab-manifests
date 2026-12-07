@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - external-secret.yaml
   - filesystem-trim-monthly.yaml
+  - rebuild-base-daily.yaml
   - recurring-job.yaml
   - storage-class-v2.yaml
   - storage-class-v2-two.yaml
