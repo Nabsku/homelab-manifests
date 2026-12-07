@@ -148,6 +148,8 @@ resources:
   - applications/tuppr-upgrades.yaml
   - applications/tuppr.yaml
   - applications/vaapi-device-plugin.yaml
+  - applications/vaultsmith-config.yaml
+  - applications/vaultsmith.yaml
   - applications/vector.yaml
   - applications/victorialogs.yaml
   - applications/wanderer.yaml
