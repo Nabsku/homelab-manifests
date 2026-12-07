@@ -1,0 +1,205 @@
+githubConfigUrl: https://github.com/Nabsku/Kubiosity
+githubConfigSecret: arc-github-app
+runnerScaleSetName: kubiosity-ci-amd64
+minRunners: 0
+maxRunners: 1
+controllerServiceAccount:
+  namespace: arc-systems
+  name: arc-gha-rs-controller
+listenerTemplate:
+  spec:
+    securityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+    containers:
+      - name: listener
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+          limits:
+            cpu: 250m
+            memory: 256Mi
+template:
+  spec:
+    # Owner approved shared workers; this is NOT dedicated-node isolation.
+    nodeSelector:
+      kubernetes.io/arch: amd64
+      kubernetes.io/os: linux
+    automountServiceAccountToken: false
+    # Private GHCR image (owner decision 2026-10-22); read-only pull token from Infisical.
+    imagePullSecrets:
+      - name: kubiosity-ghcr-pull
+    restartPolicy: Never
+    securityContext:
+      fsGroup: 1001
+      seccompProfile:
+        type: RuntimeDefault
+    initContainers:
+      - name: init-dind-externals
+        image: ghcr.io/nabsku/kubiosity-runner@sha256:b74ea24ed159f486bd0dcd72e293b59f864e15ea329514da02233e8be9bc2fca
+        command:
+          - cp
+          - -r
+          - /home/runner/externals/.
+          - /home/runner/tmpDir/
+        volumeMounts:
+          - name: dind-externals
+            mountPath: /home/runner/tmpDir
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1001
+          runAsGroup: 1001
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+      - name: dind
+        image: docker:29.10.1-dind@sha256:d367ae4192b30dd0559d1d21cfe7a9465c5b03344960eb51cdfcb5479e765d79
+        args:
+          - dockerd
+          - --host=unix:///var/run/docker.sock
+          - --group=$(DOCKER_GROUP_GID)
+        env:
+          - name: DOCKER_GROUP_GID
+            value: '123'
+          - name: DOCKER_TLS_CERTDIR
+            value: ''
+        securityContext:
+          privileged: true
+        restartPolicy: Always
+        startupProbe:
+          exec:
+            command:
+              - docker
+              - info
+          initialDelaySeconds: 0
+          failureThreshold: 24
+          periodSeconds: 5
+        resources:
+          # D58 (2026-10-22): requests sized to fit the two reachable workers; limits unchanged.
+          requests:
+            cpu: 500m
+            memory: 2Gi
+            ephemeral-storage: 50Gi
+          limits:
+            cpu: '2'
+            memory: 4Gi
+            ephemeral-storage: 60Gi
+        volumeMounts:
+          - name: work
+            mountPath: /home/runner/_work
+          - name: dind-sock
+            mountPath: /var/run
+          - name: dind-externals
+            mountPath: /home/runner/externals
+          - name: dind-storage
+            mountPath: /var/lib/docker
+    containers:
+      - name: runner
+        image: ghcr.io/nabsku/kubiosity-runner@sha256:b74ea24ed159f486bd0dcd72e293b59f864e15ea329514da02233e8be9bc2fca
+        command:
+          - /home/runner/run.sh
+        env:
+          - name: DOCKER_HOST
+            value: unix:///var/run/docker.sock
+          - name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS
+            value: '120'
+          # Bind-mount sources must be visible to DinD at the same absolute path.
+          - name: TMPDIR
+            value: /home/runner/_work/_temp
+          - name: RUNNER_TOOL_CACHE
+            value: /home/runner/_work/_tool
+          # D61–D63: runner steps see only the disposable CI store identity.
+          # Never add these to DinD, externals init, or the listener.
+          - name: KRE_CI_STORE_ENDPOINT
+            value: http://kubiosity-ci-store.kubiosity-ci-store.svc.cluster.local:8333
+          - name: KRE_CI_STORE_BUCKET
+            value: kubiosity-ci
+          - name: KRE_CI_STORE_REGION
+            value: us-east-1
+          - name: KRE_CI_STORE_ACCESS_KEY_ID
+            valueFrom:
+              secretKeyRef:
+                name: kubiosity-ci-store
+                key: access_key_id
+          - name: KRE_CI_STORE_SECRET_ACCESS_KEY
+            valueFrom:
+              secretKeyRef:
+                name: kubiosity-ci-store
+                key: secret_access_key
+        resources:
+          # D58: Docker storage is requested once, on DinD; the runner keeps its 60Gi limit.
+          requests:
+            cpu: '1'
+            memory: 4Gi
+            ephemeral-storage: 1Gi
+          limits:
+            cpu: '4'
+            memory: 10Gi
+            ephemeral-storage: 60Gi
+        volumeMounts:
+          - name: work
+            mountPath: /home/runner/_work
+          - name: dind-sock
+            mountPath: /var/run
+        securityContext:
+          runAsNonRoot: true
+          runAsUser: 1001
+          runAsGroup: 1001
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+    volumes:
+      - name: work
+        emptyDir:
+          sizeLimit: 50Gi
+      - name: dind-storage
+        emptyDir:
+          sizeLimit: 50Gi
+      - name: dind-sock
+        emptyDir: {}
+      - name: dind-externals
+        emptyDir: {}
+listenerMetrics:
+  counters:
+    gha_completed_jobs_total:
+      labels:
+        - repository
+        - organization
+        - job_workflow_ref
+        - job_workflow_name
+        - job_name
+        - job_result
+        - event_name
+  gauges:
+    gha_assigned_jobs:
+      labels:
+        - name
+        - namespace
+        - repository
+        - organization
+        - enterprise
+    gha_running_jobs:
+      labels:
+        - name
+        - namespace
+        - repository
+        - organization
+        - enterprise
+    gha_registered_runners:
+      labels:
+        - name
+        - namespace
+        - repository
+        - organization
+        - enterprise
+# Expanded DinD: the shortcut ignores custom daemon resources/storage.
+containerMode: {}
