@@ -41,6 +41,9 @@ resources:
   - projects/blackbox-exporter.yaml
   - projects/bookshelf-config.yaml
   - projects/bookshelf.yaml
+  - projects/burrito-config.yaml
+  - projects/burrito-services.yaml
+  - projects/burrito.yaml
   - projects/cert-manager.yaml
   - projects/cilium-networking.yaml
   - projects/cilium.yaml

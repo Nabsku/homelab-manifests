@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: burrito-services
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  sourceRepos:
+    - https://github.com/Nabsku/homelab-manifests.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: burrito-services
+  namespaceResourceWhitelist:
+    - group: config.terraform.padok.cloud
+      kind: TerraformLayer
+    - group: config.terraform.padok.cloud
+      kind: TerraformRepository
+    - group: external-secrets.io
+      kind: ExternalSecret

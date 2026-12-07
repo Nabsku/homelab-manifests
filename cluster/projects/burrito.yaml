@@ -1,0 +1,63 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: burrito
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  sourceRepos:
+    - https://github.com/Nabsku/homelab-manifests.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: burrito-services
+    - server: https://kubernetes.default.svc
+      namespace: burrito-system
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+      name: burrito-services
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: terraformlayers.config.terraform.padok.cloud
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: terraformpullrequests.config.terraform.padok.cloud
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: terraformrepositories.config.terraform.padok.cloud
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: terraformruns.config.terraform.padok.cloud
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: burrito-controllers
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: burrito-runner
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: burrito-server
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: burrito-datastore
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: burrito-server
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ServiceAccount
+    - group: apps
+      kind: Deployment
+    - group: cert-manager.io
+      kind: Certificate
+    - group: cert-manager.io
+      kind: Issuer
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding
