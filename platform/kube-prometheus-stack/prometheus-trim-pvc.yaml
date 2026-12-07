@@ -1,4 +1,4 @@
-# Manage trim labels on the retained claim, not its storage spec.
+# Manage recurring-job labels on the retained claim, not its storage spec.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -9,3 +9,4 @@ metadata:
   labels:
     recurring-job.longhorn.io/source: enabled
     recurring-job.longhorn.io/filesystem-trim-monthly: enabled
+    recurring-job.longhorn.io/rebuild-base-daily: enabled
