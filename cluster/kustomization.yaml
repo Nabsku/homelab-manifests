@@ -69,6 +69,7 @@ resources:
   - projects/seerr.yaml
   - projects/sonarr-config.yaml
   - projects/sonarr.yaml
+  - projects/tailscale-operator.yaml
   - projects/vaapi-device-plugin.yaml
   - projects/vector.yaml
   - projects/victorialogs.yaml
