@@ -132,6 +132,14 @@
       "sourceUrl": "https://github.com/kubernetes-csi/livenessprobe"
     },
     {
+      "description": "Update the CI storage chart and SeaweedFS images together",
+      "matchFileNames": [
+        "platform/kubiosity-ci-store/**"
+      ],
+      "groupName": "CI storage",
+      "automerge": false
+    },
+    {
       "matchFileNames": ["platform/zitadel/**"],
       "matchDepNames": ["zitadel", "ghcr.io/zitadel/zitadel", "ghcr.io/zitadel/zitadel-login"],
       "groupName": "ZITADEL",
@@ -274,6 +282,19 @@
     }
   ],
   "customManagers": [
+    {
+      "description": "Update SeaweedFS main and sidecar image overrides",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^platform\\/kubiosity-ci-store\\/values\\.yaml$/"
+      ],
+      "matchStrings": [
+        "\\b(?:imageOverride|image):[ \\t]*(?<depName>docker\\.io/chrislusf/seaweedfs):(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker",
+      "depTypeTemplate": "container"
+    },
     {
       "description": "Update the Talos and Kubernetes versions that tuppr rolls out",
       "customType": "regex",
