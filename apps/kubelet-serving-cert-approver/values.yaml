@@ -1,0 +1,39 @@
+# A site policy patch is required to run the controller.
+providerRegex: "^$"
+providerIpPrefixes: []
+bypassDnsResolution: false
+allowedDnsNames: 1
+ignoreNonSystemNode: true
+skipDenyStep: true
+bypassHostnameCheck: false
+leaderElection: false
+replicas: 0
+namespace: kube-system
+
+fullnameOverride: kubelet-csr-approver
+
+image:
+  repository: ghcr.io/postfinance/kubelet-csr-approver
+  pullPolicy: IfNotPresent
+  tag: v1.2.16@sha256:3a09df2f9e1e628863fccbe5479e63b11bbc1f411c82134ee975778e1a25b5e6
+
+metrics:
+  enable: false
+  port: 8080
+
+serviceAccount:
+  create: true
+  name: kubelet-csr-approver
+
+resources:
+  requests:
+    memory: 64Mi
+    cpu: 100m
+  limits:
+    memory: 128Mi
+    cpu: 500m
+
+tolerations:
+  - key: node-role.kubernetes.io/control-plane
+    operator: Exists
+    effect: NoSchedule
