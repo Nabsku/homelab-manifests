@@ -46,6 +46,7 @@ resources:
   - projects/descheduler.yaml
   - projects/digarr.yaml
   - projects/envoy-gateway.yaml
+  - projects/external-secrets.yaml
   - projects/grafana.yaml
   - projects/homelab.yaml
   - projects/homepage.yaml
