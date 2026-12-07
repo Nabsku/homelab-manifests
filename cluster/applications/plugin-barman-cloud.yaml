@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: plugin-barman-cloud
+  namespace: argocd
+spec:
+  project: plugin-barman-cloud
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/plugin-barman-cloud
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cnpg-system
+  syncPolicy:
+    automated:
+      allowEmpty: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

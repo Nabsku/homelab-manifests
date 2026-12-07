@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cloudnative-pg
+  namespace: argocd
+spec:
+  project: cloudnative-pg
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/cloudnative-pg
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cnpg-system
+  syncPolicy:
+    automated:
+      allowEmpty: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
