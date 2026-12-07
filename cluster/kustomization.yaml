@@ -87,6 +87,8 @@ resources:
   - projects/tuppr-upgrades.yaml
   - projects/tuppr.yaml
   - projects/vaapi-device-plugin.yaml
+  - projects/vaultsmith-config.yaml
+  - projects/vaultsmith.yaml
   - projects/vector.yaml
   - projects/victorialogs.yaml
   - projects/wanderer.yaml
