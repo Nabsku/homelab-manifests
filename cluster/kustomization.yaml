@@ -27,6 +27,7 @@ resources:
   - namespaces/protect-stream.yaml
   - namespaces/prowlarr.yaml
   - namespaces/sabnzbd.yaml
+  - namespaces/system-upgrade.yaml
   - namespaces/tailscale-relay.yaml
   - namespaces/tailscale.yaml
   - namespaces/vaapi-device-plugin.yaml
@@ -74,6 +75,8 @@ resources:
   - projects/tailscale-config.yaml
   - projects/tailscale-operator.yaml
   - projects/tailscale-peer-relay.yaml
+  - projects/tuppr-upgrades.yaml
+  - projects/tuppr.yaml
   - projects/vaapi-device-plugin.yaml
   - projects/vector.yaml
   - projects/victorialogs.yaml
@@ -119,6 +122,8 @@ resources:
   - applications/tailscale-config.yaml
   - applications/tailscale-operator.yaml
   - applications/tailscale-peer-relay.yaml
+  - applications/tuppr-upgrades.yaml
+  - applications/tuppr.yaml
   - applications/vaapi-device-plugin.yaml
   - applications/vector.yaml
   - applications/victorialogs.yaml

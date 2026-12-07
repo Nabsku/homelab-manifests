@@ -1,0 +1,27 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: tuppr-upgrades
+  namespace: argocd
+spec:
+  project: tuppr-upgrades
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/tuppr-upgrades
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: system-upgrade
+  syncPolicy:
+    automated:
+      allowEmpty: false
+      selfHeal: true
+    syncOptions:
+      # The CRDs and admission webhook come from the tuppr Application.
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 10m

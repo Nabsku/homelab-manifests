@@ -1,0 +1,24 @@
+apiVersion: tuppr.home-operations.com/v1alpha1
+kind: TalosUpgrade
+metadata:
+  name: worker-pve1
+spec:
+  talos:
+    # renovate: datasource=docker depName=ghcr.io/siderolabs/talos
+    version: v1.14.6
+  nodeSelector:
+    matchLabels:
+      kubernetes.io/hostname: worker-pve1
+  policy:
+    # The GPU passthrough VM reboots reliably only through a powercycle.
+    rebootMode: powercycle
+  healthChecks:
+    - apiVersion: longhorn.io/v1beta2
+      kind: Volume
+      namespace: longhorn-system
+      expr: '!has(status.state) || status.state != "attached" || (has(status.robustness) && status.robustness == "healthy")'
+      description: attached Longhorn volumes healthy
+    - apiVersion: postgresql.cnpg.io/v1
+      kind: Cluster
+      expr: has(status.readyInstances) && status.readyInstances == object.spec.instances
+      description: CloudNativePG clusters fully ready

@@ -1,0 +1,26 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: tuppr-upgrades
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  sourceRepos:
+    - https://github.com/Nabsku/homelab-manifests.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: system-upgrade
+  clusterResourceWhitelist:
+    - group: tuppr.home-operations.com
+      kind: KubernetesUpgrade
+      name: kubernetes
+    - group: tuppr.home-operations.com
+      kind: TalosUpgrade
+      name: cluster
+    - group: tuppr.home-operations.com
+      kind: TalosUpgrade
+      name: worker-pve1
+  namespaceResourceBlacklist:
+    - group: "*"
+      kind: "*"

@@ -1,0 +1,9 @@
+rbac:
+  # Read only the kinds that the upgrade health checks use.
+  healthCheckRules:
+    - apiGroups: ["longhorn.io"]
+      resources: ["volumes"]
+      verbs: ["get", "list", "watch"]
+    - apiGroups: ["postgresql.cnpg.io"]
+      resources: ["clusters"]
+      verbs: ["get", "list", "watch"]
