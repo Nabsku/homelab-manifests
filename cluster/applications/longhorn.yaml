@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: longhorn
+  namespace: argocd
+spec:
+  project: longhorn
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/longhorn
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: longhorn-system
+  syncPolicy:
+    automated:
+      allowEmpty: false
+      selfHeal: true
