@@ -1,0 +1,14 @@
+{
+  "gateway_api": {
+    "version": "v1.6.1",
+    "channel": "standard",
+    "source_url": "https://github.com/kubernetes-sigs/gateway-api/releases/download/v1.6.1/standard-install.yaml",
+    "sha256": "24d931f22abd8e40c973264319ead7cfa09d0fb7716b7ab1ee2ff174cb063a73",
+    "vendored_sha256": "cb2a06d50e4a21c4a9f247a7f9d0b363e2b09004426bc25a810fd3df9f610dc5"
+  },
+  "envoy_gateway_crds": {
+    "version": "v1.8.3",
+    "source_url": "https://github.com/envoyproxy/gateway/releases/download/v1.8.3/envoy-gateway-crds.yaml",
+    "sha256": "23f0913f200abd1d7c634c3fb2c3eb6021cc4e84bdd75d3296711b9334472abb"
+  }
+}

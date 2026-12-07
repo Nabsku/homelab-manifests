@@ -17,11 +17,11 @@
     "managerFilePatterns": ["/^cluster\\/applications\\/argocd\\.yaml$/"]
   },
   "helm-values": {
-    "includePaths": ["cluster/applications/argocd.yaml", "apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/kubelet-serving-cert-approver/values.yaml", "apps/metrics-server/values.yaml", "apps/node-exporter/values.yaml", "apps/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/victorialogs/values.yaml", "platform/cert-manager/values.yaml", "platform/cloudnative-pg/values.yaml", "platform/descheduler/values.yaml", "platform/kube-prometheus-stack/values.yaml", "platform/node-feature-discovery/values.yaml", "platform/plugin-barman-cloud/values.yaml"],
+    "includePaths": ["cluster/applications/argocd.yaml", "apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/kubelet-serving-cert-approver/values.yaml", "apps/metrics-server/values.yaml", "apps/node-exporter/values.yaml", "apps/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/victorialogs/values.yaml", "platform/cert-manager/values.yaml", "platform/cloudnative-pg/values.yaml", "platform/descheduler/values.yaml", "platform/envoy-gateway/values.yaml", "platform/kube-prometheus-stack/values.yaml", "platform/node-feature-discovery/values.yaml", "platform/plugin-barman-cloud/values.yaml"],
     "pinDigests": true
   },
   "kubernetes": {
-    "managerFilePatterns": ["/^apps\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/daemonset\\.yaml$/"],
+    "managerFilePatterns": ["/^apps\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/daemonset\\.yaml$/", "/^platform\\/envoy-gateway\\/envoy-proxy(?:-tailscale)?\\.yaml$/"],
     "pinDigests": true
   },
   "dependencyDashboard": {
@@ -96,6 +96,18 @@
       "matchDepNames": ["plugin-barman-cloud", "ghcr.io/cloudnative-pg/plugin-barman-cloud", "ghcr.io/cloudnative-pg/plugin-barman-cloud-sidecar"],
       "groupName": "Barman Cloud",
       "automerge": false
+    },
+    {
+      "matchFileNames": ["platform/envoy-gateway/kustomization.yaml", "platform/envoy-gateway/values.yaml"],
+      "matchDepNames": ["gateway-helm", "envoyproxy/gateway"],
+      "groupName": "Envoy Gateway",
+      "automerge": false
+    },
+    {
+      "description": "Keep Envoy on its current distroless image channel",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["docker.io/envoyproxy/envoy", "envoyproxy/envoy"],
+      "versioning": "regex:^distroless-v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)$"
     },
     {
       "matchFileNames": ["apps/kubelet-serving-cert-approver/**"],

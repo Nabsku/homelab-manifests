@@ -45,6 +45,7 @@ resources:
   - projects/cloudnative-pg.yaml
   - projects/descheduler.yaml
   - projects/digarr.yaml
+  - projects/envoy-gateway.yaml
   - projects/grafana.yaml
   - projects/homelab.yaml
   - projects/homepage.yaml

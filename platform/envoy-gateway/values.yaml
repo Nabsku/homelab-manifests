@@ -1,0 +1,11 @@
+createNamespace: false
+crds:
+  enabled: false
+global:
+  images:
+    envoyGateway:
+      image: envoyproxy/gateway:v1.10.0@sha256:c2243d43518bed91d3ed8c2db849a4b7a14ac9b96eb019f2ab104bb1ca8572b1
+      pullPolicy: IfNotPresent
+    ratelimit:
+      image: docker.io/envoyproxy/ratelimit:master@sha256:5b24500df7f4082fcdaf8451dda86860dfb90be8001eafe83141bf8a602d1634
+      pullPolicy: IfNotPresent
