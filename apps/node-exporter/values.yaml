@@ -10,6 +10,9 @@ hostRootFsMount:
 service:
   type: ClusterIP
   listenOnAllInterfaces: false
+  # The kube-prometheus-stack node rules and dashboards select job="node-exporter".
+  labels:
+    jobLabel: node-exporter
 securityContext:
   fsGroup: 65534
   runAsGroup: 65534
@@ -27,6 +30,7 @@ prometheus:
   monitor:
     enabled: true
     namespace: node-exporter
+    jobLabel: jobLabel
     additionalLabels:
       release: kube-prometheus-stack
 resources:
