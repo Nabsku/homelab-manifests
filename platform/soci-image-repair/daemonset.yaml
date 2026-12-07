@@ -32,9 +32,9 @@ spec:
           image: docker.io/library/docker:29.10.1-dind@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679
           command: ["/bin/sh", "/opt/soci-image-repair/repair.sh"]
           env:
-            # Log what would be removed until the list is checked on all nodes.
+            # Set to "true" to log removals without making them.
             - name: DRY_RUN
-              value: "true"
+              value: "false"
             # A broken image must stay broken across this window and no
             # download may be in progress, so a running pull is never touched.
             - name: CONFIRM_SECONDS
