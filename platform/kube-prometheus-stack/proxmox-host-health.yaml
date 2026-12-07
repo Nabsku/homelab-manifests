@@ -1,0 +1,135 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: proxmox-host-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: proxmox.host.health
+      rules:
+        - alert: ProxmoxHostDown
+          expr: up{job="proxmox-hosts"} == 0
+          for: 5m
+          labels:
+            namespace: monitoring
+            component: proxmox-host
+            severity: critical
+          annotations:
+            summary: '{{ $labels.instance }} is not serving host metrics'
+            description: >-
+              Prometheus has not scraped node-exporter on {{ $labels.instance }}
+              for 5m. The host, its network path or node-exporter is down. Its
+              control-plane and worker VMs may be down with it.
+        - alert: ProxmoxHostMetricsMissing
+          expr: absent(up{job="proxmox-hosts"})
+          for: 10m
+          labels:
+            namespace: monitoring
+            component: proxmox-host
+            severity: warning
+          annotations:
+            summary: Proxmox host scrape job is missing
+            description: >-
+              Prometheus has no proxmox-hosts targets. Check the ScrapeConfig
+              and its release label.
+        - alert: ProxmoxHostRebooted
+          expr: time() - node_boot_time_seconds{job="proxmox-hosts"} < 1800
+          labels:
+            namespace: monitoring
+            component: proxmox-host
+            severity: warning
+          annotations:
+            summary: '{{ $labels.instance }} rebooted'
+            description: '{{ $labels.instance }} booted {{ $value | humanizeDuration }} ago.'
+        - alert: ProxmoxHostLinkFlapping
+          # One flap is a down and an up change.
+          expr: increase(node_network_carrier_changes_total{job="proxmox-hosts",device=~"nic[0-9]+"}[1h]) > 2
+          labels:
+            namespace: monitoring
+            component: proxmox-host
+            severity: warning
+          annotations:
+            summary: '{{ $labels.instance }} {{ $labels.device }} link is flapping'
+            description: >-
+              {{ $labels.device }} changed carrier state {{ $value | humanize }}
+              times in 1h. Check the cable, switch port and negotiated speed.
+        - alert: ProxmoxNvmeCriticalWarning
+          expr: nvme_critical_warning{job="proxmox-hosts"} > 0
+          labels:
+            namespace: monitoring
+            component: proxmox-host
+            severity: critical
+          annotations:
+            summary: '{{ $labels.instance }} {{ $labels.device }} reports an NVMe critical warning'
+            description: >-
+              The drive set critical-warning bits {{ $value }}: spare below
+              threshold, temperature, degraded reliability, read-only or
+              backup failure. Run nvme smart-log on the host.
+        - alert: ProxmoxNvmeMediaErrors
+          expr: increase(nvme_media_errors_total{job="proxmox-hosts"}[1h]) > 0
+          labels:
+            namespace: monitoring
+            component: proxmox-host
+            severity: warning
+          annotations:
+            summary: '{{ $labels.instance }} {{ $labels.device }} has new media errors'
+            description: >-
+              The drive reported {{ $value | humanize }} unrecovered data
+              integrity errors in 1h.
+        - alert: ProxmoxNvmeWearHigh
+          expr: nvme_percentage_used_ratio{job="proxmox-hosts"} > 0.8
+          labels:
+            namespace: monitoring
+            component: proxmox-host
+            severity: warning
+          annotations:
+            summary: '{{ $labels.instance }} {{ $labels.device }} has used 80% of its rated endurance'
+            description: >-
+              The drive estimates {{ $value | humanizePercentage }} of its rated
+              write endurance is used. Plan a replacement.
+        - alert: ProxmoxThinPoolDataHigh
+          expr: node_lvm_thin_pools_allocated{job="proxmox-hosts"} > 80
+          labels:
+            namespace: monitoring
+            component: proxmox-host
+            severity: warning
+          annotations:
+            summary: '{{ $labels.instance }} thin pool data is {{ $value }}% full'
+            description: >-
+              Writes to every VM disk in volume group {{ $labels.vgroup }} stop
+              when the pool is full. Free space or extend the pool.
+        - alert: ProxmoxThinPoolMetadataHigh
+          expr: node_lvm_thin_pools_metadata{job="proxmox-hosts"} > 80
+          labels:
+            namespace: monitoring
+            component: proxmox-host
+            severity: warning
+          annotations:
+            summary: '{{ $labels.instance }} thin pool metadata is {{ $value }}% full'
+            description: >-
+              Writes to every VM disk in volume group {{ $labels.vgroup }} stop
+              when pool metadata is full. Extend the metadata volume.
+        - alert: ProxmoxHostCollectorStale
+          # Drive and thin-pool alerts are blind without fresh collector files.
+          expr: |
+            time() - node_textfile_mtime_seconds{job="proxmox-hosts",file=~".*(nvme|lvm)\\.prom"} > 3600
+            or
+            node_textfile_scrape_error{job="proxmox-hosts"} == 1
+            or
+            (
+              up{job="proxmox-hosts"} == 1
+              unless on (instance)
+              count by (instance) (node_textfile_mtime_seconds{job="proxmox-hosts",file=~".*(nvme|lvm)\\.prom"}) == 2
+            )
+          for: 15m
+          labels:
+            namespace: monitoring
+            component: proxmox-host
+            severity: warning
+          annotations:
+            summary: '{{ $labels.instance }} NVMe or thin-pool metrics are stale'
+            description: >-
+              A collector file is older than 1h, unreadable or missing. Check
+              prometheus-node-exporter-nvme.timer and homeops-lvm-metrics.timer.
