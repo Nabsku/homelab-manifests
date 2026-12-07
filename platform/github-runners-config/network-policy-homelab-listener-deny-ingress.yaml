@@ -1,0 +1,20 @@
+# ARC listeners run in the controller namespace, not the runner namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: homelab-listener-deny-ingress
+  namespace: arc-systems
+spec:
+  podSelector:
+    matchLabels:
+      actions.github.com/scale-set-namespace: github-runners
+      app.kubernetes.io/component: runner-scale-set-listener
+    matchExpressions:
+      - key: actions.github.com/scale-set-name
+        operator: In
+        values:
+          - homelab
+          - homelab-etcd-backup
+  policyTypes:
+    - Ingress
+  ingress: []
