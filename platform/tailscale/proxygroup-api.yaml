@@ -1,0 +1,13 @@
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyGroup
+metadata:
+  name: homenet-api
+spec:
+  type: kube-apiserver
+  replicas: 2
+  proxyClass: homelab-kube-apiserver
+  tags:
+    - tag:k8s
+  kubeAPIServer:
+    hostname: homenet-k8s
+    mode: auth

@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - dns-configmap.yaml
+  - dns-deployment.yaml
+  - dns-service.yaml
+  - external-secret.yaml
+  - mullvad-service-account.yaml
+  - mullvad-role.yaml
+  - mullvad-role-binding.yaml
+  - mullvad-deployment.yaml
+  - mullvad-service.yaml
+  - mullvad-network-policy.yaml
+  - proxyclass.yaml
+  - proxyclass-kube-apiserver.yaml
+  - proxyclass-ingress.yaml
+  - proxygroup-api.yaml
+  - proxygroup-ingress.yaml
+  - proxygroup-policies.yaml
+  - rbac.yaml
+  - pdb.yaml

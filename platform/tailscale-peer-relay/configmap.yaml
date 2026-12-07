@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: peer-relay-config
+  namespace: tailscale-relay
+data:
+  # Shields-up suppresses the relay capability in this Tailscale version.
+  cap-148.hujson: |
+    {
+      "version": "alpha0",
+      "locked": true,
+      "hostname": "homelab-peer-relay",
+      "authKey": "file:/bootstrap/authkey",
+      "acceptDNS": false,
+      "acceptRoutes": false,
+      "relayServerPort": 41641
+    }

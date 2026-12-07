@@ -1,0 +1,55 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: tailscale-config
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  sourceRepos:
+    - https://github.com/Nabsku/homelab-manifests.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: envoy-gateway-system
+    - server: https://kubernetes.default.svc
+      namespace: tailscale
+  clusterResourceWhitelist:
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: tailscale-yannick-cluster-admin
+    - group: tailscale.com
+      kind: ProxyClass
+      name: homelab
+    - group: tailscale.com
+      kind: ProxyClass
+      name: homelab-ingress
+    - group: tailscale.com
+      kind: ProxyClass
+      name: homelab-kube-apiserver
+    - group: tailscale.com
+      kind: ProxyGroup
+      name: homenet-api
+    - group: tailscale.com
+      kind: ProxyGroup
+      name: homenet-ingress
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ServiceAccount
+    - group: apps
+      kind: Deployment
+    - group: cilium.io
+      kind: CiliumNetworkPolicy
+    - group: external-secrets.io
+      kind: ExternalSecret
+    - group: policy
+      kind: PodDisruptionBudget
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding
+    - group: tailscale.com
+      kind: ProxyGroupPolicy

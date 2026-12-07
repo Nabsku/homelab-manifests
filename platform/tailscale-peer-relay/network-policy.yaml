@@ -1,0 +1,56 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: peer-relay
+  namespace: tailscale-relay
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: peer-relay
+  ingress:
+    - fromEntities: [world, host, remote-node]
+      toPorts:
+        - ports:
+            - {port: "41641", protocol: UDP}
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": tailscale
+            "k8s:homelab.wahner.dev/tailscale-proxy": "true"
+      toPorts:
+        - ports:
+            - {port: "41641", protocol: UDP}
+    - fromEntities: [host, remote-node]
+      toPorts:
+        - ports:
+            - {port: "9002", protocol: TCP}
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": kube-system
+            "k8s:k8s-app": kube-dns
+      toPorts:
+        - ports:
+            - {port: "53", protocol: ANY}
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toEntities: [world]
+      toPorts:
+        - ports:
+            - {port: "443", protocol: TCP}
+    # Peer and STUN endpoints use variable UDP ports.
+    - toEntities: [world, host, remote-node]
+      toPorts:
+        - ports:
+            - {port: "0", protocol: UDP}
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": tailscale
+            "k8s:homelab.wahner.dev/tailscale-proxy": "true"
+      toPorts:
+        - ports:
+            - {port: "0", protocol: UDP}

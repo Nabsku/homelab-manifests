@@ -1,0 +1,10 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: peer-relay
+  namespace: tailscale-relay
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [peer-relay-state]
+    verbs: [get, update, patch]

@@ -1,0 +1,8 @@
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyGroupPolicy
+metadata:
+  name: tailscale-gateway
+  namespace: envoy-gateway-system
+spec:
+  ingress:
+    - homenet-ingress

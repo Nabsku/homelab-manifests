@@ -1,0 +1,35 @@
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: homelab-ingress
+spec:
+  metrics:
+    enable: true
+    serviceMonitor:
+      enable: true
+      labels:
+        release: kube-prometheus-stack
+  statefulSet:
+    pod:
+      labels:
+        homelab.wahner.dev/tailscale-proxy: "true"
+      nodeSelector:
+        kubernetes.io/os: linux
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  tailscale.com/parent-resource: homenet-ingress
+                  tailscale.com/parent-resource-type: proxygroup
+              topologyKey: kubernetes.io/hostname
+      tailscaleContainer:
+        image: ghcr.io/tailscale/tailscale:v1.106.3@sha256:c5566a976f36ba480daa74c8cb059eba6004e902c9998c08ab876a643ce050b4
+        imagePullPolicy: IfNotPresent
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            cpu: 250m
+            memory: 256Mi

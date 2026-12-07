@@ -1,0 +1,54 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: sab-mullvad
+  namespace: tailscale
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: sab-mullvad
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": sabnzbd
+            "k8s:app.kubernetes.io/name": sabnzbd
+      toPorts:
+        - ports:
+            - port: "1055"
+              protocol: TCP
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            # Cilium evaluates the backend port after Service translation.
+            - port: "6443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": kube-system
+            "k8s:k8s-app": kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: controlplane.tailscale.com
+        - matchName: log.tailscale.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - controlplane.tailscale.com
+            - log.tailscale.com
+    # nl-ams-wg-004, Amsterdam: authenticated netmap endpoint, not egress IP.
+    # Pin the admitted IPv4 transport; never allow world UDP or Internet TCP.
+    - toCIDRSet:
+        - cidr: 193.32.249.69/32
+      toPorts:
+        - ports:
+            - port: "51820"
+              protocol: UDP
