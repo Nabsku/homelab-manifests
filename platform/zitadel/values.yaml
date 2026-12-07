@@ -1,0 +1,136 @@
+image:
+  repository: ghcr.io/zitadel/zitadel
+  tag: v4.21.0@sha256:07029b6b0690a089f4f518f6c0ef8a9b9ec30045a2514af139de4170e7b933c4
+imageRegistry: docker.io
+replicaCount: 2
+postgresql:
+  enabled: false
+env:
+  - name: ZITADEL_DATABASE_POSTGRES_DSN
+    valueFrom:
+      secretKeyRef:
+        name: zitadel-db-v2-app
+        key: fqdn-uri
+  - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: zitadel-firstinstance
+        key: password
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  readOnlyRootFilesystem: true
+  privileged: false
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+zitadel:
+  masterkeySecretName: zitadel-masterkey
+  dbSslCaCrtSecret: zitadel-db-v2-ca
+  configmapConfig:
+    ExternalDomain: zitadel.apps.homeops.wahner.dev
+    ExternalPort: 443
+    ExternalSecure: true
+    TLS:
+      Enabled: false
+initJob:
+  command: zitadel
+  annotations:
+    helm.sh/hook: null
+    helm.sh/hook-delete-policy: null
+    helm.sh/hook-weight: null
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+tools:
+  kubectl:
+    image:
+      repository: alpine/k8s
+      tag: "1.37.2@sha256:7a82aeefea3d554a43a8676b137f2b88bae6c1fe11c13862b191b3a086cc28c0"
+  wait4x:
+    image:
+      repository: wait4x/wait4x
+      tag: 3.7@sha256:aae91ea65a38117ac07c84c7e1122691ac91c3b60529edcb8fe62292d105d8ff
+service:
+  type: ClusterIP
+  port: 8080
+  appProtocol: kubernetes.io/h2c
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    cpu: 1
+    memory: 1Gi
+login:
+  enabled: true
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  configMap:
+    annotations:
+      helm.sh/hook: null
+      helm.sh/hook-delete-policy: null
+      helm.sh/hook-weight: null
+      argocd.argoproj.io/sync-wave: "-1"
+  serviceAccount:
+    annotations:
+      helm.sh/hook: null
+      helm.sh/hook-delete-policy: null
+      helm.sh/hook-weight: null
+      argocd.argoproj.io/sync-wave: "-1"
+  image:
+    repository: ghcr.io/zitadel/zitadel-login
+    tag: v4.21.0@sha256:1a549d603810df9086c54b95c30f2d1a9e38f7e85a8dc30aa650f18eb5dcf24c
+  loginServiceKeySecretName: zitadel-login-service-key
+  customConfigmapConfig: |
+    ZITADEL_LOGINCLIENT_KEYFILE="/login-service-key/tls.key"
+    AUDIENCE="https://${ZITADEL_EXTERNALDOMAIN}"
+    ZITADEL_API_URL="http://zitadel:8080"
+    CUSTOM_REQUEST_HEADERS="Host:${ZITADEL_EXTERNALDOMAIN},X-Zitadel-Instance-Host:${ZITADEL_EXTERNALDOMAIN},X-Zitadel-Public-Host:${ZITADEL_EXTERNALDOMAIN}"
+  replicaCount: 2
+  pdb:
+    enabled: true
+    minAvailable: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+pdb:
+  enabled: true
+  minAvailable: 1
+# Null entries remove the chart's Helm hook annotations.
+# Argo CD runs the chart's Helm hooks as PreSync hooks and recreates them on
+# every sync. Sync waves keep config and ServiceAccounts in place and run
+# init and setup before the Deployments.
+annotations:
+  argocd.argoproj.io/sync-wave: "3"
+configMap:
+  annotations:
+    helm.sh/hook: null
+    helm.sh/hook-delete-policy: null
+    helm.sh/hook-weight: null
+    argocd.argoproj.io/sync-wave: "-1"
+serviceAccount:
+  annotations:
+    helm.sh/hook: null
+    helm.sh/hook-delete-policy: null
+    helm.sh/hook-weight: null
+    argocd.argoproj.io/sync-wave: "-1"
+setupJob:
+  annotations:
+    helm.sh/hook: null
+    helm.sh/hook-delete-policy: null
+    helm.sh/hook-weight: null
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "2"
