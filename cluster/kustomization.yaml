@@ -76,6 +76,7 @@ resources:
   - applications/blackbox-exporter.yaml
   - applications/bookshelf-config.yaml
   - applications/bookshelf.yaml
+  - applications/cert-manager.yaml
   - applications/cilium-networking.yaml
   - applications/cilium.yaml
   - applications/descheduler.yaml
