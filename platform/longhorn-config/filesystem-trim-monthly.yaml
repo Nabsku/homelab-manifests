@@ -1,0 +1,11 @@
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: filesystem-trim-monthly
+  namespace: longhorn-system
+spec:
+  name: filesystem-trim-monthly
+  task: filesystem-trim
+  cron: "0 6 1 * *"
+  groups: []
+  concurrency: 1

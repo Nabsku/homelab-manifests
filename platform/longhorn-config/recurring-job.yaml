@@ -1,0 +1,13 @@
+apiVersion: longhorn.io/v1beta2
+kind: RecurringJob
+metadata:
+  name: app-config-nightly
+  namespace: longhorn-system
+spec:
+  name: app-config-nightly
+  task: backup-force-create
+  cron: "0 3 * * *"
+  groups: []
+  concurrency: 1
+  retentionPolicy: age-based
+  retainAge: 168h
