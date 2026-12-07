@@ -88,6 +88,7 @@ resources:
   - projects/zitadel.yaml
   - policies/victorialogs-internal-services.yaml
   - policies/victorialogs-internal-services-binding.yaml
+  - applications/arc-controller.yaml
   - applications/argocd.yaml
   - applications/bazarr-config.yaml
   - applications/blackbox-exporter.yaml
