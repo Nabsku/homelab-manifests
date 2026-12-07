@@ -10,6 +10,6 @@ spec:
     url: git@github.com:Nabsku/homelab-gitops.git
   terraform:
     enabled: true
-    version: "1.17.2"
+    version: "1.17.3"
   remediationStrategy:
     autoApply: true
