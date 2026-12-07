@@ -130,3 +130,4 @@ resources:
   - applications/vector.yaml
   - applications/victorialogs.yaml
   - applications/wanderer.yaml
+  - applications/zitadel.yaml
