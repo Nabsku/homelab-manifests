@@ -27,6 +27,7 @@ resources:
   - namespaces/protect-stream.yaml
   - namespaces/prowlarr.yaml
   - namespaces/sabnzbd.yaml
+  - namespaces/soci-image-repair.yaml
   - namespaces/system-upgrade.yaml
   - namespaces/tailscale-relay.yaml
   - namespaces/tailscale.yaml
@@ -82,6 +83,7 @@ resources:
   - projects/sabnzbd.yaml
   - projects/seerr-config.yaml
   - projects/seerr.yaml
+  - projects/soci-image-repair.yaml
   - projects/sonarr-config.yaml
   - projects/sonarr.yaml
   - projects/tailscale-config.yaml
@@ -146,6 +148,7 @@ resources:
   - applications/sabnzbd.yaml
   - applications/seerr-config.yaml
   - applications/seerr.yaml
+  - applications/soci-image-repair.yaml
   - applications/sonarr-config.yaml
   - applications/sonarr.yaml
   - applications/tailscale-config.yaml
