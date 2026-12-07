@@ -1,0 +1,62 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kubiosity-ci-store-isolation
+  namespace: kubiosity-ci-store
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    # The all-in-one processes also dial their advertised pod address, not just loopback.
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: kubiosity-ci-store
+              app.kubernetes.io/component: seaweedfs-all-in-one
+      ports:
+        - {protocol: TCP, port: 9333}
+        - {protocol: TCP, port: 19333}
+        - {protocol: TCP, port: 8080}
+        - {protocol: TCP, port: 18080}
+        - {protocol: TCP, port: 8888}
+        - {protocol: TCP, port: 18888}
+        - {protocol: TCP, port: 18333}
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kubiosity-runners
+          podSelector:
+            matchExpressions:
+              - key: actions.github.com/scale-set-name
+                operator: In
+                values: [kubiosity-amd64, kubiosity-ci-amd64]
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kubiosity-ci-store-bootstrap
+      ports:
+        - {protocol: TCP, port: 8333}
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/instance: kubiosity-ci-store
+              app.kubernetes.io/component: seaweedfs-all-in-one
+      ports:
+        - {protocol: TCP, port: 9333}
+        - {protocol: TCP, port: 19333}
+        - {protocol: TCP, port: 8080}
+        - {protocol: TCP, port: 18080}
+        - {protocol: TCP, port: 8888}
+        - {protocol: TCP, port: 18888}
+        - {protocol: TCP, port: 8333}
+        - {protocol: TCP, port: 18333}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}

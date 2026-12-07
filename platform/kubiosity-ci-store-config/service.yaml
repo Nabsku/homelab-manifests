@@ -1,0 +1,16 @@
+# Stable client endpoint, independent of the chart's all-in-one Service name.
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubiosity-ci-store
+  namespace: kubiosity-ci-store
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/instance: kubiosity-ci-store
+    app.kubernetes.io/component: seaweedfs-all-in-one
+  ports:
+    - name: s3
+      protocol: TCP
+      port: 8333
+      targetPort: 8333

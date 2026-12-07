@@ -1,0 +1,6 @@
+{
+  "Rules": [
+    {"ID": "handoff-two-days", "Status": "Enabled", "Filter": {"Prefix": "handoff/"}, "Expiration": {"Days": 2}, "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 1}},
+    {"ID": "evidence-thirty-days", "Status": "Enabled", "Filter": {"Prefix": "evidence/"}, "Expiration": {"Days": 30}, "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 1}}
+  ]
+}
