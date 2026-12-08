@@ -39,6 +39,7 @@ resources:
   - namespaces/wanderer.yaml
   - namespaces/zitadel.yaml
   - projects/arc-controller.yaml
+  - projects/backblaze-metrics.yaml
   - projects/bazarr.yaml
   - projects/blackbox-exporter.yaml
   - projects/bookshelf.yaml
@@ -100,6 +101,7 @@ resources:
   - policies/victorialogs-internal-services-binding.yaml
   - applications/arc-controller.yaml
   - applications/argocd.yaml
+  - applications/backblaze-metrics.yaml
   - applications/bazarr.yaml
   - applications/blackbox-exporter.yaml
   - applications/bookshelf.yaml
