@@ -95,7 +95,6 @@ resources:
   - projects/tuppr-upgrades.yaml
   - projects/tuppr.yaml
   - projects/vaapi-device-plugin.yaml
-  - projects/vaultsmith-config.yaml
   - projects/vaultsmith.yaml
   - projects/vector.yaml
   - projects/victorialogs.yaml
@@ -161,7 +160,6 @@ resources:
   - applications/tuppr-upgrades.yaml
   - applications/tuppr.yaml
   - applications/vaapi-device-plugin.yaml
-  - applications/vaultsmith-config.yaml
   - applications/vaultsmith.yaml
   - applications/vector.yaml
   - applications/victorialogs.yaml

@@ -7,7 +7,7 @@ spec:
   project: vaultsmith
   source:
     repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/vaultsmith
+    path: apps/vaultsmith
     targetRevision: main
   destination:
     server: https://kubernetes.default.svc
