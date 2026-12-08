@@ -1,0 +1,14 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: surplus-repricer
+  namespace: surplus-repricer
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: surplus-repricer
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []
+  egress: []
