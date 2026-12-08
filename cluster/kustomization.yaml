@@ -15,6 +15,7 @@ resources:
   - namespaces/control-plane-metrics.yaml
   - namespaces/digarr.yaml
   - namespaces/github-runners.yaml
+  - namespaces/grafana-operator.yaml
   - namespaces/homepage.yaml
   - namespaces/jellystat.yaml
   - namespaces/kubiosity-ci-store.yaml
@@ -57,6 +58,7 @@ resources:
   - projects/external-secrets-config.yaml
   - projects/external-secrets.yaml
   - projects/github-runners.yaml
+  - projects/grafana-operator.yaml
   - projects/grafana.yaml
   - projects/homelab-etcd-backup.yaml
   - projects/homelab.yaml
@@ -118,6 +120,7 @@ resources:
   - applications/external-secrets-config.yaml
   - applications/external-secrets.yaml
   - applications/github-runners.yaml
+  - applications/grafana-operator.yaml
   - applications/grafana.yaml
   - applications/homelab-etcd-backup.yaml
   - applications/homepage.yaml

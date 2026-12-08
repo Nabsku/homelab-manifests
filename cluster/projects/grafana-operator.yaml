@@ -1,0 +1,73 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: grafana-operator
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  sourceRepos:
+    - https://github.com/Nabsku/homelab-manifests.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: grafana-operator
+  clusterResourceWhitelist:
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: grafanaalertrulegroups.grafana.integreatly.org
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: grafanacontactpoints.grafana.integreatly.org
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: grafanadashboards.grafana.integreatly.org
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: grafanadatasources.grafana.integreatly.org
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: grafanafolders.grafana.integreatly.org
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: grafanalibrarypanels.grafana.integreatly.org
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: grafanamanifests.grafana.integreatly.org
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: grafanamutetimings.grafana.integreatly.org
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: grafananotificationpolicies.grafana.integreatly.org
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: grafananotificationpolicyroutes.grafana.integreatly.org
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: grafananotificationtemplates.grafana.integreatly.org
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: grafanas.grafana.integreatly.org
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: grafanaserviceaccounts.grafana.integreatly.org
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: grafanasilences.grafana.integreatly.org
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: grafana-operator
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: grafana-operator
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ServiceAccount
+    - group: apps
+      kind: Deployment
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding
