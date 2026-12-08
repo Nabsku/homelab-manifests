@@ -11,11 +11,17 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: github-runners
+    - server: https://kubernetes.default.svc
+      namespace: arc-systems
   namespaceResourceWhitelist:
     - group: ""
       kind: ServiceAccount
     - group: actions.github.com
       kind: AutoscalingRunnerSet
+    - group: external-secrets.io
+      kind: ExternalSecret
+    - group: networking.k8s.io
+      kind: NetworkPolicy
     - group: rbac.authorization.k8s.io
       kind: Role
     - group: rbac.authorization.k8s.io

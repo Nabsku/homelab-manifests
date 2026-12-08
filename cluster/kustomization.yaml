@@ -55,7 +55,6 @@ resources:
   - projects/envoy-gateway.yaml
   - projects/external-secrets-config.yaml
   - projects/external-secrets.yaml
-  - projects/github-runners-config.yaml
   - projects/github-runners.yaml
   - projects/grafana.yaml
   - projects/homelab-etcd-backup.yaml
@@ -119,7 +118,6 @@ resources:
   - applications/envoy-gateway.yaml
   - applications/external-secrets-config.yaml
   - applications/external-secrets.yaml
-  - applications/github-runners-config.yaml
   - applications/github-runners.yaml
   - applications/grafana.yaml
   - applications/homelab-etcd-backup.yaml
