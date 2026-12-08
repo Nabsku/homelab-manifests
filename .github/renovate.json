@@ -475,7 +475,7 @@
       "description": "Update CloudNativePG imageName pins for Jellystat and ZITADEL",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^apps\\/(?:jellystat|zitadel)\\/config\\/database-v2\\.yaml$/"
+        "/^(?:apps\\/jellystat\\/config|platform\\/zitadel)\\/database-v2\\.yaml$/"
       ],
       "matchStrings": [
         "(?<indentation>(?:^|\\r?\\n)[ \\t]+)imageName:[ \\t]*(?<depName>ghcr\\.io/cloudnative-pg/postgresql):(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
