@@ -140,6 +140,7 @@ resources:
   - applications/kubiosity-ci-store.yaml
   - applications/kubiosity-runners-config.yaml
   - applications/kubiosity-runners.yaml
+  - applications/logging-config.yaml
   - applications/longhorn-config.yaml
   - applications/longhorn.yaml
   - applications/metrics-server.yaml
