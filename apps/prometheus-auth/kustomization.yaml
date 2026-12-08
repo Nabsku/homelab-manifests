@@ -10,6 +10,7 @@ helmCharts:
     skipTests: true
 resources:
   - external-secret.yaml
+  - httproute.yaml
   - network-policy.yaml
 configMapGenerator:
   - name: prometheus-auth-config

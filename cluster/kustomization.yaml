@@ -81,7 +81,6 @@ resources:
   - projects/node-exporter.yaml
   - projects/node-feature-discovery.yaml
   - projects/plugin-barman-cloud.yaml
-  - projects/prometheus-auth-route.yaml
   - projects/prometheus-auth.yaml
   - projects/protect-stream.yaml
   - projects/prowlarr.yaml
@@ -152,7 +151,6 @@ resources:
   - applications/node-exporter.yaml
   - applications/node-feature-discovery.yaml
   - applications/plugin-barman-cloud.yaml
-  - applications/prometheus-auth-route.yaml
   - applications/prometheus-auth.yaml
   - applications/protect-stream.yaml
   - applications/prowlarr.yaml
