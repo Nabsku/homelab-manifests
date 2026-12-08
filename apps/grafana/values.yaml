@@ -52,18 +52,6 @@ containerSecurityContext:
     type: RuntimeDefault
 envFromSecrets:
   - name: grafana-oidc
-# grafana-operator manages datasources. Remove the formerly file-provisioned,
-# read-only ones so the operator can recreate them with the same UIDs.
-datasources:
-  delete-provisioned.yaml:
-    apiVersion: 1
-    deleteDatasources:
-      - name: Prometheus
-        orgId: 1
-      - name: Alertmanager
-        orgId: 1
-      - name: VictoriaLogs
-        orgId: 1
 grafana.ini:
   plugins:
     preinstall_sync: victoriametrics-logs-datasource@0.34.0
