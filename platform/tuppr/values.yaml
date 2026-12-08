@@ -1,3 +1,8 @@
+image:
+  repository: ghcr.io/home-operations/tuppr
+  # The chart drops the tag when digest is set, so keep both in tag.
+  tag: 0.5.16@sha256:f7126e38f49a6e66bcf2d41e2298a02ad6993f9207544d882d4bcf1458c95861
+  digest: ""
 rbac:
   # Read only the kinds that the upgrade health checks use.
   healthCheckRules:
