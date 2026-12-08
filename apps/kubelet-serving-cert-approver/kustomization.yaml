@@ -8,3 +8,5 @@ helmCharts:
     namespace: kube-system
     valuesFile: values.yaml
     skipTests: true
+patches:
+  - path: node-allowlist-patch.yaml

@@ -62,6 +62,7 @@ resources:
   - projects/jellyfin-config.yaml
   - projects/jellyfin.yaml
   - projects/jellystat.yaml
+  - projects/kubelet-serving-cert-approver.yaml
   - projects/kube-prometheus-stack.yaml
   - projects/kubiosity-ci-runners.yaml
   - projects/kubiosity-ci-store-config.yaml
