@@ -62,7 +62,6 @@ resources:
   - projects/homelab-etcd-backup.yaml
   - projects/homelab.yaml
   - projects/homepage.yaml
-  - projects/jellyfin-config.yaml
   - projects/jellyfin.yaml
   - projects/jellystat.yaml
   - projects/kube-prometheus-stack.yaml
@@ -131,7 +130,6 @@ resources:
   - applications/grafana.yaml
   - applications/homelab-etcd-backup.yaml
   - applications/homepage.yaml
-  - applications/jellyfin-config.yaml
   - applications/jellyfin.yaml
   - applications/jellystat.yaml
   - applications/kube-prometheus-stack.yaml
