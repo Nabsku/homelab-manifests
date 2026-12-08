@@ -18,3 +18,7 @@ resources:
   - role-binding.yaml
   - validating-admission-policy.yaml
   - validating-admission-policy-binding.yaml
+  - grafana-instance.yaml
+  - datasource-prometheus.yaml
+  - datasource-alertmanager.yaml
+  - datasource-victorialogs.yaml

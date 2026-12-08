@@ -33,6 +33,10 @@ spec:
       kind: ExternalSecret
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
+    - group: grafana.integreatly.org
+      kind: Grafana
+    - group: grafana.integreatly.org
+      kind: GrafanaDatasource
     - group: monitoring.coreos.com
       kind: ServiceMonitor
     - group: rbac.authorization.k8s.io
