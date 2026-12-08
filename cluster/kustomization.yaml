@@ -65,7 +65,6 @@ resources:
   - projects/kube-prometheus-stack.yaml
   - projects/kubelet-serving-cert-approver.yaml
   - projects/kubiosity-ci-runners.yaml
-  - projects/kubiosity-ci-store-config.yaml
   - projects/kubiosity-ci-store.yaml
   - projects/kubiosity-runners-config.yaml
   - projects/kubiosity-runners.yaml
@@ -127,7 +126,6 @@ resources:
   - applications/kube-prometheus-stack.yaml
   - applications/kubelet-serving-cert-approver.yaml
   - applications/kubiosity-ci-runners.yaml
-  - applications/kubiosity-ci-store-config.yaml
   - applications/kubiosity-ci-store.yaml
   - applications/kubiosity-runners-config.yaml
   - applications/kubiosity-runners.yaml

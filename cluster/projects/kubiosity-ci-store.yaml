@@ -11,9 +11,15 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: kubiosity-ci-store
+  clusterResourceWhitelist:
+    - group: storage.k8s.io
+      kind: StorageClass
+      name: longhorn-single
   namespaceResourceWhitelist:
     - group: ""
       kind: ConfigMap
+    - group: ""
+      kind: PersistentVolumeClaim
     - group: ""
       kind: Secret
     - group: ""
@@ -22,3 +28,11 @@ spec:
       kind: ServiceAccount
     - group: apps
       kind: Deployment
+    - group: batch
+      kind: Job
+    - group: cilium.io
+      kind: CiliumNetworkPolicy
+    - group: external-secrets.io
+      kind: ExternalSecret
+    - group: networking.k8s.io
+      kind: NetworkPolicy
