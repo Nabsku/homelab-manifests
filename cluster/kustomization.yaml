@@ -41,7 +41,6 @@ resources:
   - projects/arc-controller.yaml
   - projects/bazarr.yaml
   - projects/blackbox-exporter.yaml
-  - projects/bookshelf-config.yaml
   - projects/bookshelf.yaml
   - projects/burrito-config.yaml
   - projects/burrito-services.yaml
@@ -112,7 +111,6 @@ resources:
   - applications/argocd.yaml
   - applications/bazarr-config.yaml
   - applications/blackbox-exporter.yaml
-  - applications/bookshelf-config.yaml
   - applications/bookshelf.yaml
   - applications/burrito-config.yaml
   - applications/burrito-services.yaml
