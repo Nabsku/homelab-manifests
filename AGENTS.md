@@ -1,0 +1,52 @@
+# AGENTS.md
+
+Kubernetes desired state for the homelab. Argo CD deploys `main`, so every merge is a rollout.
+
+## Layout
+
+- `apps/` holds workloads people open. `platform/` holds cluster services. `cluster/` is the Argo CD root: Applications, AppProjects, Namespaces and admission policies.
+- Each workload is one Application in `cluster/applications/<name>.yaml`, listed in `cluster/kustomization.yaml`, with an AppProject of the same name in `cluster/projects/`.
+- A separate config Application is allowed only for an operator's own custom resources, such as `cert-manager-config` for ClusterIssuers.
+- Put one YAML document in each file.
+- Prefer the upstream Helm chart through `helmCharts` in `kustomization.yaml`, then `app-template`. Use raw manifests only for small glue.
+
+## Argo CD
+
+- Enable automated sync and self-heal on every Application. Leave pruning off unless the Application needs it.
+- Source Applications from this repository. Charts are rendered by Kustomize, not referenced from Argo CD.
+- Give each AppProject only the sources, destinations and kinds its Application uses.
+
+## Workloads
+
+- Attach every HTTPRoute to both the `homelab` and `homelab-tailscale` Gateways. A route meant for only one sets `homelab.wahner.dev/route-scope: lan-only` or `tailnet-only`. Routes are never public.
+- Every Namespace sets `pod-security.kubernetes.io/enforce`. A `privileged` Namespace also sets `homelab.wahner.dev/privileged-reason`.
+- Pin every image the repository sets as `tag@digest`. Pin chart default images in values.
+- Prefer setting CPU and memory requests. Run more than one replica only for an availability need, and state it in the pull request.
+
+## Secrets and disclosure
+
+- Never commit plaintext secrets or repository-authored `Secret` resources. Use ExternalSecrets.
+- Publish all other configuration, including hostnames, addresses, RBAC and topology. Keep secret values, Terraform state, runbooks and user data out.
+- Never add ExternalSecrets write-back: no PushSecret resources, CRDs or RBAC.
+
+## Dependencies
+
+- Renovate must track every chart, image and tool pin. Check new pins with `npx renovate --platform=local --dry-run=extract`.
+- Pin validation tools to exact versions in `mise.toml`.
+
+## Validation
+
+```sh
+mise install
+mise exec -- ./scripts/validate.sh
+```
+
+CI runs the same script on GitHub-hosted runners. Prefer existing tools to new scripts; add a test only when it catches something validation does not.
+
+## Changes
+
+- Use Conventional Commits, scoped to the Application or tool: `feat(grafana): add the dashboard route`.
+- Merge with rebase only.
+- Within an approved task, merge after CI passes. Merge Renovate patch and minor updates after CI passes and the changelog shows nothing breaking.
+- Ask first before merging a major update or a change to stateful workloads, the control plane, networking, storage or authentication.
+- Write pull requests with the `visual-pr`, `show-me` and `clean-copy` skills, and check other public text with `clean-copy`.
