@@ -1,0 +1,7 @@
+image:
+  registry: ghcr.io
+  repository: grafana/grafana-operator
+  tag: v5.26.0@sha256:f7051c56e3e0d3581455c2755d3493d0c308e555e1b8604ce77bf6db7ed6c5df
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault

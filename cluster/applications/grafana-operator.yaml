@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: grafana-operator
+  namespace: argocd
+spec:
+  project: grafana-operator
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/grafana-operator
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: grafana-operator
+  syncPolicy:
+    automated:
+      allowEmpty: false
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
