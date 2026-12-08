@@ -121,6 +121,7 @@ resources:
   - applications/cilium-networking.yaml
   - applications/cilium.yaml
   - applications/cloudnative-pg.yaml
+  - applications/control-plane-metrics.yaml
   - applications/descheduler.yaml
   - applications/digarr.yaml
   - applications/envoy-gateway.yaml
