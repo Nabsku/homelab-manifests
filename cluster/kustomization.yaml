@@ -72,7 +72,6 @@ resources:
   - projects/longhorn-config.yaml
   - projects/longhorn.yaml
   - projects/metrics-server.yaml
-  - projects/monitoring-config.yaml
   - projects/node-exporter.yaml
   - projects/node-feature-discovery.yaml
   - projects/plugin-barman-cloud.yaml
@@ -133,7 +132,6 @@ resources:
   - applications/longhorn-config.yaml
   - applications/longhorn.yaml
   - applications/metrics-server.yaml
-  - applications/monitoring-config.yaml
   - applications/node-exporter.yaml
   - applications/node-feature-discovery.yaml
   - applications/plugin-barman-cloud.yaml
