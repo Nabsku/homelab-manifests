@@ -113,6 +113,7 @@ resources:
   - applications/burrito-config.yaml
   - applications/burrito-services.yaml
   - applications/burrito.yaml
+  - applications/cert-manager-config.yaml
   - applications/cert-manager.yaml
   - applications/cilium-networking.yaml
   - applications/cilium.yaml
