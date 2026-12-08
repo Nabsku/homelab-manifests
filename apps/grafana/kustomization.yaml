@@ -10,3 +10,11 @@ helmCharts:
     skipTests: true
 resources:
   - httproute.yaml
+  - external-secret-admin.yaml
+  - external-secret-oidc.yaml
+  - persistent-volume-claim.yaml
+  - service-account.yaml
+  - role.yaml
+  - role-binding.yaml
+  - validating-admission-policy.yaml
+  - validating-admission-policy-binding.yaml
