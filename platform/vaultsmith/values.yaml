@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/forgeplane-io/vaultsmith
-  digest: sha256:a4afb6d3bc85720e9bbeeeb12990abdf673d921c880341cae084b339e0f27a23
+  tag: v1.0.3@sha256:d3f8f605fbcee8d78f30915ff9c2224df2ff6f559154a8b8493104a6f29a00bf
   pullPolicy: IfNotPresent
 auth:
   mode: native

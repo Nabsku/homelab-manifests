@@ -365,21 +365,6 @@
       "versioningTemplate": "semver"
     },
     {
-      "description": "Update digest-only image pins in Vaultsmith values",
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^platform\\/vaultsmith\\/values\\.yaml$/"
-      ],
-      "matchStrings": [
-        "(?<indentation>[ \\t]*)repository:[ \\t]*(?<depName>[A-Za-z0-9][A-Za-z0-9._/-]*)[ \\t]*\\n[ \\t]+digest:[ \\t]*(?<currentDigest>sha256:[a-f0-9]{64})"
-      ],
-      "currentValueTemplate": "latest",
-      "datasourceTemplate": "docker",
-      "versioningTemplate": "docker",
-      "depTypeTemplate": "container",
-      "autoReplaceStringTemplate": "{{{indentation}}}repository: {{{depName}}}\n{{{indentation}}}digest: {{{newDigest}}}"
-    },
-    {
       "description": "Validate and render manifests for the Kubernetes version that tuppr rolls out",
       "customType": "regex",
       "managerFilePatterns": ["/^scripts\\/(?:validate|render)\\.sh$/"],

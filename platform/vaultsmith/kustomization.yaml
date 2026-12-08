@@ -3,7 +3,7 @@ kind: Kustomization
 helmCharts:
   - name: vaultsmith
     repo: oci://ghcr.io/forgeplane-io/charts
-    version: 1.0.2
+    version: 1.0.3
     releaseName: vaultsmith
     namespace: vaultsmith
     includeCRDs: true
