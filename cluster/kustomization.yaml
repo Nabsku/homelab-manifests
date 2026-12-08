@@ -71,6 +71,7 @@ resources:
   - projects/kubiosity-ci-store.yaml
   - projects/kubiosity-runners-config.yaml
   - projects/kubiosity-runners.yaml
+  - projects/logging-config.yaml
   - projects/longhorn-config.yaml
   - projects/longhorn.yaml
   - projects/metrics-server.yaml
