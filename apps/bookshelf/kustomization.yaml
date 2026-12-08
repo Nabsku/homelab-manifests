@@ -1,5 +1,16 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+resources:
+  - storage-class.yaml
+  - bookshelf-config-pvc.yaml
+  - calibre-library-pvc.yaml
+  - bookshelf-external-secret.yaml
+  - calibre-external-secret.yaml
+  - bookshelf-http-route.yaml
+  - calibre-http-route.yaml
+  - bookshelf-gateway-reference-grant.yaml
+  - network-policy.yaml
+  - cilium-network-policy.yaml
 helmCharts:
 - name: app-template
   repo: oci://ghcr.io/bjw-s-labs/helm
