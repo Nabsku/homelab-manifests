@@ -28,5 +28,3 @@ spec:
       kind: ServiceAccount
     - group: batch
       kind: CronJob
-    - group: external-secrets.io
-      kind: ExternalSecret

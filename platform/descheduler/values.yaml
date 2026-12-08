@@ -1,10 +1,9 @@
 kind: CronJob
-# Use the Kubernetes 1.36 runtime with the newer chart's narrower eviction RBAC.
+# Match the descheduler minor to the cluster's Kubernetes minor; the newer
+# chart keeps its narrower eviction RBAC.
 image:
-  repository: ghcr.io/nabsku/descheduler
-  tag: v0.36.0-nabsku.1@sha256:8ddfb5dd3fd4135f31b6595d2c6376905e7aa2e1e45b158a9e104711427123ee
-imagePullSecrets:
-  - name: descheduler-ghcr-pull
+  repository: registry.k8s.io/descheduler/descheduler
+  tag: v0.36.0@sha256:7ca92c0a7b4f1c51d306409da6b832005fcadb224e384795646376726734c6e5
 priorityClassName: ""
 schedule: "0 * * * *"
 cmdOptions:
