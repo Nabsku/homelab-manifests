@@ -1,0 +1,89 @@
+{
+  "uid": "backblaze-b2",
+  "title": "Backblaze B2",
+  "description": "Daily inventory of stored object versions in nb-hl-backups. Includes noncurrent versions, but not unfinished multipart uploads or exact billed usage. Cached totals remain visible after a failed scan; check scan status and age.",
+  "tags": ["backup", "backblaze"],
+  "timezone": "utc",
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "refresh": "1m",
+  "time": {"from": "now-7d", "to": "now"},
+  "templating": {
+    "list": [
+      {"name": "datasource", "label": "Data source", "type": "datasource", "query": "prometheus", "refresh": 1}
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Bucket size",
+      "type": "stat",
+      "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "$datasource"},
+      "targets": [
+        {"refId": "A", "expr": "backblaze_b2_stored_bytes{bucket=\"nb-hl-backups\",prefix=\"\"}", "instant": true}
+      ],
+      "fieldConfig": {"defaults": {"unit": "bytes", "min": 0, "noValue": "No data"}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "none", "graphMode": "none"}
+    },
+    {
+      "id": 2,
+      "title": "Stored object versions",
+      "type": "stat",
+      "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "$datasource"},
+      "targets": [
+        {"refId": "A", "expr": "backblaze_b2_object_versions{bucket=\"nb-hl-backups\",prefix=\"\"}", "instant": true}
+      ],
+      "fieldConfig": {"defaults": {"unit": "short", "min": 0, "noValue": "No data"}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "none", "graphMode": "none"}
+    },
+    {
+      "id": 3,
+      "title": "Latest completed scan",
+      "type": "stat",
+      "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "$datasource"},
+      "targets": [
+        {"refId": "A", "expr": "backblaze_b2_collection_success{bucket=\"nb-hl-backups\"}", "instant": true}
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "noValue": "No data",
+          "mappings": [
+            {"type": "value", "options": {"0": {"text": "Failed", "color": "red"}, "1": {"text": "Successful", "color": "green"}}}
+          ],
+          "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}
+        },
+        "overrides": []
+      },
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value", "graphMode": "none"}
+    },
+    {
+      "id": 4,
+      "title": "Age of last successful scan",
+      "type": "stat",
+      "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+      "datasource": {"type": "prometheus", "uid": "$datasource"},
+      "targets": [
+        {"refId": "A", "expr": "time() - (backblaze_b2_last_success_timestamp_seconds{bucket=\"nb-hl-backups\"} > 0)", "instant": true}
+      ],
+      "fieldConfig": {"defaults": {"unit": "s", "min": 0, "noValue": "No successful scan"}, "overrides": []},
+      "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "none", "graphMode": "none"}
+    },
+    {
+      "id": 5,
+      "title": "Stored bytes over time",
+      "type": "timeseries",
+      "gridPos": {"x": 0, "y": 4, "w": 24, "h": 10},
+      "datasource": {"type": "prometheus", "uid": "$datasource"},
+      "targets": [
+        {"refId": "A", "expr": "backblaze_b2_stored_bytes{bucket=\"nb-hl-backups\",prefix=\"\"}", "legendFormat": "Bucket total"},
+        {"refId": "B", "expr": "backblaze_b2_stored_bytes{bucket=\"nb-hl-backups\",prefix!=\"\"}", "legendFormat": "{{prefix}}"}
+      ],
+      "fieldConfig": {"defaults": {"unit": "bytes", "min": 0}, "overrides": []},
+      "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
+    }
+  ]
+}

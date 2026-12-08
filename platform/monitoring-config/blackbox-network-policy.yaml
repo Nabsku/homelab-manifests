@@ -1,0 +1,52 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: blackbox-exporter
+  namespace: monitoring
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus-blackbox-exporter
+      app.kubernetes.io/instance: blackbox-exporter
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": monitoring
+            "k8s:app.kubernetes.io/name": prometheus
+            "k8s:prometheus": kube-prometheus-stack-prometheus
+      toPorts:
+        - ports:
+            - port: "9115"
+              protocol: TCP
+  egress:
+    - toFQDNs:
+        - matchName: kubiosity.wahner.dev
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    # The LAN Gateway's Service translates HTTPS to its proxy Pod on 10443.
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": envoy-gateway-system
+            "k8s:app.kubernetes.io/name": envoy
+            "k8s:app.kubernetes.io/component": proxy
+            "k8s:gateway.envoyproxy.io/owning-gateway-name": homelab
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": kube-system
+            "k8s:k8s-app": kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: kubiosity.wahner.dev
+              - matchName: zitadel.apps.homeops.wahner.dev
+              - matchName: grafana.apps.homeops.wahner.dev
+              - matchName: argocd.apps.homeops.wahner.dev

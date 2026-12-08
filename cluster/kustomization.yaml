@@ -75,6 +75,7 @@ resources:
   - projects/longhorn-config.yaml
   - projects/longhorn.yaml
   - projects/metrics-server.yaml
+  - projects/monitoring-config.yaml
   - projects/node-exporter.yaml
   - projects/node-feature-discovery.yaml
   - projects/plugin-barman-cloud.yaml

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: backblaze-bucket-metrics
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: backblaze-bucket-metrics
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: backblaze-bucket-metrics
+  ports:
+    - name: metrics
+      port: 9100
+      targetPort: metrics
