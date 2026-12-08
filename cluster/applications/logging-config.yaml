@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: logging-config
+  namespace: argocd
+spec:
+  project: logging-config
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/logging-config
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      allowEmpty: false
+      selfHeal: true
