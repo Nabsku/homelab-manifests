@@ -11,15 +11,31 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: monitoring
-  clusterResourceWhitelist: []
+  clusterResourceWhitelist:
+    - group: admissionregistration.k8s.io
+      kind: ValidatingAdmissionPolicy
+      name: monitoring-private-gateway-routes
+    - group: admissionregistration.k8s.io
+      kind: ValidatingAdmissionPolicyBinding
+      name: monitoring-private-gateway-routes
   namespaceResourceWhitelist:
     - group: ""
       kind: ConfigMap
     - group: ""
+      kind: PersistentVolumeClaim
+    - group: ""
       kind: Service
+    - group: ""
+      kind: ServiceAccount
     - group: apps
       kind: Deployment
+    - group: external-secrets.io
+      kind: ExternalSecret
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
     - group: monitoring.coreos.com
       kind: ServiceMonitor
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding
