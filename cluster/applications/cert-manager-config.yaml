@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager-config
+  namespace: argocd
+spec:
+  project: cert-manager-config
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/cert-manager-config
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  syncPolicy:
+    automated:
+      allowEmpty: false
+      selfHeal: true
