@@ -11,6 +11,8 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: monitoring
+    - server: https://kubernetes.default.svc
+      namespace: envoy-gateway-system
   clusterResourceWhitelist: []
   namespaceResourceWhitelist:
     - group: ""
@@ -21,5 +23,7 @@ spec:
       kind: Deployment
     - group: external-secrets.io
       kind: ExternalSecret
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
     - group: networking.k8s.io
       kind: NetworkPolicy
