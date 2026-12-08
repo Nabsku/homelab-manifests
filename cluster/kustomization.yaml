@@ -146,7 +146,7 @@ resources:
   - applications/prometheus-auth.yaml
   - applications/protect-stream.yaml
   - applications/prowlarr.yaml
-  - applications/radarr-config.yaml
+  - applications/radarr.yaml
   - applications/recyclarr.yaml
   - applications/sabnzbd.yaml
   - applications/seerr.yaml
