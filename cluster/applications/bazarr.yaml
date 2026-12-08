@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: bazarr-config
+  name: bazarr
   namespace: argocd
 spec:
   project: bazarr
@@ -12,6 +12,3 @@ spec:
   destination:
     server: https://kubernetes.default.svc
     namespace: sabnzbd
-  syncPolicy:
-    automated:
-      selfHeal: true

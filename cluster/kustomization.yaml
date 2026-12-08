@@ -104,7 +104,7 @@ resources:
   - policies/victorialogs-internal-services-binding.yaml
   - applications/arc-controller.yaml
   - applications/argocd.yaml
-  - applications/bazarr-config.yaml
+  - applications/bazarr.yaml
   - applications/blackbox-exporter.yaml
   - applications/bookshelf.yaml
   - applications/burrito-config.yaml
