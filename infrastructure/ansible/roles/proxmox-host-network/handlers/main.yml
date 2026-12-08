@@ -1,0 +1,7 @@
+---
+- name: Reload Proxmox network
+  ansible.builtin.command:
+    argv:
+      - /usr/sbin/ifreload
+      - -a
+  changed_when: true

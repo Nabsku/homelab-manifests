@@ -1,10 +1,11 @@
 # AGENTS.md
 
-Kubernetes desired state for the homelab. Argo CD deploys `main`, so every merge is a rollout.
+Kubernetes desired state and infrastructure code for the homelab. Argo CD deploys `main`, so every merge is a rollout.
 
 ## Layout
 
 - `apps/` holds workloads people open. `platform/` holds cluster services. `cluster/` is the Argo CD root: Applications, AppProjects, Namespaces and admission policies.
+- `infrastructure/` holds the Terraform roots and Ansible playbooks for the Proxmox hosts, Talos machines and UniFi network. They are applied by hand, not by Argo CD.
 - Each workload is one Application in `cluster/applications/<name>.yaml`, listed in `cluster/kustomization.yaml`, with an AppProject of the same name in `cluster/projects/`.
 - A separate config Application is allowed only for an operator's own custom resources, such as `cert-manager-config` for ClusterIssuers.
 - Put one YAML document in each file.
@@ -39,6 +40,7 @@ Kubernetes desired state for the homelab. Argo CD deploys `main`, so every merge
 ```sh
 mise install
 mise exec -- ./scripts/validate.sh
+mise exec -- ./scripts/validate-infra.sh
 ```
 
 CI runs the same script on GitHub-hosted runners. Prefer existing tools to new scripts; add a test only when it catches something validation does not.

@@ -135,7 +135,7 @@ destination:
   server: https://kubernetes.default.svc
   namespace: control-plane-metrics
 source:
-  repoURL: git@github.com:Nabsku/homelab-gitops.git
+  repoURL: https://github.com/Nabsku/homelab-manifests.git
   path: platform/control-plane-metrics
   targetRevision: main
 syncOptions: []

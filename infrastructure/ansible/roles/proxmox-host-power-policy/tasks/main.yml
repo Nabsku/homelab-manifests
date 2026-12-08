@@ -1,0 +1,51 @@
+---
+- name: Install the CPU power policy script
+  ansible.builtin.template:
+    src: homeops-cpu-policy.sh.j2
+    dest: "{{ homeops_cpu_policy_script_path }}"
+    owner: root
+    group: root
+    mode: "0755"
+    validate: "/bin/sh -n %s"
+  notify: Restart CPU power policy
+
+- name: Install the CPU power policy systemd unit
+  ansible.builtin.template:
+    src: homeops-cpu-policy.service.j2
+    dest: "/etc/systemd/system/{{ homeops_cpu_policy_unit_name }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart CPU power policy
+
+- name: Enable and start the CPU power policy
+  ansible.builtin.systemd_service:
+    name: "{{ homeops_cpu_policy_unit_name }}"
+    daemon_reload: true
+    enabled: true
+    state: started
+  when: not ansible_check_mode
+
+- name: Verify the CPU power policy service is active
+  ansible.builtin.command:
+    argv:
+      - systemctl
+      - is-active
+      - --quiet
+      - "{{ homeops_cpu_policy_unit_name }}"
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Verify the policy script is executable
+  ansible.builtin.stat:
+    path: "{{ homeops_cpu_policy_script_path }}"
+  register: homeops_cpu_policy_script
+  when: not ansible_check_mode
+
+- name: Require the policy script to be executable
+  ansible.builtin.assert:
+    that:
+      - homeops_cpu_policy_script.stat.exists
+      - homeops_cpu_policy_script.stat.executable
+    fail_msg: "The CPU power policy script is not installed as an executable."
+  when: not ansible_check_mode
