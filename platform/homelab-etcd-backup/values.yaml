@@ -41,7 +41,7 @@ template:
         type: RuntimeDefault
     containers:
       - name: runner
-        image: ghcr.io/actions/actions-runner@sha256:4037925f16bd0626196684aff1853dabd242675c82efe08f0a2d376694738d19
+        image: ghcr.io/actions/actions-runner:2.338.2@sha256:6d0b2d80d80f143f77dcb676e50920100bbb547e39e883454d57f45ab8c31300
         command:
           - /home/runner/run.sh
         securityContext:
