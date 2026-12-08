@@ -1,5 +1,13 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+resources:
+  - storage-class.yaml
+  - data-v2.yaml
+  - external-secret.yaml
+  - service.yaml
+  - bootstrap.yaml
+  - network-policy.yaml
+  - cilium-network-policy.yaml
 helmCharts:
   - name: seaweedfs
     repo: https://seaweedfs.github.io/seaweedfs/helm
@@ -8,3 +16,11 @@ helmCharts:
     namespace: kubiosity-ci-store
     includeCRDs: true
     valuesFile: values.yaml
+configMapGenerator:
+  - name: kubiosity-ci-store-bootstrap
+    namespace: kubiosity-ci-store
+    files:
+      - bootstrap.sh
+      - lifecycle.json
+generatorOptions:
+  disableNameSuffixHash: true
