@@ -398,20 +398,6 @@
       "depTypeTemplate": "container"
     },
     {
-      "description": "Update digest-only runner pod template images in ARC scale set values",
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^platform\\/(?:github-runners|kubiosity-runners|kubiosity-ci-runners|homelab-etcd-backup)\\/values\\.yaml$/"
-      ],
-      "matchStrings": [
-        "image:[ \\t]*(?<depName>[a-z0-9][a-z0-9._/-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
-      ],
-      "currentValueTemplate": "latest",
-      "datasourceTemplate": "docker",
-      "versioningTemplate": "docker",
-      "depTypeTemplate": "container"
-    },
-    {
       "description": "Update SeaweedFS main and sidecar image overrides",
       "customType": "regex",
       "managerFilePatterns": [
