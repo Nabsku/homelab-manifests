@@ -22,7 +22,7 @@
     "pinDigests": true
   },
   "kubernetes": {
-    "managerFilePatterns": ["/^apps\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/daemonset\\.yaml$/", "/^platform\\/soci-image-repair\\/daemonset\\.yaml$/", "/^platform\\/control-plane-metrics\\/daemonset\\.yaml$/", "/^platform\\/envoy-gateway\\/envoy-proxy(?:-tailscale)?\\.yaml$/", "/^platform\\/tailscale(?:-peer-relay)?\\/[^/]+\\.yaml$/", "/^platform\\/kubiosity-ci-store-config\\/bootstrap\\.yaml$/", "/^platform\\/monitoring-config\\/backblaze\\/resources-deployment-backblaze-bucket-metrics\\.yaml$/"],
+    "managerFilePatterns": ["/^apps\\/surplus-repricer\\/deployment\\.yaml$/", "/^apps\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/daemonset\\.yaml$/", "/^platform\\/soci-image-repair\\/daemonset\\.yaml$/", "/^platform\\/control-plane-metrics\\/daemonset\\.yaml$/", "/^platform\\/envoy-gateway\\/envoy-proxy(?:-tailscale)?\\.yaml$/", "/^platform\\/tailscale(?:-peer-relay)?\\/[^/]+\\.yaml$/", "/^platform\\/kubiosity-ci-store-config\\/bootstrap\\.yaml$/", "/^platform\\/monitoring-config\\/backblaze\\/resources-deployment-backblaze-bucket-metrics\\.yaml$/"],
     "pinDigests": true
   },
   "dependencyDashboard": {
