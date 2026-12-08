@@ -45,6 +45,7 @@ resources:
   - projects/burrito-config.yaml
   - projects/burrito-services.yaml
   - projects/burrito.yaml
+  - projects/cert-manager-config.yaml
   - projects/cert-manager.yaml
   - projects/cilium-networking.yaml
   - projects/cilium.yaml
@@ -52,8 +53,8 @@ resources:
   - projects/descheduler.yaml
   - projects/digarr.yaml
   - projects/envoy-gateway.yaml
-  - projects/external-secrets.yaml
   - projects/external-secrets-config.yaml
+  - projects/external-secrets.yaml
   - projects/github-runners-config.yaml
   - projects/github-runners.yaml
   - projects/grafana.yaml
@@ -63,8 +64,8 @@ resources:
   - projects/jellyfin-config.yaml
   - projects/jellyfin.yaml
   - projects/jellystat.yaml
-  - projects/kubelet-serving-cert-approver.yaml
   - projects/kube-prometheus-stack.yaml
+  - projects/kubelet-serving-cert-approver.yaml
   - projects/kubiosity-ci-runners.yaml
   - projects/kubiosity-ci-store-config.yaml
   - projects/kubiosity-ci-store.yaml
