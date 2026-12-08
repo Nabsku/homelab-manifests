@@ -4,7 +4,7 @@ output "pve1_apply_token_id" {
 }
 
 output "pve1_apply_token_value" {
-  description = "Sensitive token value. The host-side workflow syncs this to Infisical after apply."
+  description = "Sensitive token value, read by homelab-foundation through tfe_outputs."
   value       = proxmox_user_token.pve1_apply.value
   sensitive   = true
 }
