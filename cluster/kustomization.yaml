@@ -129,6 +129,7 @@ resources:
   - applications/jellyfin.yaml
   - applications/jellystat.yaml
   - applications/kube-prometheus-stack.yaml
+  - applications/kubelet-serving-cert-approver.yaml
   - applications/kubiosity-ci-runners.yaml
   - applications/kubiosity-ci-store-config.yaml
   - applications/kubiosity-ci-store.yaml
