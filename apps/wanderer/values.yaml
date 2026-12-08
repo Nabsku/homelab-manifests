@@ -68,8 +68,8 @@ garminSync:
   suspend: false
   image:
     repository: ghcr.io/nabsku/wanderer-garmin-sync
-    tag: 0.4.5
-    digest: sha256:3bef0d9c38a7817d4c05889ce24a33883f3935a76e07829b8c12a37d64b7ce8f
+    tag: 0.4.6
+    digest: sha256:89ed9b912bf60acf1fbcbfe54438b56bf1df371aaa97a5705e8a2deca7d22541
     pullPolicy: IfNotPresent
   sources:
     garminConnect:
