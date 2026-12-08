@@ -119,6 +119,7 @@ resources:
   - applications/descheduler.yaml
   - applications/digarr.yaml
   - applications/envoy-gateway.yaml
+  - applications/external-secrets-config.yaml
   - applications/external-secrets.yaml
   - applications/github-runners-config.yaml
   - applications/github-runners.yaml
