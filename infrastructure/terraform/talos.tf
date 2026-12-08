@@ -173,7 +173,7 @@ data "talos_machine_configuration" "node" {
           inlineManifests = [
             {
               name     = "cilium"
-              contents = file("${path.module}/../../bootstrap/cilium/cilium.yaml")
+              contents = file("${path.module}/../talos/cilium.yaml")
             },
           ]
         } : {},
