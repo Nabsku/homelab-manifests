@@ -85,7 +85,6 @@ resources:
   - projects/radarr.yaml
   - projects/recyclarr.yaml
   - projects/sabnzbd.yaml
-  - projects/seerr-config.yaml
   - projects/seerr.yaml
   - projects/soci-image-repair.yaml
   - projects/sonarr-config.yaml
@@ -153,7 +152,6 @@ resources:
   - applications/radarr-config.yaml
   - applications/recyclarr.yaml
   - applications/sabnzbd.yaml
-  - applications/seerr-config.yaml
   - applications/seerr.yaml
   - applications/soci-image-repair.yaml
   - applications/sonarr-config.yaml
