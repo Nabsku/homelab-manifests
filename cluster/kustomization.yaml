@@ -99,7 +99,6 @@ resources:
   - projects/vector.yaml
   - projects/victorialogs.yaml
   - projects/wanderer.yaml
-  - projects/zitadel-config.yaml
   - projects/zitadel.yaml
   - policies/victorialogs-internal-services.yaml
   - policies/victorialogs-internal-services-binding.yaml
@@ -164,5 +163,4 @@ resources:
   - applications/vector.yaml
   - applications/victorialogs.yaml
   - applications/wanderer.yaml
-  - applications/zitadel-config.yaml
   - applications/zitadel.yaml
