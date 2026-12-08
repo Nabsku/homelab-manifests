@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: control-plane-metrics
+resources:
+  - certificates-certificate-controller-manager-metrics-tls.yaml
+  - certificates-certificate-scheduler-metrics-tls.yaml
+  - secrets-config.yaml
+  - daemonset.yaml
+  - etcd-service-etcd-metrics.yaml
+  - etcd-servicemonitor-etcd-metrics.yaml

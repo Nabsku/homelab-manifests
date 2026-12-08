@@ -50,6 +50,7 @@ resources:
   - projects/cilium-networking.yaml
   - projects/cilium.yaml
   - projects/cloudnative-pg.yaml
+  - projects/control-plane-metrics.yaml
   - projects/descheduler.yaml
   - projects/digarr.yaml
   - projects/envoy-gateway.yaml
