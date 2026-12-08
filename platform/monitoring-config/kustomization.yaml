@@ -1,0 +1,35 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - backblaze/resources-externalsecret-backblaze-bucket-metrics.yaml
+  - backblaze/resources-deployment-backblaze-bucket-metrics.yaml
+  - backblaze/resources-service-backblaze-bucket-metrics.yaml
+  - backblaze/resources-servicemonitor-backblaze-bucket-metrics.yaml
+  - backblaze/resources-ciliumnetworkpolicy-backblaze-bucket-metrics.yaml
+  - blackbox-network-policy.yaml
+  - external-secret-externalsecret-grafana-oidc.yaml
+  - external-secret-externalsecret-grafana-admin.yaml
+  - grafana-pvc.yaml
+  - grafana-rbac-serviceaccount-kube-prometheus-stack-grafana.yaml
+  - grafana-rbac-role-kube-prometheus-stack-grafana.yaml
+  - grafana-rbac-rolebinding-kube-prometheus-stack-grafana.yaml
+  - grafana-route-policy-validatingadmissionpolicy-monitoring-private-gateway-routes.yaml
+  - grafana-route-policy-validatingadmissionpolicybinding-monitoring-private-gateway-routes.yaml
+  - longhorn-network-policy.yaml
+configMapGenerator:
+  - name: backblaze-metrics-scripts
+    namespace: monitoring
+    files:
+      - collect.sh=backblaze/collect.sh
+    literals:
+      - |
+        aws-config=[default]
+        s3 =
+            addressing_style = path
+  - name: grafana-dashboard-backblaze
+    namespace: monitoring
+    options:
+      labels:
+        grafana_dashboard: "1"
+    files:
+      - backblaze.json=backblaze/dashboard.json

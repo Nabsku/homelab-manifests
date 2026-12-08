@@ -1,0 +1,16 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: backblaze-bucket-metrics
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  # BusyBox omits Content-Type for the extensionless cached metrics file.
+  fallbackScrapeProtocol: PrometheusText0.0.4
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: backblaze-bucket-metrics
+  endpoints:
+    - port: metrics
+      path: /metrics

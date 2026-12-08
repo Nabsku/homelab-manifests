@@ -1,0 +1,7 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: monitoring-private-gateway-routes
+spec:
+  policyName: monitoring-private-gateway-routes
+  validationActions: [Deny]
