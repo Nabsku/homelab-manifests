@@ -66,7 +66,6 @@ resources:
   - projects/kubelet-serving-cert-approver.yaml
   - projects/kubiosity-ci-runners.yaml
   - projects/kubiosity-ci-store.yaml
-  - projects/kubiosity-runners-config.yaml
   - projects/kubiosity-runners.yaml
   - projects/logging-config.yaml
   - projects/longhorn-config.yaml
@@ -127,7 +126,6 @@ resources:
   - applications/kubelet-serving-cert-approver.yaml
   - applications/kubiosity-ci-runners.yaml
   - applications/kubiosity-ci-store.yaml
-  - applications/kubiosity-runners-config.yaml
   - applications/kubiosity-runners.yaml
   - applications/logging-config.yaml
   - applications/longhorn-config.yaml
