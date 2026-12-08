@@ -145,9 +145,8 @@ alertmanager:
               storage: 2Gi
 grafana:
   enabled: false
-  # Keep the dashboards and datasources for the standalone Grafana app.
+  # Keep the dashboards for the standalone Grafana app; grafana-operator manages datasources.
   forceDeployDashboards: true
-  forceDeployDatasources: true
   defaultDashboardsEnabled: true
   defaultDashboardsTimezone: utc
 nodeExporter:

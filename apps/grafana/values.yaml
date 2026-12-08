@@ -19,10 +19,7 @@ sidecar:
     searchNamespace: monitoring
     resource: configmap
   datasources:
-    enabled: true
-    labelValue: "1"
-    searchNamespace: monitoring
-    resource: configmap
+    enabled: false
 testFramework:
   image:
     registry: docker.io
@@ -55,17 +52,18 @@ containerSecurityContext:
     type: RuntimeDefault
 envFromSecrets:
   - name: grafana-oidc
+# grafana-operator manages datasources. Remove the formerly file-provisioned,
+# read-only ones so the operator can recreate them with the same UIDs.
 datasources:
-  victorialogs.yaml:
+  delete-provisioned.yaml:
     apiVersion: 1
-    datasources:
+    deleteDatasources:
+      - name: Prometheus
+        orgId: 1
+      - name: Alertmanager
+        orgId: 1
       - name: VictoriaLogs
-        uid: victorialogs
-        type: victoriametrics-logs-datasource
-        access: proxy
-        url: http://victorialogs.victorialogs.svc.cluster.local:9428
-        isDefault: false
-        editable: false
+        orgId: 1
 grafana.ini:
   plugins:
     preinstall_sync: victoriametrics-logs-datasource@0.34.0
