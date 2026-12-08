@@ -11,11 +11,26 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: sabnzbd
-  clusterResourceWhitelist: []
+    - server: https://kubernetes.default.svc
+      namespace: envoy-gateway-system
+  clusterResourceWhitelist:
+    - group: storage.k8s.io
+      kind: StorageClass
+      name: longhorn-jellyfin
   namespaceResourceWhitelist:
-    - group: apps
-      kind: Deployment
+    - group: ""
+      kind: PersistentVolumeClaim
     - group: ""
       kind: Service
     - group: ""
       kind: ServiceAccount
+    - group: apps
+      kind: Deployment
+    - group: cilium.io
+      kind: CiliumNetworkPolicy
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+    - group: gateway.networking.k8s.io
+      kind: ReferenceGrant
+    - group: networking.k8s.io
+      kind: NetworkPolicy
