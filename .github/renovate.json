@@ -161,7 +161,7 @@
     },
     {
       "description": "Update the Burrito chart, controller and runner images together",
-      "matchFileNames": ["platform/burrito/**", "platform/burrito-config/**", "platform/burrito-services/**"],
+      "matchFileNames": ["platform/burrito/**", "platform/burrito-services/**"],
       "matchPackageNames": ["!hashicorp/terraform"],
       "groupName": "Burrito",
       "automerge": false
