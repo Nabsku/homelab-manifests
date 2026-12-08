@@ -1,0 +1,30 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: argocd-oidc
+  namespace: argocd
+spec:
+  refreshPolicy: Periodic
+  refreshInterval: 1h
+  secretStoreRef:
+    name: homelab-infisical
+    kind: ClusterSecretStore
+  target:
+    name: argocd-oidc
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    template:
+      type: Opaque
+      metadata:
+        labels:
+          app.kubernetes.io/part-of: argocd
+      data:
+        clientId: "{{ .clientId }}"
+        clientSecret: "{{ .clientSecret }}"
+  data:
+    - secretKey: clientId
+      remoteRef:
+        key: /kubernetes/ArgoCD/ARGOCD_OIDC_CLIENT_ID
+    - secretKey: clientSecret
+      remoteRef:
+        key: /kubernetes/ArgoCD/ARGOCD_OIDC_CLIENT_SECRET

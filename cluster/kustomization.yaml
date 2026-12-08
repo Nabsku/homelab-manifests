@@ -53,6 +53,7 @@ resources:
   - projects/digarr.yaml
   - projects/envoy-gateway.yaml
   - projects/external-secrets.yaml
+  - projects/external-secrets-config.yaml
   - projects/github-runners-config.yaml
   - projects/github-runners.yaml
   - projects/grafana.yaml
