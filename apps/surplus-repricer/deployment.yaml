@@ -34,7 +34,7 @@ spec:
             value: "1"
       containers:
         - name: surplus-repricer
-          image: ghcr.io/nabsku/surplus-repricer@sha256:ed5e984fb0f68ba6d7b9c19dde1fb9971f506e068457c896d017465016f19c18
+          image: ghcr.io/nabsku/surplus-repricer:alert-ed5e984fb0f6@sha256:ed5e984fb0f68ba6d7b9c19dde1fb9971f506e068457c896d017465016f19c18
           args:
             - --watch
             - --apply
