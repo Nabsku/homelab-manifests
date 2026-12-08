@@ -165,6 +165,7 @@ resources:
   - applications/soci-image-repair.yaml
   - applications/sonarr-config.yaml
   - applications/sonarr.yaml
+  - applications/surplus-repricer.yaml
   - applications/tailscale-config.yaml
   - applications/tailscale-operator.yaml
   - applications/tailscale-peer-relay.yaml

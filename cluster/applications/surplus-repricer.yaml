@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: surplus-repricer
+  namespace: argocd
+spec:
+  project: surplus-repricer
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: apps/surplus-repricer
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: surplus-repricer
+  syncPolicy:
+    automated:
+      allowEmpty: false
+      selfHeal: true
