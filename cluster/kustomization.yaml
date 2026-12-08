@@ -87,7 +87,6 @@ resources:
   - projects/sabnzbd.yaml
   - projects/seerr.yaml
   - projects/soci-image-repair.yaml
-  - projects/sonarr-config.yaml
   - projects/sonarr.yaml
   - projects/surplus-repricer.yaml
   - projects/tailscale-config.yaml
@@ -154,7 +153,6 @@ resources:
   - applications/sabnzbd.yaml
   - applications/seerr.yaml
   - applications/soci-image-repair.yaml
-  - applications/sonarr-config.yaml
   - applications/sonarr.yaml
   - applications/surplus-repricer.yaml
   - applications/tailscale-config.yaml
