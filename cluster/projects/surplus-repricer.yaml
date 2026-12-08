@@ -8,7 +8,6 @@ metadata:
 spec:
   sourceRepos:
     - https://github.com/Nabsku/homelab-manifests.git
-    - git@github.com:Nabsku/homelab-gitops.git
   destinations:
     - server: https://kubernetes.default.svc
       namespace: surplus-repricer
