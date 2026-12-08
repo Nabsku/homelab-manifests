@@ -43,7 +43,7 @@ template:
         type: RuntimeDefault
     initContainers:
       - name: init-dind-externals
-        image: ghcr.io/nabsku/kubiosity-runner@sha256:b74ea24ed159f486bd0dcd72e293b59f864e15ea329514da02233e8be9bc2fca
+        image: ghcr.io/nabsku/kubiosity-runner:ca2a3bd@sha256:b74ea24ed159f486bd0dcd72e293b59f864e15ea329514da02233e8be9bc2fca
         command:
           - cp
           - -r
@@ -103,7 +103,7 @@ template:
             mountPath: /var/lib/docker
     containers:
       - name: runner
-        image: ghcr.io/nabsku/kubiosity-runner@sha256:b74ea24ed159f486bd0dcd72e293b59f864e15ea329514da02233e8be9bc2fca
+        image: ghcr.io/nabsku/kubiosity-runner:ca2a3bd@sha256:b74ea24ed159f486bd0dcd72e293b59f864e15ea329514da02233e8be9bc2fca
         command:
           - /home/runner/run.sh
         env:
