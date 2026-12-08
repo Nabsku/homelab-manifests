@@ -5,7 +5,8 @@ web:
   origin: https://wanderer.apps.homeops.wahner.dev
   image:
     repository: docker.io/flomp/wanderer-web
-    digest: sha256:1b5c37484eafc983fdcffa08596d941f63a9942a02de8cd5c6f697036cbc4d7c
+    tag: v0.21.2
+    digest: sha256:849f63732d3e751f077c1567bda77aebc68c8b5691271cb418e10efbcf2f364f
     pullPolicy: IfNotPresent
   config:
     bodySizeLimit: "104857600"
@@ -22,7 +23,8 @@ database:
   replicaCount: 1
   image:
     repository: docker.io/flomp/wanderer-db
-    digest: sha256:772f52a394c99f6c6a8d11cbb6e3e4e834e64e9755320c3a0300bbe6c2b984a3
+    tag: v0.21.2
+    digest: sha256:2f8d7f29c2a473dce8e84b1a33ac3a692a21238c39b6757fa0e0162542d85865
     pullPolicy: IfNotPresent
   ingress:
     enabled: false
@@ -41,7 +43,7 @@ search:
   image:
     repository: docker.io/getmeili/meilisearch
     tag: v1.56.2
-    digest: sha256:84d916d788ebf0c19f9bd0cc880bdac5d5ff9a42b82230dc43abadd7db306a8f
+    digest: sha256:9600db22be3fcbf3d506176d3a73dd70a65c5719d9aa1d2837355b75afb8f4fb
     pullPolicy: IfNotPresent
   persistence:
     existingClaim: wanderer-search-data-v2
@@ -67,7 +69,7 @@ garminSync:
   image:
     repository: ghcr.io/nabsku/wanderer-garmin-sync
     tag: 0.4.5
-    digest: sha256:955f1178f8f1124af004dc0cdd67288fa12067ad0402807bec23041a5ef2beaf
+    digest: sha256:3bef0d9c38a7817d4c05889ce24a33883f3935a76e07829b8c12a37d64b7ce8f
     pullPolicy: IfNotPresent
   sources:
     garminConnect:

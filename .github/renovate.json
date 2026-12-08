@@ -501,24 +501,11 @@
       "autoReplaceStringTemplate": "{{{indentation}}}imageName: {{{depName}}}:{{{newValue}}}{{#if newDigest}}@{{{newDigest}}}{{/if}}"
     },
     {
-      "description": "Update the digest-only Wanderer web and database images",
-      "customType": "regex",
-      "managerFilePatterns": ["/^apps\\/wanderer\\/values\\.yaml$/"],
-      "matchStrings": [
-        "(?<indentation>[ \\t]*)repository:[ \\t]*(?<depName>docker\\.io/flomp/wanderer-(?:web|db))[ \\t]*\\n[ \\t]+digest:[ \\t]*(?<currentDigest>sha256:[a-f0-9]{64})"
-      ],
-      "currentValueTemplate": "latest",
-      "datasourceTemplate": "docker",
-      "versioningTemplate": "docker",
-      "depTypeTemplate": "container",
-      "autoReplaceStringTemplate": "{{{indentation}}}repository: {{{depName}}}\n{{{indentation}}}digest: {{{newDigest}}}"
-    },
-    {
       "description": "Update Wanderer image tags with their separate digests",
       "customType": "regex",
       "managerFilePatterns": ["/^apps\\/wanderer\\/values\\.yaml$/"],
       "matchStrings": [
-        "(?<indentation>[ \\t]*)repository:[ \\t]*(?<depName>ghcr\\.io/nabsku/wanderer-garmin-sync|docker\\.io/curlimages/curl|docker\\.io/getmeili/meilisearch)[ \\t]*\\n[ \\t]+tag:[ \\t]*(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)[ \\t]*\\n[ \\t]+digest:[ \\t]*(?<currentDigest>sha256:[a-f0-9]{64})"
+        "(?<indentation>[ \\t]*)repository:[ \\t]*(?<depName>docker\\.io/flomp/wanderer-(?:web|db)|ghcr\\.io/nabsku/wanderer-garmin-sync|docker\\.io/curlimages/curl|docker\\.io/getmeili/meilisearch)[ \\t]*\\n[ \\t]+tag:[ \\t]*(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)[ \\t]*\\n[ \\t]+digest:[ \\t]*(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "docker",
