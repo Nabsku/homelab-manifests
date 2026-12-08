@@ -133,7 +133,6 @@ resources:
   - applications/github-runners.yaml
   - applications/grafana.yaml
   - applications/homelab-etcd-backup.yaml
-  - applications/homelab-private.yaml
   - applications/homepage.yaml
   - applications/jellyfin-config.yaml
   - applications/jellyfin.yaml
