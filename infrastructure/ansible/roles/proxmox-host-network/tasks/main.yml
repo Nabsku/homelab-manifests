@@ -18,36 +18,22 @@
       - "proxmox_expected_management_cidr in proxmox_bridge_address.stdout"
     fail_msg: "pve1 management bridge is not on the expected address; refusing a network edit."
 
-- name: Configure only the target bridge stanza
-  vars:
-    proxmox_bridge_stanza_pattern: >-
-      (?m)^iface[ \t]+{{ proxmox_vlan_bridge | regex_escape }}[ \t]+inet[ \t]+[^\n]*(?:\n(?![ \t]*(?:iface|auto|allow-[^ \t]+|source|source-directory)(?:[ \t]|$))[^\n]*)*
-    proxmox_bridge_vlan_options: "\n\tbridge-vlan-aware yes\n\tbridge-vids {{ proxmox_talos_vlan_id }}\n"
-  block:
-    - name: Read the interfaces file
-      ansible.builtin.slurp:
-        src: "{{ proxmox_interfaces_file }}"
-      register: proxmox_interfaces
-
-    - name: Locate the target IPv4 bridge stanza
-      ansible.builtin.set_fact:
-        proxmox_bridge_stanzas: "{{ proxmox_interfaces.content | b64decode | regex_findall(proxmox_bridge_stanza_pattern) }}"
-
-    - name: Require an unambiguous bridge stanza
-      ansible.builtin.assert:
-        that:
-          - proxmox_bridge_stanzas | length == 1
-        fail_msg: "Expected exactly one IPv4 bridge stanza; refusing a network edit."
-
-    - name: Set VLAN options without changing adjacent interfaces
-      vars:
-        proxmox_bridge_updated: >-
-          {{ proxmox_bridge_stanzas[0].splitlines()[0] ~ proxmox_bridge_vlan_options
-             ~ (proxmox_bridge_stanzas[0].splitlines(True)[1:] | join('')
-                | regex_replace('(?m)^[ \t]*bridge-(?:vlan-aware|vids)[ \t]+[^\n]*(?:\n|$)', '')) }}
-      ansible.builtin.copy:
-        dest: "{{ proxmox_interfaces_file }}"
-        content: "{{ (proxmox_interfaces.content | b64decode).replace(proxmox_bridge_stanzas[0], proxmox_bridge_updated) }}"
+- name: Set the bridge VLAN options
+  community.general.interfaces_file:
+    dest: "{{ proxmox_interfaces_file }}"
+    iface: "{{ proxmox_vlan_bridge }}"
+    address_family: inet
+    option: "{{ item.option }}"
+    value: "{{ item.value }}"
+    state: present
+    backup: true
+  loop:
+    - option: bridge-vlan-aware
+      value: "yes"
+    - option: bridge-vids
+      value: "{{ proxmox_talos_vlan_id }}"
+  loop_control:
+    label: "{{ item.option }}"
   notify: Reload Proxmox network
 
 - name: Validate interface syntax before reloading the network
