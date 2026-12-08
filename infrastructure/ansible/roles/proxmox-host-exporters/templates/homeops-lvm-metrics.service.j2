@@ -1,0 +1,7 @@
+[Unit]
+Description=Collect LVM thin-pool metrics for prometheus-node-exporter
+
+[Service]
+Type=oneshot
+Environment=TMPDIR=/var/lib/prometheus/node-exporter
+ExecStart=/bin/sh -o pipefail -c "/usr/share/prometheus-node-exporter-collectors/lvm-prom-collector -t | sponge /var/lib/prometheus/node-exporter/lvm.prom"

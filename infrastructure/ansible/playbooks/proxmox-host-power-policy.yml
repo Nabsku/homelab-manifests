@@ -1,0 +1,17 @@
+---
+- name: Persist the Proxmox host CPU power policy
+  hosts: proxmox_power_hosts
+  serial: 1
+  any_errors_fatal: true
+  become: false
+  gather_facts: true
+
+  pre_tasks:
+    - name: Require Debian-family Proxmox hosts
+      ansible.builtin.assert:
+        that:
+          - ansible_facts.os_family == "Debian"
+        fail_msg: "This role is only for Debian-family Proxmox hosts."
+
+  roles:
+    - role: proxmox-host-power-policy

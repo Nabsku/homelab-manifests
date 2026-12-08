@@ -1,0 +1,111 @@
+---
+- name: Require the expected pve1 management bridge address
+  ansible.builtin.command:
+    argv:
+      - /sbin/ip
+      - -4
+      - addr
+      - show
+      - dev
+      - "{{ proxmox_vlan_bridge }}"
+  check_mode: false
+  register: proxmox_bridge_address
+  changed_when: false
+
+- name: Verify the expected pve1 management address
+  ansible.builtin.assert:
+    that:
+      - "proxmox_expected_management_cidr in proxmox_bridge_address.stdout"
+    fail_msg: "pve1 management bridge is not on the expected address; refusing a network edit."
+
+- name: Configure only the target bridge stanza
+  vars:
+    proxmox_bridge_stanza_pattern: >-
+      (?m)^iface[ \t]+{{ proxmox_vlan_bridge | regex_escape }}[ \t]+inet[ \t]+[^\n]*(?:\n(?![ \t]*(?:iface|auto|allow-[^ \t]+|source|source-directory)(?:[ \t]|$))[^\n]*)*
+    proxmox_bridge_vlan_options: "\n\tbridge-vlan-aware yes\n\tbridge-vids {{ proxmox_talos_vlan_id }}\n"
+  block:
+    - name: Read the interfaces file
+      ansible.builtin.slurp:
+        src: "{{ proxmox_interfaces_file }}"
+      register: proxmox_interfaces
+
+    - name: Locate the target IPv4 bridge stanza
+      ansible.builtin.set_fact:
+        proxmox_bridge_stanzas: "{{ proxmox_interfaces.content | b64decode | regex_findall(proxmox_bridge_stanza_pattern) }}"
+
+    - name: Require an unambiguous bridge stanza
+      ansible.builtin.assert:
+        that:
+          - proxmox_bridge_stanzas | length == 1
+        fail_msg: "Expected exactly one IPv4 bridge stanza; refusing a network edit."
+
+    - name: Set VLAN options without changing adjacent interfaces
+      vars:
+        proxmox_bridge_updated: >-
+          {{ proxmox_bridge_stanzas[0].splitlines()[0] ~ proxmox_bridge_vlan_options
+             ~ (proxmox_bridge_stanzas[0].splitlines(True)[1:] | join('')
+                | regex_replace('(?m)^[ \t]*bridge-(?:vlan-aware|vids)[ \t]+[^\n]*(?:\n|$)', '')) }}
+      ansible.builtin.copy:
+        dest: "{{ proxmox_interfaces_file }}"
+        content: "{{ (proxmox_interfaces.content | b64decode).replace(proxmox_bridge_stanzas[0], proxmox_bridge_updated) }}"
+  notify: Reload Proxmox network
+
+- name: Validate interface syntax before reloading the network
+  ansible.builtin.command:
+    argv:
+      - /usr/sbin/ifreload
+      - --all
+      - --syntax-check
+  check_mode: false
+  changed_when: false
+
+- name: Apply pending pve1 network changes
+  ansible.builtin.meta: flush_handlers
+
+- name: Validate the pve1 bridge configuration
+  ansible.builtin.command:
+    argv:
+      - /usr/sbin/ifquery
+      - --check
+      - "{{ proxmox_vlan_bridge }}"
+  check_mode: false
+  changed_when: false
+
+- name: Inspect the active pve1 bridge VLANs
+  ansible.builtin.command:
+    argv:
+      - /usr/sbin/bridge
+      - vlan
+      - show
+  check_mode: false
+  register: proxmox_bridge_vlans
+  changed_when: false
+
+- name: Verify the Talos VLAN is active on pve1
+  ansible.builtin.assert:
+    that:
+      - "proxmox_talos_vlan_id|string in proxmox_bridge_vlans.stdout"
+      - "proxmox_vlan_bridge in proxmox_bridge_vlans.stdout"
+    fail_msg: "pve1 does not expose the Talos VLAN on the management bridge."
+  when: not ansible_check_mode
+
+- name: Recheck the pve1 management address after reload
+  ansible.builtin.command:
+    argv:
+      - /sbin/ip
+      - -4
+      - addr
+      - show
+      - dev
+      - "{{ proxmox_vlan_bridge }}"
+  check_mode: false
+  register: proxmox_bridge_address_after
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: Require management reachability to remain configured
+  ansible.builtin.assert:
+    that:
+      - "proxmox_expected_management_cidr in proxmox_bridge_address_after.stdout"
+    fail_msg: "pve1 management address changed during the VLAN bridge reload."
+  when: not ansible_check_mode

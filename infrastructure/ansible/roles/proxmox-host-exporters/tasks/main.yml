@@ -1,0 +1,45 @@
+---
+- name: Install node-exporter and the NVMe and LVM collectors
+  ansible.builtin.apt:
+    name:
+      - prometheus-node-exporter
+      - prometheus-node-exporter-collectors
+      - nvme-cli
+    state: present
+    install_recommends: false
+    cache_valid_time: 3600
+
+- name: Install the LVM thin-pool collector units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - homeops-lvm-metrics.service
+    - homeops-lvm-metrics.timer
+
+- name: Enable node-exporter and the collector timers
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    daemon_reload: true
+    enabled: true
+    state: started
+  loop:
+    - prometheus-node-exporter.service
+    - prometheus-node-exporter-nvme.timer
+    - homeops-lvm-metrics.timer
+  when: not ansible_check_mode
+
+- name: Verify node-exporter serves NVMe and thin-pool metrics
+  ansible.builtin.uri:
+    url: http://127.0.0.1:9100/metrics
+    return_content: true
+  register: homeops_node_exporter_metrics
+  until: >-
+    'nvme_critical_warning' in homeops_node_exporter_metrics.content
+    and 'node_lvm_thin_pools_allocated' in homeops_node_exporter_metrics.content
+  retries: 12
+  delay: 5
+  when: not ansible_check_mode

@@ -1,0 +1,39 @@
+all:
+  children:
+    proxmox_power_hosts:
+      hosts:
+        pve1:
+          ansible_host: 192.168.4.21
+          ansible_user: root
+          ansible_ssh_private_key_file: "~/.ssh/id_rsa_new_borg"
+          ansible_ssh_common_args: >-
+            -o HostKeyAlias=pve1
+            -o StrictHostKeyChecking=yes
+        pve2:
+          ansible_host: 192.168.4.22
+          ansible_user: root
+          ansible_ssh_private_key_file: "~/.ssh/id_rsa_new_borg"
+          ansible_ssh_common_args: >-
+            -o HostKeyAlias=pve2
+            -o StrictHostKeyChecking=yes
+        pve3:
+          ansible_host: 192.168.4.23
+          ansible_user: root
+          ansible_ssh_private_key_file: "~/.ssh/id_rsa_new_borg"
+          ansible_ssh_common_args: >-
+            -o HostKeyAlias=pve3
+            -o StrictHostKeyChecking=yes
+    proxmox_monitoring_hosts:
+      hosts:
+        pve1:
+        pve2:
+        pve3:
+    proxmox_network_hosts:
+      hosts:
+        pve1:
+          ansible_host: 192.168.4.21
+          ansible_user: root
+          ansible_ssh_private_key_file: "~/.ssh/id_rsa_new_borg"
+          ansible_ssh_common_args: >-
+            -o HostKeyAlias=pve1
+            -o StrictHostKeyChecking=yes

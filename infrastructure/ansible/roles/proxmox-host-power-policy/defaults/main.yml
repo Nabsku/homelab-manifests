@@ -1,0 +1,5 @@
+---
+homeops_cpu_policy_governor: powersave
+homeops_cpu_policy_epp: balance_power
+homeops_cpu_policy_unit_name: homeops-cpu-policy.service
+homeops_cpu_policy_script_path: /usr/local/sbin/homeops-cpu-policy

@@ -1,0 +1,33 @@
+#!/bin/sh
+set -eu
+
+policy_governor='{{ homeops_cpu_policy_governor }}'
+policy_epp='{{ homeops_cpu_policy_epp }}'
+governor_paths=0
+epp_paths=0
+
+log() {
+  logger -t homeops-cpu-policy -- "$*" 2>/dev/null || true
+}
+
+for path in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_governor; do
+  [ -w "$path" ] || continue
+  printf '%s' "$policy_governor" >"$path"
+  governor_paths=$((governor_paths + 1))
+done
+
+if [ "$governor_paths" -eq 0 ]; then
+  log 'no writable CPU governor paths found'
+  exit 1
+fi
+
+for path in /sys/devices/system/cpu/cpu[0-9]*/cpufreq/energy_performance_preference; do
+  [ -w "$path" ] || continue
+  if printf '%s' "$policy_epp" >"$path" 2>/dev/null; then
+    epp_paths=$((epp_paths + 1))
+  else
+    log "EPP preference is not accepted by $path; leaving the firmware policy in place"
+  fi
+done
+
+log "applied governor=$policy_governor governor_paths=$governor_paths epp=$policy_epp epp_paths=$epp_paths"

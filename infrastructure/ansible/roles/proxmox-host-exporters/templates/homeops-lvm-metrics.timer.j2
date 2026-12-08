@@ -1,0 +1,9 @@
+[Unit]
+Description=Run LVM thin-pool metrics collection every 5 minutes
+
+[Timer]
+OnBootSec=0
+OnUnitActiveSec=5min
+
+[Install]
+WantedBy=timers.target

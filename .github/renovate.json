@@ -12,7 +12,8 @@
     "kubernetes",
     "mise",
     "terraform",
-    "custom.regex"
+    "custom.regex",
+    "ansible-galaxy"
   ],
   "argocd": {
     "managerFilePatterns": ["/^cluster\\/applications\\/argocd\\.yaml$/"]
@@ -311,7 +312,7 @@
       "pinDigests": true
     },
     {
-      "description": "Propose Talos releases in lockstep with tuppr; keep this rule identical in homelab-gitops and homelab-manifests",
+      "description": "Propose Talos releases in lockstep with tuppr",
       "matchPackageNames": ["ghcr.io/siderolabs/talos", "siderolabs/talos"],
       "groupName": "Talos",
       "minimumReleaseAge": "1 days",
@@ -326,7 +327,7 @@
       "automerge": false
     },
     {
-      "description": "Propose Kubernetes releases in lockstep with tuppr; keep this rule identical in homelab-gitops and homelab-manifests",
+      "description": "Propose Kubernetes releases in lockstep with tuppr",
       "matchPackageNames": ["ghcr.io/siderolabs/kubelet"],
       "groupName": "Kubernetes",
       "minimumReleaseAge": "1 days",
@@ -340,6 +341,12 @@
       "groupName": null,
       "groupSlug": null,
       "automerge": false
+    },
+    {
+      "description": "Update the cluster foundation providers across Terraform roots together",
+      "matchManagers": ["terraform"],
+      "matchPackageNames": ["bpg/proxmox", "siderolabs/talos"],
+      "groupName": "Talos infrastructure"
     }
   ],
   "customManagers": [
@@ -416,6 +423,15 @@
       "managerFilePatterns": ["/^platform\\/tuppr-upgrades\\/[^/]+\\.yaml$/"],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>docker) depName=(?<depName>ghcr\\.io/siderolabs/(?:talos|kubelet))\\n[ \\t]+version:[ \\t]*(?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+      ],
+      "versioningTemplate": "semver"
+    },
+    {
+      "description": "Follow the Talos and Kubernetes versions that tuppr rolls out",
+      "customType": "regex",
+      "managerFilePatterns": ["/^infrastructure\\/terraform\\/topology\\.tf$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>docker) depName=(?<depName>ghcr\\.io/siderolabs/(?:talos|kubelet))\\n[ \\t]+(?:talos|kubernetes)_version[ \\t]*=[ \\t]*\"(?<currentValue>v\\d+\\.\\d+\\.\\d+)\""
       ],
       "versioningTemplate": "semver"
     },

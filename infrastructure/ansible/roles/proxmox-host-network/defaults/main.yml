@@ -1,0 +1,5 @@
+---
+proxmox_vlan_bridge: vmbr0
+proxmox_talos_vlan_id: 110
+proxmox_expected_management_cidr: 192.168.4.21/24
+proxmox_interfaces_file: /etc/network/interfaces
