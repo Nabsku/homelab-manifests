@@ -1,0 +1,18 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: etcd-metrics
+  labels:
+    release: kube-prometheus-stack
+spec:
+  jobLabel: jobLabel
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: etcd-metrics
+  endpoints:
+    - port: https-metrics
+      scheme: https
+      path: /etcd-metrics
+      tlsConfig:
+        insecureSkipVerify: false
+        serverName: controller-manager.metrics.homeops.wahner.dev
