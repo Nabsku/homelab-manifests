@@ -314,6 +314,12 @@
       "automerge": false
     },
     {
+      "description": "Move the descheduler image with the Kubernetes minor it is built for",
+      "matchPackageNames": ["registry.k8s.io/descheduler/descheduler"],
+      "groupName": "Kubernetes",
+      "automerge": false
+    },
+    {
       "description": "Propose Kubernetes releases in lockstep with tuppr; keep this rule identical in homelab-gitops and homelab-manifests",
       "matchPackageNames": ["ghcr.io/siderolabs/kubelet"],
       "groupName": "Kubernetes",
