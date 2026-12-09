@@ -7,7 +7,7 @@ spec:
   project: blackbox-exporter
   source:
     repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: apps/blackbox-exporter
+    path: platform/blackbox-exporter
     targetRevision: main
   destination:
     server: https://kubernetes.default.svc
