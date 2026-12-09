@@ -1,0 +1,83 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: homelab-rules
+policies:
+  - ../../platform/kyverno-policies/application-source.yaml
+  - ../../platform/kyverno-policies/httproute-gateways.yaml
+  - ../../platform/kyverno-policies/image-digest.yaml
+  - ../../platform/kyverno-policies/namespace-pod-security.yaml
+  - ../../platform/kyverno-policies/no-secret-write-back.yaml
+resources:
+  - resources.yaml
+results:
+  - policy: application-source
+    isValidatingPolicy: true
+    kind: Application
+    resources: [good-app]
+    result: pass
+  - policy: application-source
+    isValidatingPolicy: true
+    kind: Application
+    resources: [bad-app]
+    result: fail
+  - policy: httproute-gateways
+    isValidatingPolicy: true
+    kind: HTTPRoute
+    resources: [both-gateways, lan-only]
+    result: pass
+  - policy: httproute-gateways
+    isValidatingPolicy: true
+    kind: HTTPRoute
+    resources: [one-gateway]
+    result: fail
+  - policy: namespace-pod-security
+    isValidatingPolicy: true
+    kind: Namespace
+    resources: [privileged-with-reason]
+    result: pass
+  - policy: namespace-pod-security
+    isValidatingPolicy: true
+    kind: Namespace
+    resources: [no-level, privileged-without-reason]
+    result: fail
+  - policy: image-digest
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [pinned]
+    result: pass
+  - policy: image-digest
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [tag-only]
+    result: fail
+  - policy: image-digest
+    isValidatingPolicy: true
+    kind: CronJob
+    resources: [digest-only]
+    result: fail
+  - policy: image-digest
+    isValidatingPolicy: true
+    kind: Cluster
+    resources: [pinned-db]
+    result: pass
+  - policy: image-digest
+    isValidatingPolicy: true
+    kind: Cluster
+    resources: [tag-only-db]
+    result: fail
+  - policy: no-secret-write-back
+    isValidatingPolicy: true
+    kind: ClusterRole
+    resources: [reads-externalsecrets]
+    result: pass
+  - policy: no-secret-write-back
+    isValidatingPolicy: true
+    kind: Role
+    resources: [writes-pushsecrets]
+    result: fail
+  - policy: no-secret-write-back
+    isValidatingPolicy: true
+    kind: PushSecret
+    resources: [push]
+    result: fail

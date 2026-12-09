@@ -1,0 +1,20 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: application-source
+  annotations:
+    policies.kyverno.io/description: "Every Argo CD Application sources this repository."
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [argoproj.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [applications]
+  validations:
+    - expression: >-
+        has(object.spec.source) && !has(object.spec.sources) &&
+        object.spec.source.repoURL == 'https://github.com/Nabsku/homelab-manifests.git'
+      message: An Application sources https://github.com/Nabsku/homelab-manifests.git.

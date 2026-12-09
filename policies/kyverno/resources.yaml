@@ -1,0 +1,179 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: good-app
+  namespace: argocd
+spec:
+  project: good-app
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: apps/good-app
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: good-app
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bad-app
+  namespace: argocd
+spec:
+  project: bad-app
+  source:
+    repoURL: https://github.com/example/fork.git
+    path: apps/bad-app
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: bad-app
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: both-gateways
+  namespace: demo
+spec:
+  parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+    - name: homelab-tailscale
+      namespace: envoy-gateway-system
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: lan-only
+  namespace: demo
+  annotations:
+    homelab.wahner.dev/route-scope: lan-only
+spec:
+  parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: one-gateway
+  namespace: demo
+spec:
+  parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: privileged-with-reason
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+  annotations:
+    homelab.wahner.dev/privileged-reason: Needs hostNetwork.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: no-level
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: privileged-without-reason
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pinned
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: pinned}
+  template:
+    metadata:
+      labels: {app: pinned}
+    spec:
+      initContainers:
+        - name: init
+          image: registry.example:5000/team/init:1.0@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      containers:
+        - name: app
+          image: ghcr.io/example/app:v1.2.3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tag-only
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: tag-only}
+  template:
+    metadata:
+      labels: {app: tag-only}
+    spec:
+      containers:
+        - name: app
+          image: ghcr.io/example/app:v1.2.3
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: digest-only
+  namespace: demo
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: job
+              image: ghcr.io/example/job@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pinned-db
+  namespace: demo
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.1@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: tag-only-db
+  namespace: demo
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.1
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: reads-externalsecrets
+rules:
+  - apiGroups: [external-secrets.io]
+    resources: [externalsecrets]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: writes-pushsecrets
+  namespace: demo
+rules:
+  - apiGroups: [external-secrets.io]
+    resources: [pushsecrets/status]
+    verbs: [get]
+---
+apiVersion: external-secrets.io/v1alpha1
+kind: PushSecret
+metadata:
+  name: push
+  namespace: demo
+spec: {}

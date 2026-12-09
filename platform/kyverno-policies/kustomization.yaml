@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - application-source.yaml
+  - httproute-gateways.yaml
+  - image-digest.yaml
+  - namespace-pod-security.yaml
+  - no-secret-write-back.yaml

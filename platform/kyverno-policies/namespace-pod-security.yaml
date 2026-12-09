@@ -1,0 +1,26 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: namespace-pod-security
+  annotations:
+    policies.kyverno.io/description: "Every Namespace sets a Pod Security level, and a privileged one states why."
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [namespaces]
+  variables:
+    - name: enforce
+      expression: >-
+        has(object.metadata.labels) ? object.metadata.labels[?'pod-security.kubernetes.io/enforce'].orValue('') : ''
+  validations:
+    - expression: variables.enforce != ''
+      message: A Namespace sets pod-security.kubernetes.io/enforce.
+    - expression: >-
+        variables.enforce != 'privileged' ||
+        (has(object.metadata.annotations) && object.metadata.annotations[?'homelab.wahner.dev/privileged-reason'].orValue('') != '')
+      message: A privileged Namespace sets homelab.wahner.dev/privileged-reason.

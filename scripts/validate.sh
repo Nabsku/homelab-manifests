@@ -42,9 +42,15 @@ kubeconform \
 
 conftest verify --policy policies
 conftest test --policy policies "${source_files[@]}"
-# Chart-rendered Secrets are allowed; repository files were checked above without this exception.
-printf '%s\n' '{"homelab_validation":{"origin":"upstream-helm"}}' >"$tmp/chart-origin.json"
-conftest test --policy policies --data "$tmp/chart-origin.json" "${rendered[@]}"
+
+kyverno test policies/kyverno
+# One file at a time: nested Kustomizations render some objects twice, which the CLI rejects.
+for file in "${rendered[@]}"; do
+  kyverno apply platform/kyverno-policies --resource "$file" --remove-color >"$tmp/kyverno.log" 2>&1 || {
+    cat "$tmp/kyverno.log" >&2
+    exit 1
+  }
+done
 
 terraform_data="$tmp/terraform-data"
 TF_DATA_DIR="$terraform_data" terraform -chdir=terraform/zitadel fmt -check -recursive
