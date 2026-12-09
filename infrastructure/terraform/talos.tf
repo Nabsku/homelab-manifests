@@ -172,8 +172,12 @@ data "talos_machine_configuration" "node" {
         each.value.role == "controlplane" ? {
           inlineManifests = [
             {
-              name     = "cilium"
-              contents = file("${path.module}/../talos/cilium.yaml")
+              name = "cilium"
+              # The numbered bootstrap manifests are rendered from platform/cilium.
+              contents = join("\n---\n", [
+                for manifest in sort(fileset("${path.module}/../../platform/cilium/bootstrap", "*.yaml")) :
+                trimspace(file("${path.module}/../../platform/cilium/bootstrap/${manifest}"))
+              ])
             },
           ]
         } : {},
