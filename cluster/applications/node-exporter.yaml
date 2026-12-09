@@ -7,7 +7,7 @@ spec:
   project: node-exporter
   source:
     repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: apps/node-exporter
+    path: platform/node-exporter
     targetRevision: main
   destination:
     server: https://kubernetes.default.svc
