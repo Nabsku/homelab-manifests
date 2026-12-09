@@ -22,5 +22,7 @@ spec:
       kind: CiliumNetworkPolicy
     - group: external-secrets.io
       kind: ExternalSecret
+    - group: grafana.integreatly.org
+      kind: GrafanaDashboard
     - group: monitoring.coreos.com
       kind: ServiceMonitor

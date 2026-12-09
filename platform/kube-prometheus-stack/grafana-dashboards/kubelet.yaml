@@ -1,0 +1,13 @@
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: kubelet
+  namespace: monitoring
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.homeops.wahner.dev/instance: grafana
+  folderRef: kubernetes
+  configMapRef:
+    name: kube-prometheus-stack-kubelet
+    key: kubelet.json

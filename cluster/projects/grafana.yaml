@@ -37,6 +37,8 @@ spec:
       kind: Grafana
     - group: grafana.integreatly.org
       kind: GrafanaDatasource
+    - group: grafana.integreatly.org
+      kind: GrafanaFolder
     - group: monitoring.coreos.com
       kind: ServiceMonitor
     - group: rbac.authorization.k8s.io

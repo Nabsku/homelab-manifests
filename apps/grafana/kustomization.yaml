@@ -22,3 +22,7 @@ resources:
   - datasource-prometheus.yaml
   - datasource-alertmanager.yaml
   - datasource-victorialogs.yaml
+  - folder-kubernetes.yaml
+  - folder-monitoring.yaml
+  - folder-backups.yaml
+  - folder-upgrades.yaml

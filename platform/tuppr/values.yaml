@@ -27,5 +27,5 @@ monitoring:
       release: kube-prometheus-stack
   dashboards:
     enabled: true
-    # The Grafana sidecar loads grafana_dashboard ConfigMaps from monitoring only.
+    # grafana-operator loads this ConfigMap through grafana-dashboard.yaml in monitoring.
     namespace: monitoring

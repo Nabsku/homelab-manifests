@@ -18,6 +18,7 @@ resources:
   - proxmox-host-health.yaml
   - prometheus-trim-pvc.yaml
   - alertmanager-external-secret.yaml
+  - grafana-dashboards
 helmCharts:
   - name: kube-prometheus-stack
     repo: https://prometheus-community.github.io/helm-charts
