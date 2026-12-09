@@ -70,7 +70,7 @@ state separately. Jellystat's proxy reads `JELLYSTAT_OIDC_CLIENT_ID` and
 proxy reads `DIGARR_OIDC_CLIENT_ID` and `DIGARR_OIDC_CLIENT_SECRET` from
 `prod:/kubernetes/Digarr`. Prometheus uses the existing platform project.
 Terraform adds `prometheus_operator` to the managed administrator's existing
-platform grant. See [the proxy access policy](../../apps/prometheus-auth)
+platform grant. See [the proxy access policy](../../platform/prometheus-auth)
 for login requirements. The proxy reads
 `PROMETHEUS_OIDC_CLIENT_ID` and `PROMETHEUS_OIDC_CLIENT_SECRET` from
 `prod:/kubernetes/Prometheus`, alongside a separate random cookie secret.
