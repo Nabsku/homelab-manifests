@@ -7,7 +7,7 @@ spec:
   project: kubelet-serving-cert-approver
   source:
     repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: apps/kubelet-serving-cert-approver
+    path: platform/kubelet-serving-cert-approver
     targetRevision: main
   destination:
     server: https://kubernetes.default.svc
