@@ -3,6 +3,8 @@ kind: Kustomization
 resources:
   - application-source.yaml
   - cluster-role-reports.yaml
+  - exception-built-in-namespaces.yaml
+  - exception-talos-control-plane-images.yaml
   - httproute-gateways.yaml
   - image-digest.yaml
   - namespace-pod-security.yaml
