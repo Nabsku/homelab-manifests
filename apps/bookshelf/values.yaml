@@ -33,6 +33,10 @@ controllers:
         image:
           repository: ghcr.io/linuxserver/calibre
           tag: version-v9.19.0@sha256:074faf69f7ae1d54025249e4f2234d9c81d249e2adedcd77537de5ee361515e5
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
         command:
           - /bin/sh
           - -c
@@ -62,6 +66,10 @@ controllers:
         image:
           repository: ghcr.io/pennydreadful/bookshelf
           tag: hardcover@sha256:67498dd5ece516867d72ee642abd6c1a66b36a135c8f7da0127109564372beb1
+        resources:
+          requests:
+            cpu: 35m
+            memory: 256Mi
         workingDir: /app/readarr/bin
         command:
           - /bin/sh
@@ -99,6 +107,10 @@ controllers:
         image:
           repository: ghcr.io/linuxserver/calibre
           tag: version-v9.19.0@sha256:074faf69f7ae1d54025249e4f2234d9c81d249e2adedcd77537de5ee361515e5
+        resources:
+          requests:
+            cpu: 15m
+            memory: 192Mi
         command:
           - /bin/sh
           - -c
@@ -125,6 +137,10 @@ controllers:
         image:
           repository: ghcr.io/linuxserver/calibre
           tag: version-v9.19.0@sha256:074faf69f7ae1d54025249e4f2234d9c81d249e2adedcd77537de5ee361515e5
+        resources:
+          requests:
+            cpu: 15m
+            memory: 32Mi
         command:
           - /bin/sh
           - -c
