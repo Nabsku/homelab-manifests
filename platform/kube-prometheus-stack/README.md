@@ -481,7 +481,7 @@ The scrape does not cover Proxmox quorum, guest state or storage outside LVM.
 - No alert receiver credentials in Git.
 - No traces or external application probes yet.
 
-Kubernetes Pod logs are configured separately in [VictoriaLogs](../../apps/victorialogs/README.md).
+Kubernetes Pod logs are configured separately in [VictoriaLogs](../victorialogs/README.md).
 
 An external application probe remains separate from the alerting heartbeat.
 Retention and resource values are starting budgets; revise them from measured
