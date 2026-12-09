@@ -30,6 +30,10 @@ controllers:
         image:
           repository: ghcr.io/gethomepage/homepage
           tag: v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e
+        resources:
+          requests:
+            cpu: 5m
+            memory: 256Mi
         env:
           HOSTNAME: 0.0.0.0
           HOME: /tmp
