@@ -1,0 +1,64 @@
+upgrade:
+  # Argo CD would run this pre-install/pre-upgrade hook on every sync. The cluster has no legacy kyverno.io policies.
+  legacyPolicyCheck:
+    enabled: false
+crds:
+  # Argo CD would run this post-upgrade hook on every sync.
+  migration:
+    enabled: false
+webhooksCleanup:
+  enabled: false
+features:
+  # Audit-only policies must never block the API server when Kyverno is down.
+  forceFailurePolicyIgnore:
+    enabled: true
+grafana:
+  enabled: true
+  # grafana-operator loads this ConfigMap through grafana-dashboard.yaml in monitoring.
+  namespace: monitoring
+admissionController:
+  replicas: 1
+  initContainer:
+    image:
+      registry: ghcr.io
+      repository: kyverno/kyvernopre
+      tag: v1.20.0@sha256:339067e083430e0c97007541bef9cfdbac89bee13f7228772c77ae8aead14b8b
+  container:
+    image:
+      registry: ghcr.io
+      repository: kyverno/kyverno
+      tag: v1.20.0@sha256:9de49c5416ea536f00a205527197ac048abdf32c5a75d633cd9afff8928f359d
+  serviceMonitor:
+    enabled: true
+    additionalLabels:
+      release: kube-prometheus-stack
+backgroundController:
+  replicas: 1
+  image:
+    registry: ghcr.io
+    repository: kyverno/background-controller
+    tag: v1.20.0@sha256:c72df38320a48fc9de10f9d23d087a117853bb08207b7f60f6d1e8457fb3ddb7
+  serviceMonitor:
+    enabled: true
+    additionalLabels:
+      release: kube-prometheus-stack
+cleanupController:
+  replicas: 1
+  image:
+    registry: ghcr.io
+    repository: kyverno/cleanup-controller
+    tag: v1.20.0@sha256:0f9ce0c203561c52499e871a987ff987371f57385fcafe7af1a01dfd6db1feee
+  serviceMonitor:
+    enabled: true
+    additionalLabels:
+      release: kube-prometheus-stack
+reportsController:
+  replicas: 1
+  image:
+    registry: ghcr.io
+    repository: kyverno/reports-controller
+    tag: v1.20.0@sha256:f54e3cc106fadb1a615d0ec11c42f741f51d3580a5f70dfbe7bd7ec58864ef03
+  serviceMonitor:
+    enabled: true
+    additionalLabels:
+      release: kube-prometheus-stack

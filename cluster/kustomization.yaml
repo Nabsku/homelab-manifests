@@ -20,6 +20,7 @@ resources:
   - namespaces/jellystat.yaml
   - namespaces/kubiosity-ci-store.yaml
   - namespaces/kubiosity-runners.yaml
+  - namespaces/kyverno.yaml
   - namespaces/longhorn.yaml
   - namespaces/metrics-server.yaml
   - namespaces/monitoring.yaml
@@ -70,6 +71,7 @@ resources:
   - projects/kubiosity-ci-runners.yaml
   - projects/kubiosity-ci-store.yaml
   - projects/kubiosity-runners.yaml
+  - projects/kyverno.yaml
   - projects/longhorn-config.yaml
   - projects/longhorn.yaml
   - projects/metrics-server.yaml
@@ -130,6 +132,7 @@ resources:
   - applications/kubiosity-ci-runners.yaml
   - applications/kubiosity-ci-store.yaml
   - applications/kubiosity-runners.yaml
+  - applications/kyverno.yaml
   - applications/longhorn-config.yaml
   - applications/longhorn.yaml
   - applications/metrics-server.yaml
