@@ -8,6 +8,10 @@ envoy:
   image:
     # renovate: datasource=docker
     override: quay.io/cilium/cilium-envoy:v1.40.2-1795609771-5e051cda96b19825796c95997bea02dbb51b9fc6@sha256:618393c3220fdd8279ff8b35a1eb1bc52b00f81fbdad99f0f9cd16bf0c6a28d4
+  resources:
+    requests:
+      cpu: 10m
+      memory: 96Mi
 
 ipv6:
   enabled: false
@@ -44,6 +48,10 @@ operator:
     override: quay.io/cilium/operator-generic:v1.20.5@sha256:c6e7de6665aa9701db86c4fe46828a75a0d167afe084a9ffb5bce34b2c4fa8c4
   rollOutPods: true
   skipCRDCreation: false
+  resources:
+    requests:
+      cpu: 10m
+      memory: 192Mi
 
 securityContext:
   capabilities:
@@ -91,3 +99,11 @@ nodePort:
   addresses: []
 k8s:
   apiServerURLs: https://localhost:7445
+resources:
+  requests:
+    cpu: 115m
+    memory: 592Mi
+initResources:
+  requests:
+    cpu: 5m
+    memory: 16Mi
