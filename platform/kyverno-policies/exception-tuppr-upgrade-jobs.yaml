@@ -1,0 +1,17 @@
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: tuppr-upgrade-jobs
+  namespace: kyverno
+  annotations:
+    policies.kyverno.io/description: "tuppr runs its upgrade Jobs from talosctl tags it derives from the target version."
+spec:
+  policyRefs:
+    - name: image-digest
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: tuppr-upgrade-job
+      expression: >-
+        object.metadata.namespace == 'system-upgrade' &&
+        has(object.metadata.labels) &&
+        object.metadata.labels[?'app.kubernetes.io/part-of'].orValue('') == 'tuppr'
