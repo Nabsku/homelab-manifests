@@ -10,6 +10,6 @@ spec:
     url: https://github.com/Nabsku/homelab-manifests.git
   terraform:
     enabled: true
-    version: "1.17.2"
+    version: "1.17.3"
   remediationStrategy:
     autoApply: true
