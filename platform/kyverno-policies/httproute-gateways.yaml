@@ -1,0 +1,29 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: httproute-gateways
+  annotations:
+    policies.kyverno.io/description: "Every HTTPRoute attaches to both homelab Gateways unless it sets homelab.wahner.dev/route-scope."
+spec:
+  validationActions: [Audit]
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [gateway.networking.k8s.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [httproutes]
+  variables:
+    - name: scope
+      expression: >-
+        has(object.metadata.annotations) ? object.metadata.annotations[?'homelab.wahner.dev/route-scope'].orValue('') : ''
+    - name: parents
+      expression: >-
+        has(object.spec.parentRefs) ? object.spec.parentRefs.map(p, p.name) : []
+  validations:
+    - expression: >-
+        variables.scope == '' ? ('homelab' in variables.parents && 'homelab-tailscale' in variables.parents) :
+        variables.scope == 'lan-only' ? 'homelab' in variables.parents :
+        variables.scope == 'tailnet-only' ? 'homelab-tailscale' in variables.parents : false
+      messageExpression: >-
+        'An HTTPRoute attaches to homelab and homelab-tailscale, or sets homelab.wahner.dev/route-scope to lan-only or tailnet-only. Scope: "' + variables.scope + '", parents: ' + variables.parents.join(', ')

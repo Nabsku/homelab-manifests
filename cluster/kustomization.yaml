@@ -71,6 +71,7 @@ resources:
   - projects/kubiosity-ci-runners.yaml
   - projects/kubiosity-ci-store.yaml
   - projects/kubiosity-runners.yaml
+  - projects/kyverno-policies.yaml
   - projects/kyverno.yaml
   - projects/longhorn-config.yaml
   - projects/longhorn.yaml
@@ -132,6 +133,7 @@ resources:
   - applications/kubiosity-ci-runners.yaml
   - applications/kubiosity-ci-store.yaml
   - applications/kubiosity-runners.yaml
+  - applications/kyverno-policies.yaml
   - applications/kyverno.yaml
   - applications/longhorn-config.yaml
   - applications/longhorn.yaml
