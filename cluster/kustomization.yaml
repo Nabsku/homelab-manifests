@@ -62,7 +62,6 @@ resources:
   - projects/grafana-operator.yaml
   - projects/grafana.yaml
   - projects/homelab-etcd-backup.yaml
-  - projects/homelab.yaml
   - projects/homepage.yaml
   - projects/jellyfin.yaml
   - projects/jellystat.yaml
