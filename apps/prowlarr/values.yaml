@@ -27,7 +27,7 @@ controllers:
       prowlarr:
         image:
           repository: ghcr.io/hotio/prowlarr
-          tag: release-3.1.0.5799@sha256:8cd3b8fd58dafd9e0c57cbd11becb4401fdc3973a08442ddb15d06a6a2ad204b
+          tag: release-3.1.0.5799@sha256:190985b11039b62dfb22d20acd012bedf7aa0a2bbf363e58c3bd570b55c17442
         resources:
           requests:
             cpu: 20m
