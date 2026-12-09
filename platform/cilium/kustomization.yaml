@@ -8,3 +8,17 @@ helmCharts:
     namespace: kube-system
     valuesFile: values.yaml
     skipTests: true
+patches:
+  - target:
+      kind: Namespace
+      name: cilium-secrets
+    patch: |-
+      - op: add
+        path: /metadata/labels/pod-security.kubernetes.io~1audit
+        value: restricted
+      - op: add
+        path: /metadata/labels/pod-security.kubernetes.io~1enforce
+        value: restricted
+      - op: add
+        path: /metadata/labels/pod-security.kubernetes.io~1warn
+        value: restricted

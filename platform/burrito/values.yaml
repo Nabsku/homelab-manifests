@@ -85,6 +85,12 @@ tenants:
   - namespace:
       create: true
       name: burrito-services
+      metadata:
+        labels:
+          # Terraform runner Pods do not set a restricted security context.
+          pod-security.kubernetes.io/audit: restricted
+          pod-security.kubernetes.io/enforce: baseline
+          pod-security.kubernetes.io/warn: restricted
     serviceAccounts:
       - name: terraform-runner
 networkPolicy:
