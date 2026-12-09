@@ -7,7 +7,7 @@ global:
 # allInOne uses master.imageOverride in chart 4.48.0, not allInOne.imageOverride.
 master:
   enabled: false
-  imageOverride: docker.io/chrislusf/seaweedfs:4.55@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352
+  imageOverride: docker.io/chrislusf/seaweedfs:4.57@sha256:565d076faa982b4bf170651ca9431c9d5a55340b557a195c36bb8f0540027580
   defaultReplication: "000"
   # 32 × 512MiB = 16GiB nominal data capacity inside the 20Gi PVC.
   volumeSizeLimitMB: 512
@@ -93,7 +93,7 @@ allInOne:
   # Both are loopback-only sidecars: no admin/worker Service or ingress exception.
   sidecars: |
     - name: lifecycle-admin
-      image: docker.io/chrislusf/seaweedfs:4.55@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352
+      image: docker.io/chrislusf/seaweedfs:4.57@sha256:565d076faa982b4bf170651ca9431c9d5a55340b557a195c36bb8f0540027580
       command: [/usr/bin/weed]
       args: [admin, '-ip=127.0.0.1', '-master=127.0.0.1:9333', '-dataDir=/data/admin', '-iceberg.port=0', '-lance.port=0']
       volumeMounts:
@@ -114,7 +114,7 @@ allInOne:
           cpu: 250m
           memory: 256Mi
     - name: lifecycle-worker
-      image: docker.io/chrislusf/seaweedfs:4.55@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352
+      image: docker.io/chrislusf/seaweedfs:4.57@sha256:565d076faa982b4bf170651ca9431c9d5a55340b557a195c36bb8f0540027580
       command: [/usr/bin/weed]
       args: [worker, '-admin=127.0.0.1:23646', '-jobType=s3_lifecycle', '-maxExecute=1', '-workingDir=/data', '-metricsIp=127.0.0.1']
       volumeMounts:
