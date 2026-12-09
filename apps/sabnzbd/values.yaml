@@ -36,6 +36,10 @@ controllers:
         image:
           repository: ghcr.io/home-operations/sabnzbd
           tag: 5.1.3@sha256:07790a7829201d9ea302e8b862078beac4b1a07003fe8359e3f069b6bcd84a95
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
         command:
           - /bin/sh
           - -c
@@ -51,6 +55,10 @@ controllers:
         image:
           repository: ghcr.io/home-operations/sabnzbd
           tag: 5.1.3@sha256:07790a7829201d9ea302e8b862078beac4b1a07003fe8359e3f069b6bcd84a95
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
         command:
           - python
           - /bootstrap/initialize.py
@@ -66,6 +74,10 @@ controllers:
         image:
           repository: ghcr.io/home-operations/sabnzbd
           tag: 5.1.3@sha256:07790a7829201d9ea302e8b862078beac4b1a07003fe8359e3f069b6bcd84a95
+        resources:
+          requests:
+            cpu: 5m
+            memory: 192Mi
         env:
           - name: SABNZBD__ADDRESS
             value: 0.0.0.0
