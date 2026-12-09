@@ -16,6 +16,7 @@ grafana:
   enabled: true
   # grafana-operator loads this ConfigMap through grafana-dashboard.yaml in monitoring.
   namespace: monitoring
+  configMapName: kyverno-dashboard
 admissionController:
   replicas: 1
   initContainer:

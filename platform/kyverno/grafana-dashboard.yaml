@@ -9,5 +9,5 @@ spec:
       grafana.homeops.wahner.dev/instance: grafana
   folderRef: kubernetes
   configMapRef:
-    name: kyverno-grafana
+    name: kyverno-dashboard
     key: kyverno-dashboard.json
