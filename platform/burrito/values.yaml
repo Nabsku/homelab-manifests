@@ -49,11 +49,21 @@ config:
         repository: ghcr.io/padok-team/burrito
         tag: "v0.15.0@sha256:124e57acd29aefe4d5d727be79cda7bcb5efc70de9702d1c1d7827b64202ceb9"
         pullPolicy: IfNotPresent
+controllers:
+  deployment:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 128Mi
 server:
   deployment:
     envFrom:
       - secretRef:
           name: burrito-oidc
+    resources:
+      requests:
+        cpu: 5m
+        memory: 32Mi
 datastore:
   tls:
     enabled: true
@@ -67,6 +77,10 @@ datastore:
           name: burrito-datastore-s3
       - secretRef:
           name: burrito-datastore-encryption
+    resources:
+      requests:
+        cpu: 5m
+        memory: 128Mi
 tenants:
   - namespace:
       create: true
