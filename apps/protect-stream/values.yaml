@@ -31,6 +31,10 @@ controllers:
         image:
           repository: quay.io/oauth2-proxy/oauth2-proxy
           tag: v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
+        resources:
+          requests:
+            cpu: 5m
+            memory: 48Mi
         args:
           - --provider=oidc
           - --oidc-issuer-url=https://zitadel.apps.homeops.wahner.dev
@@ -91,6 +95,10 @@ controllers:
         image:
           repository: docker.io/alexxit/go2rtc
           tag: 1.10.0@sha256:1908d097d1747e52abc5d17b337869d8bc7c3929938b7d26606550b23287752f
+        resources:
+          requests:
+            cpu: 5m
+            memory: 48Mi
         command:
           - /bin/sh
           - /etc/protect-stream/start-go2rtc.sh
@@ -111,6 +119,10 @@ controllers:
         image:
           repository: docker.io/library/caddy
           tag: 2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+        resources:
+          requests:
+            cpu: 15m
+            memory: 80Mi
         command:
           - caddy
           - run
