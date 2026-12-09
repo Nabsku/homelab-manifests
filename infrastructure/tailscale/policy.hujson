@@ -1,0 +1,118 @@
+{
+  "hosts": {
+    "admin-mac-v4": "100.113.202.127",
+    "admin-mac-v6": "fd7a:115c:a1e0::fb01:cae2",
+    "iphone-v4": "100.69.208.65",
+    "iphone-v6": "fd7a:115c:a1e0::5a01:d0cb",
+    "rex-server-v4": "100.118.246.75",
+    "rex-server-v6": "fd7a:115c:a1e0::c32f:f64c"
+  },
+  "tagOwners": {
+    "tag:k8s-operator": [],
+    "tag:k8s": ["tag:k8s-operator"],
+    "tag:k8s-apps": ["tag:k8s-operator"],
+    "tag:k8s-downloads": ["tag:k8s-operator"],
+    "tag:home-peer-relay": [],
+    "tag:tailscale-api-router": []
+  },
+  "nodeAttrs": [
+    {
+      "target": ["tag:k8s-downloads"],
+      "attr": ["mullvad"]
+    }
+  ],
+  "autoApprovers": {
+    "services": {
+      "svc:*": ["tag:k8s"]
+    }
+  },
+  "grants": [
+    {
+      "src": ["admin-mac-v4", "admin-mac-v6", "iphone-v4", "iphone-v6"],
+      "dst": ["svc:apps-dns"],
+      "ip": ["tcp:53", "udp:53"]
+    },
+    {
+      "src": ["admin-mac-v4", "admin-mac-v6", "iphone-v4", "iphone-v6"],
+      "dst": ["svc:gateway-tailscale"],
+      "ip": ["tcp:443"]
+    },
+    {
+      "src": ["admin-mac-v4", "admin-mac-v6"],
+      "dst": ["svc:homenet-k8s"],
+      "ip": ["tcp:443"]
+    },
+    {
+      "src": ["admin-mac-v4"],
+      "dst": ["10.10.10.10/32"],
+      "ip": ["tcp:6443"],
+      "via": ["tag:tailscale-api-router"]
+    },
+    {
+      "src": ["iphone-v4", "iphone-v6"],
+      "dst": ["rex-server-v4", "rex-server-v6"],
+      "ip": ["tcp:443"]
+    },
+    {
+      "src": ["tag:k8s-downloads"],
+      "dst": ["autogroup:internet"],
+      "ip": ["*"]
+    },
+    {
+      "src": ["tag:k8s"],
+      "dst": ["tag:home-peer-relay"],
+      "app": {
+        "tailscale.com/cap/relay": []
+      }
+    }
+  ],
+  "tests": [
+    {
+      "src": "admin-mac-v4",
+      "proto": "tcp",
+      "accept": ["svc:apps-dns:53", "svc:gateway-tailscale:443", "svc:homenet-k8s:443", "10.10.10.10:6443"],
+      "deny": ["rex-server-v4:443", "10.10.10.10:22", "10.10.10.10:443", "10.10.10.11:6443"]
+    },
+    {
+      "src": "admin-mac-v6",
+      "proto": "tcp",
+      "accept": ["svc:apps-dns:53", "svc:gateway-tailscale:443", "svc:homenet-k8s:443"],
+      "deny": ["rex-server-v6:443"]
+    },
+    {
+      "src": "iphone-v4",
+      "proto": "tcp",
+      "accept": ["svc:apps-dns:53", "svc:gateway-tailscale:443", "rex-server-v4:443"],
+      "deny": ["svc:homenet-k8s:443", "rex-server-v4:22", "admin-mac-v4:22", "192.0.2.1:443", "10.10.10.10:6443"]
+    },
+    {
+      "src": "iphone-v6",
+      "proto": "tcp",
+      "accept": ["svc:apps-dns:53", "svc:gateway-tailscale:443", "rex-server-v6:443"],
+      "deny": ["svc:homenet-k8s:443", "rex-server-v6:22", "admin-mac-v6:22"]
+    },
+    {
+      "src": "admin-mac-v4",
+      "proto": "udp",
+      "accept": ["svc:apps-dns:53"],
+      "deny": ["10.10.10.10:6443"]
+    },
+    {
+      "src": "iphone-v6",
+      "proto": "udp",
+      "accept": ["svc:apps-dns:53"],
+      "deny": ["rex-server-v6:443"]
+    },
+    {
+      "src": "rex-server-v4",
+      "proto": "tcp",
+      "deny": ["svc:gateway-tailscale:443", "svc:homenet-k8s:443", "10.10.10.10:6443"]
+    },
+    {
+      "src": "tag:k8s-downloads",
+      "proto": "tcp",
+      "accept": ["192.0.2.1:563"],
+      "deny": ["svc:homenet-k8s:443", "10.10.10.10:6443"]
+    }
+  ]
+}

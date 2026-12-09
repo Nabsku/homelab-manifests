@@ -1,0 +1,47 @@
+name: Sync Tailscale ACLs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - infrastructure/tailscale/policy.hujson
+      - .github/workflows/tailscale.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tailscale-acls
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    name: Apply
+    runs-on: ubuntu-latest
+    environment: tailscale
+    permissions:
+      contents: read
+      id-token: write
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Cache Tailscale policy version
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25c # v5
+        with:
+          path: ./version-cache.json
+          key: tailscale-policy-version-${{ github.run_id }}
+          restore-keys: |
+            tailscale-policy-version-
+
+      - name: Apply Tailscale policy
+        uses: tailscale/gitops-acl-action@5a4a17f5708e9bf96f4ee915a95e9f83c2eebe1a # v1
+        with:
+          oauth-client-id: ${{ secrets.TS_ACL_OAUTH_ID }}
+          audience: ${{ secrets.TS_ACL_AUDIENCE }}
+          tailnet: ${{ secrets.TS_TAILNET }}
+          policy-file: ./infrastructure/tailscale/policy.hujson
+          action: apply
