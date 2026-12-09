@@ -41,6 +41,10 @@ controllers:
         image:
           repository: ghcr.io/hotio/radarr
           tag: release-7.0.3.10918@sha256:a7aae64feb5e19d73b0e861e48b09c3ac9fac8fb17bd76a58fae4e0367b00865
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
         command:
         - /bin/sh
         - -c
@@ -51,6 +55,10 @@ controllers:
         image:
           repository: ghcr.io/hotio/radarr
           tag: release-7.0.3.10918@sha256:a7aae64feb5e19d73b0e861e48b09c3ac9fac8fb17bd76a58fae4e0367b00865
+        resources:
+          requests:
+            cpu: 35m
+            memory: 368Mi
         workingDir: /app/bin
         command:
         - /bin/sh
