@@ -25,7 +25,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: collector
-          image: docker.io/amazon/aws-cli:2.42.4@sha256:21285021b0cf91696c7ca948781ab3356e7aa596f30f229693fdb079b749a0c8
+          image: docker.io/amazon/aws-cli:2.43.5@sha256:a477f3b8652e42b846ef76636e4f2aa492c974e685952dba2b1060adb619fc45
           command: [/bin/bash, /config/collect.sh]
           env:
             - name: AWS_ACCESS_KEY_ID
