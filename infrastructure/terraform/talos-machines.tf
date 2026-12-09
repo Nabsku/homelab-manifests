@@ -90,13 +90,6 @@ resource "talos_image_factory_schematic" "worker_kata_pve3" {
   })
 }
 
-data "talos_image_factory_urls" "worker_kata_pve3" {
-  talos_version = local.bom.talos_version
-  schematic_id  = talos_image_factory_schematic.worker_kata_pve3.id
-  platform      = "metal"
-  architecture  = "amd64"
-}
-
 resource "talos_image_factory_schematic" "worker_kata_pve3_serial" {
   schematic = yamlencode({
     customization = {
