@@ -5,6 +5,7 @@ resources:
   - cluster-role-reports.yaml
   - exception-built-in-namespaces.yaml
   - exception-talos-control-plane-images.yaml
+  - exception-tuppr-upgrade-jobs.yaml
   - httproute-gateways.yaml
   - image-digest.yaml
   - namespace-pod-security.yaml
