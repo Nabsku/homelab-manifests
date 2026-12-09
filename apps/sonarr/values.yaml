@@ -41,6 +41,10 @@ controllers:
         image:
           repository: ghcr.io/hotio/sonarr
           tag: release-4.0.20.3014@sha256:b983e6ef28c03e31024ac81517163dc1b13652ee6e0c454a2e12dd2940aa6f13
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
         command:
         - /bin/sh
         - -c
@@ -51,6 +55,10 @@ controllers:
         image:
           repository: ghcr.io/hotio/sonarr
           tag: release-4.0.20.3014@sha256:b983e6ef28c03e31024ac81517163dc1b13652ee6e0c454a2e12dd2940aa6f13
+        resources:
+          requests:
+            cpu: 20m
+            memory: 320Mi
         workingDir: /app/bin
         command:
         - /bin/sh
