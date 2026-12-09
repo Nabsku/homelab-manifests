@@ -51,6 +51,9 @@ replicaCount: 1
 resources:
   limits:
     devic.es/vaapi: 1
+  requests:
+    cpu: 115m
+    memory: 592Mi
 securityContext:
   allowPrivilegeEscalation: false
   capabilities:
