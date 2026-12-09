@@ -9,3 +9,9 @@ global:
     ratelimit:
       image: docker.io/envoyproxy/ratelimit:master@sha256:5b24500df7f4082fcdaf8451dda86860dfb90be8001eafe83141bf8a602d1634
       pullPolicy: IfNotPresent
+certgen:
+  job:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 16Mi
