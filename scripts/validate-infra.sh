@@ -17,6 +17,9 @@ for stack in \
 done
 terraform -chdir=infrastructure/modules fmt -check -recursive
 
+tflint --recursive --format=compact
+trivy config --quiet --misconfig-scanners terraform --severity HIGH,CRITICAL --exit-code 1 .
+
 export ANSIBLE_COLLECTIONS_PATH="$tmp/collections"
 export ANSIBLE_CONFIG="$root/infrastructure/ansible/ansible.cfg"
 ansible-galaxy collection install --requirements-file infrastructure/ansible/requirements.yml --collections-path "$ANSIBLE_COLLECTIONS_PATH"
