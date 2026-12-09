@@ -93,6 +93,6 @@ verify that it is gone before considering any other writer. Retain the claim,
 PV and all state; do not reset an interrupted hold or automatically re-enable
 the Mac scheduler. Repeated restart is not recovery.
 
-Run `./scripts/validate.sh` for repository rendering/static validation. Those
+Run `mise run validate` for repository rendering/static validation. Those
 checks do not provision the key, publish an image, exercise the seller API or
 prove runtime, CSI durability, quota headroom, graceful-drain timing or fencing.

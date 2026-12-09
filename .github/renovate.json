@@ -380,9 +380,9 @@
     {
       "description": "Validate and render manifests for the Kubernetes version that tuppr rolls out",
       "customType": "regex",
-      "managerFilePatterns": ["/^scripts\\/(?:validate|render)\\.sh$/"],
+      "managerFilePatterns": ["/^scripts\\/render\\.sh$/", "/^mise\\.toml$/"],
       "matchStrings": [
-        "(?:--helm-kube-version[ \\t]+|kubernetes_version=)(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+        "(?:--helm-kube-version|-kubernetes-version)[ \\t]+(?<currentValue>\\d+\\.\\d+\\.\\d+)"
       ],
       "depNameTemplate": "ghcr.io/siderolabs/kubelet",
       "datasourceTemplate": "docker",

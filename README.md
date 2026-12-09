@@ -26,12 +26,12 @@ preserve bootstrap order and are not included in the live Cilium Kustomization.
 
 ```sh
 mise install
-mise exec -- ./scripts/validate.sh
+mise run validate
 ```
 
-The script renders every Kustomization, validates resources against their
-schemas, applies the [policies](policies), and scans the Git history for secrets.
-CI runs the same script on every pull request.
+The task renders every Kustomization, validates resources against their
+schemas, applies the [policies](policies), checks Terraform and Ansible, and
+scans the Git history for secrets. CI runs the same task on every pull request.
 
 [`scripts/scan-images.sh`](scripts/scan-images.sh) scans every rendered image
 with Grype. It runs after each merge and weekly, and reports findings in the
