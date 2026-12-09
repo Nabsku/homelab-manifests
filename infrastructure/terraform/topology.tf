@@ -3,7 +3,7 @@ locals {
     # tuppr owns the running versions. These seed new nodes and installer tags.
     # A Talos upgrade rewrites the installer tag on each node; match it here.
     # renovate: datasource=docker depName=ghcr.io/siderolabs/talos
-    talos_version = "v1.14.7"
+    talos_version = "v1.14.8"
     # Preserve the existing configuration, secrets and boot-media contract.
     talos_configuration_version = "v1.13.8"
     # New nodes join at this version; match the KubernetesUpgrade target.
