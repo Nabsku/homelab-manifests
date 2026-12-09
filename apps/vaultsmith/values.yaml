@@ -2,6 +2,10 @@ image:
   repository: ghcr.io/forgeplane-io/vaultsmith
   tag: v1.0.3@sha256:d3f8f605fbcee8d78f30915ff9c2224df2ff6f559154a8b8493104a6f29a00bf
   pullPolicy: IfNotPresent
+resources:
+  requests:
+    cpu: 5m
+    memory: 32Mi
 auth:
   mode: native
   csrf:
@@ -48,6 +52,14 @@ valkey:
     registry: docker.io
     repository: valkey/valkey
     tag: 9.2.1@sha256:1b0f8bddc9e92cfb06880738844dcfab84133c7b6a4825f5379cfcd7b8d53c70
+  resources:
+    requests:
+      cpu: 15m
+      memory: 32Mi
+  initResources:
+    requests:
+      cpu: 5m
+      memory: 16Mi
   auth:
     enabled: true
     usersExistingSecret: vaultsmith-valkey-stable

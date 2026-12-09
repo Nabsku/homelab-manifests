@@ -17,3 +17,24 @@ helmCharts:
     namespace: vaultsmith
     includeCRDs: true
     valuesFile: values.yaml
+patches:
+  - target:
+      kind: Pod
+      name: vaultsmith-test
+    patch: |-
+      - op: add
+        path: /spec/containers/0/resources
+        value:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+  - target:
+      kind: Pod
+      name: vaultsmith-valkey-test-auth-existing
+    patch: |-
+      - op: add
+        path: /spec/containers/0/resources
+        value:
+          requests:
+            cpu: 5m
+            memory: 16Mi
