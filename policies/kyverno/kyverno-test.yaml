@@ -78,6 +78,6 @@ results:
     result: fail
   - policy: no-secret-write-back
     isValidatingPolicy: true
-    kind: PushSecret
-    resources: [push]
+    kind: CustomResourceDefinition
+    resources: [pushsecrets.external-secrets.io]
     result: fail
