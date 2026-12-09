@@ -49,6 +49,10 @@ initJob:
     argocd.argoproj.io/hook: Sync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     argocd.argoproj.io/sync-wave: "1"
+  resources:
+    requests:
+      cpu: 5m
+      memory: 16Mi
 tools:
   kubectl:
     image:
@@ -58,6 +62,10 @@ tools:
     image:
       repository: wait4x/wait4x
       tag: 3.7@sha256:aae91ea65a38117ac07c84c7e1122691ac91c3b60529edcb8fe62292d105d8ff
+    resources:
+      requests:
+        cpu: 5m
+        memory: 16Mi
 service:
   type: ClusterIP
   port: 8080
@@ -134,3 +142,12 @@ setupJob:
     argocd.argoproj.io/hook: Sync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
     argocd.argoproj.io/sync-wave: "2"
+  resources:
+    requests:
+      cpu: 5m
+      memory: 16Mi
+cleanupJob:
+  resources:
+    requests:
+      cpu: 5m
+      memory: 16Mi
