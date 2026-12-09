@@ -76,6 +76,15 @@ csi:
   snapshotterReplicaCount: 2
 longhornGlobalManager:
   replicas: 2
+  resources:
+    requests:
+      cpu: 15m
+      memory: 128Mi
+longhornManager:
+  resources:
+    requests:
+      cpu: 110m
+      memory: 400Mi
 longhornUI:
   replicas: 1
 metrics:
