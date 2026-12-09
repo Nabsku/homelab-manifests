@@ -40,8 +40,9 @@ kubeconform \
   -schema-location "$crd_catalog" \
   "${rendered[@]}" platform/cilium/bootstrap/*.yaml
 
-conftest verify --policy policies
-conftest test --policy policies "${source_files[@]}"
+# Settings in conftest.toml. The cluster Kustomization lists every Application.
+conftest verify
+conftest test cluster/kustomization.yaml "${source_files[@]}"
 
 kyverno test policies/kyverno
 # One file at a time: nested Kustomizations render some objects twice, which the CLI rejects.
