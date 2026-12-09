@@ -7,7 +7,7 @@ spec:
   project: metrics-server
   source:
     repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: apps/metrics-server
+    path: platform/metrics-server
     targetRevision: main
   destination:
     server: https://kubernetes.default.svc
