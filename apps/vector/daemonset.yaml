@@ -41,6 +41,10 @@ spec:
         - name: own-checkpoint
           image: docker.io/library/busybox:1.37.0@sha256:66a6306db78bf2dbf3487f293aa8d6990d8e506fdffab9cc43fe422becf886e4
           command: [chown, "65532:65532", /state]
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
           securityContext:
             runAsNonRoot: false
             runAsUser: 0
