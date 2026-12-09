@@ -12,3 +12,30 @@ resources:
   - http-route.yaml
   - pocketbase-http-route.yaml
   - config
+patches:
+  - target:
+      kind: Deployment
+      name: wanderer-web
+    patch: |-
+      - op: test
+        path: /spec/template/spec/initContainers/0/name
+        value: wait-for-dependencies
+      - op: add
+        path: /spec/template/spec/initContainers/0/resources
+        value:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+  - target:
+      kind: StatefulSet
+      name: wanderer-database
+    patch: |-
+      - op: test
+        path: /spec/template/spec/initContainers/0/name
+        value: wait-for-search
+      - op: add
+        path: /spec/template/spec/initContainers/0/resources
+        value:
+          requests:
+            cpu: 5m
+            memory: 16Mi
