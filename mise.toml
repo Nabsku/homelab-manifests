@@ -47,6 +47,7 @@ scripts/render.sh .cache/rendered
 # Vendored schemas in schemas/ cover CRDs whose catalog copy is older than the installed release.
 # The catalog is pinned because later revisions use regex escapes that kubeconform cannot compile.
 # Skipped kinds have no usable published schema.
+# Patch releases do not change the API, so the minor's .0 schemas cover every patch.
 [tasks.kubeconform]
 description = "Validate rendered resources against their schemas"
 depends = ["render"]
@@ -57,7 +58,7 @@ set -euo pipefail
 kubeconform \
   -strict \
   -summary \
-  -kubernetes-version 1.37.3 \
+  -kubernetes-version 1.37.0 \
   -skip CustomResourceDefinition,ValidatingAdmissionPolicy,ValidatingAdmissionPolicyBinding,GatewayClass,Gateway,AutoscalingRunnerSet,ProxyClass,ProxyGroup,ProxyGroupPolicy,TerraformLayer,TerraformRepository \
   -schema-location default \
   -schema-location 'schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
