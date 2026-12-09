@@ -5,9 +5,9 @@ metadata:
   labels:
     descheduler-protected: "true"
     name: kubiosity-runners
-    # Owner-approved DinD exception (D52–D56); only privileged runner namespace.
     pod-security.kubernetes.io/audit: privileged
     pod-security.kubernetes.io/enforce: privileged
     pod-security.kubernetes.io/warn: privileged
   annotations:
     argocd.argoproj.io/sync-wave: "-3"
+    homelab.wahner.dev/privileged-reason: "Docker-in-Docker CI runners need privileged containers."

@@ -4,9 +4,9 @@ metadata:
   name: vaapi-device-plugin
   labels:
     name: vaapi-device-plugin
-    # Allow the node plugin's host paths, not privileged containers in app namespaces.
     pod-security.kubernetes.io/audit: restricted
     pod-security.kubernetes.io/enforce: privileged
     pod-security.kubernetes.io/warn: restricted
   annotations:
     argocd.argoproj.io/sync-wave: "-3"
+    homelab.wahner.dev/privileged-reason: "The device plugin needs host paths."

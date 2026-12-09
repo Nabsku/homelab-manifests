@@ -9,3 +9,4 @@ metadata:
     pod-security.kubernetes.io/warn: privileged
   annotations:
     argocd.argoproj.io/sync-wave: "-3"
+    homelab.wahner.dev/privileged-reason: "The Longhorn manager and CSI plugins need privileged containers and host mounts."

@@ -4,9 +4,9 @@ metadata:
   name: vector-logs
   labels:
     name: vector-logs
-    # The collector needs two hostPath mounts; keep the exception out of monitoring.
     pod-security.kubernetes.io/audit: restricted
     pod-security.kubernetes.io/enforce: privileged
     pod-security.kubernetes.io/warn: restricted
   annotations:
     argocd.argoproj.io/sync-wave: "-3"
+    homelab.wahner.dev/privileged-reason: "The collector needs two hostPath mounts."
