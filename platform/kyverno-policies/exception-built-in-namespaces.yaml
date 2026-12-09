@@ -1,0 +1,14 @@
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: built-in-namespaces
+  namespace: kyverno
+  annotations:
+    policies.kyverno.io/description: "Kubernetes creates these Namespaces, and Talos sets the cluster-wide Pod Security defaults."
+spec:
+  policyRefs:
+    - name: namespace-pod-security
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: built-in
+      expression: object.metadata.name in ['default', 'kube-node-lease', 'kube-public', 'kube-system']

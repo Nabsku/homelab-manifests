@@ -12,6 +12,10 @@ features:
   # Audit-only policies must never block the API server when Kyverno is down.
   forceFailurePolicyIgnore:
     enabled: true
+  # Only the kyverno-policies App writes exceptions.
+  policyExceptions:
+    enabled: true
+    namespace: kyverno
 grafana:
   enabled: true
   # grafana-operator loads this ConfigMap through grafana-dashboard.yaml in monitoring.

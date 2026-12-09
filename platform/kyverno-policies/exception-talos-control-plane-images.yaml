@@ -1,0 +1,17 @@
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: talos-control-plane-images
+  namespace: kyverno
+  annotations:
+    policies.kyverno.io/description: "Talos runs the control-plane static Pods and CoreDNS from tag-only images it manages."
+spec:
+  policyRefs:
+    - name: image-digest
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: talos-managed
+      expression: >-
+        object.metadata.namespace == 'kube-system' &&
+        ((has(object.metadata.annotations) && 'kubernetes.io/config.mirror' in object.metadata.annotations) ||
+        (has(object.metadata.labels) && object.metadata.labels[?'k8s-app'].orValue('') == 'kube-dns'))
