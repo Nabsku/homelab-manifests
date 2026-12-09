@@ -38,6 +38,7 @@ spec:
                 - node-role.kubernetes.io/worker=
               resources:
                 requests:
+                  cpu: 5m
                   memory: 64Mi
               securityContext:
                 allowPrivilegeEscalation: false
