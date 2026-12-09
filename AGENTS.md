@@ -40,11 +40,10 @@ Kubernetes desired state and infrastructure code for the homelab. Argo CD deploy
 
 ```sh
 mise install
-mise exec -- ./scripts/validate.sh
-mise exec -- ./scripts/validate-infra.sh
+mise run validate
 ```
 
-CI runs the same script on GitHub-hosted runners. Prefer existing tools to new scripts; add a test only when it catches something validation does not.
+`mise.toml` defines one task per tool; `mise tasks` lists them. CI runs the same task on GitHub-hosted runners. Prefer existing tools to new scripts; add a test only when it catches something validation does not.
 
 ## Changes
 

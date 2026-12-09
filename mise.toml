@@ -11,3 +11,129 @@ terraform = "1.17.2"
 tflint = "0.66.0"
 trivy = "0.77.0"
 yq = "4.54.3"
+
+# Validation: `mise run validate` runs every check, and CI runs the same task.
+
+[tasks.validate]
+description = "Run every validation check"
+depends = ["one-document", "kubeconform", "conftest", "kyverno", "terraform", "tflint", "trivy", "ansible", "gitleaks"]
+
+[tasks.one-document]
+description = "Keep one YAML document per file"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+status=0
+while IFS= read -r file; do
+  documents="$(yq eval-all '[document_index] | length' "$file")"
+  if [[ "$documents" != 1 ]]; then
+    printf '%s: expected one YAML document, found %s\n' "$file" "$documents" >&2
+    status=1
+  fi
+done < <(find apps cluster platform -name '*.yaml' -type f | sort)
+exit "$status"
+'''
+
+[tasks.render]
+description = "Render every Kustomization into .cache/rendered"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+rm -rf .cache/rendered
+mkdir -p .cache/rendered
+scripts/render.sh .cache/rendered
+'''
+
+# Vendored schemas in schemas/ cover CRDs whose catalog copy is older than the installed release.
+# The catalog is pinned because later revisions use regex escapes that kubeconform cannot compile.
+# Skipped kinds have no usable published schema.
+[tasks.kubeconform]
+description = "Validate rendered resources against their schemas"
+depends = ["render"]
+shell = "bash -c"
+# The raw block keeps mise from expanding kubeconform's schema templates.
+run = '''{% raw %}
+set -euo pipefail
+kubeconform \
+  -strict \
+  -summary \
+  -kubernetes-version 1.37.3 \
+  -skip CustomResourceDefinition,ValidatingAdmissionPolicy,ValidatingAdmissionPolicyBinding,GatewayClass,Gateway,AutoscalingRunnerSet,ProxyClass,ProxyGroup,ProxyGroupPolicy,TerraformLayer,TerraformRepository \
+  -schema-location default \
+  -schema-location 'schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+  -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/6ec4c804fcb9b0a90fec9dd468aa57b984be150a/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+  .cache/rendered/*.yaml platform/cilium/bootstrap/*.yaml
+{% endraw %}'''
+
+# Settings in conftest.toml. The cluster Kustomization lists every Application.
+[tasks.conftest]
+description = "Check repository files with the Conftest policies"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+conftest verify
+files=(cluster/kustomization.yaml)
+while IFS= read -r file; do
+  files+=("$file")
+done < <(find apps cluster platform -name '*.yaml' -type f ! -name kustomization.yaml ! -name 'values*.yaml' | sort)
+conftest test "${files[@]}"
+'''
+
+[tasks.kyverno]
+description = "Test the Kyverno policies and apply them to the rendered resources"
+depends = ["render"]
+shell = "bash -c"
+run = '''
+set -euo pipefail
+kyverno test policies/kyverno
+# One file at a time: nested Kustomizations render some objects twice, which the CLI rejects.
+for file in .cache/rendered/*.yaml; do
+  log="$(kyverno apply platform/kyverno-policies --resource "$file" --remove-color 2>&1)" || {
+    printf '%s\n' "$log" >&2
+    exit 1
+  }
+done
+'''
+
+[tasks.terraform]
+description = "Check Terraform formatting and validate each stack"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+data="$(mktemp -d)"
+trap 'rm -rf "$data"' EXIT
+for stack in terraform/zitadel infrastructure/terraform infrastructure/terraform-proxmox-access infrastructure/terraform-unifi; do
+  export TF_DATA_DIR="$data/${stack//\//-}"
+  terraform -chdir="$stack" fmt -check -recursive
+  terraform -chdir="$stack" init -backend=false -input=false -lockfile=readonly -no-color
+  terraform -chdir="$stack" validate -no-color
+done
+terraform -chdir=infrastructure/modules fmt -check -recursive
+'''
+
+[tasks.tflint]
+description = "Lint Terraform"
+run = "tflint --recursive --format=compact"
+
+[tasks.trivy]
+description = "Scan Terraform for high and critical misconfigurations"
+run = "trivy config --quiet --misconfig-scanners terraform --severity HIGH,CRITICAL --exit-code 1 ."
+
+[tasks.ansible]
+description = "Check Ansible playbook syntax"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+collections="$(mktemp -d)"
+trap 'rm -rf "$collections"' EXIT
+export ANSIBLE_COLLECTIONS_PATH="$collections"
+export ANSIBLE_CONFIG="$PWD/infrastructure/ansible/ansible.cfg"
+ansible-galaxy collection install --requirements-file infrastructure/ansible/requirements.yml --collections-path "$collections"
+for playbook in infrastructure/ansible/playbooks/*.yml; do
+  ansible-playbook --syntax-check --inventory infrastructure/ansible/inventory/hosts.yaml "$playbook"
+done
+'''
+
+[tasks.gitleaks]
+description = "Scan the Git history for secrets"
+run = "gitleaks git --redact --no-banner"
