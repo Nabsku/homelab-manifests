@@ -14,3 +14,6 @@ spec:
   clusterResourceWhitelist:
     - group: policies.kyverno.io
       kind: ValidatingPolicy
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: kyverno-policies:reports
