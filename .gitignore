@@ -1,4 +1,4 @@
-/apps/blackbox-exporter/charts/
+/platform/blackbox-exporter/charts/
 .terraform/
 *.tfstate
 *.tfstate.*

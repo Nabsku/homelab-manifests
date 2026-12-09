@@ -12,7 +12,7 @@ _Kubernetes workloads for my homelab_
 
 ## Workloads
 
-- [Blackbox Exporter](apps/blackbox-exporter) — HTTP probes for Prometheus.
+- [Blackbox Exporter](platform/blackbox-exporter) — HTTP probes for Prometheus.
 - [VictoriaLogs](apps/victorialogs) — internal Kubernetes log storage and search through Grafana.
 
 [`cluster`](cluster) is the Argo CD root: Applications, AppProjects, Namespaces

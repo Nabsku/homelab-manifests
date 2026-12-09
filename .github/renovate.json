@@ -462,7 +462,7 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^apps\\/blackbox-exporter\\/values\\.yaml$/"
+        "/^platform\\/blackbox-exporter\\/values\\.yaml$/"
       ],
       "matchStrings": [
         "(?<indentation>[ \\t]*)registry:[ \\t]*quay\\.io[ \\t]*\\n[ \\t]+repository:[ \\t]*prometheus/blackbox-exporter[ \\t]*\\n[ \\t]+tag:[ \\t]*(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)[ \\t]*\\n[ \\t]+digest:[ \\t]*(?<currentDigest>sha256:[a-f0-9]{64})"
