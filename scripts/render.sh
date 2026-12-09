@@ -13,5 +13,5 @@ cp -R apps cluster platform "$tmp/"
 while IFS= read -r kustomization; do
   directory="${kustomization%/kustomization.yaml}"
   printf 'render: %s\n' "$directory"
-  kustomize build "$tmp/$directory" --enable-helm --helm-kube-version 1.37.3 >"$output/${directory//\//-}.yaml"
+  kustomize build "$tmp/$directory" --enable-helm --helm-kube-version 1.37.4 >"$output/${directory//\//-}.yaml"
 done < <(find apps cluster platform -name kustomization.yaml -type f | sort)
