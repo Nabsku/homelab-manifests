@@ -349,6 +349,11 @@
       "matchManagers": ["terraform"],
       "matchPackageNames": ["bpg/proxmox", "siderolabs/talos"],
       "groupName": "Talos infrastructure"
+    },
+    {
+      "description": "Hold Terraform and HashiCorp provider updates until HashiCorp closes HCSEC-2026-64",
+      "matchPackageNames": ["terraform", "hashicorp/terraform", "hashicorp/tfe"],
+      "enabled": false
     }
   ],
   "customManagers": [
