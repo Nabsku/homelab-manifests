@@ -1,0 +1,13 @@
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: pod-total
+  namespace: monitoring
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.homeops.wahner.dev/instance: grafana
+  folderRef: kubernetes
+  configMapRef:
+    name: kube-prometheus-stack-pod-total
+    key: pod-total.json

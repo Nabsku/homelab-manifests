@@ -1,0 +1,10 @@
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaFolder
+metadata:
+  name: backups
+  namespace: monitoring
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.homeops.wahner.dev/instance: grafana
+  title: Backups

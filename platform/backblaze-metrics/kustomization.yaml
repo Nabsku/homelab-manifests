@@ -6,6 +6,9 @@ resources:
   - service.yaml
   - service-monitor.yaml
   - cilium-network-policy.yaml
+  - grafana-dashboard.yaml
+configurations:
+  - kustomizeconfig.yaml
 configMapGenerator:
   - name: backblaze-metrics-scripts
     namespace: monitoring
