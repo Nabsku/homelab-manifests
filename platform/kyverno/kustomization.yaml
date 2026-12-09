@@ -1,0 +1,59 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - grafana-dashboard.yaml
+helmCharts:
+  - name: kyverno
+    repo: https://kyverno.github.io/kyverno/
+    version: 3.10.0
+    releaseName: kyverno
+    namespace: kyverno
+    includeCRDs: true
+    valuesFile: values.yaml
+# The chart's helm test Pods have no switch, and Argo CD never runs them.
+patches:
+  - target:
+      kind: Pod
+      name: kyverno-admission-controller-metrics
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: kyverno-admission-controller-metrics
+  - target:
+      kind: Pod
+      name: kyverno-cleanup-controller-liveness
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: kyverno-cleanup-controller-liveness
+  - target:
+      kind: Pod
+      name: kyverno-cleanup-controller-metrics
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: kyverno-cleanup-controller-metrics
+  - target:
+      kind: Pod
+      name: kyverno-cleanup-controller-readiness
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: kyverno-cleanup-controller-readiness
+  - target:
+      kind: Pod
+      name: kyverno-reports-controller-metrics
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Pod
+      metadata:
+        name: kyverno-reports-controller-metrics

@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno
+  namespace: argocd
+spec:
+  project: kyverno
+  source:
+    repoURL: https://github.com/Nabsku/homelab-manifests.git
+    path: platform/kyverno
+    targetRevision: main
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  syncPolicy:
+    automated:
+      selfHeal: true
+    syncOptions:
+      # Kyverno's CRDs exceed the client-side apply annotation limit.
+      - ServerSideApply=true
