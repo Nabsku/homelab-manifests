@@ -378,16 +378,28 @@
       "versioningTemplate": "semver"
     },
     {
-      "description": "Validate and render manifests for the Kubernetes version that tuppr rolls out",
+      "description": "Render manifests for the Kubernetes version that tuppr rolls out",
       "customType": "regex",
-      "managerFilePatterns": ["/^scripts\\/render\\.sh$/", "/^mise\\.toml$/"],
+      "managerFilePatterns": ["/^scripts\\/render\\.sh$/"],
       "matchStrings": [
-        "(?:--helm-kube-version|-kubernetes-version)[ \\t]+(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+        "--helm-kube-version[ \\t]+(?<currentValue>\\d+\\.\\d+\\.\\d+)"
       ],
       "depNameTemplate": "ghcr.io/siderolabs/kubelet",
       "datasourceTemplate": "docker",
       "versioningTemplate": "semver",
       "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
+    },
+    {
+      "description": "Validate against the schemas of the Kubernetes minor that tuppr rolls out; patch releases do not change the API",
+      "customType": "regex",
+      "managerFilePatterns": ["/^mise\\.toml$/"],
+      "matchStrings": [
+        "-kubernetes-version[ \\t]+(?<currentValue>\\d+\\.\\d+)\\.0\\b"
+      ],
+      "depNameTemplate": "ghcr.io/siderolabs/kubelet",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "loose",
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+)\\.\\d+$"
     },
     {
       "description": "Update tagged runner pod template images in ARC scale set values",
