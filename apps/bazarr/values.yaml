@@ -33,6 +33,10 @@ controllers:
         image:
           repository: ghcr.io/hotio/bazarr
           tag: release-1.6.2@sha256:f2ded23c9789cf1b3a3ecda1e52c5c9bcf231e39cc57ae2e36ccc1d060d2b783
+        resources:
+          requests:
+            cpu: 80m
+            memory: 304Mi
         workingDir: /app/bin
         command:
         - /bin/sh
