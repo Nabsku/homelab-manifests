@@ -38,6 +38,10 @@ prometheusOperator:
         registry: ghcr.io
         repository: jkroepke/kube-webhook-certgen
         tag: 1.11.1@sha256:8009b04f9873f7279b5adee37fdd03b6a9aa7b6751d4f69fde2683010e41cd1f
+      resources:
+        requests:
+          cpu: 5m
+          memory: 16Mi
   resources:
     requests:
       cpu: 50m
