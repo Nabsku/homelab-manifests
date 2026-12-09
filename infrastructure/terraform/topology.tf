@@ -8,7 +8,7 @@ locals {
     talos_configuration_version = "v1.13.8"
     # New nodes join at this version; match the KubernetesUpgrade target.
     # renovate: datasource=docker depName=ghcr.io/siderolabs/kubelet
-    kubernetes_version = "v1.37.3"
+    kubernetes_version = "v1.37.4"
   }
 
   network = {
