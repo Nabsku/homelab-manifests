@@ -10,3 +10,82 @@ helmCharts:
     namespace: longhorn-system
     includeCRDs: true
     valuesFile: values.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: longhorn-driver-deployer
+    patch: |-
+      - op: test
+        path: /spec/template/spec/initContainers/0/name
+        value: wait-longhorn-manager
+      - op: add
+        path: /spec/template/spec/initContainers/0/resources
+        value:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+  - target:
+      kind: Deployment
+      name: longhorn-driver-deployer
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/name
+        value: longhorn-driver-deployer
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+  - target:
+      kind: Deployment
+      name: longhorn-ui
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/name
+        value: longhorn-ui
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+  - target:
+      kind: DaemonSet
+      name: longhorn-manager
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/1/name
+        value: pre-pull-share-manager-image
+      - op: add
+        path: /spec/template/spec/containers/1/resources
+        value:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+  - target:
+      kind: Job
+      name: longhorn-post-upgrade
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/name
+        value: longhorn-post-upgrade
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+  - target:
+      kind: Job
+      name: longhorn-uninstall
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/name
+        value: longhorn-uninstall
+      - op: add
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 5m
+            memory: 16Mi
