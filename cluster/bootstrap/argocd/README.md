@@ -1,11 +1,11 @@
 # Argo CD bootstrap
 
 Installs Argo CD before the root Application exists. The chart version comes
-from [`argocd.yaml`](../../applications/argocd.yaml); once `homelab-root` syncs,
-that Application manages Argo CD.
+from [`platform/argocd`](../../../platform/argocd/kustomization.yaml); once `homelab-root` syncs,
+the `argocd` Application manages Argo CD.
 
 ```sh
-version="$(yq '.spec.source.targetRevision' cluster/applications/argocd.yaml)"
+version="$(yq '.helmCharts[0].version' platform/argocd/kustomization.yaml)"
 helm upgrade --install argocd argo-cd \
   --repo https://argoproj.github.io/argo-helm \
   --version "$version" \

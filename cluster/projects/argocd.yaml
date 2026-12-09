@@ -7,7 +7,7 @@ metadata:
     argocd.argoproj.io/sync-wave: "-2"
 spec:
   sourceRepos:
-    - https://argoproj.github.io/argo-helm
+    - https://github.com/Nabsku/homelab-manifests.git
   destinations:
     - server: https://kubernetes.default.svc
       namespace: argocd
