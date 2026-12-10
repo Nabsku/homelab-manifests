@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: kubelet-serving-cert-approver
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/kubelet-serving-cert-approver
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/kubelet-serving-cert-approver
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: kubelet-serving-cert-approver
   destination:
     server: https://kubernetes.default.svc
     namespace: kube-system
