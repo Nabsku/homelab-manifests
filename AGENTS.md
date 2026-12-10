@@ -24,6 +24,7 @@ Kubernetes desired state and infrastructure code for the homelab. Argo CD deploy
 ## Workloads
 
 - Attach every HTTPRoute to both the `homelab` and `homelab-tailscale` Gateways. A route meant for only one sets `homelab.wahner.dev/route-scope: lan-only` or `tailnet-only`. Routes are never public.
+- Give every workload people open a tile on the homepage dashboard in `apps/homepage/values.yaml`: an entry in `services.yaml` with a `siteMonitor`, and an icon in `custom.js`.
 - Every Namespace sets `pod-security.kubernetes.io/enforce`. A `privileged` Namespace also sets `homelab.wahner.dev/privileged-reason`.
 - Pin every image the repository sets as `tag@digest`. Pin chart default images in values.
 - Prefer setting CPU and memory requests. Run more than one replica only for an availability need, and state it in the pull request.
