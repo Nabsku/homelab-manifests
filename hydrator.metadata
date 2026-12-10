@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "6b4f4262d567228b223ea5eb05df5d94a577b05d",
+  "drySha": "703790eebbf1074c3cd725c9ccaf96d0a0321abc",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-10T17:53:42Z",
-  "subject": "chore(deps): Update docker.io/amazon/aws-cli Docker tag to v2.43.6"
+  "date": "2026-12-10T17:54:29Z",
+  "subject": "chore(deps): Update Helm release kube-prometheus-stack to v95"
 }
