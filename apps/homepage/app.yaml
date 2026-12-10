@@ -1,1 +1,5 @@
 name: homepage
+spec:
+  sourceHydrator:
+    hydrateTo:
+      targetBranch: environments/prod-next/homepage

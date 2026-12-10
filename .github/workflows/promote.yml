@@ -1,0 +1,59 @@
+name: Promote
+
+# Argo CD hydrates each Application to environments/prod-next/<name>. This opens a pull request
+# into environments/prod for every such branch with changes. Push events would run the workflow
+# from the pushed branch, which holds only hydrated manifests, so this runs on a schedule.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: promote
+
+jobs:
+  promote:
+    name: Promote
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: environments/prod
+          fetch-depth: 0
+      - name: Open promotion pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch --quiet origin '+refs/heads/environments/prod-next/*:refs/remotes/origin/environments/prod-next/*'
+          status=0
+          for branch in $(git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin/environments/prod-next/); do
+            name="${branch#environments/prod-next/}"
+            # The branch has nothing to promote once its Application directory matches environments/prod.
+            if git diff --quiet origin/environments/prod "origin/$branch" -- "$name"; then
+              continue
+            fi
+            # Every hydration rewrites the root hydrator.metadata, so a branch conflicts there after
+            # another promotion merges. Application directories never overlap; keep the branch's side.
+            if ! git merge-base --is-ancestor origin/environments/prod "origin/$branch"; then
+              git switch --quiet --detach "origin/$branch"
+              git merge --quiet --no-edit -X ours origin/environments/prod
+              if ! git push --quiet origin "HEAD:refs/heads/$branch"; then
+                echo "::error::$branch: could not push the merge of environments/prod; the next run retries"
+                status=1
+                continue
+              fi
+            fi
+            if [ -z "$(gh pr list --head "$branch" --base environments/prod --state open --json number --jq '.[].number')" ]; then
+              changes="$(git log --format='- %s' "origin/environments/prod..origin/$branch" -- "$name")"
+              gh pr create --head "$branch" --base environments/prod --title "promote: $name" \
+                --body "$(printf 'Merging deploys these hydrated changes to %s:\n\n%s\n' "$name" "$changes")"
+            fi
+          done
+          exit "$status"

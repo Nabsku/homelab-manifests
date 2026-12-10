@@ -53,5 +53,6 @@ mise run validate
 - Use Conventional Commits, scoped to the Application or tool: `feat(grafana): add the dashboard route`.
 - Merge with rebase only.
 - Within an approved task, merge after CI passes. Merge Renovate patch and minor updates after CI passes and the changelog shows nothing breaking.
+- Never merge a `promote: <name>` pull request into `environments/prod`; only the owner does. Merging it deploys that Application.
 - Ask first before merging a major update or a change to stateful workloads, the control plane, networking, storage or authentication.
 - Write pull requests with the `visual-pr`, `show-me` and `clean-copy` skills, and check other public text with `clean-copy`.
