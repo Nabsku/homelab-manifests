@@ -1,0 +1,131 @@
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: control-plane-metrics-host
+spec:
+  description: Restrict control-plane metrics ports without restricting other host traffic
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  ingress:
+    - fromEntities:
+        - all
+  ingressDeny:
+    - fromEntities:
+        - world
+        - remote-node
+        - init
+        - health
+        - unmanaged
+        - ingress
+      toPorts:
+        - ports:
+            - port: "10257"
+              protocol: TCP
+            - port: "10259"
+              protocol: TCP
+    - fromEndpoints:
+        - matchExpressions:
+            - key: reserved:host
+              operator: DoesNotExist
+          matchLabels:
+            reserved:kube-apiserver: ""
+      toPorts:
+        - ports:
+            - port: "10257"
+              protocol: TCP
+            - port: "10259"
+              protocol: TCP
+    - fromEndpoints:
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: Exists
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: NotIn
+              values:
+                - monitoring
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: Exists
+            - key: k8s:app.kubernetes.io/name
+              operator: NotIn
+              values:
+                - prometheus
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: Exists
+            - key: k8s:prometheus
+              operator: NotIn
+              values:
+                - kube-prometheus-stack-prometheus
+      toPorts:
+        - ports:
+            - port: "10257"
+              protocol: TCP
+            - port: "10259"
+              protocol: TCP
+  nodeSelector:
+    matchExpressions:
+      - key: node-role.kubernetes.io/control-plane
+        operator: Exists
+---
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: node-exporter-host
+spec:
+  description: Restrict host TCP 9100 to Prometheus without restricting other host traffic
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  ingress:
+    - fromEntities:
+        - all
+  ingressDeny:
+    - fromEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "9100"
+              protocol: TCP
+    - fromEndpoints:
+        - matchExpressions:
+            - key: k8s:io.kubernetes.pod.namespace
+              operator: NotIn
+              values:
+                - monitoring
+        - matchExpressions:
+            - key: k8s:app.kubernetes.io/name
+              operator: NotIn
+              values:
+                - prometheus
+      toPorts:
+        - ports:
+            - port: "9100"
+              protocol: TCP
+  nodeSelector: {}
+---
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: homenet
+spec:
+  allowFirstLastIPs: "No"
+  blocks:
+    - cidr: 10.10.10.128/26
+---
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: homenet
+spec:
+  externalIPs: true
+  interfaces:
+    - ^ens18$
+  loadBalancerIPs: true
+  nodeSelector:
+    matchExpressions:
+      - key: kubernetes.io/hostname
+        operator: NotIn
+        values:
+          - worker-kata-pve3
