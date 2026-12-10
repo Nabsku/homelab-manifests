@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1961ac0c80be3a6b0b6004fa568435412b8690c5",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-10T17:54:17Z",
-  "subject": "chore(deps): Update Helm release cloudnative-pg to v0.30.0"
+  "drySha": "39b5ae5f2dc8c727a67caf94e72cd6d5d0751272",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-10T18:17:41Z",
+  "subject": "feat(gitops-promoter): serve the dashboard API for the Argo CD extension",
+  "body": "The Argo CD UI extension reads PromotionStrategyDetails from the\nview.promoter.argoproj.io aggregated API. Enable the chart's apiserver\nwith its built-in serving certificate, which the controller issues,\nrotates and injects into the APIService. Allow its kinds and the\nkube-system RoleBinding in the AppProject.\n"
 }
