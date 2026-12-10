@@ -18,6 +18,7 @@ yq = "4.54.3"
 description = "Run every validation check"
 depends = ["one-document", "kubeconform", "conftest", "kyverno", "terraform", "tflint", "trivy", "ansible", "gitleaks"]
 
+# Helm templates in cluster/promotions are not YAML until rendered; the rendered checks cover them.
 [tasks.one-document]
 description = "Keep one YAML document per file"
 shell = "bash -c"
@@ -30,7 +31,7 @@ while IFS= read -r file; do
     printf '%s: expected one YAML document, found %s\n' "$file" "$documents" >&2
     status=1
   fi
-done < <(find apps cluster platform -name '*.yaml' -type f | sort)
+done < <(find apps cluster platform -name '*.yaml' -type f ! -path 'cluster/promotions/templates/*' | sort)
 exit "$status"
 '''
 
@@ -78,7 +79,7 @@ conftest verify
 files=(cluster/kustomization.yaml apps/*/kustomization.yaml platform/*/kustomization.yaml)
 while IFS= read -r file; do
   files+=("$file")
-done < <(find apps cluster platform -name '*.yaml' -type f ! -name kustomization.yaml ! -name 'values*.yaml' | sort)
+done < <(find apps cluster platform -name '*.yaml' -type f ! -name kustomization.yaml ! -name 'values*.yaml' ! -path 'cluster/promotions/templates/*' | sort)
 conftest test "${files[@]}"
 conftest test --namespace rendered --combine=false .cache/rendered/*.yaml
 '''

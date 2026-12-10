@@ -1,0 +1,24 @@
+{{- range $file, $_ := .Files.Glob "{apps,platform}/*/app.yaml" }}
+{{- $app := $.Files.Get $file | fromYaml }}
+{{- if has $app.name $.Values.applications }}
+---
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: PromotionStrategy
+metadata:
+  name: {{ $app.name }}
+  namespace: promoter-system
+spec:
+  gitRepositoryRef:
+    name: homelab-manifests
+  # Hydrated manifests live at the dry source path on environments/prod.
+  activePath: {{ dir $file }}
+  orderCommitStatusRef:
+    group: promoter.argoproj.io
+    kind: DependentsSuccessfulCommitStatus
+    name: {{ $app.name }}
+  environments:
+    # Only the owner merges promotion pull requests.
+    - branch: environments/prod
+      autoMerge: false
+{{- end }}
+{{- end }}

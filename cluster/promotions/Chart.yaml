@@ -1,0 +1,4 @@
+apiVersion: v2
+name: promotions
+description: GitOps Promoter objects for the Applications generated from app.yaml files
+version: 0.1.0

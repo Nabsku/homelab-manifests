@@ -107,3 +107,10 @@ resources:
   - applicationsets/apps.yaml
   - applicationsets/platform.yaml
   - applications/argocd.yaml
+# One PromotionStrategy per Application, read from the app.yaml files through symlinks.
+helmGlobals:
+  chartHome: .
+helmCharts:
+  - name: promotions
+    releaseName: promotions
+    namespace: promoter-system
