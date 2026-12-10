@@ -3,7 +3,7 @@ kind: Kustomization
 helmCharts:
   - name: grafana
     repo: https://grafana-community.github.io/helm-charts
-    version: 14.8.0
+    version: 15.0.0
     releaseName: kube-prometheus-stack
     namespace: monitoring
     valuesFile: values.yaml
