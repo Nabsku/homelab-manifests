@@ -138,3 +138,31 @@ done
 [tasks.gitleaks]
 description = "Scan the Git history for secrets"
 run = "gitleaks git --redact --no-banner"
+
+[tasks.render-diff]
+description = "Diff rendered manifests against BASE (default origin/main), one file per object"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+base="${BASE:-origin/main}"
+out="$PWD/.cache/render-diff"
+rm -rf "$out"
+mkdir -p "$out/rendered/base" "$out/rendered/head"
+git worktree add --quiet --detach "$out/worktree" "$base"
+trap 'git worktree remove --force "$out/worktree"' EXIT
+"$out/worktree/scripts/render.sh" "$out/rendered/base" >/dev/null
+scripts/render.sh "$out/rendered/head" >/dev/null
+for side in base head; do
+  for file in "$out/rendered/$side"/*.yaml; do
+    app="$(basename "$file" .yaml)"
+    mkdir -p "$out/$side/$app"
+    (cd "$out/$side/$app" && yq --split-exp '.kind + "_" + (.metadata.namespace // "cluster") + "_" + .metadata.name' "$file")
+  done
+done
+(cd "$out" && diff -ruN base head >diff.patch) || true
+(cd "$out" && diff -rq base head || true) |
+  sed -E 's#^Only in (base|head)/([^:]+): (.*)\.yml$#\2/\3 \1#; s#^Files base/([^ ]+)\.yml and .*#\1 changed#' |
+  awk '{split($1, p, "/"); state = ($2 == "base") ? "removed" : ($2 == "head") ? "added" : "changed"; print p[1] "\t" state "\t" p[2]}' |
+  sort >"$out/changes.tsv"
+printf '%s objects changed\n' "$(wc -l <"$out/changes.tsv" | tr -d ' ')"
+'''

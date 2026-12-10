@@ -1,0 +1,54 @@
+name: Render diff
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  render-diff:
+    name: Render diff
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+      - run: mise run render-diff
+        env:
+          BASE: origin/${{ github.base_ref }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: render-diff
+          path: .cache/render-diff/diff.patch
+      - name: Comment
+        # Pull requests from forks get a read-only token.
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          changes=.cache/render-diff/changes.tsv
+          {
+            printf '### Rendered changes\n'
+            if [ -s "$changes" ]; then
+              awk -F '\t' '
+                $1 != app { app = $1; printf "\n**%s**\n\n", app }
+                { n = split($3, id, "_"); name = id[3]; for (i = 4; i <= n; i++) name = name "_" id[i]
+                  scope = (id[2] == "cluster") ? "" : id[2] "/"
+                  printf "- %s `%s %s%s`\n", $2, id[1], scope, name }' "$changes"
+              printf '\nFull diff: the render-diff artifact of [this run](%s).\n' "$RUN_URL"
+            else
+              printf '\nNo rendered changes.\n'
+            fi
+          } >comment.md
+          if [ -s "$changes" ]; then
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md --edit-last --create-if-none
+          else
+            # Update an earlier comment, but do not add one to pull requests that never changed rendered output.
+            gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md --edit-last || true
+          fi

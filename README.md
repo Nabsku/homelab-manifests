@@ -32,6 +32,8 @@ mise run validate
 The task renders every Kustomization, validates resources against their
 schemas, applies the [policies](policies), checks Terraform and Ansible, and
 scans the Git history for secrets. CI runs the same task on every pull request.
+Pull requests that change the rendered manifests get a comment listing the changed
+objects; `mise run render-diff` produces the same diff locally.
 
 [`scripts/scan-images.sh`](scripts/scan-images.sh) scans every rendered image
 with Grype. It runs after each merge and weekly, and reports findings in the
