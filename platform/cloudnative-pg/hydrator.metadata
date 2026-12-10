@@ -1,0 +1,7 @@
+{
+  "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
+  "drySha": "7ca0261dcb96630b88d0bac0e6711f2ce1efa30b",
+  "commands": [
+    "kustomize build ./platform/cloudnative-pg --enable-helm"
+  ]
+}

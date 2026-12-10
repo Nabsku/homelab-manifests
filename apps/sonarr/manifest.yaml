@@ -1,0 +1,398 @@
+allowVolumeExpansion: true
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "false"
+  name: longhorn-sonarr
+parameters:
+  backupTargetName: default
+  dataEngine: v1
+  dataLocality: best-effort
+  disableRevisionCounter: "true"
+  fromBackup: ""
+  fsType: ext4
+  numberOfReplicas: "2"
+  replicaSoftAntiAffinity: disabled
+  staleReplicaTimeout: "30"
+  unmapMarkSnapChainRemoved: ignored
+provisioner: driver.longhorn.io
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: sonarr
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: sonarr
+    app.kubernetes.io/service: sonarr
+    helm.sh/chart: app-template-5.4.0
+  name: sonarr
+  namespace: sabnzbd
+spec:
+  ports:
+    - name: http
+      port: 8989
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/controller: main
+    app.kubernetes.io/instance: sonarr
+    app.kubernetes.io/name: sonarr
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    recurring-job.longhorn.io/filesystem-trim-monthly: enabled
+    recurring-job.longhorn.io/rebuild-base-daily: enabled
+    recurring-job.longhorn.io/source: enabled
+  name: media-library-v2
+  namespace: sabnzbd
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 200Gi
+  storageClassName: longhorn-v2
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    recurring-job.longhorn.io/app-config-nightly: enabled
+    recurring-job.longhorn.io/rebuild-base-daily: enabled
+    recurring-job.longhorn.io/source: enabled
+  name: sonarr-config-v2
+  namespace: sabnzbd
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: longhorn-v2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/controller: main
+    app.kubernetes.io/instance: sonarr
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: sonarr
+    helm.sh/chart: app-template-5.4.0
+  name: sonarr
+  namespace: sabnzbd
+spec:
+  replicas: 1
+  revisionHistoryLimit: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/controller: main
+      app.kubernetes.io/instance: sonarr
+      app.kubernetes.io/name: sonarr
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/controller: main
+        app.kubernetes.io/instance: sonarr
+        app.kubernetes.io/name: sonarr
+    spec:
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: sabnzbd
+              topologyKey: kubernetes.io/hostname
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - umask 077; exec /app/bin/Sonarr -nobrowser -data=/config
+          command:
+            - /bin/sh
+            - -c
+          env:
+            - name: HOME
+              value: /config
+            - name: SONARR__APP__INSTANCENAME
+              value: Sonarr
+            - name: SONARR__APP__LAUNCHBROWSER
+              value: "false"
+            - name: SONARR__AUTH__APIKEY
+              valueFrom:
+                secretKeyRef:
+                  key: api-key
+                  name: sonarr
+            - name: SONARR__AUTH__METHOD
+              value: Forms
+            - name: SONARR__AUTH__REQUIRED
+              value: Enabled
+            - name: SONARR__LOG__ANALYTICSENABLED
+              value: "false"
+            - name: SONARR__SERVER__BINDADDRESS
+              value: '*'
+            - name: SONARR__SERVER__PORT
+              value: "8989"
+            - name: SONARR__SERVER__TRUSTEDNETWORKS
+              value: 10.244.0.0/16
+            - name: SONARR__UPDATE__AUTOMATICALLY
+              value: "false"
+            - name: SONARR__UPDATE__MECHANISM
+              value: Docker
+          image: ghcr.io/hotio/sonarr:release-4.0.20.3014@sha256:e852d5f5559366bf53a317336237c4ac8795b8df4a5d0be2d410c24ad72c286a
+          name: sonarr
+          ports:
+            - containerPort: 8989
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: http
+          resources:
+            requests:
+              cpu: 20m
+              memory: 320Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /config
+              name: config
+            - mountPath: /downloads
+              name: downloads
+            - mountPath: /media
+              name: media
+            - mountPath: /tmp
+              name: tmp
+          workingDir: /app/bin
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      hostIPC: false
+      hostNetwork: false
+      hostPID: false
+      initContainers:
+        - args:
+            - umask 077; mkdir -p /media/tv
+          command:
+            - /bin/sh
+            - -c
+          image: ghcr.io/hotio/sonarr:release-4.0.20.3014@sha256:e852d5f5559366bf53a317336237c4ac8795b8df4a5d0be2d410c24ad72c286a
+          name: library-directory
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /media
+              name: media
+      securityContext:
+        fsGroup: 65534
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 65534
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: default
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: sonarr-config-v2
+        - name: downloads
+          persistentVolumeClaim:
+            claimName: sabnzbd-downloads-v2
+        - name: media
+          persistentVolumeClaim:
+            claimName: media-library-v2
+        - emptyDir: {}
+          name: tmp
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: sonarr
+  namespace: sabnzbd
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: skyhook.sonarr.tv
+        - matchName: services.sonarr.tv
+        - matchName: artworks.thetvdb.com
+        - matchName: thexem.info
+        - matchName: treasure-maps.com
+        - matchName: file.treasure-maps.com
+        - matchName: api.nzbgeek.info
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: '*'
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: sonarr
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: sonarr
+  namespace: sabnzbd
+spec:
+  data:
+    - remoteRef:
+        key: Sonarr/SONARR_API_KEY
+      secretKey: api-key
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: sonarr
+    template:
+      type: Opaque
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: sonarr
+  namespace: envoy-gateway-system
+spec:
+  hostnames:
+    - sonarr.apps.homeops.wahner.dev
+  parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+      sectionName: https
+    - name: homelab-tailscale
+      namespace: envoy-gateway-system
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: sonarr
+          namespace: sabnzbd
+          port: 8989
+      filters:
+        - requestHeaderModifier:
+            remove:
+              - X-Forwarded-Host
+          type: RequestHeaderModifier
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: sonarr-gateway
+  namespace: sabnzbd
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: envoy-gateway-system
+  to:
+    - group: ""
+      kind: Service
+      name: sonarr
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sonarr
+  namespace: sabnzbd
+spec:
+  egress:
+    - ports:
+        - port: 8080
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sabnzbd
+    - ports:
+        - port: 9696
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: prowlarr
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prowlarr
+    - ports:
+        - port: 8096
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: jellyfin
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: prowlarr
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prowlarr
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: bazarr
+      ports:
+        - port: 8989
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: sonarr
+  policyTypes:
+    - Ingress
+    - Egress

@@ -1,0 +1,207 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  finalizers:
+    - actions.github.com/cleanup-protection
+  labels:
+    actions.github.com/scale-set-name: homelab-etcd-backup
+    actions.github.com/scale-set-namespace: github-runners
+    app.kubernetes.io/instance: homelab-etcd-backup
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: homelab-etcd-backup
+    app.kubernetes.io/part-of: gha-rs
+    app.kubernetes.io/version: 0.15.1
+    helm.sh/chart: gha-rs-0.15.1
+  name: homelab-etcd-backup-gha-rs-no-permission
+  namespace: github-runners
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  finalizers:
+    - actions.github.com/cleanup-protection
+  labels:
+    actions.github.com/scale-set-name: homelab-etcd-backup
+    actions.github.com/scale-set-namespace: github-runners
+    app.kubernetes.io/component: manager-role
+    app.kubernetes.io/instance: homelab-etcd-backup
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: homelab-etcd-backup
+    app.kubernetes.io/part-of: gha-rs
+    app.kubernetes.io/version: 0.15.1
+    helm.sh/chart: gha-rs-0.15.1
+  name: homelab-etcd-backup-gha-rs-manager
+  namespace: github-runners
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+    verbs:
+      - create
+      - delete
+      - get
+  - apiGroups:
+      - ""
+    resources:
+      - pods/status
+    verbs:
+      - get
+  - apiGroups:
+      - ""
+    resources:
+      - secrets
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+  - apiGroups:
+      - ""
+    resources:
+      - serviceaccounts
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - rolebindings
+    verbs:
+      - create
+      - delete
+      - get
+      - patch
+      - update
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - roles
+    verbs:
+      - create
+      - delete
+      - get
+      - patch
+      - update
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  finalizers:
+    - actions.github.com/cleanup-protection
+  labels:
+    actions.github.com/scale-set-name: homelab-etcd-backup
+    actions.github.com/scale-set-namespace: github-runners
+    app.kubernetes.io/component: manager-role-binding
+    app.kubernetes.io/instance: homelab-etcd-backup
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: homelab-etcd-backup
+    app.kubernetes.io/part-of: gha-rs
+    app.kubernetes.io/version: 0.15.1
+    helm.sh/chart: gha-rs-0.15.1
+  name: homelab-etcd-backup-gha-rs-manager
+  namespace: github-runners
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: homelab-etcd-backup-gha-rs-manager
+subjects:
+  - kind: ServiceAccount
+    name: arc-gha-rs-controller
+    namespace: arc-systems
+---
+apiVersion: actions.github.com/v1alpha1
+kind: AutoscalingRunnerSet
+metadata:
+  annotations:
+    actions.github.com/cleanup-manager-role-binding: homelab-etcd-backup-gha-rs-manager
+    actions.github.com/cleanup-manager-role-name: homelab-etcd-backup-gha-rs-manager
+    actions.github.com/cleanup-no-permission-service-account-name: homelab-etcd-backup-gha-rs-no-permission
+    actions.github.com/values-hash: 8dc6798e5e9f09b08d5cc0a574c19900b776da7970cbb91fffb1b85fe0586e8
+  labels:
+    actions.github.com/scale-set-name: homelab-etcd-backup
+    actions.github.com/scale-set-namespace: github-runners
+    app.kubernetes.io/component: autoscaling-runner-set
+    app.kubernetes.io/instance: homelab-etcd-backup
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: homelab-etcd-backup
+    app.kubernetes.io/part-of: gha-rs
+    app.kubernetes.io/version: 0.15.1
+    helm.sh/chart: gha-rs-0.15.1
+  name: homelab-etcd-backup
+  namespace: github-runners
+spec:
+  githubConfigSecret: arc-github-app
+  githubConfigUrl: https://github.com/Nabsku/homelab-gitops
+  listenerConfig:
+    scaler:
+      burst: 100
+      qps: 50
+  listenerTemplate:
+    spec:
+      containers:
+        - name: listener
+          resources:
+            limits:
+              cpu: 250m
+              memory: 256Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+  maxRunners: 1
+  minRunners: 0
+  runnerScaleSetName: homelab-etcd-backup
+  template:
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - /home/runner/run.sh
+          image: ghcr.io/actions/actions-runner:2.338.2@sha256:6d0b2d80d80f143f77dcb676e50920100bbb547e39e883454d57f45ab8c31300
+          name: runner
+          resources:
+            limits:
+              cpu: "2"
+              memory: 2Gi
+            requests:
+              cpu: 250m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - mountPath: /run/etcd-snapshot
+              name: plaintext
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        kubernetes.io/os: linux
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 1001
+        runAsGroup: 1001
+        runAsNonRoot: true
+        runAsUser: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: homelab-etcd-backup-gha-rs-no-permission
+      volumes:
+        - emptyDir:
+            medium: Memory
+          name: plaintext

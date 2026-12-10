@@ -1,0 +1,735 @@
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/instance: vaultsmith
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: vaultsmith
+    app.kubernetes.io/version: 1.0.3
+    helm.sh/chart: vaultsmith-1.0.3
+  name: vaultsmith
+---
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/instance: vaultsmith
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: valkey
+    app.kubernetes.io/version: 9.2.2
+    helm.sh/chart: valkey-0.12.0
+  name: vaultsmith-valkey
+---
+apiVersion: v1
+data:
+  policy.csv: |
+    g, group:vaultsmith_operator, role:operator
+    p, role:operator, profiles, profiles:list, allow
+    p, role:operator, profile:dev, encrypt, allow
+    p, role:operator, profile:dev, decrypt, allow
+kind: ConfigMap
+metadata:
+  name: vaultsmith-policy
+  namespace: vaultsmith
+---
+apiVersion: v1
+data:
+  profiles.json: |-
+    [
+      {"id": "dev", "label": "Development", "passwordEnv": "VAULT_PASSWORD_DEV"}
+    ]
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/instance: vaultsmith
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: vaultsmith
+    app.kubernetes.io/version: 1.0.3
+    helm.sh/chart: vaultsmith-1.0.3
+  name: vaultsmith
+---
+apiVersion: v1
+data:
+  init.sh: |-
+    #!/bin/sh
+    set -eu
+
+    # Default config paths
+    VALKEY_CONFIG=${VALKEY_CONFIG_PATH:-/data/conf/valkey.conf}
+
+    LOGFILE="/data/init.log"
+    DATA_DIR="/data/conf"
+
+    # Logging function (outputs to stderr and file)
+    log() {
+      echo "$(date) $1" | tee -a "$LOGFILE" >&2
+    }
+    # Function to get password for a user
+    # Usage: get_user_password <username> [password_key]
+    # Returns: password via stdout, exits with error if not found
+    get_user_password() {
+      username="$1"
+      password_key="${2:-$username}"
+      password=""
+      # Try to get password from existing secret first (priority)
+      if [ -f "/valkey-users-secret/$password_key" ]; then
+        password=$(cat "/valkey-users-secret/$password_key")
+        log "Using password from existing secret for user $username"
+      elif [ -f "/valkey-auth-secret/${username}-password" ]; then
+        # Fallback to inline password
+        password=$(cat "/valkey-auth-secret/${username}-password")
+        log "Using inline password for user $username"
+      else
+        log "ERROR: No password found for user $username"
+        return 1
+      fi
+
+      echo "$password"
+    }
+
+    # Clean old log if requested
+    if [ "${KEEP_OLD_LOGS:-false}" != "true" ]; then
+      rm -f "$LOGFILE"
+    fi
+
+    if [ -f "$LOGFILE" ]; then
+      log "Detected restart of this instance ($HOSTNAME)"
+    fi
+
+    log "Creating configuration in $DATA_DIR..."
+    mkdir -p "$DATA_DIR"
+    rm -f "$VALKEY_CONFIG"
+
+
+    # Base valkey.conf
+    log "Generating base valkey.conf"
+    {
+      echo "port 6379"
+      echo "protected-mode no"
+      echo "bind * -::*"
+      echo "dir /data"
+    } >>"$VALKEY_CONFIG"
+    # Create secure directory for ACL file
+    log "Creating /etc/valkey directory for ACL file"
+    mkdir -p /etc/valkey
+
+    # Set aclfile path in valkey.conf
+    echo "aclfile /etc/valkey/users.acl" >>"$VALKEY_CONFIG"
+
+    # Remove or reset existing ACL file if present (it may be read-only from previous run)
+    log "Preparing ACL file at /etc/valkey/users.acl"
+    if [ -f /etc/valkey/users.acl ]; then
+      log "Removing existing read-only users.acl file"
+      chmod 0600 /etc/valkey/users.acl
+      rm -f /etc/valkey/users.acl
+    fi
+
+    # Create ACL file with secure permissions
+    touch /etc/valkey/users.acl
+    chmod 0600 /etc/valkey/users.acl
+    # Generate ACL entries for each user
+    log "Generating ACL entries for users"
+
+    # User: default
+    PASSWORD=$(get_user_password "default" "default") || exit 1
+
+    # Hash the password and write ACL entry
+    PASSHASH=$(echo -n "$PASSWORD" | sha256sum | cut -f 1 -d " ")
+    echo "user default on #$PASSHASH ~* &* +@all" >> /etc/valkey/users.acl
+
+    # Set final permissions
+    chmod 0400 /etc/valkey/users.acl
+    log "ACL file created with 0400 permissions"
+
+    # Append extra configs if present
+    if [ -f /usr/local/etc/valkey/valkey.conf ]; then
+      log "Appending /usr/local/etc/valkey/valkey.conf"
+      cat /usr/local/etc/valkey/valkey.conf >>"$VALKEY_CONFIG"
+    fi
+    if [ -d /extravalkeyconfigs ]; then
+      log "Appending files in /extravalkeyconfigs/"
+      cat /extravalkeyconfigs/* >>"$VALKEY_CONFIG"
+    fi
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/instance: vaultsmith
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: valkey
+    app.kubernetes.io/version: 9.2.2
+    helm.sh/chart: valkey-0.12.0
+  name: vaultsmith-valkey-init-scripts
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: vaultsmith
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: vaultsmith
+    app.kubernetes.io/version: 1.0.3
+    helm.sh/chart: vaultsmith-1.0.3
+  name: vaultsmith
+spec:
+  ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/instance: vaultsmith
+    app.kubernetes.io/name: vaultsmith
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/component: primary
+    app.kubernetes.io/instance: vaultsmith
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: valkey
+    app.kubernetes.io/version: 9.2.2
+    helm.sh/chart: valkey-0.12.0
+  name: vaultsmith-valkey
+spec:
+  ports:
+    - name: tcp
+      port: 6379
+      protocol: TCP
+      targetPort: tcp
+  selector:
+    app.kubernetes.io/instance: vaultsmith
+    app.kubernetes.io/name: valkey
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: vaultsmith-valkey-v2
+  namespace: vaultsmith
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: longhorn-v2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: vaultsmith
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: vaultsmith
+    app.kubernetes.io/version: 1.0.3
+    helm.sh/chart: vaultsmith-1.0.3
+  name: vaultsmith
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: vaultsmith
+      app.kubernetes.io/name: vaultsmith
+  template:
+    metadata:
+      annotations:
+        checksum/profiles: 32906f2346b5be890c3d3c179d7eb374514664919ed302e99a91df6879c56bdf
+      labels:
+        app.kubernetes.io/instance: vaultsmith
+        app.kubernetes.io/name: vaultsmith
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: HTTP_ADDR
+              value: :8080
+            - name: AUTH_MODE
+              value: native
+            - name: OIDC_ISSUER_URL
+              value: https://zitadel.apps.homeops.wahner.dev
+            - name: OIDC_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  key: oidc-client-id
+                  name: vaultsmith-auth
+                  optional: false
+            - name: OIDC_REDIRECT_URL
+              value: https://vaultsmith.apps.homeops.wahner.dev/auth/callback
+            - name: PUBLIC_BASE_URL
+              value: https://vaultsmith.apps.homeops.wahner.dev
+            - name: OIDC_GROUPS_CLAIM
+              value: groups
+            - name: OIDC_SCOPES
+              value: openid profile email offline_access
+            - name: AUTHZ_POLICY_FILE
+              value: /etc/vaultsmith/policy/policy.csv
+            - name: SESSION_ABSOLUTE_LIFETIME
+              value: 8h
+            - name: SESSION_IDLE_LIFETIME
+              value: 30m
+            - name: COOKIE_SECURE
+              value: "true"
+            - name: COOKIE_SAME_SITE
+              value: lax
+            - name: REDIS_ADDR
+              value: vaultsmith-valkey:6379
+            - name: REDIS_USERNAME
+              value: default
+            - name: REDIS_DB
+              value: "0"
+            - name: REDIS_TLS
+              value: "false"
+            - name: REDIS_CONNECT_TIMEOUT
+              value: 5s
+            - name: REDIS_READ_TIMEOUT
+              value: 5s
+            - name: REDIS_WRITE_TIMEOUT
+              value: 5s
+            - name: REDIS_POOL_SIZE
+              value: "10"
+            - name: REDIS_REFRESH_LOCK_TTL
+              value: 15s
+            - name: REDIS_REFRESH_LOCK_WAIT
+              value: 250ms
+            - name: REDIS_REFRESH_LOCK_RETRY
+              value: 25ms
+            - name: REDIS_PROVIDER_TIMEOUT
+              value: 10s
+            - name: REDIS_KEY_PREFIX
+              value: 'vaultsmith:'
+            - name: CORS_ALLOWED_ORIGINS
+              value: ""
+            - name: MCP_ENABLED
+              value: "true"
+            - name: PROOFS_ENABLED
+              value: "false"
+            - name: CSRF_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: csrf-secret
+                  name: vaultsmith-auth
+                  optional: false
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: oidc-client-secret
+                  name: vaultsmith-auth
+                  optional: false
+            - name: REDIS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: default
+                  name: vaultsmith-valkey-stable
+                  optional: false
+            - name: VAULT_PROFILES_JSON
+              valueFrom:
+                configMapKeyRef:
+                  key: profiles.json
+                  name: vaultsmith
+            - name: VAULT_PASSWORD_DEV
+              valueFrom:
+                secretKeyRef:
+                  key: dev
+                  name: vaultsmith-passwords
+                  optional: false
+          image: ghcr.io/forgeplane-io/vaultsmith:v1.0.3@sha256:d3f8f605fbcee8d78f30915ff9c2224df2ff6f559154a8b8493104a6f29a00bf
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 2
+          name: vaultsmith
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 2
+          resources:
+            requests:
+              cpu: 5m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /etc/vaultsmith/policy
+              name: policy
+              readOnly: true
+      securityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: vaultsmith
+      volumes:
+        - configMap:
+            items:
+              - key: policy.csv
+                path: policy.csv
+            name: vaultsmith-policy
+          name: policy
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: vaultsmith
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: valkey
+    app.kubernetes.io/version: 9.2.2
+    helm.sh/chart: valkey-0.12.0
+  name: vaultsmith-valkey
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: vaultsmith
+      app.kubernetes.io/name: valkey
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        checksum/initconfig: 1ea9de6cf63181969570f5bdfb8719f0
+      labels:
+        app.kubernetes.io/instance: vaultsmith
+        app.kubernetes.io/name: valkey
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - /data/conf/valkey.conf
+          command:
+            - valkey-server
+          env:
+            - name: VALKEY_LOG_LEVEL
+              value: notice
+          image: docker.io/valkey/valkey:9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            exec:
+              command:
+                - valkey-cli
+                - ping
+            failureThreshold: 3
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            timeoutSeconds: 1
+          name: vaultsmith-valkey
+          ports:
+            - containerPort: 6379
+              name: tcp
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 15m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+          startupProbe:
+            exec:
+              command:
+                - valkey-cli
+                - ping
+            failureThreshold: 3
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            timeoutSeconds: 1
+          volumeMounts:
+            - mountPath: /data
+              name: valkey-data
+            - mountPath: /etc/valkey
+              name: valkey-acl
+      initContainers:
+        - command:
+            - /scripts/init.sh
+          image: docker.io/valkey/valkey:9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+          imagePullPolicy: IfNotPresent
+          name: vaultsmith-valkey-init
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 1000
+          volumeMounts:
+            - mountPath: /data
+              name: valkey-data
+            - mountPath: /scripts
+              name: scripts
+            - mountPath: /etc/valkey
+              name: valkey-acl
+            - mountPath: /valkey-users-secret
+              name: valkey-users-secret
+              readOnly: true
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: vaultsmith-valkey
+      volumes:
+        - configMap:
+            defaultMode: 365
+            name: vaultsmith-valkey-init-scripts
+          name: scripts
+        - emptyDir:
+            medium: Memory
+          name: valkey-acl
+        - name: valkey-users-secret
+          secret:
+            defaultMode: 256
+            secretName: vaultsmith-valkey-stable
+        - name: valkey-data
+          persistentVolumeClaim:
+            claimName: vaultsmith-valkey-v2
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: vaultsmith-auth
+  namespace: vaultsmith
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/Vaultsmith/VAULTSMITH_CSRF_SECRET
+      secretKey: csrf-secret
+    - remoteRef:
+        key: /kubernetes/Vaultsmith/VAULTSMITH_OIDC_CLIENT_ID
+      secretKey: oidc-client-id
+    - remoteRef:
+        key: /kubernetes/Vaultsmith/VAULTSMITH_OIDC_CLIENT_SECRET
+      secretKey: oidc-client-secret
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: vaultsmith-auth
+    template:
+      type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: vaultsmith-passwords
+  namespace: vaultsmith
+spec:
+  data:
+    - remoteRef:
+        key: Vaultsmith/VAULT_PASSWORD_DEV
+      secretKey: dev
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: vaultsmith-passwords
+    template:
+      type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: vaultsmith-valkey-stable
+  namespace: vaultsmith
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/Vaultsmith/VAULTSMITH_VALKEY_PASSWORD
+      secretKey: default
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: vaultsmith-valkey-stable
+    template:
+      type: Opaque
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: vaultsmith
+  namespace: envoy-gateway-system
+spec:
+  hostnames:
+    - vaultsmith.apps.homeops.wahner.dev
+  parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+      sectionName: https
+    - name: homelab-tailscale
+      namespace: envoy-gateway-system
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: vaultsmith
+          namespace: vaultsmith
+          port: 8080
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: vaultsmith-legacy-http
+  namespace: envoy-gateway-system
+spec:
+  hostnames:
+    - vaultsmith.homeops.wahner.dev
+  parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+      sectionName: http
+    - name: homelab-tailscale
+      namespace: envoy-gateway-system
+      sectionName: http
+  rules:
+    - filters:
+        - requestRedirect:
+            hostname: vaultsmith.apps.homeops.wahner.dev
+            port: 443
+            scheme: https
+            statusCode: 301
+          type: RequestRedirect
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: vaultsmith-gateway
+  namespace: vaultsmith
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: envoy-gateway-system
+  to:
+    - group: ""
+      kind: Service
+      name: vaultsmith
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  annotations:
+    helm.sh/hook: test
+  labels:
+    app.kubernetes.io/instance: vaultsmith
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: vaultsmith
+    app.kubernetes.io/version: 1.0.3
+    helm.sh/chart: vaultsmith-1.0.3
+  name: vaultsmith-test
+spec:
+  containers:
+    - args:
+        - -qO-
+        - http://vaultsmith:8080/healthz
+      command:
+        - wget
+      image: busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+      name: wget
+      resources:
+        requests:
+          cpu: 5m
+          memory: 16Mi
+  restartPolicy: Never
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  annotations:
+    helm.sh/hook: test
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+  labels:
+    app.kubernetes.io/instance: vaultsmith
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: valkey
+    app.kubernetes.io/version: 9.2.2
+    helm.sh/chart: valkey-0.12.0
+  name: vaultsmith-valkey-test-auth-existing
+spec:
+  containers:
+    - command:
+        - sh
+        - -c
+        - |
+          set -e
+          echo "Testing authentication with usersExistingSecret..."
+          TLS_FLAGS=""
+
+          # Test basic connection (no auth - will fail if auth is properly configured)
+          PING_RESULT=$(valkey-cli -h vaultsmith-valkey -p 6379 $TLS_FLAGS PING 2>&1 || true)
+          if [ "$PING_RESULT" = "PONG" ]; then
+            echo "✗ Authentication test failed: server allows unauthenticated access"
+            exit 1
+          fi
+
+          echo "✓ Authentication is enforced (unauthenticated access denied)"
+          echo "✓ Received expected error: $PING_RESULT"
+          echo "⚠ Manual verification recommended for usersExistingSecret configuration"
+          exit 0
+      image: docker.io/valkey/valkey:9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+      name: test-auth
+      resources:
+        requests:
+          cpu: 5m
+          memory: 16Mi
+      volumeMounts:
+        - mountPath: /valkey-users-secret
+          name: valkey-users-secret
+          readOnly: true
+  restartPolicy: Never
+  volumes:
+    - name: valkey-users-secret
+      secret:
+        secretName: vaultsmith-valkey-stable

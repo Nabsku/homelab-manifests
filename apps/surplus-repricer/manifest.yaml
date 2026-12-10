@@ -1,0 +1,180 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: surplus-repricer-state
+  namespace: surplus-repricer
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: longhorn-v2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: surplus-repricer
+  namespace: surplus-repricer
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: surplus-repricer
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: surplus-repricer
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - --watch
+            - --apply
+          env:
+            - name: SURPLUS_SELLER_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: SURPLUS_SELLER_KEY
+                  name: surplus-repricer
+          image: ghcr.io/nabsku/surplus-repricer:alert-ed5e984fb0f6@sha256:ed5e984fb0f68ba6d7b9c19dde1fb9971f506e068457c896d017465016f19c18
+          name: surplus-repricer
+          readinessProbe:
+            exec:
+              command:
+                - /usr/local/bin/surplus-repricer
+                - --ready
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /state
+              name: state
+            - mountPath: /run/repricer
+              name: readiness
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      imagePullSecrets:
+        - name: surplus-repricer-ghcr-pull
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      securityContext:
+        fsGroup: 65532
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: state
+          persistentVolumeClaim:
+            claimName: surplus-repricer-state
+        - emptyDir: {}
+          name: readiness
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: surplus-repricer-external
+  namespace: surplus-repricer
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: api.surplusintelligence.ai
+        - matchName: www.surplusintelligence.ai
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: '*'
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: surplus-repricer
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: surplus-repricer
+  namespace: surplus-repricer
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/SurplusRepricer/SURPLUS_SELLER_KEY
+      secretKey: SURPLUS_SELLER_KEY
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: surplus-repricer
+    template:
+      type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: surplus-repricer-ghcr-pull
+  namespace: surplus-repricer
+spec:
+  data:
+    - remoteRef:
+        key: ARC/KUBIOSITY_GHCR_PULL_TOKEN
+      secretKey: token
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: surplus-repricer-ghcr-pull
+    template:
+      data:
+        .dockerconfigjson: '{"auths":{"ghcr.io":{"auth":"{{ printf "%s:%s" "Nabsku" .token | b64enc }}"}}}'
+      type: kubernetes.io/dockerconfigjson
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: surplus-repricer
+  namespace: surplus-repricer
+spec:
+  egress: []
+  ingress: []
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: surplus-repricer
+  policyTypes:
+    - Ingress
+    - Egress

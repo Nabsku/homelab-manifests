@@ -1,0 +1,580 @@
+allowVolumeExpansion: true
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "false"
+  name: longhorn-bookshelf
+parameters:
+  backupTargetName: default
+  dataEngine: v1
+  dataLocality: best-effort
+  disableRevisionCounter: "true"
+  fromBackup: ""
+  fsType: ext4
+  numberOfReplicas: "2"
+  replicaSoftAntiAffinity: disabled
+  staleReplicaTimeout: "30"
+  unmapMarkSnapChainRemoved: ignored
+provisioner: driver.longhorn.io
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: bookshelf
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: bookshelf
+    app.kubernetes.io/service: bookshelf
+    helm.sh/chart: app-template-5.4.0
+  name: bookshelf
+  namespace: sabnzbd
+spec:
+  ports:
+    - name: calibre
+      port: 8081
+      protocol: TCP
+      targetPort: calibre
+    - name: http
+      port: 8787
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/controller: main
+    app.kubernetes.io/instance: bookshelf
+    app.kubernetes.io/name: bookshelf
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    recurring-job.longhorn.io/app-config-nightly: enabled
+    recurring-job.longhorn.io/rebuild-base-daily: enabled
+    recurring-job.longhorn.io/source: enabled
+  name: bookshelf-config-v2
+  namespace: sabnzbd
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: longhorn-v2
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: calibre-library-v2
+  namespace: sabnzbd
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: longhorn-v2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/controller: main
+    app.kubernetes.io/instance: bookshelf
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: bookshelf
+    helm.sh/chart: app-template-5.4.0
+  name: bookshelf
+  namespace: sabnzbd
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/controller: main
+      app.kubernetes.io/instance: bookshelf
+      app.kubernetes.io/name: bookshelf
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/controller: main
+        app.kubernetes.io/instance: bookshelf
+        app.kubernetes.io/name: bookshelf
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - umask 077; exec /app/readarr/bin/Readarr -nobrowser -data=/config
+          command:
+            - /bin/sh
+            - -c
+          env:
+            - name: HOME
+              value: /config
+            - name: READARR__APP__INSTANCENAME
+              value: Bookshelf
+            - name: READARR__APP__LAUNCHBROWSER
+              value: "false"
+            - name: READARR__AUTH__APIKEY
+              valueFrom:
+                secretKeyRef:
+                  key: api-key
+                  name: bookshelf
+            - name: READARR__AUTH__METHOD
+              value: Forms
+            - name: READARR__AUTH__REQUIRED
+              value: Enabled
+            - name: READARR__SERVER__BINDADDRESS
+              value: '*'
+            - name: READARR__SERVER__PORT
+              value: "8787"
+            - name: READARR__UPDATE__AUTOMATICALLY
+              value: "false"
+            - name: READARR__UPDATE__MECHANISM
+              value: Docker
+            - name: TMPDIR
+              value: /tmp
+          image: ghcr.io/pennydreadful/bookshelf:hardcover@sha256:67498dd5ece516867d72ee642abd6c1a66b36a135c8f7da0127109564372beb1
+          name: bookshelf
+          ports:
+            - containerPort: 8787
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: http
+          resources:
+            requests:
+              cpu: 35m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /tmp
+              name: bookshelf-tmp
+            - mountPath: /config
+              name: config
+            - mountPath: /books
+              name: library
+              subPath: library
+            - mountPath: /media/downloads
+              name: media
+              subPath: downloads
+          workingDir: /app/readarr/bin
+        - args:
+            - umask 077; exec /opt/calibre/calibre-server /books --port 8081 --enable-auth --auth-mode basic --userdb /config/users.sqlite --disable-use-bonjour
+          command:
+            - /bin/sh
+            - -c
+          env:
+            - name: CALIBRE_CONFIG_DIRECTORY
+              value: /config
+            - name: HOME
+              value: /config
+            - name: QT_QPA_PLATFORM
+              value: offscreen
+          image: ghcr.io/linuxserver/calibre:version-v9.19.0@sha256:074faf69f7ae1d54025249e4f2234d9c81d249e2adedcd77537de5ee361515e5
+          name: calibre
+          ports:
+            - containerPort: 8081
+              name: calibre
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8081/ajax/library-info)" = 401
+          resources:
+            requests:
+              cpu: 15m
+              memory: 192Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /tmp
+              name: calibre-tmp
+            - mountPath: /config
+              name: library
+              subPath: config
+            - mountPath: /books
+              name: library
+              subPath: library
+        - args:
+            - |
+              set -eu
+              cat > /tmp/nginx.conf <<'NGINX'
+              pid /tmp/calibre-compat.pid;
+              error_log /dev/stderr warn;
+              events {}
+              http {
+                  access_log off;
+                  client_max_body_size 0;
+                  client_header_timeout 100s;
+                  client_body_timeout 100s;
+                  client_body_temp_path /tmp/nginx-client;
+                  proxy_temp_path /tmp/nginx-proxy;
+                  fastcgi_temp_path /tmp/nginx-fastcgi;
+                  uwsgi_temp_path /tmp/nginx-uwsgi;
+                  scgi_temp_path /tmp/nginx-scgi;
+                  proxy_http_version 1.1;
+                  proxy_request_buffering off;
+                  proxy_buffering off;
+                  proxy_connect_timeout 100s;
+                  proxy_send_timeout 100s;
+                  proxy_read_timeout 100s;
+                  map $request_method $calibre_status_method {
+                      default $request_method;
+                      GET POST;
+                  }
+                  server {
+                      listen 127.0.0.1:8082;
+                      location ~ ^/conversion/status/[0-9]+$ {
+                          proxy_method $calibre_status_method;
+                          proxy_pass http://127.0.0.1:8081;
+                      }
+                      location / {
+                          proxy_pass http://127.0.0.1:8081;
+                      }
+                  }
+              }
+              NGINX
+              exec /usr/sbin/nginx -c /tmp/nginx.conf -g 'daemon off;'
+          command:
+            - /bin/sh
+            - -c
+          image: ghcr.io/linuxserver/calibre:version-v9.19.0@sha256:074faf69f7ae1d54025249e4f2234d9c81d249e2adedcd77537de5ee361515e5
+          name: calibre-compat
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - test "$(curl --noproxy '*' --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8082/ajax/library-info)" = 401
+          resources:
+            requests:
+              cpu: 15m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /tmp
+              name: calibre-compat-tmp
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      hostIPC: false
+      hostNetwork: false
+      hostPID: false
+      initContainers:
+        - args:
+            - |
+              set -eu
+              umask 077
+              mkdir -p /calibre/config /calibre/library
+              if [ ! -e /calibre/config/users.sqlite ]; then
+                if [ -e /calibre/config/users.sqlite.new ]; then
+                  echo 'Calibre initialization interrupted: inspect users.sqlite.new before retrying' >&2
+                  exit 1
+                fi
+                username="$(cat /credentials/username)"
+                : "${username:?Calibre username is empty}"
+                /opt/calibre/calibre-server --userdb /calibre/config/users.sqlite.new --manage-users -- add "$username" < /credentials/password
+                chmod 600 /calibre/config/users.sqlite.new
+                mv /calibre/config/users.sqlite.new /calibre/config/users.sqlite
+              fi
+              /opt/calibre/calibredb list --with-library /calibre/library > /dev/null
+          command:
+            - /bin/sh
+            - -c
+          env:
+            - name: CALIBRE_CONFIG_DIRECTORY
+              value: /calibre/config
+            - name: HOME
+              value: /calibre/config
+            - name: QT_QPA_PLATFORM
+              value: offscreen
+          image: ghcr.io/linuxserver/calibre:version-v9.19.0@sha256:074faf69f7ae1d54025249e4f2234d9c81d249e2adedcd77537de5ee361515e5
+          name: calibre-library
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /tmp
+              name: calibre-tmp
+            - mountPath: /credentials
+              name: credentials
+              readOnly: true
+            - mountPath: /calibre
+              name: library
+      securityContext:
+        fsGroup: 65534
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 65534
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: default
+      volumes:
+        - emptyDir: {}
+          name: bookshelf-tmp
+        - emptyDir: {}
+          name: calibre-compat-tmp
+        - emptyDir: {}
+          name: calibre-tmp
+        - name: config
+          persistentVolumeClaim:
+            claimName: bookshelf-config-v2
+        - name: credentials
+          secret:
+            defaultMode: 288
+            secretName: calibre
+        - name: library
+          persistentVolumeClaim:
+            claimName: calibre-library-v2
+        - name: media
+          persistentVolumeClaim:
+            claimName: media-library-v2
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: bookshelf
+  namespace: sabnzbd
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: hardcover.bookinfo.pro
+        - matchName: treasure-maps.com
+        - matchName: file.treasure-maps.com
+        - matchName: api.nzbgeek.info
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: '*'
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: bookshelf
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: bookshelf
+  namespace: sabnzbd
+spec:
+  data:
+    - remoteRef:
+        key: Bookshelf/BOOKSHELF_API_KEY
+      secretKey: api-key
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: bookshelf
+    template:
+      type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: calibre
+  namespace: sabnzbd
+spec:
+  data:
+    - remoteRef:
+        key: Calibre/CALIBRE_PASSWORD
+      secretKey: password
+    - remoteRef:
+        key: Calibre/CALIBRE_USERNAME
+      secretKey: username
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: calibre
+    template:
+      type: Opaque
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: bookshelf
+  namespace: envoy-gateway-system
+spec:
+  hostnames:
+    - bookshelf.apps.homeops.wahner.dev
+  parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+      sectionName: https
+    - name: homelab-tailscale
+      namespace: envoy-gateway-system
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: bookshelf
+          namespace: sabnzbd
+          port: 8787
+      filters:
+        - requestHeaderModifier:
+            remove:
+              - X-Forwarded-Host
+          type: RequestHeaderModifier
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: calibre
+  namespace: envoy-gateway-system
+spec:
+  hostnames:
+    - calibre.apps.homeops.wahner.dev
+  parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+      sectionName: https
+    - name: homelab-tailscale
+      namespace: envoy-gateway-system
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: bookshelf
+          namespace: sabnzbd
+          port: 8081
+      filters:
+        - requestHeaderModifier:
+            remove:
+              - X-Forwarded-Host
+          type: RequestHeaderModifier
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: bookshelf-gateway
+  namespace: sabnzbd
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: envoy-gateway-system
+  to:
+    - group: ""
+      kind: Service
+      name: bookshelf
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: bookshelf
+  namespace: sabnzbd
+spec:
+  egress:
+    - ports:
+        - port: 8080
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sabnzbd
+    - ports:
+        - port: 9696
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: prowlarr
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prowlarr
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+      ports:
+        - port: 8787
+          protocol: TCP
+        - port: 8081
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: prowlarr
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prowlarr
+      ports:
+        - port: 8787
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: bookshelf
+  policyTypes:
+    - Ingress
+    - Egress

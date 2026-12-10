@@ -1,0 +1,254 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vector
+  namespace: vector-logs
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: vector-logs
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - nodes
+      - pods
+    verbs:
+      - list
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vector-logs
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: vector-logs
+subjects:
+  - kind: ServiceAccount
+    name: vector
+    namespace: vector-logs
+---
+apiVersion: v1
+data:
+  vector.yaml: |
+    data_dir: /state
+    sources:
+      pods:
+        type: kubernetes_logs
+        insert_namespace_fields: false
+        glob_minimum_cooldown_ms: 15000
+    transforms:
+      since_cutover:
+        type: filter
+        inputs: [pods]
+        # Keep the first line of new Pods without sending logs from before our first start.
+        condition: >-
+          timestamp!(.timestamp) >= parse_timestamp!(get_env_var!("VECTOR_CUTOVER_AT"), format: "%+")
+      log_fields:
+        type: remap
+        inputs: [since_cutover]
+        # Keep the existing log fields without storing Pod annotations or labels.
+        source: |
+          . = {
+            "message": .message,
+            "timestamp": .timestamp,
+            "cluster": "homelab",
+            "namespace": .kubernetes.pod_namespace,
+            "container": .kubernetes.container_name,
+            "pod": .kubernetes.pod_name,
+            "collector": "vector",
+          }
+    sinks:
+      victorialogs:
+        type: http
+        inputs: [log_fields]
+        uri: http://victorialogs.victorialogs.svc.cluster.local:9428/insert/jsonline?_stream_fields=cluster,namespace,container&_msg_field=message&_time_field=timestamp
+        compression: gzip
+        encoding:
+          codec: json
+        framing:
+          method: newline_delimited
+        healthcheck:
+          uri: http://victorialogs.victorialogs.svc.cluster.local:9428/health
+kind: ConfigMap
+metadata:
+  name: vector-md7f4c5hfc
+  namespace: vector-logs
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: vector
+  namespace: vector-logs
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: vector
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vector
+        vector.dev/exclude: "true"
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - |
+              # Keep the first start time across collector restarts.
+              if [ ! -e /state/cutover ]; then
+                date -u +%Y-%m-%dT%H:%M:%S.%NZ > /state/.cutover
+                mv /state/.cutover /state/cutover
+              fi
+              VECTOR_CUTOVER_AT="$(cat /state/cutover)"
+              export VECTOR_CUTOVER_AT
+              exec vector --config /etc/vector/vector.yaml
+          command:
+            - /bin/sh
+            - -ec
+          env:
+            - name: VECTOR_SELF_NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          image: docker.io/timberio/vector:0.63.0-debian@sha256:2539fba41503cb254d07478067d3f2d5fef14c131169ead5ab6ce575bb1e3a64
+          name: vector
+          resources:
+            requests:
+              cpu: 10m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /var/log/pods
+              name: pod-logs
+              readOnly: true
+            - mountPath: /state
+              name: state
+            - mountPath: /etc/vector
+              name: config
+              readOnly: true
+            - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              name: api
+              readOnly: true
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      initContainers:
+        - command:
+            - chown
+            - 65532:65532
+            - /state
+          image: docker.io/library/busybox:1.38.0@sha256:f97baa533a26513c453a362be331a43eb60214302f449c16571b23cea141dce4
+          name: own-checkpoint
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              add:
+                - CHOWN
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsGroup: 0
+            runAsNonRoot: false
+            runAsUser: 0
+          volumeMounts:
+            - mountPath: /state
+              name: state
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        kubernetes.io/os: linux
+      securityContext:
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+        supplementalGroups:
+          - 0
+        supplementalGroupsPolicy: Strict
+      serviceAccountName: vector
+      tolerations:
+        - effect: NoSchedule
+          key: node-role.kubernetes.io/control-plane
+          operator: Exists
+        - effect: NoSchedule
+          key: homelab.wahner.dev/runtime
+          value: kata
+      volumes:
+        - hostPath:
+            path: /var/log/pods
+            type: Directory
+          name: pod-logs
+        - hostPath:
+            path: /var/lib/vector-logs
+            type: DirectoryOrCreate
+          name: state
+        - configMap:
+            name: vector-md7f4c5hfc
+          name: config
+        - name: api
+          projected:
+            sources:
+              - serviceAccountToken:
+                  path: token
+              - configMap:
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+                  name: kube-root-ca.crt
+              - downwardAPI:
+                  items:
+                    - fieldRef:
+                        fieldPath: metadata.namespace
+                      path: namespace
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  name: vector
+  namespace: vector-logs
+spec:
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: victorialogs
+            k8s:app.kubernetes.io/name: victoria-logs-single
+            k8s:io.kubernetes.pod.namespace: victorialogs
+      toPorts:
+        - ports:
+            - port: "9428"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: victorialogs.victorialogs.svc.cluster.local
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: vector

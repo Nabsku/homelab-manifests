@@ -1,0 +1,390 @@
+allowVolumeExpansion: true
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "false"
+  name: longhorn-prowlarr
+parameters:
+  backupTargetName: default
+  dataEngine: v1
+  dataLocality: best-effort
+  disableRevisionCounter: "true"
+  fromBackup: ""
+  fsType: ext4
+  numberOfReplicas: "2"
+  replicaSoftAntiAffinity: disabled
+  staleReplicaTimeout: "30"
+  unmapMarkSnapChainRemoved: ignored
+provisioner: driver.longhorn.io
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: prowlarr
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: prowlarr
+    app.kubernetes.io/service: prowlarr
+    helm.sh/chart: app-template-5.4.0
+  name: prowlarr
+  namespace: prowlarr
+spec:
+  ports:
+    - name: http
+      port: 9696
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: prowlarr
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    recurring-job.longhorn.io/app-config-nightly: enabled
+    recurring-job.longhorn.io/rebuild-base-daily: enabled
+    recurring-job.longhorn.io/source: enabled
+  name: prowlarr-config-v2
+  namespace: prowlarr
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: longhorn-v2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/controller: main
+    app.kubernetes.io/instance: prowlarr
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: prowlarr
+    helm.sh/chart: app-template-5.4.0
+  name: prowlarr
+  namespace: prowlarr
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: prowlarr
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/controller: main
+        app.kubernetes.io/instance: prowlarr
+        app.kubernetes.io/name: prowlarr
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - umask 077; exec /app/bin/Prowlarr --nobrowser --data=/config
+          command:
+            - /bin/sh
+            - -c
+          env:
+            - name: HOME
+              value: /config
+            - name: PROWLARR__APP__INSTANCENAME
+              value: Prowlarr
+            - name: PROWLARR__APP__LAUNCHBROWSER
+              value: "false"
+            - name: PROWLARR__AUTH__APIKEY
+              valueFrom:
+                secretKeyRef:
+                  key: api-key
+                  name: prowlarr
+            - name: PROWLARR__AUTH__ENABLED
+              value: "true"
+            - name: PROWLARR__AUTH__REQUIRED
+              value: Enabled
+            - name: PROWLARR__LOG__ANALYTICSENABLED
+              value: "false"
+            - name: PROWLARR__SERVER__BINDADDRESS
+              value: '*'
+            - name: PROWLARR__SERVER__PORT
+              value: "9696"
+            - name: PROWLARR__SERVER__TRUSTEDNETWORKS
+              value: 10.244.0.0/16
+            - name: PROWLARR__UPDATE__AUTOMATICALLY
+              value: "false"
+            - name: PROWLARR__UPDATE__MECHANISM
+              value: Docker
+          image: ghcr.io/hotio/prowlarr:release-3.1.0.5799@sha256:6a1f9759039bff6585f15cae7a72dd059bdfa3e3debda04aff652bf2ecdd135f
+          name: prowlarr
+          ports:
+            - containerPort: 9696
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: http
+          resources:
+            requests:
+              cpu: 20m
+              memory: 320Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /config
+              name: config
+            - mountPath: /tmp
+              name: tmp
+          workingDir: /app/bin
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: true
+      hostIPC: false
+      hostNetwork: false
+      hostPID: false
+      securityContext:
+        fsGroup: 65534
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 65534
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: default
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: prowlarr-config-v2
+        - emptyDir: {}
+          name: tmp
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/instance: prowlarr
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: prowlarr
+    helm.sh/chart: app-template-5.4.0
+  name: prowlarr
+  namespace: prowlarr
+spec:
+  egress:
+    - toEntities:
+        - world
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: '*'
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: prowlarr
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  labels:
+    app.kubernetes.io/instance: prowlarr
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: prowlarr
+    helm.sh/chart: app-template-5.4.0
+  name: prowlarr
+  namespace: prowlarr
+spec:
+  data:
+    - remoteRef:
+        key: Prowlarr/PROWLARR_API_KEY
+      secretKey: api-key
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: prowlarr
+    template:
+      type: Opaque
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  labels:
+    app.kubernetes.io/instance: prowlarr
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: prowlarr
+    helm.sh/chart: app-template-5.4.0
+  name: prowlarr
+  namespace: envoy-gateway-system
+spec:
+  hostnames:
+    - prowlarr.apps.homeops.wahner.dev
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: homelab
+      namespace: envoy-gateway-system
+      sectionName: https
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: homelab-tailscale
+      namespace: envoy-gateway-system
+      sectionName: https
+  rules:
+    - backendRefs:
+        - group: ""
+          kind: Service
+          name: prowlarr
+          namespace: prowlarr
+          port: 9696
+          weight: 1
+      filters:
+        - requestHeaderModifier:
+            remove:
+              - X-Forwarded-Host
+          type: RequestHeaderModifier
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  labels:
+    app.kubernetes.io/instance: prowlarr
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: prowlarr
+    helm.sh/chart: app-template-5.4.0
+  name: prowlarr-gateway
+  namespace: prowlarr
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: envoy-gateway-system
+  to:
+    - group: ""
+      kind: Service
+      name: prowlarr
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/instance: prowlarr
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: prowlarr
+    helm.sh/chart: app-template-5.4.0
+  name: prowlarr
+  namespace: prowlarr
+spec:
+  egress:
+    - ports:
+        - port: 8080
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: sabnzbd
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sabnzbd
+    - ports:
+        - port: 8989
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: sabnzbd
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sonarr
+    - ports:
+        - port: 7878
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: sabnzbd
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: radarr
+    - ports:
+        - port: 8787
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: sabnzbd
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: bookshelf
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: sabnzbd
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: sonarr
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: sabnzbd
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: radarr
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: sabnzbd
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: bookshelf
+      ports:
+        - port: 9696
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: prowlarr
+  policyTypes:
+    - Ingress
+    - Egress

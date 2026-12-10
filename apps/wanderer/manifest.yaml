@@ -1,0 +1,1245 @@
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/instance: wanderer
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: wanderer
+    app.kubernetes.io/version: 0.21.2
+    helm.sh/chart: wanderer-0.4.3
+  name: wanderer
+  namespace: wanderer
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/component: database
+    app.kubernetes.io/instance: wanderer
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: wanderer
+    app.kubernetes.io/version: 0.21.2
+    helm.sh/chart: wanderer-0.4.3
+  name: wanderer-database
+  namespace: wanderer
+spec:
+  ports:
+    - name: http
+      port: 8090
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/component: database
+    app.kubernetes.io/instance: wanderer
+    app.kubernetes.io/name: wanderer
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/component: search
+    app.kubernetes.io/instance: wanderer
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: wanderer
+    app.kubernetes.io/version: 0.21.2
+    helm.sh/chart: wanderer-0.4.3
+  name: wanderer-search
+  namespace: wanderer
+spec:
+  ports:
+    - name: http
+      port: 7700
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/component: search
+    app.kubernetes.io/instance: wanderer
+    app.kubernetes.io/name: wanderer
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/component: web
+    app.kubernetes.io/instance: wanderer
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: wanderer
+    app.kubernetes.io/version: 0.21.2
+    helm.sh/chart: wanderer-0.4.3
+  name: wanderer-web
+  namespace: wanderer
+spec:
+  ports:
+    - name: http
+      port: 3000
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/component: web
+    app.kubernetes.io/instance: wanderer
+    app.kubernetes.io/name: wanderer
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    homeops.wahner.dev/migration: wanderer-database-v2-20261115
+  name: wanderer-database-data-v2
+  namespace: wanderer
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+  storageClassName: longhorn-v2
+  volumeMode: Filesystem
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    homeops.wahner.dev/migration: wanderer-plugins-v2-20261115
+  name: wanderer-database-plugins-v2
+  namespace: wanderer
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+  storageClassName: longhorn-v2
+  volumeMode: Filesystem
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    homeops.wahner.dev/migration: wanderer-garmin-sync-v2-20261119
+  name: wanderer-garmin-sync-v2
+  namespace: wanderer
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: longhorn-v2
+  volumeMode: Filesystem
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    homeops.wahner.dev/migration: wanderer-search-v2-20261113
+  name: wanderer-search-data-v2
+  namespace: wanderer
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+  storageClassName: longhorn-v2
+  volumeMode: Filesystem
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    homeops.wahner.dev/migration: wanderer-web-uploads-v2-20261116
+  name: wanderer-web-uploads-v2
+  namespace: wanderer
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+  storageClassName: longhorn-v2
+  volumeMode: Filesystem
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/component: web
+    app.kubernetes.io/instance: wanderer
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: wanderer
+    app.kubernetes.io/version: 0.21.2
+    helm.sh/chart: wanderer-0.4.3
+  name: wanderer-web
+  namespace: wanderer
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: web
+      app.kubernetes.io/instance: wanderer
+      app.kubernetes.io/name: wanderer
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        checksum/wanderer-secret: e617f20f224076de5b2b1fb1a81f014e78d8fbc5b033a7f628f4077121100484
+      labels:
+        app.kubernetes.io/component: web
+        app.kubernetes.io/instance: wanderer
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: wanderer
+        app.kubernetes.io/version: 0.21.2
+        helm.sh/chart: wanderer-0.4.3
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: POCKETBASE_PROXY_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: pocketbase-proxy-secret
+                  name: wanderer-secrets
+            - name: ORIGIN
+              value: https://wanderer.apps.homeops.wahner.dev
+            - name: MEILI_URL
+              value: http://wanderer-search:7700
+            - name: BODY_SIZE_LIMIT
+              value: "104857600"
+            - name: PUBLIC_POCKETBASE_URL
+              value: https://wanderer-pb.apps.homeops.wahner.dev
+            - name: PUBLIC_DISABLE_SIGNUP
+              value: "false"
+            - name: PUBLIC_PRIVATE_INSTANCE
+              value: "true"
+            - name: PUBLIC_MAP_MAX_POLYLINES
+              value: "100"
+            - name: VALHALLA_URL
+              value: https://valhalla1.openstreetmap.de
+            - name: NOMINATIM_URL
+              value: https://nominatim.openstreetmap.org
+            - name: OVERPASS_API_URL
+              value: https://overpass-api.de
+            - name: UPLOAD_FOLDER
+              value: /app/uploads
+          image: docker.io/flomp/wanderer-web:v0.21.2@sha256:849f63732d3e751f077c1567bda77aebc68c8b5691271cb418e10efbcf2f364f
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            periodSeconds: 15
+            tcpSocket:
+              port: http
+            timeoutSeconds: 5
+          name: web
+          ports:
+            - containerPort: 3000
+              name: http
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            limits: {}
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          startupProbe:
+            failureThreshold: 30
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+          volumeMounts:
+            - mountPath: /app/uploads
+              name: uploads
+            - mountPath: /tmp
+              name: tmp
+      initContainers:
+        - args:
+            - until curl --fail --silent --show-error --max-time 5 http://wanderer-database:8090/health && curl --fail --silent --show-error --max-time 5 http://wanderer-search:7700/health; do sleep 2; done
+          command:
+            - /bin/sh
+            - -ec
+          image: docker.io/curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+          imagePullPolicy: IfNotPresent
+          name: wait-for-dependencies
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: wanderer
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - name: uploads
+          persistentVolumeClaim:
+            claimName: wanderer-web-uploads-v2
+        - emptyDir: {}
+          name: tmp
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    app.kubernetes.io/component: database
+    app.kubernetes.io/instance: wanderer
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: wanderer
+    app.kubernetes.io/version: 0.21.2
+    helm.sh/chart: wanderer-0.4.3
+  name: wanderer-database
+  namespace: wanderer
+spec:
+  podManagementPolicy: OrderedReady
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: database
+      app.kubernetes.io/instance: wanderer
+      app.kubernetes.io/name: wanderer
+  serviceName: wanderer-database
+  template:
+    metadata:
+      annotations:
+        checksum/wanderer-secret: e617f20f224076de5b2b1fb1a81f014e78d8fbc5b033a7f628f4077121100484
+      labels:
+        app.kubernetes.io/component: database
+        app.kubernetes.io/instance: wanderer
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: wanderer
+        app.kubernetes.io/version: 0.21.2
+        helm.sh/chart: wanderer-0.4.3
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - --encryptionEnv=POCKETBASE_ENCRYPTION_KEY
+          env:
+            - name: POCKETBASE_PROXY_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: pocketbase-proxy-secret
+                  name: wanderer-secrets
+            - name: ORIGIN
+              value: https://wanderer.apps.homeops.wahner.dev
+            - name: MEILI_URL
+              value: http://wanderer-search:7700
+            - name: MEILI_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: meili-master-key
+                  name: wanderer-secrets
+            - name: POCKETBASE_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: pocketbase-encryption-key
+                  name: wanderer-secrets
+            - name: POCKETBASE_CRON_SYNC_SCHEDULE
+              value: 0 2 * * *
+          image: docker.io/flomp/wanderer-db:v0.21.2@sha256:2f8d7f29c2a473dce8e84b1a33ac3a692a21238c39b6757fa0e0162542d85865
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+          name: database
+          ports:
+            - containerPort: 8090
+              name: http
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            limits: {}
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          startupProbe:
+            failureThreshold: 30
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+          volumeMounts:
+            - mountPath: /pb_data
+              name: database-data
+            - mountPath: /data/plugins
+              name: database-plugins
+            - mountPath: /tmp
+              name: tmp
+      initContainers:
+        - args:
+            - until curl --fail --silent --show-error --max-time 5 http://wanderer-search:7700/health; do sleep 2; done
+          command:
+            - /bin/sh
+            - -ec
+          image: docker.io/curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+          imagePullPolicy: IfNotPresent
+          name: wait-for-search
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: wanderer
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - name: database-data
+          persistentVolumeClaim:
+            claimName: wanderer-database-data-v2
+        - name: database-plugins
+          persistentVolumeClaim:
+            claimName: wanderer-database-plugins-v2
+        - emptyDir: {}
+          name: tmp
+  updateStrategy:
+    type: RollingUpdate
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  labels:
+    app.kubernetes.io/component: search
+    app.kubernetes.io/instance: wanderer
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: wanderer
+    app.kubernetes.io/version: 0.21.2
+    helm.sh/chart: wanderer-0.4.3
+  name: wanderer-search
+  namespace: wanderer
+spec:
+  podManagementPolicy: OrderedReady
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: search
+      app.kubernetes.io/instance: wanderer
+      app.kubernetes.io/name: wanderer
+  serviceName: wanderer-search
+  template:
+    metadata:
+      annotations:
+        checksum/wanderer-secret: e617f20f224076de5b2b1fb1a81f014e78d8fbc5b033a7f628f4077121100484
+      labels:
+        app.kubernetes.io/component: search
+        app.kubernetes.io/instance: wanderer
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: wanderer
+        app.kubernetes.io/version: 0.21.2
+        helm.sh/chart: wanderer-0.4.3
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: MEILI_ENV
+              value: production
+            - name: MEILI_NO_ANALYTICS
+              value: "true"
+            - name: MEILI_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: meili-master-key
+                  name: wanderer-secrets
+            - name: MEILI_UPGRADE_DB
+              value: "true"
+          image: docker.io/getmeili/meilisearch:v1.60.0@sha256:baad19324a589607f2d3782923ebbfecc20c1fd57e09a2491234256d35f269c3
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+          name: search
+          ports:
+            - containerPort: 7700
+              name: http
+              protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            limits: {}
+            requests:
+              cpu: 100m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          startupProbe:
+            failureThreshold: 30
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+          volumeMounts:
+            - mountPath: /meili_data
+              name: search-data
+            - mountPath: /tmp
+              name: tmp
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: wanderer
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - name: search-data
+          persistentVolumeClaim:
+            claimName: wanderer-search-data-v2
+        - emptyDir: {}
+          name: tmp
+  updateStrategy:
+    type: RollingUpdate
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  labels:
+    app.kubernetes.io/component: garmin-sync
+    app.kubernetes.io/instance: wanderer
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: wanderer
+    app.kubernetes.io/version: 0.21.2
+    helm.sh/chart: wanderer-0.4.3
+  name: wanderer-garmin-sync
+  namespace: wanderer
+spec:
+  concurrencyPolicy: Forbid
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/component: garmin-sync
+        app.kubernetes.io/instance: wanderer
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: wanderer
+        app.kubernetes.io/version: 0.21.2
+        helm.sh/chart: wanderer-0.4.3
+    spec:
+      activeDeadlineSeconds: 21600
+      backoffLimit: 4
+      template:
+        metadata:
+          annotations: null
+          labels:
+            app.kubernetes.io/component: garmin-sync
+            app.kubernetes.io/instance: wanderer
+            app.kubernetes.io/managed-by: Helm
+            app.kubernetes.io/name: wanderer
+            app.kubernetes.io/version: 0.21.2
+            helm.sh/chart: wanderer-0.4.3
+        spec:
+          automountServiceAccountToken: false
+          containers:
+            - env:
+                - name: SYNC_SOURCES
+                  value: garmin
+                - name: WANDERER_URL
+                  value: http://wanderer-web:3000
+                - name: WANDERER_API_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      key: api-token
+                      name: wanderer-garmin-sync
+                - name: SYNC_DATA_DIR
+                  value: /data
+                - name: SYNC_INBOX_DIR
+                  value: /data/inbox
+                - name: SYNC_ARCHIVE_DIR
+                  value: /data/archive
+                - name: SYNC_MANIFEST
+                  value: /data/state/manifest.json
+                - name: GARMINTOKENS
+                  value: /data/state/garmin_tokens.json
+                - name: FIT_MODE
+                  value: preserve
+                - name: GARMIN_DOWNLOAD_FORMAT
+                  value: original
+                - name: GARMIN_PAGE_SIZE
+                  value: "1000"
+                - name: GARMIN_MAX_PAGES
+                  value: "2000"
+                - name: MAX_FILE_BYTES
+                  value: "268435456"
+                - name: MAX_ZIP_MEMBERS
+                  value: "10000"
+                - name: MAX_ZIP_UNCOMPRESSED_BYTES
+                  value: "2147483648"
+                - name: MAX_PHOTOS_PER_ACTIVITY
+                  value: "20"
+                - name: REQUEST_TIMEOUT_SECONDS
+                  value: "180"
+                - name: UPLOAD_RETRIES
+                  value: "3"
+                - name: RETRY_BACKOFF_SECONDS
+                  value: "5"
+                - name: RETRY_MAX_BACKOFF_SECONDS
+                  value: "60"
+                - name: GARMIN_EMAIL
+                  valueFrom:
+                    secretKeyRef:
+                      key: garmin-email
+                      name: garmin-connect
+                - name: GARMIN_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      key: garmin-password
+                      name: garmin-connect
+              image: ghcr.io/nabsku/wanderer-garmin-sync:0.4.6@sha256:89ed9b912bf60acf1fbcbfe54438b56bf1df371aaa97a5705e8a2deca7d22541
+              imagePullPolicy: IfNotPresent
+              name: garmin-sync
+              resources:
+                limits: {}
+                requests:
+                  cpu: 100m
+                  memory: 256Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - mountPath: /data
+                  name: sync-data
+                - mountPath: /tmp
+                  name: tmp
+          restartPolicy: Never
+          securityContext:
+            fsGroup: 65532
+            runAsGroup: 65532
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          terminationGracePeriodSeconds: 30
+          volumes:
+            - name: sync-data
+              persistentVolumeClaim:
+                claimName: wanderer-garmin-sync-v2
+            - emptyDir: {}
+              name: tmp
+      ttlSecondsAfterFinished: 86400
+  schedule: 0 */6 * * *
+  startingDeadlineSeconds: 1800
+  successfulJobsHistoryLimit: 3
+  suspend: false
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: wanderer-internal-services
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: wanderer
+    resourceRules:
+      - apiGroups:
+          - ""
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - services
+        scope: Namespaced
+  validations:
+    - expression: object.spec.type == 'ClusterIP' && (!has(object.spec.externalIPs) || size(object.spec.externalIPs) == 0) && (!has(object.metadata.annotations) || !('tailscale.com/expose' in object.metadata.annotations))
+      message: Wanderer Services must be internal ClusterIP Services without external IPs or Tailscale exposure.
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: wanderer-private-gateway-routes
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: wanderer
+    resourceRules:
+      - apiGroups:
+          - gateway.networking.k8s.io
+        apiVersions:
+          - '*'
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - httproutes
+          - grpcroutes
+        scope: Namespaced
+  validations:
+    - expression: |-
+        request.resource.resource == 'httproutes' && size(variables.route.parentRefs) == 2 && variables.route.parentRefs.exists(p, p.name == 'homelab') && variables.route.parentRefs.exists(p, p.name == 'homelab-tailscale') && variables.route.parentRefs.all(p,
+
+          p.namespace == 'envoy-gateway-system' &&
+          (!has(p.group) || p.group == 'gateway.networking.k8s.io') &&
+          (!has(p.kind) || p.kind == 'Gateway') &&
+          p.sectionName == 'https' && !has(p.port)) &&
+        size(variables.route.rules) == 1 && !has(variables.rule.name) && (!has(variables.rule.filters) || size(variables.rule.filters) == 0) && !has(variables.rule.timeouts) && !has(variables.rule.retry) && !has(variables.rule.sessionPersistence) && size(variables.rule.matches) == 1 && variables.rule.matches.all(m,
+
+          m.path.type == 'PathPrefix' && m.path.value == '/' &&
+          !has(m.method) && !has(m.headers) && !has(m.queryParams)) &&
+        size(variables.rule.backendRefs) == 1 && (!has(variables.backend.namespace) || variables.backend.namespace == 'wanderer') && (!has(variables.backend.group) || variables.backend.group == '') && (!has(variables.backend.kind) || variables.backend.kind == 'Service') && (!has(variables.backend.weight) || variables.backend.weight == 1) && (!has(variables.backend.filters) || size(variables.backend.filters) == 0) && ((object.metadata.name == 'wanderer' &&
+
+          variables.route.hostnames == ['wanderer.apps.homeops.wahner.dev'] &&
+          variables.backend.name == 'wanderer-web' && variables.backend.port == 3000) ||
+         (object.metadata.name == 'wanderer-pocketbase' &&
+          variables.route.hostnames == ['wanderer-pb.apps.homeops.wahner.dev'] &&
+          variables.backend.name == 'wanderer-database' && variables.backend.port == 8090))
+      message: Only the Wanderer web and PocketBase HTTPS routes are allowed in this namespace.
+  variables:
+    - expression: dyn(object.spec)
+      name: route
+    - expression: variables.route.rules[0]
+      name: rule
+    - expression: variables.rule.backendRefs[0]
+      name: backend
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: wanderer-internal-services
+spec:
+  policyName: wanderer-internal-services
+  validationActions:
+    - Deny
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: wanderer-private-gateway-routes
+spec:
+  policyName: wanderer-private-gateway-routes
+  validationActions:
+    - Deny
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: wanderer-garmin-sync-external
+  namespace: wanderer
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: connect.garmin.com
+        - matchName: connectapi.garmin.com
+        - matchName: sso.garmin.com
+        - matchName: mobile.integration.garmin.com
+        - matchName: diauth.garmin.com
+        - matchName: services.garmin.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: '*'
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/component: garmin-sync
+      app.kubernetes.io/instance: wanderer
+      app.kubernetes.io/name: wanderer
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: wanderer-web-external
+  namespace: wanderer
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: wanderer-pb.apps.homeops.wahner.dev
+        - matchName: valhalla1.openstreetmap.de
+        - matchName: nominatim.openstreetmap.org
+        - matchName: overpass-api.de
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: '*'
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/component: web
+      app.kubernetes.io/instance: wanderer
+      app.kubernetes.io/name: wanderer
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: garmin-connect
+  namespace: wanderer
+spec:
+  data:
+    - remoteRef:
+        key: Wanderer/GARMIN_CONNECT_EMAIL
+      secretKey: garmin-email
+    - remoteRef:
+        key: Wanderer/GARMIN_CONNECT_PASSWORD
+      secretKey: garmin-password
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: garmin-connect
+    template:
+      type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: wanderer-garmin-sync
+  namespace: wanderer
+spec:
+  data:
+    - remoteRef:
+        key: Wanderer/WANDERER_API_TOKEN
+      secretKey: api-token
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: wanderer-garmin-sync
+    template:
+      type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: wanderer-secrets
+  namespace: wanderer
+spec:
+  data:
+    - remoteRef:
+        key: Wanderer/POCKETBASE_ENCRYPTION_KEY
+      secretKey: pocketbase-encryption-key
+    - remoteRef:
+        key: Wanderer/POCKETBASE_PROXY_SECRET
+      secretKey: pocketbase-proxy-secret
+    - remoteRef:
+        key: Wanderer/MEILI_MASTER_KEY
+      secretKey: meili-master-key
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: wanderer-secrets
+    template:
+      type: Opaque
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: wanderer
+  namespace: wanderer
+spec:
+  hostnames:
+    - wanderer.apps.homeops.wahner.dev
+  parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+      sectionName: https
+    - name: homelab-tailscale
+      namespace: envoy-gateway-system
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: wanderer-web
+          port: 3000
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: wanderer-pocketbase
+  namespace: wanderer
+spec:
+  hostnames:
+    - wanderer-pb.apps.homeops.wahner.dev
+  parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+      sectionName: https
+    - name: homelab-tailscale
+      namespace: envoy-gateway-system
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: wanderer-database
+          port: 8090
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/component: database
+    app.kubernetes.io/instance: wanderer
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: wanderer
+    app.kubernetes.io/version: 0.21.2
+    helm.sh/chart: wanderer-0.4.3
+  name: wanderer-database
+  namespace: wanderer
+spec:
+  egress:
+    - ports:
+        - port: 7700
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: search
+              app.kubernetes.io/instance: wanderer
+              app.kubernetes.io/name: wanderer
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+      to:
+        - namespaceSelector: {}
+    - ports:
+        - port: 10443
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: web
+              app.kubernetes.io/instance: wanderer
+              app.kubernetes.io/name: wanderer
+      ports:
+        - port: 8090
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: database
+      app.kubernetes.io/instance: wanderer
+      app.kubernetes.io/name: wanderer
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: wanderer-database-gateway
+  namespace: wanderer
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+      ports:
+        - port: 8090
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: database
+      app.kubernetes.io/instance: wanderer
+      app.kubernetes.io/name: wanderer
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/component: garmin-sync
+    app.kubernetes.io/instance: wanderer
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: wanderer
+    app.kubernetes.io/version: 0.21.2
+    helm.sh/chart: wanderer-0.4.3
+  name: wanderer-garmin-sync
+  namespace: wanderer
+spec:
+  egress:
+    - ports:
+        - port: 3000
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: web
+              app.kubernetes.io/instance: wanderer
+              app.kubernetes.io/name: wanderer
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+      to:
+        - namespaceSelector: {}
+    - ports:
+        - port: 3000
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: web
+              app.kubernetes.io/instance: wanderer
+              app.kubernetes.io/name: wanderer
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: garmin-sync
+      app.kubernetes.io/instance: wanderer
+      app.kubernetes.io/name: wanderer
+  policyTypes:
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/component: search
+    app.kubernetes.io/instance: wanderer
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: wanderer
+    app.kubernetes.io/version: 0.21.2
+    helm.sh/chart: wanderer-0.4.3
+  name: wanderer-search
+  namespace: wanderer
+spec:
+  egress:
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+      to:
+        - namespaceSelector: {}
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: web
+              app.kubernetes.io/instance: wanderer
+              app.kubernetes.io/name: wanderer
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: database
+              app.kubernetes.io/instance: wanderer
+              app.kubernetes.io/name: wanderer
+      ports:
+        - port: 7700
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: search
+      app.kubernetes.io/instance: wanderer
+      app.kubernetes.io/name: wanderer
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  labels:
+    app.kubernetes.io/component: web
+    app.kubernetes.io/instance: wanderer
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: wanderer
+    app.kubernetes.io/version: 0.21.2
+    helm.sh/chart: wanderer-0.4.3
+  name: wanderer-web
+  namespace: wanderer
+spec:
+  egress:
+    - ports:
+        - port: 8090
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: database
+              app.kubernetes.io/instance: wanderer
+              app.kubernetes.io/name: wanderer
+    - ports:
+        - port: 7700
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: search
+              app.kubernetes.io/instance: wanderer
+              app.kubernetes.io/name: wanderer
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+      to:
+        - namespaceSelector: {}
+    - ports:
+        - port: 10443
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: wanderer
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: garmin-sync
+      ports:
+        - port: 3000
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: web
+      app.kubernetes.io/instance: wanderer
+      app.kubernetes.io/name: wanderer
+  policyTypes:
+    - Ingress
+    - Egress
