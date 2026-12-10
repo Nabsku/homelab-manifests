@@ -1,0 +1,122 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  name: zitadel
+  namespace: burrito-services
+spec:
+  branch: main
+  overrideRunnerSpec:
+    env:
+      - name: TF_INPUT
+        value: "0"
+      - name: TF_TOKEN_app_eu_terraform_io
+        valueFrom:
+          secretKeyRef:
+            key: TF_TOKEN_app_eu_terraform_io
+            name: hcp-terraform-token
+      - name: TF_VAR_zitadel_org_id
+        valueFrom:
+          secretKeyRef:
+            key: TF_VAR_zitadel_org_id
+            name: zitadel-terraform-inputs
+      - name: TF_VAR_zitadel_org_name
+        valueFrom:
+          secretKeyRef:
+            key: TF_VAR_zitadel_org_name
+            name: zitadel-terraform-inputs
+      - name: TF_VAR_zitadel_argocd_admin_login_name
+        valueFrom:
+          secretKeyRef:
+            key: TF_VAR_zitadel_argocd_admin_login_name
+            name: zitadel-terraform-inputs
+      - name: TF_VAR_zitadel_jwt_profile_json
+        valueFrom:
+          secretKeyRef:
+            key: TF_VAR_zitadel_jwt_profile_json
+            name: zitadel-terraform-inputs
+    serviceAccountName: terraform-runner
+  path: terraform/zitadel
+  remediationStrategy:
+    autoApply: false
+    onError:
+      maxRetries: 0
+  repository:
+    name: homelab-manifests
+    namespace: burrito-services
+  terraform:
+    enabled: true
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRepository
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  name: homelab-manifests
+  namespace: burrito-services
+spec:
+  remediationStrategy:
+    autoApply: true
+  repository:
+    url: https://github.com/Nabsku/homelab-manifests.git
+  terraform:
+    enabled: true
+    version: 1.17.2
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: hcp-terraform-token
+  namespace: burrito-services
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/Burrito/HCP_TERRAFORM_TOKEN
+      secretKey: TF_TOKEN_app_eu_terraform_io
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: hcp-terraform-token
+    template:
+      type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: zitadel-terraform-inputs
+  namespace: burrito-services
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/Burrito/ZITADEL_ORG_ID
+      secretKey: TF_VAR_zitadel_org_id
+    - remoteRef:
+        key: /kubernetes/Burrito/ZITADEL_ORG_NAME
+      secretKey: TF_VAR_zitadel_org_name
+    - remoteRef:
+        key: /kubernetes/Burrito/ZITADEL_ARGOCD_ADMIN_LOGIN_NAME
+      secretKey: TF_VAR_zitadel_argocd_admin_login_name
+    - remoteRef:
+        key: /kubernetes/Burrito/ZITADEL_TERRAFORM_JWT_PROFILE_JSON
+      secretKey: TF_VAR_zitadel_jwt_profile_json
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: zitadel-terraform-inputs
+    template:
+      type: Opaque

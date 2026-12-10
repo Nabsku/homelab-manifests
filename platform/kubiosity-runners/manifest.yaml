@@ -1,0 +1,568 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  finalizers:
+    - actions.github.com/cleanup-protection
+  labels:
+    actions.github.com/scale-set-name: kubiosity-amd64
+    actions.github.com/scale-set-namespace: kubiosity-runners
+    app.kubernetes.io/instance: kubiosity-amd64
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kubiosity-amd64
+    app.kubernetes.io/part-of: gha-rs
+    app.kubernetes.io/version: 0.15.1
+    helm.sh/chart: gha-rs-0.15.1
+  name: kubiosity-amd64-gha-rs-no-permission
+  namespace: kubiosity-runners
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  finalizers:
+    - actions.github.com/cleanup-protection
+  labels:
+    actions.github.com/scale-set-name: kubiosity-amd64
+    actions.github.com/scale-set-namespace: kubiosity-runners
+    app.kubernetes.io/component: manager-role
+    app.kubernetes.io/instance: kubiosity-amd64
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kubiosity-amd64
+    app.kubernetes.io/part-of: gha-rs
+    app.kubernetes.io/version: 0.15.1
+    helm.sh/chart: gha-rs-0.15.1
+  name: kubiosity-amd64-gha-rs-manager
+  namespace: kubiosity-runners
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+    verbs:
+      - create
+      - delete
+      - get
+  - apiGroups:
+      - ""
+    resources:
+      - pods/status
+    verbs:
+      - get
+  - apiGroups:
+      - ""
+    resources:
+      - secrets
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+  - apiGroups:
+      - ""
+    resources:
+      - serviceaccounts
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - rolebindings
+    verbs:
+      - create
+      - delete
+      - get
+      - patch
+      - update
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - roles
+    verbs:
+      - create
+      - delete
+      - get
+      - patch
+      - update
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  finalizers:
+    - actions.github.com/cleanup-protection
+  labels:
+    actions.github.com/scale-set-name: kubiosity-amd64
+    actions.github.com/scale-set-namespace: kubiosity-runners
+    app.kubernetes.io/component: manager-role-binding
+    app.kubernetes.io/instance: kubiosity-amd64
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kubiosity-amd64
+    app.kubernetes.io/part-of: gha-rs
+    app.kubernetes.io/version: 0.15.1
+    helm.sh/chart: gha-rs-0.15.1
+  name: kubiosity-amd64-gha-rs-manager
+  namespace: kubiosity-runners
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kubiosity-amd64-gha-rs-manager
+subjects:
+  - kind: ServiceAccount
+    name: arc-gha-rs-controller
+    namespace: arc-systems
+---
+apiVersion: actions.github.com/v1alpha1
+kind: AutoscalingRunnerSet
+metadata:
+  annotations:
+    actions.github.com/cleanup-manager-role-binding: kubiosity-amd64-gha-rs-manager
+    actions.github.com/cleanup-manager-role-name: kubiosity-amd64-gha-rs-manager
+    actions.github.com/cleanup-no-permission-service-account-name: kubiosity-amd64-gha-rs-no-permission
+    actions.github.com/values-hash: f5e932d85a2ba3a4cb2d20281a658558fd6d895d8ec52bf47671b2b0e99447a
+  labels:
+    actions.github.com/scale-set-name: kubiosity-amd64
+    actions.github.com/scale-set-namespace: kubiosity-runners
+    app.kubernetes.io/component: autoscaling-runner-set
+    app.kubernetes.io/instance: kubiosity-amd64
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kubiosity-amd64
+    app.kubernetes.io/part-of: gha-rs
+    app.kubernetes.io/version: 0.15.1
+    helm.sh/chart: gha-rs-0.15.1
+  name: kubiosity-amd64
+  namespace: kubiosity-runners
+spec:
+  githubConfigSecret: arc-github-app
+  githubConfigUrl: https://github.com/Nabsku/Kubiosity
+  listenerConfig:
+    scaler:
+      burst: 100
+      qps: 50
+  listenerMetrics:
+    counters:
+      gha_completed_jobs_total:
+        labels:
+          - repository
+          - organization
+          - job_workflow_ref
+          - job_workflow_name
+          - job_name
+          - job_result
+          - event_name
+    gauges:
+      gha_assigned_jobs:
+        labels:
+          - name
+          - namespace
+          - repository
+          - organization
+          - enterprise
+      gha_registered_runners:
+        labels:
+          - name
+          - namespace
+          - repository
+          - organization
+          - enterprise
+      gha_running_jobs:
+        labels:
+          - name
+          - namespace
+          - repository
+          - organization
+          - enterprise
+  listenerTemplate:
+    spec:
+      containers:
+        - name: listener
+          resources:
+            limits:
+              cpu: 250m
+              memory: 256Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+  maxRunners: 1
+  minRunners: 0
+  runnerScaleSetName: kubiosity-amd64
+  template:
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - /home/runner/run.sh
+          env:
+            - name: DOCKER_HOST
+              value: unix:///var/run/docker.sock
+            - name: RUNNER_WAIT_FOR_DOCKER_IN_SECONDS
+              value: "120"
+            - name: TMPDIR
+              value: /home/runner/_work/_temp
+            - name: RUNNER_TOOL_CACHE
+              value: /home/runner/_work/_tool
+            - name: KRE_CI_STORE_ENDPOINT
+              value: http://kubiosity-ci-store.kubiosity-ci-store.svc.cluster.local:8333
+            - name: KRE_CI_STORE_BUCKET
+              value: kubiosity-ci
+            - name: KRE_CI_STORE_REGION
+              value: us-east-1
+            - name: KRE_CI_STORE_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  key: access_key_id
+                  name: kubiosity-ci-store
+            - name: KRE_CI_STORE_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: secret_access_key
+                  name: kubiosity-ci-store
+          image: ghcr.io/nabsku/kubiosity-runner:ca2a3bd@sha256:b74ea24ed159f486bd0dcd72e293b59f864e15ea329514da02233e8be9bc2fca
+          name: runner
+          resources:
+            limits:
+              cpu: "4"
+              ephemeral-storage: 60Gi
+              memory: 10Gi
+            requests:
+              cpu: "1"
+              ephemeral-storage: 1Gi
+              memory: 4Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+          volumeMounts:
+            - mountPath: /home/runner/_work
+              name: work
+            - mountPath: /var/run
+              name: dind-sock
+      imagePullSecrets:
+        - name: kubiosity-ghcr-pull
+      initContainers:
+        - command:
+            - cp
+            - -r
+            - /home/runner/externals/.
+            - /home/runner/tmpDir/
+          image: ghcr.io/nabsku/kubiosity-runner:ca2a3bd@sha256:b74ea24ed159f486bd0dcd72e293b59f864e15ea329514da02233e8be9bc2fca
+          name: init-dind-externals
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            runAsGroup: 1001
+            runAsNonRoot: true
+            runAsUser: 1001
+          volumeMounts:
+            - mountPath: /home/runner/tmpDir
+              name: dind-externals
+        - args:
+            - dockerd
+            - --host=unix:///var/run/docker.sock
+            - --group=$(DOCKER_GROUP_GID)
+          env:
+            - name: DOCKER_GROUP_GID
+              value: "123"
+            - name: DOCKER_TLS_CERTDIR
+              value: ""
+          image: docker:29.10.1-dind@sha256:7cf9bd36769c77fbcdad6eb3d272dff7036ce951202b264ff24918e361d68671
+          name: dind
+          resources:
+            limits:
+              cpu: "2"
+              ephemeral-storage: 60Gi
+              memory: 4Gi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 50Gi
+              memory: 2Gi
+          restartPolicy: Always
+          securityContext:
+            privileged: true
+          startupProbe:
+            exec:
+              command:
+                - docker
+                - info
+            failureThreshold: 24
+            initialDelaySeconds: 0
+            periodSeconds: 5
+          volumeMounts:
+            - mountPath: /home/runner/_work
+              name: work
+            - mountPath: /var/run
+              name: dind-sock
+            - mountPath: /home/runner/externals
+              name: dind-externals
+            - mountPath: /var/lib/docker
+              name: dind-storage
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        kubernetes.io/os: linux
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: kubiosity-amd64-gha-rs-no-permission
+      volumes:
+        - emptyDir:
+            sizeLimit: 50Gi
+          name: work
+        - emptyDir:
+            sizeLimit: 50Gi
+          name: dind-storage
+        - emptyDir: {}
+          name: dind-sock
+        - emptyDir: {}
+          name: dind-externals
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kubiosity-runners-external
+  namespace: kubiosity-runners
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: seaweedfs-all-in-one
+            k8s:app.kubernetes.io/instance: kubiosity-ci-store
+            k8s:io.kubernetes.pod.namespace: kubiosity-ci-store
+      toPorts:
+        - ports:
+            - port: "8333"
+              protocol: TCP
+    - toFQDNs:
+        - matchName: github.com
+        - matchName: api.github.com
+        - matchName: codeload.github.com
+        - matchName: raw.githubusercontent.com
+        - matchName: objects.githubusercontent.com
+        - matchName: objects-origin.githubusercontent.com
+        - matchName: github-releases.githubusercontent.com
+        - matchName: github-registry-files.githubusercontent.com
+        - matchName: release-assets.githubusercontent.com
+        - matchPattern: '*.actions.githubusercontent.com'
+        - matchPattern: '*.blob.core.windows.net'
+        - matchName: ghcr.io
+        - matchName: pkg-containers.githubusercontent.com
+        - matchName: registry-1.docker.io
+        - matchName: auth.docker.io
+        - matchName: production.cloudflare.docker.com
+        - matchName: production.cloudfront.docker.com
+        - matchName: nodejs.org
+        - matchName: golang.org
+        - matchName: go.dev
+        - matchName: storage.googleapis.com
+        - matchName: proxy.golang.org
+        - matchName: sum.golang.org
+        - matchName: registry.npmjs.org
+        - matchName: cdn.playwright.dev
+        - matchName: playwright.download.prss.microsoft.com
+        - matchName: api.cloudflare.com
+        - matchPattern: '*.r2.cloudflarestorage.com'
+        - matchName: kubiosity-kre-003-staging.cloudflare-galann.workers.dev
+        - matchName: kubiosity.wahner.dev
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: '*'
+  endpointSelector: {}
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: arc-github-app
+  namespace: kubiosity-runners
+spec:
+  data:
+    - remoteRef:
+        key: ARC/ARC_GITHUB_APP_ID
+      secretKey: github_app_id
+    - remoteRef:
+        key: ARC/ARC_GITHUB_APP_INSTALLATION_ID
+      secretKey: github_app_installation_id
+    - remoteRef:
+        key: ARC/ARC_GITHUB_APP_PRIVATE_KEY
+      secretKey: github_app_private_key
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: arc-github-app
+    template:
+      type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: kubiosity-ci-store
+  namespace: kubiosity-runners
+spec:
+  data:
+    - remoteRef:
+        key: KUBIOSITY_CI_STORE/CI_ACCESS_KEY_ID
+      secretKey: access_key_id
+    - remoteRef:
+        key: KUBIOSITY_CI_STORE/CI_SECRET_ACCESS_KEY
+      secretKey: secret_access_key
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: kubiosity-ci-store
+    template:
+      type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: kubiosity-ghcr-pull
+  namespace: kubiosity-runners
+spec:
+  data:
+    - remoteRef:
+        key: ARC/KUBIOSITY_GHCR_PULL_TOKEN
+      secretKey: token
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: kubiosity-ghcr-pull
+    template:
+      data:
+        .dockerconfigjson: '{"auths":{"ghcr.io":{"auth":"{{ printf "%s:%s" "Nabsku" .token | b64enc }}"}}}'
+      type: kubernetes.io/dockerconfigjson
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kubiosity-allow-prometheus-listener-metrics
+  namespace: arc-systems
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+              prometheus: kube-prometheus-stack-prometheus
+      ports:
+        - port: 8080
+          protocol: TCP
+  podSelector:
+    matchExpressions:
+      - key: actions.github.com/scale-set-name
+        operator: In
+        values:
+          - kubiosity-amd64
+          - kubiosity-ci-amd64
+    matchLabels:
+      actions.github.com/scale-set-namespace: kubiosity-runners
+      app.kubernetes.io/component: runner-scale-set-listener
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kubiosity-listener-deny-ingress
+  namespace: arc-systems
+spec:
+  ingress: []
+  podSelector:
+    matchExpressions:
+      - key: actions.github.com/scale-set-name
+        operator: In
+        values:
+          - kubiosity-amd64
+          - kubiosity-ci-amd64
+    matchLabels:
+      actions.github.com/scale-set-namespace: kubiosity-runners
+      app.kubernetes.io/component: runner-scale-set-listener
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-ingress
+  namespace: kubiosity-runners
+spec:
+  ingress: []
+  podSelector: {}
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kubiosity-allow-ci-store
+  namespace: kubiosity-runners
+spec:
+  egress:
+    - ports:
+        - port: 8333
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kubiosity-ci-store
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: seaweedfs-all-in-one
+              app.kubernetes.io/instance: kubiosity-ci-store
+  podSelector:
+    matchExpressions:
+      - key: actions.github.com/scale-set-name
+        operator: In
+        values:
+          - kubiosity-amd64
+          - kubiosity-ci-amd64
+  policyTypes:
+    - Egress

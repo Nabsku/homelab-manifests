@@ -1,0 +1,477 @@
+allowVolumeExpansion: true
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "false"
+  name: longhorn-digarr
+parameters:
+  backupTargetName: default
+  dataEngine: v1
+  dataLocality: best-effort
+  disableRevisionCounter: "true"
+  fromBackup: ""
+  fsType: ext4
+  numberOfReplicas: "2"
+  replicaSoftAntiAffinity: disabled
+  staleReplicaTimeout: "30"
+  unmapMarkSnapChainRemoved: ignored
+provisioner: driver.longhorn.io
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: digarr
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: digarr
+    app.kubernetes.io/service: digarr
+    helm.sh/chart: app-template-5.4.0
+  name: digarr
+  namespace: digarr
+spec:
+  ports:
+    - name: http
+      port: 4180
+      protocol: TCP
+      targetPort: proxy
+  selector:
+    app.kubernetes.io/name: digarr
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    recurring-job.longhorn.io/app-config-nightly: enabled
+    recurring-job.longhorn.io/rebuild-base-daily: enabled
+    recurring-job.longhorn.io/source: enabled
+  name: digarr-data-v2
+  namespace: digarr
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+  storageClassName: longhorn-v2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/controller: main
+    app.kubernetes.io/instance: digarr
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: digarr
+    helm.sh/chart: app-template-5.4.0
+  name: digarr
+  namespace: digarr
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: digarr
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/controller: main
+        app.kubernetes.io/instance: digarr
+        app.kubernetes.io/name: digarr
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - /bin/sh
+            - -ec
+            - |
+              : "${DIGARR_INITIAL_USERNAME:?initial admin subject required}"
+              : "${DIGARR_INITIAL_PASSWORD:?initial admin password required}"
+              : "${DIGARR_ENCRYPTION_KEY:?encryption key required}"
+              exec /usr/local/bin/docker-entrypoint.sh bun dist/server/index.js
+          env:
+            - name: AI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: openai-api-key
+                  name: digarr
+            - name: AI_MODEL
+              value: gpt-4o-mini
+            - name: AI_PROVIDER
+              value: openai
+            - name: ALLOWED_ORIGIN
+              value: https://digarr.apps.homeops.wahner.dev
+            - name: DB_PATH
+              value: /app/data/db
+            - name: DIGARR_BACKUP_DIR
+              value: /app/data/backups
+            - name: DIGARR_ENCRYPTION_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: encryption-key
+                  name: digarr
+            - name: DIGARR_INITIAL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: initial-admin-password
+                  name: digarr
+            - name: DIGARR_INITIAL_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  key: initial-admin-subject
+                  name: digarr
+            - name: PROXY_AUTH_ENABLED
+              value: "true"
+            - name: PROXY_AUTH_TRUSTED_PROXIES
+              value: 127.0.0.1/32
+          image: ghcr.io/iuliandita/digarr:2.4.0@sha256:b0f9f08a419a21ab80eaad8136773070e88b2e0f731e95d2191254e7c4db3686
+          livenessProbe:
+            periodSeconds: 10
+            tcpSocket:
+              port: app
+            timeoutSeconds: 5
+          name: digarr
+          ports:
+            - containerPort: 3000
+              name: app
+          readinessProbe:
+            exec:
+              command:
+                - bun
+                - -e
+                - |
+                  Promise.all([
+                    fetch('http://127.0.0.1:3000/health').then(r => r.ok),
+                    fetch('http://127.0.0.1:3000/api/v1/setup/status').then(r => r.ok ? r.json() : null)
+                  ]).then(([healthy, setup]) => process.exit(healthy && setup?.setupComplete === true ? 0 : 1)).catch(() => process.exit(1));
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 15m
+              memory: 464Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          startupProbe:
+            exec:
+              command:
+                - /app/healthcheck.sh
+            failureThreshold: 30
+            periodSeconds: 5
+            timeoutSeconds: 5
+          volumeMounts:
+            - mountPath: /app/data
+              name: data
+            - mountPath: /tmp
+              name: tmp
+        - args:
+            - --http-address=0.0.0.0:4180
+            - --provider=oidc
+            - --oidc-issuer-url=https://zitadel.apps.homeops.wahner.dev
+            - --redirect-url=https://digarr.apps.homeops.wahner.dev/oauth2/callback
+            - --cookie-secure=true
+            - --cookie-samesite=lax
+            - --cookie-expire=24h
+            - --email-domain=*
+            - --scope=openid email profile
+            - --code-challenge-method=S256
+            - --insecure-oidc-skip-nonce=false
+            - --upstream=http://127.0.0.1:3000/
+            - --reverse-proxy=true
+            - --skip-provider-button=true
+            - --pass-basic-auth=false
+            - --pass-user-headers=true
+            - --skip-auth-strip-headers=true
+            - --prefer-email-to-user=false
+            - --pass-access-token=false
+            - --pass-authorization-header=false
+            - --request-logging=false
+            - --auth-logging=false
+          env:
+            - name: OAUTH2_PROXY_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  key: oidc-client-id
+                  name: digarr
+            - name: OAUTH2_PROXY_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: oidc-client-secret
+                  name: digarr
+            - name: OAUTH2_PROXY_COOKIE_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: cookie-secret
+                  name: digarr
+          image: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
+          name: oidc-proxy
+          ports:
+            - containerPort: 4180
+              name: proxy
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: proxy
+          resources:
+            requests:
+              cpu: 5m
+              memory: 48Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: true
+      hostIPC: false
+      hostNetwork: false
+      hostPID: false
+      securityContext:
+        fsGroup: 10001
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: default
+      terminationGracePeriodSeconds: 45
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: digarr-data-v2
+        - emptyDir: {}
+          name: tmp
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  labels:
+    app.kubernetes.io/instance: digarr
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: digarr
+    helm.sh/chart: app-template-5.4.0
+  name: digarr
+  namespace: digarr
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: api.openai.com
+        - matchName: accounts.spotify.com
+        - matchName: api.spotify.com
+        - matchName: musicbrainz.org
+        - matchName: api.deezer.com
+        - matchName: en.wikipedia.org
+        - matchName: query.wikidata.org
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: '*'
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: digarr
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  labels:
+    app.kubernetes.io/instance: digarr
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: digarr
+    helm.sh/chart: app-template-5.4.0
+  name: digarr
+  namespace: digarr
+spec:
+  data:
+    - remoteRef:
+        key: Digarr/OPENAI_API_KEY
+      secretKey: openai-api-key
+    - remoteRef:
+        key: Digarr/DIGARR_ENCRYPTION_KEY
+      secretKey: encryption-key
+    - remoteRef:
+        key: Digarr/DIGARR_INITIAL_USERNAME
+      secretKey: initial-admin-subject
+    - remoteRef:
+        key: Digarr/DIGARR_INITIAL_PASSWORD
+      secretKey: initial-admin-password
+    - remoteRef:
+        key: Digarr/DIGARR_OIDC_CLIENT_ID
+      secretKey: oidc-client-id
+    - remoteRef:
+        key: Digarr/DIGARR_OIDC_CLIENT_SECRET
+      secretKey: oidc-client-secret
+    - remoteRef:
+        key: Digarr/DIGARR_COOKIE_SECRET
+      secretKey: cookie-secret
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: digarr
+    template:
+      type: Opaque
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  labels:
+    app.kubernetes.io/instance: digarr
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: digarr
+    helm.sh/chart: app-template-5.4.0
+  name: digarr
+  namespace: envoy-gateway-system
+spec:
+  hostnames:
+    - digarr.apps.homeops.wahner.dev
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: homelab
+      namespace: envoy-gateway-system
+      sectionName: https
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: homelab-tailscale
+      namespace: envoy-gateway-system
+      sectionName: https
+  rules:
+    - backendRefs:
+        - group: ""
+          kind: Service
+          name: digarr
+          namespace: digarr
+          port: 4180
+          weight: 1
+      filters:
+        - requestHeaderModifier:
+            set:
+              - name: X-Forwarded-Host
+                value: digarr.apps.homeops.wahner.dev
+              - name: X-Forwarded-Proto
+                value: https
+          type: RequestHeaderModifier
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  labels:
+    app.kubernetes.io/instance: digarr
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: digarr
+    helm.sh/chart: app-template-5.4.0
+  name: digarr-gateway
+  namespace: digarr
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: envoy-gateway-system
+  to:
+    - group: ""
+      kind: Service
+      name: digarr
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  labels:
+    app.kubernetes.io/instance: digarr
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: digarr
+    helm.sh/chart: app-template-5.4.0
+  name: digarr
+  namespace: digarr
+spec:
+  egress:
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+    - ports:
+        - port: 10443
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+      ports:
+        - port: 4180
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: digarr
+  policyTypes:
+    - Ingress
+    - Egress

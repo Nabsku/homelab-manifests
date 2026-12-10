@@ -1,0 +1,304 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  finalizers:
+    - actions.github.com/cleanup-protection
+  labels:
+    actions.github.com/scale-set-name: homelab
+    actions.github.com/scale-set-namespace: github-runners
+    app.kubernetes.io/instance: homelab
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: homelab
+    app.kubernetes.io/part-of: gha-rs
+    app.kubernetes.io/version: 0.15.1
+    helm.sh/chart: gha-rs-0.15.1
+  name: homelab-gha-rs-no-permission
+  namespace: github-runners
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  finalizers:
+    - actions.github.com/cleanup-protection
+  labels:
+    actions.github.com/scale-set-name: homelab
+    actions.github.com/scale-set-namespace: github-runners
+    app.kubernetes.io/component: manager-role
+    app.kubernetes.io/instance: homelab
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: homelab
+    app.kubernetes.io/part-of: gha-rs
+    app.kubernetes.io/version: 0.15.1
+    helm.sh/chart: gha-rs-0.15.1
+  name: homelab-gha-rs-manager
+  namespace: github-runners
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+    verbs:
+      - create
+      - delete
+      - get
+  - apiGroups:
+      - ""
+    resources:
+      - pods/status
+    verbs:
+      - get
+  - apiGroups:
+      - ""
+    resources:
+      - secrets
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+  - apiGroups:
+      - ""
+    resources:
+      - serviceaccounts
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - rolebindings
+    verbs:
+      - create
+      - delete
+      - get
+      - patch
+      - update
+  - apiGroups:
+      - rbac.authorization.k8s.io
+    resources:
+      - roles
+    verbs:
+      - create
+      - delete
+      - get
+      - patch
+      - update
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  finalizers:
+    - actions.github.com/cleanup-protection
+  labels:
+    actions.github.com/scale-set-name: homelab
+    actions.github.com/scale-set-namespace: github-runners
+    app.kubernetes.io/component: manager-role-binding
+    app.kubernetes.io/instance: homelab
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: homelab
+    app.kubernetes.io/part-of: gha-rs
+    app.kubernetes.io/version: 0.15.1
+    helm.sh/chart: gha-rs-0.15.1
+  name: homelab-gha-rs-manager
+  namespace: github-runners
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: homelab-gha-rs-manager
+subjects:
+  - kind: ServiceAccount
+    name: arc-gha-rs-controller
+    namespace: arc-systems
+---
+apiVersion: actions.github.com/v1alpha1
+kind: AutoscalingRunnerSet
+metadata:
+  annotations:
+    actions.github.com/cleanup-manager-role-binding: homelab-gha-rs-manager
+    actions.github.com/cleanup-manager-role-name: homelab-gha-rs-manager
+    actions.github.com/cleanup-no-permission-service-account-name: homelab-gha-rs-no-permission
+    actions.github.com/values-hash: a89a7f373bb5469e2a3949e4934e444b28c3e4907075920cc15f9b56c7e64b4
+  labels:
+    actions.github.com/scale-set-name: homelab
+    actions.github.com/scale-set-namespace: github-runners
+    app.kubernetes.io/component: autoscaling-runner-set
+    app.kubernetes.io/instance: homelab
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: homelab
+    app.kubernetes.io/part-of: gha-rs
+    app.kubernetes.io/version: 0.15.1
+    helm.sh/chart: gha-rs-0.15.1
+  name: homelab
+  namespace: github-runners
+spec:
+  githubConfigSecret: arc-github-app
+  githubConfigUrl: https://github.com/Nabsku/homelab-gitops
+  listenerConfig:
+    scaler:
+      burst: 100
+      qps: 50
+  listenerMetrics:
+    gauges:
+      gha_assigned_jobs:
+        labels:
+          - name
+          - namespace
+          - repository
+          - organization
+          - enterprise
+      gha_registered_runners:
+        labels:
+          - name
+          - namespace
+          - repository
+          - organization
+          - enterprise
+      gha_running_jobs:
+        labels:
+          - name
+          - namespace
+          - repository
+          - organization
+          - enterprise
+  listenerTemplate:
+    spec:
+      containers:
+        - name: listener
+          resources:
+            limits:
+              cpu: 250m
+              memory: 256Mi
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+  maxRunners: 1
+  minRunners: 0
+  runnerScaleSetName: homelab
+  template:
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - /home/runner/run.sh
+          image: ghcr.io/actions/actions-runner:2.338.2@sha256:6d0b2d80d80f143f77dcb676e50920100bbb547e39e883454d57f45ab8c31300
+          name: runner
+          resources:
+            limits:
+              cpu: "2"
+              memory: 2Gi
+            requests:
+              cpu: 250m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+      restartPolicy: Never
+      securityContext:
+        runAsGroup: 1001
+        runAsNonRoot: true
+        runAsUser: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: homelab-gha-rs-no-permission
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: arc-github-app
+  namespace: github-runners
+spec:
+  data:
+    - remoteRef:
+        key: ARC/ARC_GITHUB_APP_ID
+      secretKey: github_app_id
+    - remoteRef:
+        key: ARC/ARC_GITHUB_APP_INSTALLATION_ID
+      secretKey: github_app_installation_id
+    - remoteRef:
+        key: ARC/ARC_GITHUB_APP_PRIVATE_KEY
+      secretKey: github_app_private_key
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: arc-github-app
+    template:
+      type: Opaque
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-listener-metrics
+  namespace: arc-systems
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+              prometheus: kube-prometheus-stack-prometheus
+      ports:
+        - port: 8080
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      actions.github.com/scale-set-name: homelab
+      actions.github.com/scale-set-namespace: github-runners
+      app.kubernetes.io/component: runner-scale-set-listener
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: homelab-listener-deny-ingress
+  namespace: arc-systems
+spec:
+  ingress: []
+  podSelector:
+    matchExpressions:
+      - key: actions.github.com/scale-set-name
+        operator: In
+        values:
+          - homelab
+          - homelab-etcd-backup
+    matchLabels:
+      actions.github.com/scale-set-namespace: github-runners
+      app.kubernetes.io/component: runner-scale-set-listener
+  policyTypes:
+    - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-ingress
+  namespace: github-runners
+spec:
+  ingress: []
+  podSelector: {}
+  policyTypes:
+    - Ingress

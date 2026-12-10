@@ -1,0 +1,708 @@
+allowVolumeExpansion: true
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "false"
+  name: longhorn-single
+parameters:
+  backupTargetName: default
+  dataEngine: v1
+  dataLocality: best-effort
+  disableRevisionCounter: "true"
+  fromBackup: ""
+  fsType: ext4
+  numberOfReplicas: "1"
+  staleReplicaTimeout: "30"
+  unmapMarkSnapChainRemoved: ignored
+provisioner: driver.longhorn.io
+reclaimPolicy: Delete
+volumeBindingMode: WaitForFirstConsumer
+---
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/instance: kubiosity-ci-store
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: seaweedfs
+    helm.sh/chart: seaweedfs-4.57.0
+  name: kubiosity-ci-store
+  namespace: kubiosity-ci-store
+---
+apiVersion: v1
+data:
+  bootstrap.sh: |
+    #!/bin/sh
+    set -eu
+
+    # No shell tracing: the SDK obtains credentials only from the Job environment.
+    endpoint="${KRE_CI_STORE_ENDPOINT:?}"
+    bucket="kubiosity-ci"
+    attempt=0
+    until aws --endpoint-url "$endpoint" s3api head-bucket --bucket "$bucket" >/dev/null 2>&1; do
+      if aws --endpoint-url "$endpoint" s3api create-bucket --bucket "$bucket" >/dev/null 2>&1; then
+        break
+      fi
+      attempt=$((attempt + 1))
+      if [ "$attempt" -ge 120 ]; then
+        echo 'CI store bootstrap failed: S3/bucket unavailable after 10 minutes' >&2
+        exit 1
+      fi
+      sleep 5
+    done
+    aws --endpoint-url "$endpoint" s3api put-bucket-lifecycle-configuration \
+      --bucket "$bucket" --lifecycle-configuration file:///config/lifecycle.json
+    aws --endpoint-url "$endpoint" s3api get-bucket-lifecycle-configuration --bucket "$bucket"
+    echo 'CI store bucket and lifecycle configured'
+  lifecycle.json: |
+    {
+      "Rules": [
+        {"ID": "handoff-two-days", "Status": "Enabled", "Filter": {"Prefix": "handoff/"}, "Expiration": {"Days": 2}, "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 1}},
+        {"ID": "evidence-thirty-days", "Status": "Enabled", "Filter": {"Prefix": "evidence/"}, "Expiration": {"Days": 30}, "AbortIncompleteMultipartUpload": {"DaysAfterInitiation": 1}}
+      ]
+    }
+kind: ConfigMap
+metadata:
+  name: kubiosity-ci-store-bootstrap
+  namespace: kubiosity-ci-store
+---
+apiVersion: v1
+data:
+  master.toml: |2-
+
+    # Bucket data and the filer's default/system collection both need slots.
+    # The upstream copy_1 default is seven volumes per grow, too coarse here.
+    [master.volume_growth]
+    copy_1 = 1
+    copy_2 = 1
+    copy_3 = 1
+    copy_other = 1
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/instance: kubiosity-ci-store
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: seaweedfs
+    helm.sh/chart: seaweedfs-4.57.0
+  name: kubiosity-ci-store-seaweedfs-master-config
+  namespace: kubiosity-ci-store
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: kubiosity-ci-store
+  namespace: kubiosity-ci-store
+spec:
+  ports:
+    - name: s3
+      port: 8333
+      protocol: TCP
+      targetPort: 8333
+  selector:
+    app.kubernetes.io/component: seaweedfs-all-in-one
+    app.kubernetes.io/instance: kubiosity-ci-store
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/component: seaweedfs-all-in-one
+    app.kubernetes.io/instance: kubiosity-ci-store
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: seaweedfs
+    helm.sh/chart: seaweedfs-4.57.0
+  name: kubiosity-ci-store-seaweedfs-all-in-one
+  namespace: kubiosity-ci-store
+spec:
+  internalTrafficPolicy: Cluster
+  ports:
+    - name: swfs-master
+      port: 9333
+      protocol: TCP
+      targetPort: 9333
+    - name: swfs-master-grpc
+      port: 19333
+      protocol: TCP
+      targetPort: 19333
+    - name: swfs-volume
+      port: 8080
+      protocol: TCP
+      targetPort: 8080
+    - name: swfs-volume-grpc
+      port: 18080
+      protocol: TCP
+      targetPort: 18080
+    - name: swfs-filer
+      port: 8888
+      protocol: TCP
+      targetPort: 8888
+    - name: swfs-filer-grpc
+      port: 18888
+      protocol: TCP
+      targetPort: 18888
+    - name: swfs-s3
+      port: 8333
+      protocol: TCP
+      targetPort: 8333
+    - name: server-metrics
+      port: 9324
+      protocol: TCP
+      targetPort: 9324
+  selector:
+    app.kubernetes.io/component: seaweedfs-all-in-one
+    app.kubernetes.io/instance: kubiosity-ci-store
+    app.kubernetes.io/name: seaweedfs
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: kubiosity-ci-store-data-v2
+  namespace: kubiosity-ci-store
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+  storageClassName: longhorn-v2
+  volumeMode: Filesystem
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/component: seaweedfs-all-in-one
+    app.kubernetes.io/instance: kubiosity-ci-store
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: seaweedfs
+    helm.sh/chart: seaweedfs-4.57.0
+  name: kubiosity-ci-store-seaweedfs-all-in-one
+  namespace: kubiosity-ci-store
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: seaweedfs-all-in-one
+      app.kubernetes.io/instance: kubiosity-ci-store
+      app.kubernetes.io/name: seaweedfs
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        checksum/master-config: 1725478dffff93de0db727d1b7a507b35e8f03736ac34146853de269d8b50d7c
+        checksum/s3config: 44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a
+      labels:
+        app.kubernetes.io/component: seaweedfs-all-in-one
+        app.kubernetes.io/instance: kubiosity-ci-store
+        app.kubernetes.io/name: seaweedfs
+        helm.sh/chart: seaweedfs-4.57.0
+    spec:
+      containers:
+        - command:
+            - /bin/sh
+            - -ec
+            - |
+              /usr/bin/weed \
+              -v=0 \
+              server \
+              -dir=/data \
+              -master \
+              -volume \
+              -ip=${POD_IP} \
+              -ip.bind=0.0.0.0 \
+              -idleTimeout=30 \
+              -volume.max=32 \
+              -master.port=9333 \
+              -master.defaultReplication=000 \
+              -master.volumeSizeLimitMB=512 \
+              -volume.port=8080 \
+              -volume.readMode=proxy \
+              -volume.index=leveldb \
+              -volume.minFreeSpacePercent=1 \
+              -volume.compactionMBps=50 \
+              -metricsPort=9324 \
+              -filer \
+              -filer.port=8888 \
+              -filer.dirListLimit=100000 \
+              -filer.defaultReplicaPlacement=000 \
+              -s3 \
+              -s3.port=8333 \
+              -s3.config=/etc/sw/s3/seaweedfs_s3_config \
+          env:
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: SEAWEEDFS_FULLNAME
+              value: kubiosity-ci-store-seaweedfs
+            - name: WEED_CLUSTER_DEFAULT
+              value: sw
+            - name: WEED_CLUSTER_SW_MASTER
+              value: kubiosity-ci-store-seaweedfs-all-in-one.kubiosity-ci-store:9333
+            - name: WEED_CLUSTER_SW_FILER
+              value: kubiosity-ci-store-seaweedfs-all-in-one.kubiosity-ci-store:8888
+          image: docker.io/chrislusf/seaweedfs:4.57@sha256:565d076faa982b4bf170651ca9431c9d5a55340b557a195c36bb8f0540027580
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 5
+            httpGet:
+              path: /cluster/status
+              port: 9333
+              scheme: HTTP
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            successThreshold: 1
+            timeoutSeconds: 5
+          name: seaweedfs
+          ports:
+            - containerPort: 9333
+              name: swfs-mas
+            - containerPort: 19333
+              name: swfs-mas-grpc
+            - containerPort: 8080
+              name: swfs-vol
+            - containerPort: 18080
+              name: swfs-vol-grpc
+            - containerPort: 8888
+              name: swfs-fil
+            - containerPort: 18888
+              name: swfs-fil-grpc
+            - containerPort: 8333
+              name: swfs-s3
+            - containerPort: 9324
+              name: server-metrics
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /cluster/status
+              port: 9333
+              scheme: HTTP
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            successThreshold: 1
+            timeoutSeconds: 5
+          resources:
+            limits:
+              cpu: "1"
+              memory: 3Gi
+            requests:
+              cpu: 125m
+              memory: 1792Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /data
+              name: data
+            - mountPath: /etc/sw/s3
+              name: config-s3-users
+              readOnly: true
+            - mountPath: /etc/seaweedfs/master.toml
+              name: master-config
+              readOnly: true
+              subPath: master.toml
+            - mountPath: /tmp
+              name: scratch
+        - args:
+            - admin
+            - -ip=127.0.0.1
+            - -master=127.0.0.1:9333
+            - -dataDir=/data/admin
+            - -iceberg.port=0
+            - -lance.port=0
+          command:
+            - /usr/bin/weed
+          image: docker.io/chrislusf/seaweedfs:4.57@sha256:565d076faa982b4bf170651ca9431c9d5a55340b557a195c36bb8f0540027580
+          name: lifecycle-admin
+          resources:
+            limits:
+              cpu: 250m
+              memory: 256Mi
+            requests:
+              cpu: 50m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /data
+              name: data
+            - mountPath: /tmp
+              name: scratch
+        - args:
+            - worker
+            - -admin=127.0.0.1:23646
+            - -jobType=s3_lifecycle
+            - -maxExecute=1
+            - -workingDir=/data
+            - -metricsIp=127.0.0.1
+          command:
+            - /usr/bin/weed
+          image: docker.io/chrislusf/seaweedfs:4.57@sha256:565d076faa982b4bf170651ca9431c9d5a55340b557a195c36bb8f0540027580
+          name: lifecycle-worker
+          resources:
+            limits:
+              cpu: 250m
+              memory: 256Mi
+            requests:
+              cpu: 50m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /data
+              name: data
+            - mountPath: /tmp
+              name: scratch
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        kubernetes.io/os: linux
+      restartPolicy: Always
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: kubiosity-ci-store
+      terminationGracePeriodSeconds: 60
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: kubiosity-ci-store-data-v2
+        - name: config-s3-users
+          secret:
+            defaultMode: 420
+            secretName: kubiosity-ci-store-s3
+        - configMap:
+            name: kubiosity-ci-store-seaweedfs-master-config
+          name: master-config
+        - emptyDir:
+            sizeLimit: 256Mi
+          name: scratch
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+    argocd.argoproj.io/sync-wave: "1"
+  name: kubiosity-ci-store-bootstrap
+  namespace: kubiosity-ci-store
+spec:
+  activeDeadlineSeconds: 900
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: kubiosity-ci-store-bootstrap
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - /bin/sh
+            - /config/bootstrap.sh
+          env:
+            - name: KRE_CI_STORE_ENDPOINT
+              value: http://kubiosity-ci-store.kubiosity-ci-store.svc.cluster.local:8333
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  key: admin_access_key_id
+                  name: kubiosity-ci-store-s3
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: admin_secret_access_key
+                  name: kubiosity-ci-store-s3
+            - name: AWS_DEFAULT_REGION
+              value: us-east-1
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: AWS_PAGER
+              value: ""
+            - name: HOME
+              value: /tmp
+          image: docker.io/amazon/aws-cli:2.43.5@sha256:a477f3b8652e42b846ef76636e4f2aa492c974e685952dba2b1060adb619fc45
+          name: bootstrap
+          resources:
+            limits:
+              cpu: 250m
+              memory: 256Mi
+            requests:
+              cpu: 25m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /config
+              name: config
+              readOnly: true
+            - mountPath: /tmp
+              name: scratch
+      nodeSelector:
+        kubernetes.io/arch: amd64
+        kubernetes.io/os: linux
+      restartPolicy: Never
+      securityContext:
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - configMap:
+            name: kubiosity-ci-store-bootstrap
+          name: config
+        - emptyDir:
+            sizeLimit: 64Mi
+          name: scratch
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kubiosity-ci-store-isolation
+  namespace: kubiosity-ci-store
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: seaweedfs-all-in-one
+            k8s:app.kubernetes.io/instance: kubiosity-ci-store
+            k8s:io.kubernetes.pod.namespace: kubiosity-ci-store
+      toPorts:
+        - ports:
+            - port: "9333"
+              protocol: TCP
+            - port: "19333"
+              protocol: TCP
+            - port: "8080"
+              protocol: TCP
+            - port: "18080"
+              protocol: TCP
+            - port: "8888"
+              protocol: TCP
+            - port: "18888"
+              protocol: TCP
+            - port: "8333"
+              protocol: TCP
+            - port: "18333"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: '*'
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/component: seaweedfs-all-in-one
+            k8s:app.kubernetes.io/instance: kubiosity-ci-store
+            k8s:io.kubernetes.pod.namespace: kubiosity-ci-store
+      toPorts:
+        - ports:
+            - port: "9333"
+              protocol: TCP
+            - port: "19333"
+              protocol: TCP
+            - port: "8080"
+              protocol: TCP
+            - port: "18080"
+              protocol: TCP
+            - port: "8888"
+              protocol: TCP
+            - port: "18888"
+              protocol: TCP
+            - port: "18333"
+              protocol: TCP
+    - fromEndpoints:
+        - matchExpressions:
+            - key: k8s:actions.github.com/scale-set-name
+              operator: In
+              values:
+                - kubiosity-amd64
+                - kubiosity-ci-amd64
+          matchLabels:
+            k8s:io.kubernetes.pod.namespace: kubiosity-runners
+        - matchLabels:
+            k8s:app.kubernetes.io/name: kubiosity-ci-store-bootstrap
+            k8s:io.kubernetes.pod.namespace: kubiosity-ci-store
+      toPorts:
+        - ports:
+            - port: "8333"
+              protocol: TCP
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: kubiosity-ci-store-s3
+  namespace: kubiosity-ci-store
+spec:
+  data:
+    - remoteRef:
+        key: KUBIOSITY_CI_STORE/ADMIN_ACCESS_KEY_ID
+      secretKey: adminAccessKey
+    - remoteRef:
+        key: KUBIOSITY_CI_STORE/ADMIN_SECRET_ACCESS_KEY
+      secretKey: adminSecretKey
+    - remoteRef:
+        key: KUBIOSITY_CI_STORE/CI_ACCESS_KEY_ID
+      secretKey: ciAccessKey
+    - remoteRef:
+        key: KUBIOSITY_CI_STORE/CI_SECRET_ACCESS_KEY
+      secretKey: ciSecretKey
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: kubiosity-ci-store-s3
+    template:
+      data:
+        admin_access_key_id: '{{ .adminAccessKey }}'
+        admin_secret_access_key: '{{ .adminSecretKey }}'
+        seaweedfs_s3_config: |
+          {
+            "identities": [
+              {
+                "name": "admin",
+                "credentials": [{"accessKey": {{ .adminAccessKey | toJson }}, "secretKey": {{ .adminSecretKey | toJson }}}],
+                "actions": ["Admin"]
+              },
+              {
+                "name": "kubiosity-ci",
+                "credentials": [{"accessKey": {{ .ciAccessKey | toJson }}, "secretKey": {{ .ciSecretKey | toJson }}}],
+                "policyNames": ["kubiosity-ci"]
+              }
+            ],
+            "policies": [{
+              "name": "kubiosity-ci",
+              "content": "{\"Version\":\"2012-10-17\",\"Statement\":[{\"Effect\":\"Allow\",\"Action\":[\"s3:ListBucket\"],\"Resource\":[\"arn:aws:s3:::kubiosity-ci\"]},{\"Effect\":\"Allow\",\"Action\":[\"s3:GetObject\",\"s3:PutObject\",\"s3:CreateMultipartUpload\",\"s3:UploadPart\",\"s3:CompleteMultipartUpload\",\"s3:AbortMultipartUpload\"],\"Resource\":[\"arn:aws:s3:::kubiosity-ci/*\"]},{\"Effect\":\"Deny\",\"Action\":[\"s3:DeleteObject\",\"s3:DeleteObjectVersion\",\"s3:DeleteBucket\"],\"Resource\":[\"*\"]}]}"
+            }]
+          }
+      type: Opaque
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kubiosity-ci-store-isolation
+  namespace: kubiosity-ci-store
+spec:
+  egress:
+    - ports:
+        - port: 9333
+          protocol: TCP
+        - port: 19333
+          protocol: TCP
+        - port: 8080
+          protocol: TCP
+        - port: 18080
+          protocol: TCP
+        - port: 8888
+          protocol: TCP
+        - port: 18888
+          protocol: TCP
+        - port: 8333
+          protocol: TCP
+        - port: 18333
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: seaweedfs-all-in-one
+              app.kubernetes.io/instance: kubiosity-ci-store
+    - ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+      to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/component: seaweedfs-all-in-one
+              app.kubernetes.io/instance: kubiosity-ci-store
+      ports:
+        - port: 9333
+          protocol: TCP
+        - port: 19333
+          protocol: TCP
+        - port: 8080
+          protocol: TCP
+        - port: 18080
+          protocol: TCP
+        - port: 8888
+          protocol: TCP
+        - port: 18888
+          protocol: TCP
+        - port: 18333
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kubiosity-runners
+          podSelector:
+            matchExpressions:
+              - key: actions.github.com/scale-set-name
+                operator: In
+                values:
+                  - kubiosity-amd64
+                  - kubiosity-ci-amd64
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: kubiosity-ci-store-bootstrap
+      ports:
+        - port: 8333
+          protocol: TCP
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
