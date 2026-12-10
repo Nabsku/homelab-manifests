@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "7920efc71582b0181e72ed17662dbfd781c7eebd",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T17:53:29Z",
-  "subject": "feat(gitops-promoter): report Argo CD health and link promotions",
-  "body": "Add an ArgoCDCommitStatus per Application, selected by a new\nhomelab.wahner.dev/application label from the ApplicationSets, and list\nits key as an active commit status so promotion pull requests show the\ndeployed commit's health. The ordering check on each pull request links\nto the Application in Argo CD.\n\nRaise the controller's memory request to 128Mi; it uses about 92Mi.\n"
+  "drySha": "5e6cb89aefd99950e263efa913d62e3b6f9a414a",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-10T17:43:54Z",
+  "subject": "Merge pull request #331 from Nabsku/renovate/docker.io-envoyproxy-ratelimit-master"
 }
