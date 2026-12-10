@@ -1,0 +1,48 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform
+  namespace: argocd
+  # Deleting the ApplicationSet orphans its Applications instead of cascading.
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/Nabsku/homelab-manifests.git
+        revision: main
+        files:
+          - path: platform/*/app.yaml
+  syncPolicy:
+    applicationsSync: create-update
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: "{{ .name }}"
+      namespace: argocd
+    spec:
+      project: "{{ .name }}"
+      sourceHydrator:
+        drySource:
+          repoURL: https://github.com/Nabsku/homelab-manifests.git
+          path: "{{ .path.path }}"
+          targetRevision: main
+        syncSource:
+          targetBranch: environments/prod
+          path: "{{ .name }}"
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .name }}"
+      syncPolicy:
+        automated:
+          selfHeal: true
+  # app.yaml may set Application metadata and spec fields; lists replace the template's.
+  templatePatch: |
+    {{- if hasKey . "metadata" }}
+    metadata: {{ toJson .metadata }}
+    {{- end }}
+    {{- if hasKey . "spec" }}
+    spec: {{ toJson .spec }}
+    {{- end }}

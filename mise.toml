@@ -66,7 +66,8 @@ kubeconform \
   .cache/rendered/*.yaml platform/cilium/bootstrap/*.yaml
 {% endraw %}'''
 
-# Settings in conftest.toml. The cluster Kustomization lists every Application.
+# Settings in conftest.toml. The cluster Kustomization lists every Application, and each
+# workload Kustomization marks a directory that an app.yaml or Application must deploy.
 [tasks.conftest]
 description = "Check repository files and rendered resources with the Conftest policies"
 depends = ["render"]
@@ -74,7 +75,7 @@ shell = "bash -c"
 run = '''
 set -euo pipefail
 conftest verify
-files=(cluster/kustomization.yaml)
+files=(cluster/kustomization.yaml apps/*/kustomization.yaml platform/*/kustomization.yaml)
 while IFS= read -r file; do
   files+=("$file")
 done < <(find apps cluster platform -name '*.yaml' -type f ! -name kustomization.yaml ! -name 'values*.yaml' | sort)
