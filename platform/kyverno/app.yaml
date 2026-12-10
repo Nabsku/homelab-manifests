@@ -1,0 +1,6 @@
+name: kyverno
+spec:
+  syncPolicy:
+    syncOptions:
+      # Kyverno's CRDs exceed the client-side apply annotation limit.
+      - ServerSideApply=true

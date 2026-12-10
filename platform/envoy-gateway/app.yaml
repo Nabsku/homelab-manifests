@@ -1,0 +1,9 @@
+name: envoy-gateway
+spec:
+  destination:
+    namespace: envoy-gateway-system
+  syncPolicy:
+    automated:
+      prune: true
+    syncOptions:
+      - PruneLast=true

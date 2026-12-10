@@ -1,0 +1,4 @@
+name: prometheus-auth
+spec:
+  destination:
+    namespace: monitoring

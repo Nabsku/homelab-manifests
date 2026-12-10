@@ -1,0 +1,4 @@
+name: cert-manager-config
+spec:
+  destination:
+    namespace: cert-manager

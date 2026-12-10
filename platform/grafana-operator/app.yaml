@@ -1,0 +1,5 @@
+name: grafana-operator
+spec:
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true

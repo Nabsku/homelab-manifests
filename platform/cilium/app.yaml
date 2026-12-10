@@ -1,0 +1,14 @@
+name: cilium
+spec:
+  destination:
+    namespace: kube-system
+  ignoreDifferences:
+    - group: "*"
+      kind: "*"
+      jqPathExpressions:
+        # Talos stamps this on inline-bootstrap resources.
+        - .metadata.annotations["config.k8s.io/owning-inventory"]
+  syncPolicy:
+    syncOptions:
+      # Existing seed resources have Talos-owned server-side fields.
+      - RespectIgnoreDifferences=true

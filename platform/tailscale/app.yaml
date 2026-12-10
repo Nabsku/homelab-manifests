@@ -1,0 +1,4 @@
+name: tailscale-config
+spec:
+  destination:
+    namespace: tailscale

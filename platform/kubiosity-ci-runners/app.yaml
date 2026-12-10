@@ -1,0 +1,4 @@
+name: kubiosity-ci-runners
+spec:
+  destination:
+    namespace: kubiosity-runners

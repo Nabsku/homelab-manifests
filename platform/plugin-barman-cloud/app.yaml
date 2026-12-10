@@ -1,0 +1,7 @@
+name: plugin-barman-cloud
+spec:
+  destination:
+    namespace: cnpg-system
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true

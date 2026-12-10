@@ -1,0 +1,4 @@
+name: cilium-networking
+spec:
+  destination:
+    namespace: kube-system

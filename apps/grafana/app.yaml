@@ -1,0 +1,7 @@
+name: grafana
+spec:
+  destination:
+    namespace: monitoring
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true

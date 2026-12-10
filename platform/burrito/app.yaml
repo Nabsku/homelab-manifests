@@ -1,0 +1,7 @@
+name: burrito
+spec:
+  destination:
+    namespace: burrito-system
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true

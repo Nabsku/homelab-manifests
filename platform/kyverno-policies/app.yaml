@@ -1,0 +1,4 @@
+name: kyverno-policies
+spec:
+  destination:
+    namespace: kyverno

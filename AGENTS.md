@@ -7,7 +7,8 @@ Kubernetes desired state and infrastructure code for the homelab. Argo CD deploy
 - `apps/` holds workloads people open. `platform/` holds cluster services. `cluster/` is the Argo CD root: Applications, AppProjects, Namespaces and admission policies.
 - `infrastructure/` holds the Terraform roots and Ansible playbooks for the Proxmox hosts, Talos machines and UniFi network. They are applied by hand, not by Argo CD.
 - `infrastructure/tailscale/policy.hujson` is the tailnet policy. A merge to `main` queues its apply in the `tailscale` environment, which needs approval.
-- Each workload is one Application in `cluster/applications/<name>.yaml`, listed in `cluster/kustomization.yaml`, with an AppProject of the same name in `cluster/projects/`.
+- Each workload directory in `apps/` or `platform/` has an `app.yaml` with the Application name, and an AppProject of the same name in `cluster/projects/`. The `apps` and `platform` ApplicationSets in `cluster/applicationsets/` generate one Application from each `app.yaml`.
+- `app.yaml` sets only Application `metadata` and `spec` fields that differ from the ApplicationSet template; lists replace the template's. The destination namespace defaults to the name.
 - A separate config Application is allowed only for an operator's own custom resources, such as `cert-manager-config` for ClusterIssuers.
 - Put one YAML document in each file.
 - Prefer the upstream Helm chart through `helmCharts` in `kustomization.yaml`, then `app-template`. Use raw manifests only for small glue.
@@ -16,7 +17,8 @@ Kubernetes desired state and infrastructure code for the homelab. Argo CD deploy
 
 - Enable automated sync and self-heal on every Application. Leave pruning off unless the Application needs it.
 - Source Applications from this repository. Charts are rendered by Kustomize, not referenced from Argo CD.
-- Hydrate Applications with `spec.sourceHydrator` into `<name>/` on `environments/prod`; only `homelab-root` and `argocd` use `spec.source`. Argo CD hydrates each commit to `main` once: an Application that reaches the cluster after its commit was hydrated waits for the next commit.
+- Hydrate Applications with `spec.sourceHydrator` into `<name>/` on `environments/prod`; only `homelab-root` and `argocd` use `spec.source` and stay plain Applications in `cluster/`. Argo CD hydrates each commit to `main` once: an Application that reaches the cluster after its commit was hydrated waits for the next commit.
+- The ApplicationSets only create and update Applications. Removing an `app.yaml` leaves its Application and resources running until the Application is deleted by hand.
 - Give each AppProject only the sources, destinations and kinds its Application uses.
 
 ## Workloads

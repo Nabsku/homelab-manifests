@@ -1,0 +1,4 @@
+name: sonarr
+spec:
+  destination:
+    namespace: sabnzbd
