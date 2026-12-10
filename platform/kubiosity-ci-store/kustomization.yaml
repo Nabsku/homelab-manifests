@@ -24,3 +24,14 @@ configMapGenerator:
       - lifecycle.json
 generatorOptions:
   disableNameSuffixHash: true
+# The all-in-one chart always renders an SFTP Secret with new random credentials; SFTP is off.
+patches:
+  - target:
+      kind: Secret
+      name: kubiosity-ci-store-seaweedfs-sftp-secret
+    patch: |-
+      $patch: delete
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: kubiosity-ci-store-seaweedfs-sftp-secret
