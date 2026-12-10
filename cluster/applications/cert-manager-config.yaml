@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: cert-manager-config
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/cert-manager-config
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/cert-manager-config
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: cert-manager-config
   destination:
     server: https://kubernetes.default.svc
     namespace: cert-manager
