@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: prometheus-auth
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/prometheus-auth
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/prometheus-auth
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: prometheus-auth
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring
