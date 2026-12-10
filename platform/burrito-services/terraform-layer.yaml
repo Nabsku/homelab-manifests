@@ -11,7 +11,7 @@ spec:
   repository:
     name: homelab-manifests
     namespace: burrito-services
-  terraform:
+  opentofu:
     enabled: true
   remediationStrategy:
     autoApply: false
@@ -22,11 +22,21 @@ spec:
     env:
       - name: TF_INPUT
         value: "0"
-      - name: TF_TOKEN_app_eu_terraform_io
+      - name: AWS_ACCESS_KEY_ID
         valueFrom:
           secretKeyRef:
-            name: hcp-terraform-token
-            key: TF_TOKEN_app_eu_terraform_io
+            name: zitadel-state
+            key: AWS_ACCESS_KEY_ID
+      - name: AWS_SECRET_ACCESS_KEY
+        valueFrom:
+          secretKeyRef:
+            name: zitadel-state
+            key: AWS_SECRET_ACCESS_KEY
+      - name: TF_VAR_zitadel_state_passphrase
+        valueFrom:
+          secretKeyRef:
+            name: zitadel-state
+            key: TF_VAR_zitadel_state_passphrase
       - name: TF_VAR_zitadel_org_id
         valueFrom:
           secretKeyRef:

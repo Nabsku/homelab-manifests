@@ -8,8 +8,8 @@ metadata:
 spec:
   repository:
     url: https://github.com/Nabsku/homelab-manifests.git
-  terraform:
+  opentofu:
     enabled: true
-    version: "1.17.2"
+    version: "1.13.11"
   remediationStrategy:
     autoApply: true

@@ -5,7 +5,7 @@ Kubernetes desired state and infrastructure code for the homelab. Argo CD deploy
 ## Layout
 
 - `apps/` holds workloads people open. `platform/` holds cluster services. `cluster/` is the Argo CD root: Applications, AppProjects, Namespaces and admission policies.
-- `infrastructure/` holds the Terraform roots and Ansible playbooks for the Proxmox hosts, Talos machines and UniFi network. They are applied by hand, not by Argo CD.
+- `infrastructure/` holds the OpenTofu roots and Ansible playbooks for the Proxmox hosts, Talos machines and UniFi network. They are applied by hand, not by Argo CD. Each root keeps encrypted state in the B2 bucket `nb-tofu-state`; B2 cannot lock it, so run one plan or apply per root at a time.
 - `infrastructure/tailscale/policy.hujson` is the tailnet policy. A merge to `main` queues its apply in the `tailscale` environment, which needs approval.
 - Each workload is one Application in `cluster/applications/<name>.yaml`, listed in `cluster/kustomization.yaml`, with an AppProject of the same name in `cluster/projects/`.
 - A separate config Application is allowed only for an operator's own custom resources, such as `cert-manager-config` for ClusterIssuers.
@@ -28,7 +28,7 @@ Kubernetes desired state and infrastructure code for the homelab. Argo CD deploy
 ## Secrets and disclosure
 
 - Never commit plaintext secrets or repository-authored `Secret` resources. Use ExternalSecrets.
-- Publish all other configuration, including hostnames, addresses, RBAC and topology. Keep secret values, Terraform state, runbooks and user data out.
+- Publish all other configuration, including hostnames, addresses, RBAC and topology. Keep secret values, OpenTofu state, runbooks and user data out.
 - Never add ExternalSecrets write-back: no PushSecret resources, CRDs or RBAC.
 
 ## Dependencies

@@ -30,7 +30,7 @@ mise run validate
 ```
 
 The task renders every Kustomization, validates resources against their
-schemas, applies the [policies](policies), checks Terraform and Ansible, and
+schemas, applies the [policies](policies), checks the OpenTofu roots and Ansible, and
 scans the Git history for secrets. CI runs the same task on every pull request.
 
 [`scripts/scan-images.sh`](scripts/scan-images.sh) scans every rendered image

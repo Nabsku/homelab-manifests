@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.17.0"
+  required_version = ">= 1.13.0"
 
   required_providers {
     proxmox = {
@@ -9,10 +9,6 @@ terraform {
     talos = {
       source  = "siderolabs/talos"
       version = "0.12.0"
-    }
-    tfe = {
-      source  = "hashicorp/tfe"
-      version = "0.84.0"
     }
   }
 }
