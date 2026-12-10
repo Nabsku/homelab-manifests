@@ -314,6 +314,14 @@
       "sourceUrl": "https://github.com/Sonarr/Sonarr"
     },
     {
+      "description": "Batch Hotio base-image rebuilds, which keep the app version, into one weekly PR",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/hotio/bazarr", "ghcr.io/hotio/prowlarr", "ghcr.io/hotio/radarr", "ghcr.io/hotio/sonarr"],
+      "matchUpdateTypes": ["digest"],
+      "groupName": "Hotio image rebuilds",
+      "schedule": ["* 0-5 * * 1"]
+    },
+    {
       "description": "Pin custom container references",
       "matchManagers": ["custom.regex"],
       "matchDepTypes": ["container"],
