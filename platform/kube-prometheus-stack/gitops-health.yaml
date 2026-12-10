@@ -1,0 +1,133 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: gitops-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: gitops.health
+      rules:
+        - alert: ArgoCDMetricsUnavailable
+          # Enumerate components: one healthy target must not hide another's absence.
+          expr: |
+            (max by (container) (up{job="monitoring/argocd"}) == 0)
+            or absent(up{job="monitoring/argocd",container="application-controller"})
+            or absent(up{job="monitoring/argocd",container="applicationset-controller"})
+            or absent(up{job="monitoring/argocd",container="commit-server"})
+            or absent(up{job="monitoring/argocd",container="repo-server"})
+            or absent(up{job="monitoring/argocd",container="server"})
+          for: 10m
+          labels:
+            component: argocd
+            severity: warning
+          annotations:
+            summary: Argo CD {{ $labels.container }} metrics are unavailable
+            description: >-
+              Prometheus has not successfully scraped Argo CD
+              {{ $labels.container }} for 10 minutes. Check the pod, its metrics
+              port and the argocd PodMonitor. The Argo CD alerts below cannot
+              fire without these metrics.
+        - alert: ArgoCDApplicationUnhealthy
+          expr: |
+            argocd_app_info{health_status!="Healthy"}
+          for: 15m
+          labels:
+            component: argocd
+            severity: warning
+          annotations:
+            summary: Argo CD Application {{ $labels.name }} is {{ $labels.health_status }}
+            description: >-
+              {{ $labels.name }} has reported health {{ $labels.health_status }}
+              for 15 minutes. Open the Application in Argo CD and check the
+              unhealthy resources.
+        - alert: ArgoCDApplicationOutOfSync
+          # Every Application syncs automatically, so lasting drift means syncing fails.
+          expr: |
+            argocd_app_info{sync_status!="Synced"}
+          for: 15m
+          labels:
+            component: argocd
+            severity: warning
+          annotations:
+            summary: Argo CD Application {{ $labels.name }} is {{ $labels.sync_status }}
+            description: >-
+              {{ $labels.name }} has been {{ $labels.sync_status }} for 15
+              minutes despite automated sync (last operation phase
+              {{ $labels.phase }}). Check the sync result in Argo CD.
+        - alert: ArgoCDHydrationFailing
+          # The commit server often loses git-notes push races when one commit
+          # hydrates many Applications; Argo CD retries and recovered within
+          # about 10 minutes when observed. 30 minutes leaves room for that.
+          expr: |
+            argocd_app_info{hydrator_status="Failed"}
+          for: 30m
+          labels:
+            component: argocd
+            severity: warning
+          annotations:
+            summary: Argo CD cannot hydrate {{ $labels.name }}
+            description: >-
+              The source hydrator has reported Failed for {{ $labels.name }}
+              for 30 minutes, so new commits on main do not reach its
+              environments/prod-next branch. Read
+              status.sourceHydrator.currentOperation.message on the
+              Application; add the argocd.argoproj.io/hydrate annotation to
+              retry.
+        - alert: ArgoCDApplicationSetNotUpToDate
+          expr: |
+            argocd_appset_info{resource_update_status!="ApplicationSetUpToDate"}
+          for: 15m
+          labels:
+            component: argocd
+            severity: warning
+          annotations:
+            summary: ApplicationSet {{ $labels.name }} is {{ $labels.resource_update_status }}
+            description: >-
+              ApplicationSet {{ $labels.name }} has not reported its
+              Applications up to date for 15 minutes. Check its conditions;
+              new or changed app.yaml files are not applied meanwhile.
+        - alert: GitOpsPromoterMetricsUnavailable
+          expr: |
+            (max(up{job="gitops-promoter-controller-manager-metrics-service"}) == 0)
+            or absent(up{job="gitops-promoter-controller-manager-metrics-service"})
+          for: 10m
+          labels:
+            component: gitops-promoter
+            severity: warning
+          annotations:
+            summary: GitOps Promoter metrics are unavailable
+            description: >-
+              Prometheus has not successfully scraped the GitOps Promoter
+              controller for 10 minutes. Check the controller pod, the
+              kube-rbac-proxy sidecar and the gitops-promoter ServiceMonitor.
+        - alert: GitOpsPromoterReconcileErrors
+          expr: |
+            sum by (controller) (
+              increase(controller_runtime_reconcile_errors_total{job="gitops-promoter-controller-manager-metrics-service"}[15m])
+            ) > 0
+          for: 15m
+          labels:
+            component: gitops-promoter
+            severity: warning
+          annotations:
+            summary: GitOps Promoter {{ $labels.controller }} reconciles keep failing
+            description: >-
+              The {{ $labels.controller }} controller has reported reconcile
+              errors for at least 15 minutes. Check the controller logs;
+              promotions may stop opening or updating pull requests.
+        - alert: GitOpsPromoterResourceNotReady
+          # Unknown is transient while commit statuses refresh; only False is alerted.
+          expr: |
+            promoter_kubernetes_resources{readiness="False"} > 0
+          for: 15m
+          labels:
+            component: gitops-promoter
+            severity: warning
+          annotations:
+            summary: '{{ $value }} GitOps Promoter {{ $labels.kind }} resources are not ready'
+            description: >-
+              {{ $value }} {{ $labels.kind }} resources have reported Ready
+              False for 15 minutes. Check their status conditions in
+              promoter-system.
