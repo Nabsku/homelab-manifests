@@ -35,6 +35,10 @@ jobs:
           status=0
           for branch in $(git for-each-ref --format='%(refname:strip=3)' refs/remotes/origin/environments/prod-next/); do
             name="${branch#environments/prod-next/}"
+            # GitOps Promoter owns the nested branches, environments/prod-next/<dry source path>.
+            if [[ "$name" == */* ]]; then
+              continue
+            fi
             # The branch has nothing to promote once its Application directory matches environments/prod.
             if git diff --quiet origin/environments/prod "origin/$branch" -- "$name"; then
               continue

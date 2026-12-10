@@ -1,1 +1,9 @@
 name: homepage
+spec:
+  sourceHydrator:
+    # GitOps Promoter promotes homepage from its dry source path; see cluster/promotions.
+    hydrateTo:
+      targetBranch: environments/prod-next/apps/homepage
+    syncSource:
+      targetBranch: environments/prod
+      path: apps/homepage

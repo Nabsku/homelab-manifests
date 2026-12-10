@@ -18,6 +18,7 @@ Kubernetes desired state and infrastructure code for the homelab. Argo CD hydrat
 - Enable automated sync and self-heal on every Application. Leave pruning off unless the Application needs it.
 - Source Applications from this repository. Charts are rendered by Kustomize, not referenced from Argo CD.
 - Hydrate Applications with `spec.sourceHydrator` into `<name>/` on `environments/prod-next/<name>`; only `homelab-root` and `argocd` use `spec.source` and stay plain Applications in `cluster/`. Argo CD hydrates each commit to `main` once: an Application that reaches the cluster after its commit was hydrated waits for the next commit.
+- GitOps Promoter promotes the Applications listed in `cluster/promotions/values.yaml`. Their app.yaml hydrates into the dry source path on `environments/prod-next/<path>`, and every PromotionStrategy environment sets `autoMerge: false`.
 - The ApplicationSets only create and update Applications. Removing an `app.yaml` leaves its Application and resources running until the Application is deleted by hand.
 - Give each AppProject only the sources, destinations and kinds its Application uses.
 
@@ -54,6 +55,6 @@ mise run validate
 - Use Conventional Commits, scoped to the Application or tool: `feat(grafana): add the dashboard route`.
 - Merge with rebase only.
 - Within an approved task, merge after CI passes. Merge Renovate patch and minor updates after CI passes and the changelog shows nothing breaking.
-- Never merge a `promote: <name>` pull request into `environments/prod`; only the owner does. Merging it deploys that Application.
+- Never merge a promotion pull request into `environments/prod` (`promote: <name>`, or GitOps Promoter's `Promote <path>`) unless the owner asks for that pull request. Merging it deploys that Application.
 - Ask first before merging a major update or a change to stateful workloads, the control plane, networking, storage or authentication.
 - Write pull requests with the `visual-pr`, `show-me` and `clean-copy` skills, and check other public text with `clean-copy`.
