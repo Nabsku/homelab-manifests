@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "269ea01e0a38520f5855b1f6bb7e97d565e6579e",
+  "drySha": "7c051576b3059779fd909cccf54f861d09cc1608",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T14:31:18Z",
-  "subject": "docs: describe rollouts through promotion branches",
-  "body": "Refs #314\n"
+  "date": "2026-12-10T15:59:56Z",
+  "subject": "fix(external-secrets-config): let promoter-system read the store",
+  "body": "The GitOps Promoter GitHub App key ExternalSecret failed with \"could not\nget secret data from provider\" because the ClusterSecretStore only serves\nlisted Namespaces.\n"
 }
