@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "079f1dda91fac49870ee3ab6979282d925e8b82f",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T16:39:55Z",
-  "subject": "feat(homepage): serve the background image locally",
-  "body": "Mount the background as a WebP from a ConfigMap at /app/public/images\ninstead of loading it from Wikimedia on every page view.\n"
+  "drySha": "328c51a71f7a2a2a23ca5df6eb8d45c0e548b950",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-09T15:17:26Z",
+  "subject": "chore(deps): Update ghcr.io/siderolabs/talos Docker tag to v1.14.8"
 }
