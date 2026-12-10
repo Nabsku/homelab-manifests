@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "45909959800fc4b6a8f6767bb4afc5ee73758ed8",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-10T11:23:00Z",
-  "subject": "chore(deps): Update docker.io/curlimages/curl Docker tag to v8.24.0"
+  "drySha": "269ea01e0a38520f5855b1f6bb7e97d565e6579e",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-10T14:31:18Z",
+  "subject": "docs: describe rollouts through promotion branches",
+  "body": "Refs #314\n"
 }
