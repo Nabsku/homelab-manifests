@@ -1,0 +1,549 @@
+apiVersion: v1
+automountServiceAccountToken: true
+kind: ServiceAccount
+metadata:
+  name: kube-prometheus-stack-grafana
+  namespace: monitoring
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kube-prometheus-stack-grafana
+  namespace: monitoring
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - configmaps
+    verbs:
+      - get
+      - list
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kube-prometheus-stack-grafana
+  namespace: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kube-prometheus-stack-grafana
+subjects:
+  - kind: ServiceAccount
+    name: kube-prometheus-stack-grafana
+    namespace: monitoring
+---
+apiVersion: v1
+data:
+  grafana.ini: |
+    [analytics]
+    check_for_updates = true
+    [auth.generic_oauth]
+    allow_assign_grafana_admin = false
+    allow_sign_up = true
+    allowed_groups = grafana_admin grafana_viewer
+    api_url = https://zitadel.apps.homeops.wahner.dev/oidc/v1/userinfo
+    auth_url = https://zitadel.apps.homeops.wahner.dev/oauth/v2/authorize
+    auto_login = true
+    enabled = true
+    groups_attribute_path = groups
+    jwk_set_url = https://zitadel.apps.homeops.wahner.dev/oauth/v2/keys
+    name = ZITADEL
+    role_attribute_path = contains(groups[*], 'grafana_admin') && 'Admin' || 'Viewer'
+    role_attribute_strict = true
+    scopes = openid profile email offline_access
+    token_url = https://zitadel.apps.homeops.wahner.dev/oauth/v2/token
+    use_pkce = true
+    use_refresh_token = true
+    validate_id_token = true
+    [log]
+    mode = console
+    [paths]
+    data = /var/lib/grafana/
+    logs = /var/log/grafana
+    plugins = /var/lib/grafana/plugins
+    provisioning = /etc/grafana/provisioning
+    [plugins]
+    preinstall_auto_update = false
+    preinstall_sync = victoriametrics-logs-datasource@0.34.0
+    [server]
+    domain = ''
+    root_url = https://grafana.apps.homeops.wahner.dev/
+    [unified_storage]
+    index_path = /var/lib/grafana-search/bleve
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/instance: kube-prometheus-stack
+    app.kubernetes.io/name: grafana
+    app.kubernetes.io/version: 13.4.0
+    helm.sh/chart: grafana-14.8.0
+  name: kube-prometheus-stack-grafana
+  namespace: monitoring
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: kube-prometheus-stack
+    app.kubernetes.io/name: grafana
+    app.kubernetes.io/version: 13.4.0
+    helm.sh/chart: grafana-14.8.0
+  name: kube-prometheus-stack-grafana
+  namespace: monitoring
+spec:
+  ports:
+    - name: http-web
+      port: 80
+      protocol: TCP
+      targetPort: grafana
+  selector:
+    app.kubernetes.io/instance: kube-prometheus-stack
+    app.kubernetes.io/name: grafana
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  labels:
+    recurring-job.longhorn.io/app-config-nightly: enabled
+    recurring-job.longhorn.io/rebuild-base-daily: enabled
+    recurring-job.longhorn.io/source: enabled
+  name: grafana-config-v2
+  namespace: monitoring
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi
+  storageClassName: longhorn-v2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: kube-prometheus-stack
+    app.kubernetes.io/name: grafana
+    app.kubernetes.io/version: 13.4.0
+    helm.sh/chart: grafana-14.8.0
+  name: kube-prometheus-stack-grafana
+  namespace: monitoring
+spec:
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kube-prometheus-stack
+      app.kubernetes.io/name: grafana
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        checksum/config: 37db55339947cc287dc20bdd98fdd18cbadedebb44e9473d43d56bc5ef46b642
+        checksum/sc-dashboard-provider-config: e70bf6a851099d385178a76de9757bb0bef8299da6d8443602590e44f05fdf24
+        homeops.wahner.dev/recreate-transition: "true"
+        kubectl.kubernetes.io/default-container: grafana
+      labels:
+        app.kubernetes.io/instance: kube-prometheus-stack
+        app.kubernetes.io/name: grafana
+        app.kubernetes.io/version: 13.4.0
+    spec:
+      automountServiceAccountToken: true
+      containers:
+        - env:
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: GF_SECURITY_ADMIN_USER
+              valueFrom:
+                secretKeyRef:
+                  key: admin-user
+                  name: grafana-admin
+            - name: GF_SECURITY_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  key: admin-password
+                  name: grafana-admin
+            - name: GF_PATHS_DATA
+              value: /var/lib/grafana/
+            - name: GF_PATHS_LOGS
+              value: /var/log/grafana
+            - name: GF_PATHS_PLUGINS
+              value: /var/lib/grafana/plugins
+            - name: GF_PATHS_PROVISIONING
+              value: /etc/grafana/provisioning
+            - name: GF_UNIFIED_STORAGE_INDEX_PATH
+              value: /var/lib/grafana-search/bleve
+            - name: GOMEMLIMIT
+              value: 460MiB
+          envFrom:
+            - secretRef:
+                name: grafana-oidc
+                optional: false
+          image: docker.io/grafana/grafana:13.4.0-distroless@sha256:c8375d4bd9cdcf5c1fb69c501ed108a775df732778a7e1926f8570ab2b64b88c
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 10
+            httpGet:
+              path: /healthz
+              port: grafana
+            initialDelaySeconds: 60
+            timeoutSeconds: 30
+          name: grafana
+          ports:
+            - containerPort: 3000
+              name: grafana
+              protocol: TCP
+            - containerPort: 9094
+              name: gossip-tcp
+              protocol: TCP
+            - containerPort: 9094
+              name: gossip-udp
+              protocol: UDP
+            - containerPort: 6060
+              name: profiling
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: grafana
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - mountPath: /tmp
+              name: tmp
+            - mountPath: /etc/grafana/grafana.ini
+              name: config
+              subPath: grafana.ini
+            - mountPath: /var/lib/grafana
+              name: storage
+            - mountPath: /var/lib/grafana-search
+              name: search
+      enableServiceLinks: true
+      securityContext:
+        fsGroup: 472
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 472
+        runAsNonRoot: true
+        runAsUser: 472
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: kube-prometheus-stack-grafana
+      shareProcessNamespace: false
+      volumes:
+        - emptyDir: {}
+          name: tmp
+        - configMap:
+            name: kube-prometheus-stack-grafana
+          name: config
+        - name: storage
+          persistentVolumeClaim:
+            claimName: grafana-config-v2
+        - emptyDir: {}
+          name: search
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: monitoring-private-gateway-routes
+spec:
+  failurePolicy: Fail
+  matchConditions:
+    - expression: |-
+        has(object.spec.parentRefs) && object.spec.parentRefs.exists(p,
+
+          has(p.namespace) && p.namespace == 'envoy-gateway-system' &&
+          p.name in ['homelab', 'homelab-tailscale'] &&
+          (!has(p.group) || p.group == 'gateway.networking.k8s.io') &&
+          (!has(p.kind) || p.kind == 'Gateway'))
+      name: private-gateway-parent
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: monitoring
+    resourceRules:
+      - apiGroups:
+          - gateway.networking.k8s.io
+        apiVersions:
+          - '*'
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - httproutes
+          - grpcroutes
+        scope: Namespaced
+  validations:
+    - expression: |-
+        request.resource.resource == 'httproutes' && object.metadata.name == 'grafana-tailscale' && variables.route.hostnames == ['grafana.apps.homeops.wahner.dev'] && size(variables.route.parentRefs) == 2 && variables.route.parentRefs.exists(p, p.name == 'homelab') && variables.route.parentRefs.exists(p, p.name == 'homelab-tailscale') && variables.route.parentRefs.all(p,
+
+          p.namespace == 'envoy-gateway-system' &&
+          (!has(p.group) || p.group == 'gateway.networking.k8s.io') &&
+          (!has(p.kind) || p.kind == 'Gateway') &&
+          p.sectionName == 'https' && !has(p.port)) &&
+        size(variables.route.rules) == 1 && !has(variables.rule.name) && (!has(variables.rule.filters) || size(variables.rule.filters) == 0) && !has(variables.rule.timeouts) && !has(variables.rule.retry) && !has(variables.rule.sessionPersistence) && size(variables.rule.matches) == 1 && variables.rule.matches.all(m,
+
+          m.path.type == 'PathPrefix' && m.path.value == '/' &&
+          !has(m.method) && !has(m.headers) && !has(m.queryParams)) &&
+        size(variables.rule.backendRefs) == 1 && variables.rule.backendRefs.all(b,
+
+          b.name == 'kube-prometheus-stack-grafana' && b.port == 80 &&
+          (!has(b.namespace) || b.namespace == 'monitoring') &&
+          (!has(b.group) || b.group == '') &&
+          (!has(b.kind) || b.kind == 'Service') &&
+          (!has(b.weight) || b.weight == 1) &&
+          (!has(b.filters) || size(b.filters) == 0))
+      message: Only the Grafana HTTPS route may attach from monitoring to these gateways.
+  variables:
+    - expression: dyn(object.spec)
+      name: route
+    - expression: variables.route.rules[0]
+      name: rule
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: monitoring-private-gateway-routes
+spec:
+  policyName: monitoring-private-gateway-routes
+  validationActions:
+    - Deny
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: grafana-admin
+  namespace: monitoring
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/Grafana/GRAFANA_ADMIN_PASSWORD
+      secretKey: password
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: grafana-admin
+    template:
+      data:
+        admin-password: '{{ .password }}'
+        admin-user: admin
+      type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: grafana-oidc
+  namespace: monitoring
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/Grafana/GRAFANA_OIDC_CLIENT_ID
+      secretKey: GF_AUTH_GENERIC_OAUTH_CLIENT_ID
+    - remoteRef:
+        key: /kubernetes/Grafana/GRAFANA_OIDC_CLIENT_SECRET
+      secretKey: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: grafana-oidc
+    template:
+      type: Opaque
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: grafana-tailscale
+  namespace: monitoring
+spec:
+  hostnames:
+    - grafana.apps.homeops.wahner.dev
+  parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+      sectionName: https
+    - name: homelab-tailscale
+      namespace: envoy-gateway-system
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: kube-prometheus-stack-grafana
+          port: 80
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: Grafana
+metadata:
+  labels:
+    grafana.homeops.wahner.dev/instance: grafana
+  name: grafana
+  namespace: monitoring
+spec:
+  external:
+    adminPassword:
+      key: admin-password
+      name: grafana-admin
+    adminUser:
+      key: admin-user
+      name: grafana-admin
+    url: http://kube-prometheus-stack-grafana.monitoring.svc
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: alertmanager
+  namespace: monitoring
+spec:
+  datasource:
+    access: proxy
+    jsonData:
+      handleGrafanaManagedAlerts: false
+      implementation: prometheus
+    name: Alertmanager
+    type: alertmanager
+    url: http://kube-prometheus-stack-alertmanager.monitoring:9093/
+  instanceSelector:
+    matchLabels:
+      grafana.homeops.wahner.dev/instance: grafana
+  uid: alertmanager
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: prometheus
+  namespace: monitoring
+spec:
+  datasource:
+    access: proxy
+    isDefault: true
+    jsonData:
+      httpMethod: POST
+      timeInterval: 30s
+    name: Prometheus
+    type: prometheus
+    url: http://kube-prometheus-stack-prometheus.monitoring:9090/
+  instanceSelector:
+    matchLabels:
+      grafana.homeops.wahner.dev/instance: grafana
+  uid: prometheus
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: victorialogs
+  namespace: monitoring
+spec:
+  datasource:
+    access: proxy
+    isDefault: false
+    name: VictoriaLogs
+    type: victoriametrics-logs-datasource
+    url: http://victorialogs.victorialogs.svc.cluster.local:9428
+  instanceSelector:
+    matchLabels:
+      grafana.homeops.wahner.dev/instance: grafana
+  uid: victorialogs
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaFolder
+metadata:
+  name: backups
+  namespace: monitoring
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.homeops.wahner.dev/instance: grafana
+  title: Backups
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaFolder
+metadata:
+  name: kubernetes
+  namespace: monitoring
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.homeops.wahner.dev/instance: grafana
+  title: Kubernetes
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaFolder
+metadata:
+  name: monitoring
+  namespace: monitoring
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.homeops.wahner.dev/instance: grafana
+  title: Monitoring
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaFolder
+metadata:
+  name: upgrades
+  namespace: monitoring
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.homeops.wahner.dev/instance: grafana
+  title: Upgrades
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    app.kubernetes.io/instance: kube-prometheus-stack
+    app.kubernetes.io/name: grafana
+    app.kubernetes.io/version: 13.4.0
+    helm.sh/chart: grafana-14.8.0
+    release: kube-prometheus-stack
+  name: kube-prometheus-stack-grafana
+  namespace: monitoring
+spec:
+  endpoints:
+    - honorLabels: true
+      path: /metrics
+      port: http-web
+      scheme: http
+  jobLabel: kube-prometheus-stack
+  namespaceSelector:
+    matchNames:
+      - monitoring
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kube-prometheus-stack
+      app.kubernetes.io/name: grafana
