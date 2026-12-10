@@ -7,10 +7,14 @@ metadata:
     argocd.argoproj.io/compare-options: ServerSideDiff=true
 spec:
   project: zitadel
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/zitadel
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/zitadel
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: zitadel
   destination:
     server: https://kubernetes.default.svc
     namespace: zitadel
