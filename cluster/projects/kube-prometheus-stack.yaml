@@ -75,6 +75,9 @@ spec:
     - group: rbac.authorization.k8s.io
       kind: ClusterRoleBinding
       name: kube-prometheus-stack-prometheus
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: kube-prometheus-stack-prometheus-gitops-promoter-metrics
   namespaceResourceWhitelist:
     - group: ""
       kind: ConfigMap

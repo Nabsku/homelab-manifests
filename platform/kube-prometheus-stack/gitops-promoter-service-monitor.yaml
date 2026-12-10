@@ -1,0 +1,30 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: gitops-promoter
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames:
+      - promoter-system
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: controller-manager-metrics-service
+      control-plane: controller-manager
+  endpoints:
+    - port: https
+      path: /metrics
+      scheme: https
+      interval: 30s
+      # kube-rbac-proxy authorizes this token against gitops-promoter-metrics-reader.
+      authorization:
+        type: Bearer
+        credentials:
+          name: kube-prometheus-stack-prometheus-token
+          key: token
+      tlsConfig:
+        serverName: gitops-promoter-controller-manager-metrics-service.promoter-system.svc
+        # kube-rbac-proxy serves a self-signed certificate; the chart's own monitor also skips verification.
+        insecureSkipVerify: true

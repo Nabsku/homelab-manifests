@@ -13,6 +13,10 @@ This slice installs the metrics and alerting foundation through the pinned
   native ZITADEL OIDC login.
 - kube-state-metrics in the Restricted `monitoring` namespace.
 - ARC controller and listener metrics scraped by Prometheus through PodMonitors.
+- Argo CD and GitOps Promoter metrics, with alerts for unhealthy, out-of-sync or
+  unhydrated Applications, stale ApplicationSets, Promoter reconcile errors and
+  not-ready Promoter resources. Prometheus reads Promoter metrics through
+  kube-rbac-proxy with its service account token.
 - CloudNativePG operator and ZITADEL database metrics discovered by labeled
   PodMonitors.
 - Longhorn manager metrics scraped through the chart-generated ServiceMonitor.
