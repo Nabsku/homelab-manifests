@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: envoy-gateway
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/envoy-gateway
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/envoy-gateway
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: envoy-gateway
   destination:
     server: https://kubernetes.default.svc
     namespace: envoy-gateway-system
