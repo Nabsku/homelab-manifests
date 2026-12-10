@@ -18,7 +18,7 @@ _Kubernetes workloads for my homelab_
 [`cluster`](cluster) is the Argo CD root: Applications, AppProjects, Namespaces
 and admission policies. Start a new cluster with the [Argo CD bootstrap](cluster/bootstrap/argocd).
 
-Argo CD renders hydrated Applications from `main` into the
+Argo CD renders every Application except `homelab-root` and `argocd` from `main` into the
 [`environments/prod`](https://github.com/Nabsku/homelab-manifests/tree/environments/prod)
 branch, one directory per Application, and syncs them from there. Only Argo CD writes to that branch.
 
