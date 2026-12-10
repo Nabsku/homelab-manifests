@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - external-secret-github-app.yaml
+  - scm-provider.yaml
+  - git-repository.yaml
+helmCharts:
+  - name: gitops-promoter
+    repo: https://argoproj-labs.github.io/gitops-promoter-helm/
+    version: 0.30.0
+    releaseName: gitops-promoter
+    namespace: promoter-system
+    valuesFile: values.yaml

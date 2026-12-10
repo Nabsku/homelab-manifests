@@ -1,0 +1,9 @@
+name: gitops-promoter
+spec:
+  destination:
+    namespace: promoter-system
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true
+      # ScmProvider and GitRepository use CRDs from the same sync.
+      - SkipDryRunOnMissingResource=true

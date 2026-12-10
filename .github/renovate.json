@@ -15,7 +15,7 @@
     "ansible-galaxy"
   ],
   "helm-values": {
-    "includePaths": ["platform/argocd/values.yaml", "apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "platform/kubelet-serving-cert-approver/values.yaml", "platform/metrics-server/values.yaml", "platform/node-exporter/values.yaml", "platform/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/vaultsmith/values.yaml", "platform/victorialogs/values.yaml", "platform/cert-manager/values.yaml", "platform/cloudnative-pg/values.yaml", "platform/descheduler/values.yaml", "platform/envoy-gateway/values.yaml", "platform/external-secrets/values.yaml", "platform/grafana-operator/values.yaml", "platform/kube-prometheus-stack/values.yaml", "platform/kyverno/values.yaml", "platform/node-feature-discovery/values.yaml", "platform/plugin-barman-cloud/values.yaml", "platform/arc-controller/values.yaml", "platform/burrito/values.yaml", "platform/tailscale-operator/values.yaml", "platform/tuppr/values.yaml", "platform/zitadel/values.yaml"],
+    "includePaths": ["platform/argocd/values.yaml", "apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "platform/kubelet-serving-cert-approver/values.yaml", "platform/metrics-server/values.yaml", "platform/node-exporter/values.yaml", "platform/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/vaultsmith/values.yaml", "platform/victorialogs/values.yaml", "platform/cert-manager/values.yaml", "platform/cloudnative-pg/values.yaml", "platform/descheduler/values.yaml", "platform/envoy-gateway/values.yaml", "platform/external-secrets/values.yaml", "platform/gitops-promoter/values.yaml", "platform/grafana-operator/values.yaml", "platform/kube-prometheus-stack/values.yaml", "platform/kyverno/values.yaml", "platform/node-feature-discovery/values.yaml", "platform/plugin-barman-cloud/values.yaml", "platform/arc-controller/values.yaml", "platform/burrito/values.yaml", "platform/tailscale-operator/values.yaml", "platform/tuppr/values.yaml", "platform/zitadel/values.yaml"],
     "pinDigests": true
   },
   "kubernetes": {
@@ -203,6 +203,12 @@
       "automerge": false
     },
     {
+      "description": "Update the GitOps Promoter chart, image and Argo CD UI extension together",
+      "matchDepNames": ["gitops-promoter", "quay.io/argoprojlabs/gitops-promoter", "argoproj-labs/gitops-promoter"],
+      "groupName": "GitOps Promoter",
+      "automerge": false
+    },
+    {
       "matchFileNames": ["platform/grafana-operator/**"],
       "matchDepNames": ["grafana-operator", "ghcr.io/grafana/grafana-operator"],
       "groupName": "Grafana Operator",
@@ -370,6 +376,19 @@
     }
   ],
   "customManagers": [
+    {
+      "description": "Update the GitOps Promoter Argo CD UI extension release",
+      "customType": "regex",
+      "managerFilePatterns": ["/^platform\\/argocd\\/values\\.yaml$/"],
+      "matchStrings": [
+        "releases/download/v(?<currentValue>\\d+\\.\\d+\\.\\d+)/gitops-promoter-argocd-extension\\.tar\\.gz(?<between>\\s+- name: EXTENSION_CHECKSUM_URL\\s+value: https://github\\.com/argoproj-labs/gitops-promoter/)releases/download/v\\d+\\.\\d+\\.\\d+/gitops-promoter_\\d+\\.\\d+\\.\\d+_checksums\\.txt"
+      ],
+      "depNameTemplate": "argoproj-labs/gitops-promoter",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$",
+      "versioningTemplate": "semver",
+      "autoReplaceStringTemplate": "releases/download/v{{{newValue}}}/gitops-promoter-argocd-extension.tar.gz{{{between}}}releases/download/v{{{newValue}}}/gitops-promoter_{{{newValue}}}_checksums.txt"
+    },
     {
       "description": "Update the Terraform runtime inherited by Burrito layers",
       "customType": "regex",
