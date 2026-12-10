@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "269ea01e0a38520f5855b1f6bb7e97d565e6579e",
+  "drySha": "d75e94f493d828f505b01e2ac6a47a2b2a366728",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T14:31:18Z",
-  "subject": "docs: describe rollouts through promotion branches",
-  "body": "Refs #314\n"
+  "date": "2026-12-10T15:38:03Z",
+  "subject": "feat(gitops-promoter): install GitOps Promoter",
+  "body": "Run the GitOps Promoter controller in promoter-system with the hydrator\nGitHub App, and add its Argo CD UI extension. Promotion strategies come\nin a later change, so the controller opens no pull requests yet.\n"
 }
