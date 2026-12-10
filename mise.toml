@@ -68,7 +68,8 @@ kubeconform \
 
 # Settings in conftest.toml. The cluster Kustomization lists every Application.
 [tasks.conftest]
-description = "Check repository files with the Conftest policies"
+description = "Check repository files and rendered resources with the Conftest policies"
+depends = ["render"]
 shell = "bash -c"
 run = '''
 set -euo pipefail
@@ -78,6 +79,7 @@ while IFS= read -r file; do
   files+=("$file")
 done < <(find apps cluster platform -name '*.yaml' -type f ! -name kustomization.yaml ! -name 'values*.yaml' | sort)
 conftest test "${files[@]}"
+conftest test --namespace rendered --combine=false .cache/rendered/*.yaml
 '''
 
 [tasks.kyverno]
@@ -156,6 +158,8 @@ for side in base head; do
   for file in "$out/rendered/$side"/*.yaml; do
     app="$(basename "$file" .yaml)"
     mkdir -p "$out/$side/$app"
+    # Secret values never reach the diff or its artifact.
+    yq -i 'with(select(.kind == "Secret" and has("data")); .data[] = "redacted") | with(select(.kind == "Secret" and has("stringData")); .stringData[] = "redacted")' "$file"
     (cd "$out/$side/$app" && yq --split-exp '.kind + "_" + (.metadata.namespace // "cluster") + "_" + .metadata.name' "$file")
   done
 done

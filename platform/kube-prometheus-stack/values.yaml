@@ -81,6 +81,9 @@ prometheus:
               storage: 50Gi
 alertmanager:
   enabled: true
+  secret:
+    annotations:
+      homelab.wahner.dev/public-secret-reason: Routing configuration only; the webhook URLs come from a mounted ExternalSecret.
   config:
     route:
       receiver: grafana-irm
