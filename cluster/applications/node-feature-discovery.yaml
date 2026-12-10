@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: node-feature-discovery
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/node-feature-discovery
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/node-feature-discovery
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: node-feature-discovery
   destination:
     server: https://kubernetes.default.svc
     namespace: node-feature-discovery

@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: protect-stream
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: apps/protect-stream
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: apps/protect-stream
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: protect-stream
   destination:
     server: https://kubernetes.default.svc
     namespace: protect-stream

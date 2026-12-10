@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: burrito
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/burrito
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/burrito
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: burrito
   destination:
     server: https://kubernetes.default.svc
     namespace: burrito-system

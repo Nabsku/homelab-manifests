@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: kyverno-policies
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/kyverno-policies
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/kyverno-policies
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: kyverno-policies
   destination:
     server: https://kubernetes.default.svc
     namespace: kyverno

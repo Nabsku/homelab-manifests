@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: sonarr
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: apps/sonarr
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: apps/sonarr
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: sonarr
   destination:
     server: https://kubernetes.default.svc
     namespace: sabnzbd

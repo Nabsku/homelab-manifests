@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: vector
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/vector
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/vector
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: vector
   destination:
     server: https://kubernetes.default.svc
     namespace: vector-logs

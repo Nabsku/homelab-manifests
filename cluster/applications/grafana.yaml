@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: grafana
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: apps/grafana
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: apps/grafana
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: grafana
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring

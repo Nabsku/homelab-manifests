@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: backblaze-metrics
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/backblaze-metrics
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/backblaze-metrics
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: backblaze-metrics
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring

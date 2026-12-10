@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: jellystat
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: apps/jellystat
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: apps/jellystat
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: jellystat
   destination:
     server: https://kubernetes.default.svc
     namespace: jellystat

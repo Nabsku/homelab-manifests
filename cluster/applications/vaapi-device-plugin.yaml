@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: vaapi-device-plugin
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/vaapi-device-plugin
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/vaapi-device-plugin
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: vaapi-device-plugin
   destination:
     server: https://kubernetes.default.svc
     namespace: vaapi-device-plugin

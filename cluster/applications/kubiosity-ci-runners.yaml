@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: kubiosity-ci-runners
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/kubiosity-ci-runners
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/kubiosity-ci-runners
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: kubiosity-ci-runners
   destination:
     server: https://kubernetes.default.svc
     namespace: kubiosity-runners

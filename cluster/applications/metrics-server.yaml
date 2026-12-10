@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: metrics-server
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/metrics-server
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/metrics-server
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: metrics-server
   destination:
     server: https://kubernetes.default.svc
     namespace: metrics-server
