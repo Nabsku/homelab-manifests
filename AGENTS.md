@@ -16,6 +16,7 @@ Kubernetes desired state and infrastructure code for the homelab. Argo CD deploy
 
 - Enable automated sync and self-heal on every Application. Leave pruning off unless the Application needs it.
 - Source Applications from this repository. Charts are rendered by Kustomize, not referenced from Argo CD.
+- Hydrate Applications with `spec.sourceHydrator` into `<name>/` on `environments/prod`; only `homelab-root` and `argocd` use `spec.source`. A new Application hydrates on the next commit to `main`.
 - Give each AppProject only the sources, destinations and kinds its Application uses.
 
 ## Workloads
