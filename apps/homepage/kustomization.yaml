@@ -11,6 +11,15 @@ helmCharts:
     apiVersions:
       - gateway.networking.k8s.io/v1/HTTPRoute
       - gateway.networking.k8s.io/v1beta1/ReferenceGrant
+configMapGenerator:
+  # Public-domain artwork by Benlisquare, converted to WebP:
+  # https://commons.wikimedia.org/wiki/File:Algorithmically-generated_AI-generated_artwork_of_a_cyberpunk_cityscape.png
+  - name: homepage-images
+    namespace: homepage
+    files:
+      - images/background.webp
+generatorOptions:
+  disableNameSuffixHash: true
 patches:
   # Preserve the existing immutable selector and keep serving old pods during adoption.
   - target:
