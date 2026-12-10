@@ -3,7 +3,7 @@ kind: ValidatingPolicy
 metadata:
   name: application-source
   annotations:
-    policies.kyverno.io/description: "Every Argo CD Application sources this repository."
+    policies.kyverno.io/description: "Every Argo CD Application sources or hydrates this repository."
 spec:
   validationActions: [Audit]
   failurePolicy: Ignore
@@ -13,8 +13,14 @@ spec:
         apiVersions: ["*"]
         operations: [CREATE, UPDATE]
         resources: [applications]
+  variables:
+    - name: repo
+      expression: "'https://github.com/Nabsku/homelab-manifests.git'"
   validations:
     - expression: >-
-        has(object.spec.source) && !has(object.spec.sources) &&
-        object.spec.source.repoURL == 'https://github.com/Nabsku/homelab-manifests.git'
-      message: An Application sources https://github.com/Nabsku/homelab-manifests.git.
+        !has(object.spec.sources) &&
+        ((has(object.spec.source) && !has(object.spec.sourceHydrator) && object.spec.source.repoURL == variables.repo) ||
+        (has(object.spec.sourceHydrator) && !has(object.spec.source) &&
+        object.spec.sourceHydrator.drySource.repoURL == variables.repo &&
+        (!has(object.spec.sourceHydrator.syncSource.repoURL) || object.spec.sourceHydrator.syncSource.repoURL == variables.repo)))
+      message: An Application sources or hydrates https://github.com/Nabsku/homelab-manifests.git.

@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: recyclarr
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: apps/recyclarr
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: apps/recyclarr
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: recyclarr
   destination:
     server: https://kubernetes.default.svc
     namespace: sabnzbd

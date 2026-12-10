@@ -28,6 +28,45 @@ spec:
     server: https://kubernetes.default.svc
     namespace: bad-app
 ---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hydrated-app
+  namespace: argocd
+spec:
+  project: hydrated-app
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: apps/hydrated-app
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: hydrated-app
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hydrated-app
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: bad-hydrated-app
+  namespace: argocd
+spec:
+  project: bad-hydrated-app
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: apps/bad-hydrated-app
+      targetRevision: main
+    syncSource:
+      repoURL: https://github.com/example/fork.git
+      targetBranch: environments/prod
+      path: bad-hydrated-app
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: bad-hydrated-app
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
