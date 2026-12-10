@@ -6,8 +6,8 @@ helm = "4.3.3"
 kubeconform = "0.8.0"
 kustomize = "5.8.3"
 kyverno = "1.20.0"
+opentofu = "1.13.11"
 "pipx:ansible-core" = "2.22.1"
-terraform = "1.17.2"
 tflint = "0.66.0"
 trivy = "0.77.0"
 yq = "4.54.3"
@@ -16,7 +16,7 @@ yq = "4.54.3"
 
 [tasks.validate]
 description = "Run every validation check"
-depends = ["one-document", "kubeconform", "conftest", "kyverno", "terraform", "tflint", "trivy", "ansible", "gitleaks"]
+depends = ["one-document", "kubeconform", "conftest", "kyverno", "opentofu", "tflint", "trivy", "ansible", "gitleaks"]
 
 [tasks.one-document]
 description = "Keep one YAML document per file"
@@ -96,8 +96,8 @@ for file in .cache/rendered/*.yaml; do
 done
 '''
 
-[tasks.terraform]
-description = "Check Terraform formatting and validate each stack"
+[tasks.opentofu]
+description = "Check OpenTofu formatting and validate each root"
 shell = "bash -c"
 run = '''
 set -euo pipefail
@@ -105,11 +105,11 @@ data="$(mktemp -d)"
 trap 'rm -rf "$data"' EXIT
 for stack in terraform/zitadel infrastructure/terraform infrastructure/terraform-proxmox-access infrastructure/terraform-unifi; do
   export TF_DATA_DIR="$data/${stack//\//-}"
-  terraform -chdir="$stack" fmt -check -recursive
-  terraform -chdir="$stack" init -backend=false -input=false -lockfile=readonly -no-color
-  terraform -chdir="$stack" validate -no-color
+  tofu -chdir="$stack" fmt -check -recursive
+  tofu -chdir="$stack" init -backend=false -input=false -lockfile=readonly -no-color
+  tofu -chdir="$stack" validate -no-color
 done
-terraform -chdir=infrastructure/modules fmt -check -recursive
+tofu -chdir=infrastructure/modules fmt -check -recursive
 '''
 
 [tasks.tflint]

@@ -2,9 +2,11 @@
 
 This root manages provider-backed ZITADEL resources only. Argo CD remains the
 owner of the ZITADEL deployment, PostgreSQL, Kubernetes routes, and
-ExternalSecrets. Burrito runs this root in the `burrito-services` tenant while
-HCP Terraform stores and locks the `homelab-zitadel` state. Configure that
-workspace for **Local execution** so Burrito remains the runner.
+ExternalSecrets. Burrito runs this root with OpenTofu in the `burrito-services`
+tenant. The state lives under `homelab-zitadel/` in the B2 bucket
+`nb-tofu-state`, encrypted by OpenTofu with the passphrase in
+`TF_VAR_zitadel_state_passphrase`. B2 cannot lock state, so never plan or apply
+this root locally while Burrito runs it.
 
 The existing organization is adopted through the Terraform import block. Its
 ID and current name, and the administrator's login name, are injected at
@@ -54,7 +56,7 @@ copy the sensitive `terraform_machine_key` output through the approved secret
 handoff into Infisical, switch the runner to that profile, and revoke the
 temporary profile.
 
-The generated machine key is intentionally retained in restricted HCP state
+The generated machine key is intentionally retained in the encrypted state
 for this bootstrap design. Do not print it, commit it, or materialize it as a
 Kubernetes Secret in Git.
 
@@ -87,13 +89,13 @@ rollout, write these sensitive outputs to Infisical `prod:/kubernetes/Radarr`:
 ## Validation
 
 ```sh
-terraform -chdir=terraform/zitadel fmt -check -recursive
-terraform -chdir=terraform/zitadel init -backend=false -input=false
-terraform -chdir=terraform/zitadel validate
+tofu -chdir=terraform/zitadel fmt -check -recursive
+tofu -chdir=terraform/zitadel init -backend=false -input=false
+tofu -chdir=terraform/zitadel validate
 ```
 
-The HCP workspace and runtime variables must exist before the Burrito layer is
-merged. Burrito reads this repository anonymously over HTTPS through the
+The state, the B2 credentials and the runtime variables must exist before the
+Burrito layer is merged. Burrito reads this repository anonymously over HTTPS through the
 `homelab-manifests` TerraformRepository. The repository defaults to
 `autoApply: true`, but the ZITADEL layer sets `remediationStrategy.autoApply:
 false`, so Burrito only plans and an apply needs an explicit run. ZITADEL keeps
