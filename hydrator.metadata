@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "328c51a71f7a2a2a23ca5df6eb8d45c0e548b950",
+  "drySha": "703790eebbf1074c3cd725c9ccaf96d0a0321abc",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-09T15:17:26Z",
-  "subject": "chore(deps): Update ghcr.io/siderolabs/talos Docker tag to v1.14.8"
+  "date": "2026-12-10T17:54:29Z",
+  "subject": "chore(deps): Update Helm release kube-prometheus-stack to v95"
 }
