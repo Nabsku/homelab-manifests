@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "033db744ed408ed28f9343516e905ed18c5d0788",
+  "drySha": "3d1bf3490da08beca271a87e626eda443b2e1879",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T11:46:37Z",
-  "subject": "feat(external-secrets): sync from the hydrated branch"
+  "date": "2026-12-10T11:49:13Z",
+  "subject": "feat(plugin-barman-cloud): sync from the hydrated branch"
 }
