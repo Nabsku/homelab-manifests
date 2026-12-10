@@ -1,0 +1,7 @@
+{
+  "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
+  "drySha": "f7c1c838ad0ef963f1f49e05a79d0b68fb4f227f",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-10T09:45:04Z",
+  "subject": "feat(argocd): hydrate homepage, recyclarr and blackbox-exporter"
+}
