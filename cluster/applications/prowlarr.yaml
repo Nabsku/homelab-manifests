@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: prowlarr
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: apps/prowlarr
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: apps/prowlarr
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: prowlarr
   destination:
     server: https://kubernetes.default.svc
     namespace: prowlarr

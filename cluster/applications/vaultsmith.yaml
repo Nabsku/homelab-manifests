@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: vaultsmith
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: apps/vaultsmith
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: apps/vaultsmith
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: vaultsmith
   destination:
     server: https://kubernetes.default.svc
     namespace: vaultsmith

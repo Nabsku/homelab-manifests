@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: node-exporter
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/node-exporter
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/node-exporter
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: node-exporter
   destination:
     server: https://kubernetes.default.svc
     namespace: node-exporter

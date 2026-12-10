@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: arc-controller
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/arc-controller
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/arc-controller
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: arc-controller
   destination:
     server: https://kubernetes.default.svc
     namespace: arc-systems

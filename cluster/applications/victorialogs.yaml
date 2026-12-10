@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: victorialogs
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/victorialogs
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/victorialogs
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: victorialogs
   destination:
     server: https://kubernetes.default.svc
     namespace: victorialogs

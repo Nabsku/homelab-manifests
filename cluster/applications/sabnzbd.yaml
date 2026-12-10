@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: sabnzbd
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: apps/sabnzbd
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: apps/sabnzbd
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: sabnzbd
   destination:
     server: https://kubernetes.default.svc
     namespace: sabnzbd

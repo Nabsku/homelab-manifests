@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: github-runners
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/github-runners
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/github-runners
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: github-runners
   destination:
     server: https://kubernetes.default.svc
     namespace: github-runners

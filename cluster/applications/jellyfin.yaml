@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: jellyfin
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: apps/jellyfin
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: apps/jellyfin
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: jellyfin
   destination:
     server: https://kubernetes.default.svc
     namespace: sabnzbd

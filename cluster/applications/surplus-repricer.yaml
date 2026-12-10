@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: surplus-repricer
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: apps/surplus-repricer
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: apps/surplus-repricer
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: surplus-repricer
   destination:
     server: https://kubernetes.default.svc
     namespace: surplus-repricer

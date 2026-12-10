@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: soci-image-repair
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/soci-image-repair
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/soci-image-repair
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: soci-image-repair
   destination:
     server: https://kubernetes.default.svc
     namespace: soci-image-repair
