@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d5221782b350da0a9184a5a660882eb434ab7d8d",
+  "drySha": "04cc807cae5dcb25c7767e5e883e4a355df91257",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T11:51:43Z",
-  "subject": "feat(cloudnative-pg): sync from the hydrated branch"
+  "date": "2026-12-10T11:54:45Z",
+  "subject": "feat(longhorn-config): sync from the hydrated branch"
 }
