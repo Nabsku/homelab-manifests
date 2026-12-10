@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "bcb07b6ea388569fcb6f7a26b54d6a1ec7f87b23",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T12:31:27Z",
-  "subject": "feat(tuppr-upgrades): sync from the hydrated branch"
+  "drySha": "45909959800fc4b6a8f6767bb4afc5ee73758ed8",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-10T11:23:00Z",
+  "subject": "chore(deps): Update docker.io/curlimages/curl Docker tag to v8.24.0"
 }
