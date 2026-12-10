@@ -75494,8 +75494,18 @@ spec:
             description: '{{ $labels.name }} has reported health {{ $labels.health_status }} for 15 minutes. Open the Application in Argo CD and check the unhealthy resources.'
             summary: Argo CD Application {{ $labels.name }} is {{ $labels.health_status }}
           expr: |
-            argocd_app_info{health_status!="Healthy"}
+            argocd_app_info{health_status!~"Healthy|Progressing"}
           for: 15m
+          labels:
+            component: argocd
+            severity: warning
+        - alert: ArgoCDApplicationProgressing
+          annotations:
+            description: '{{ $labels.name }} has reported health Progressing for 2 hours. A rollout, upgrade or retry loop is not finishing; open the Application in Argo CD and check which resources are progressing.'
+            summary: Argo CD Application {{ $labels.name }} has been Progressing for 2 hours
+          expr: |
+            argocd_app_info{health_status="Progressing"}
+          for: 2h
           labels:
             component: argocd
             severity: warning

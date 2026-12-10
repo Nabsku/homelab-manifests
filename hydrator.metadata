@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "703790eebbf1074c3cd725c9ccaf96d0a0321abc",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-10T17:54:29Z",
-  "subject": "chore(deps): Update Helm release kube-prometheus-stack to v95"
+  "drySha": "8eaf991cf13b4d7f3c849a5f512add5c8c18ee45",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-10T21:56:59Z",
+  "subject": "feat(argocd): add health checks for custom resources"
 }
