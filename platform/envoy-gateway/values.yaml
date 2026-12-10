@@ -4,7 +4,7 @@ crds:
 global:
   images:
     envoyGateway:
-      image: envoyproxy/gateway:v1.10.0@sha256:c2243d43518bed91d3ed8c2db849a4b7a14ac9b96eb019f2ab104bb1ca8572b1
+      image: envoyproxy/gateway:v1.10.1@sha256:2a44052a88f02ae07e693543b19f88a8b800e6487433b9ec63d3eefff05cf9fd
       pullPolicy: IfNotPresent
     ratelimit:
       image: docker.io/envoyproxy/ratelimit:master@sha256:9c95ef4ef960386da22238567e315c89dba2741462456e7148a94439d8797cbe
