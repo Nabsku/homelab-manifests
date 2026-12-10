@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: tailscale-config
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/tailscale
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/tailscale
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: tailscale-config
   destination:
     server: https://kubernetes.default.svc
     namespace: tailscale
