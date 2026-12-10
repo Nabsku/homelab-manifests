@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: plugin-barman-cloud
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/plugin-barman-cloud
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/plugin-barman-cloud
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: plugin-barman-cloud
   destination:
     server: https://kubernetes.default.svc
     namespace: cnpg-system
