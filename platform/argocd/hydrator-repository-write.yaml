@@ -1,0 +1,32 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: hydrator-repository-write
+  namespace: argocd
+spec:
+  refreshPolicy: Periodic
+  refreshInterval: 1h
+  secretStoreRef:
+    name: homelab-infisical
+    kind: ClusterSecretStore
+  target:
+    name: hydrator-repository-write
+    creationPolicy: Owner
+    template:
+      type: Opaque
+      metadata:
+        labels:
+          # The commit server pushes hydrated manifests with this credential.
+          argocd.argoproj.io/secret-type: repository-write
+      data:
+        type: git
+        url: https://github.com/Nabsku/homelab-manifests.git
+        githubAppID: '{{ .appID }}'
+        githubAppPrivateKey: '{{ .privateKey }}'
+  data:
+    - secretKey: appID
+      remoteRef:
+        key: /kubernetes/ArgoCD/HYDRATOR_GITHUB_APP_ID
+    - secretKey: privateKey
+      remoteRef:
+        key: /kubernetes/ArgoCD/HYDRATOR_GITHUB_APP_PRIVATE_KEY
