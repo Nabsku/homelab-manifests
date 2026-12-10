@@ -16,3 +16,11 @@ metrics:
 # The cluster has no public route for GitHub webhooks; the controller polls instead.
 webhook:
   enable: false
+# Serves PromotionStrategyDetails, which the Argo CD UI extension reads.
+apiserver:
+  enabled: true
+  resources:
+    limits: null
+    requests:
+      cpu: 10m
+      memory: 64Mi
