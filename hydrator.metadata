@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "11e93f40b045aac5cf64546366bb2ece6595f386",
+  "drySha": "ade8b78fbcda369de3d6cb0adf19c331150137cd",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T11:14:13Z",
-  "subject": "feat(cert-manager-config): sync from the hydrated branch"
+  "date": "2026-12-10T11:41:14Z",
+  "subject": "feat(cert-manager): sync from the hydrated branch"
 }
