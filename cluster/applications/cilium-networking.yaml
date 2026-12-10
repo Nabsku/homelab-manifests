@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: cilium-networking
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/cilium-networking
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/cilium-networking
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: cilium-networking
   destination:
     server: https://kubernetes.default.svc
     namespace: kube-system
