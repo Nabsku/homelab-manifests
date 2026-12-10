@@ -1,0 +1,14 @@
+[extend]
+useDefault = true
+
+# Helm checksum annotations hold SHA-256 digests of rendered configuration, not secret values.
+[[allowlists]]
+description = "Helm checksum annotations"
+regexTarget = "line"
+regexes = ['''^\s*checksum/[\w.-]+: [a-f0-9]{64}$''']
+
+# The Alertmanager configuration Secret holds routing only and sets homelab.wahner.dev/public-secret-reason.
+[[allowlists]]
+description = "Alertmanager routing configuration"
+targetRules = ["kubernetes-secret-yaml"]
+paths = ['''^kube-prometheus-stack/manifest\.yaml$''']
