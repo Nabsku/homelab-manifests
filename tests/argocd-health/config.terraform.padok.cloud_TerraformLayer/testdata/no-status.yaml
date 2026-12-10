@@ -1,0 +1,6 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  name: zitadel
+  namespace: burrito-services
+  generation: 10

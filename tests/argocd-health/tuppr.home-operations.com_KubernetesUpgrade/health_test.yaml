@@ -1,0 +1,25 @@
+tests:
+  - healthStatus:
+      status: Healthy
+      message: Cluster successfully upgraded to v1.37.4
+    inputPath: testdata/completed.yaml
+  - healthStatus:
+      status: Degraded
+      message: 'Upgrade failed on node worker-pve1: job exceeded its backoff limit'
+    inputPath: testdata/failed.yaml
+  - healthStatus:
+      status: Progressing
+      message: 'HealthChecking: Waiting for cluster health checks: pre-pulling installer image'
+    inputPath: testdata/health-checking.yaml
+  - healthStatus:
+      status: Healthy
+      message: 'Waiting for the maintenance window: Next window opens at 02:00 UTC'
+    inputPath: testdata/maintenance-window.yaml
+  - healthStatus:
+      status: Progressing
+      message: Waiting for tuppr to observe the latest upgrade spec
+    inputPath: testdata/generation-outdated.yaml
+  - healthStatus:
+      status: Progressing
+      message: Waiting for tuppr to evaluate the upgrade
+    inputPath: testdata/no-status.yaml

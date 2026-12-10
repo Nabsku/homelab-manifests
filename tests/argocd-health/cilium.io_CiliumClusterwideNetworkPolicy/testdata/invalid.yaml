@@ -1,0 +1,10 @@
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: node-exporter-host
+  generation: 2
+status:
+  conditions:
+    - message: 'Invalid CiliumNetworkPolicy spec: rule must have at least one of Ingress, IngressDeny, Egress, EgressDeny'
+      status: "False"
+      type: Valid

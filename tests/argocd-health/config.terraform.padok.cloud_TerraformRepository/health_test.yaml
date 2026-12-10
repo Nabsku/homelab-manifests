@@ -1,0 +1,13 @@
+tests:
+  - healthStatus:
+      status: Healthy
+      message: Last sync succeeded for all branches
+    inputPath: testdata/synced.yaml
+  - healthStatus:
+      status: Degraded
+      message: 'Syncing the repository failed: Last sync failed for branch main'
+    inputPath: testdata/sync-failed.yaml
+  - healthStatus:
+      status: Progressing
+      message: Waiting for the first repository sync
+    inputPath: testdata/no-sync-yet.yaml

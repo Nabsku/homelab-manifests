@@ -65,6 +65,339 @@ configs:
         - email
         - groups
       logoutURL: https://zitadel.apps.homeops.wahner.dev/oidc/v1/end_session
+    # Health checks for custom resources without a built-in Argo CD check. Degraded marks failures
+    # that need intervention; running work and retries are Progressing. Fixtures: tests/argocd-health.
+    resource.customizations.health.config.terraform.padok.cloud_TerraformLayer: |
+      -- Burrito layers: a run that hit its retry limit needs manual intervention. A pending manual
+      -- apply (autoApply false) is expected and stays Healthy.
+      hs = {}
+      if obj.status == nil or obj.status.state == nil or obj.status.state == "" then
+        hs.status = "Progressing"
+        hs.message = "Waiting for Burrito to evaluate the layer"
+        return hs
+      end
+      conditions = {}
+      for _, c in ipairs(obj.status.conditions or {}) do
+        conditions[c.type] = c
+      end
+      retry = conditions["HasLastRunReachedRetryLimit"]
+      if obj.status.state == "MaxRetriesReached" or (retry ~= nil and retry.status == "True") then
+        hs.status = "Degraded"
+        hs.message = "The last run reached its retry limit and needs manual intervention"
+        if retry ~= nil and retry.status == "True" and retry.message ~= nil then
+          hs.message = retry.message .. "; needs manual intervention"
+        end
+        return hs
+      end
+      planFailed = conditions["HasLastPlanFailed"]
+      if planFailed ~= nil and planFailed.status == "True" then
+        hs.status = "Degraded"
+        hs.message = "The last plan failed: " .. (planFailed.message or "no message")
+        return hs
+      end
+      running = conditions["IsRunning"]
+      if running ~= nil and running.status == "True" then
+        hs.status = "Progressing"
+        hs.message = "A Terraform run is in progress"
+        return hs
+      end
+      if obj.status.state == "PlanNeeded" then
+        hs.status = "Progressing"
+        hs.message = "A plan is needed"
+        return hs
+      end
+      if obj.status.state == "ApplyNeeded" then
+        hs.status = "Healthy"
+        hs.message = "Apply needed"
+        return hs
+      end
+      hs.status = "Healthy"
+      hs.message = "Up to date"
+      return hs
+    resource.customizations.health.config.terraform.padok.cloud_TerraformRepository: |
+      hs = {}
+      if obj.status ~= nil and obj.status.conditions ~= nil then
+        for _, c in ipairs(obj.status.conditions) do
+          if c.type == "HasLastSyncFailed" then
+            if c.status == "True" then
+              hs.status = "Degraded"
+              hs.message = "Syncing the repository failed: " .. (c.message or c.reason or "no message")
+              return hs
+            end
+            if c.status == "False" and c.reason ~= "NoSyncYet" then
+              hs.status = "Healthy"
+              hs.message = c.message or ""
+              return hs
+            end
+          end
+        end
+      end
+      hs.status = "Progressing"
+      hs.message = "Waiting for the first repository sync"
+      return hs
+    resource.customizations.health.tuppr.home-operations.com_TalosUpgrade: |
+      -- tuppr upgrades: Failed needs intervention; active phases, including retries, are Progressing.
+      hs = {}
+      if obj.status == nil or obj.status.phase == nil or obj.status.phase == "" then
+        hs.status = "Progressing"
+        hs.message = "Waiting for tuppr to evaluate the upgrade"
+        return hs
+      end
+      phase = obj.status.phase
+      message = obj.status.message or ""
+      if obj.status.observedGeneration ~= nil and obj.metadata.generation ~= nil and obj.status.observedGeneration ~= obj.metadata.generation then
+        hs.status = "Progressing"
+        hs.message = "Waiting for tuppr to observe the latest upgrade spec"
+        return hs
+      end
+      if phase == "Failed" then
+        hs.status = "Degraded"
+        hs.message = message
+        return hs
+      end
+      if phase == "Completed" then
+        hs.status = "Healthy"
+        hs.message = message
+        return hs
+      end
+      if phase == "MaintenanceWindow" then
+        hs.status = "Healthy"
+        hs.message = "Waiting for the maintenance window: " .. message
+        return hs
+      end
+      hs.status = "Progressing"
+      hs.message = phase .. ": " .. message
+      return hs
+    resource.customizations.health.tuppr.home-operations.com_KubernetesUpgrade: |
+      -- tuppr upgrades: Failed needs intervention; active phases, including retries, are Progressing.
+      hs = {}
+      if obj.status == nil or obj.status.phase == nil or obj.status.phase == "" then
+        hs.status = "Progressing"
+        hs.message = "Waiting for tuppr to evaluate the upgrade"
+        return hs
+      end
+      phase = obj.status.phase
+      message = obj.status.message or ""
+      if obj.status.observedGeneration ~= nil and obj.metadata.generation ~= nil and obj.status.observedGeneration ~= obj.metadata.generation then
+        hs.status = "Progressing"
+        hs.message = "Waiting for tuppr to observe the latest upgrade spec"
+        return hs
+      end
+      if phase == "Failed" then
+        hs.status = "Degraded"
+        hs.message = message
+        return hs
+      end
+      if phase == "Completed" then
+        hs.status = "Healthy"
+        hs.message = message
+        return hs
+      end
+      if phase == "MaintenanceWindow" then
+        hs.status = "Healthy"
+        hs.message = "Waiting for the maintenance window: " .. message
+        return hs
+      end
+      hs.status = "Progressing"
+      hs.message = phase .. ": " .. message
+      return hs
+    resource.customizations.health.tailscale.com_ProxyGroup: |
+      -- Creating is Progressing; invalid config, failed creation or an unreachable tailnet are Degraded.
+      hs = {}
+      if obj.status ~= nil and obj.status.conditions ~= nil then
+        for _, c in ipairs(obj.status.conditions) do
+          if c.type == "ProxyGroupReady" then
+            if c.observedGeneration ~= nil and obj.metadata.generation ~= nil and c.observedGeneration ~= obj.metadata.generation then
+              hs.status = "Progressing"
+              hs.message = "Waiting for the operator to observe the latest ProxyGroup spec"
+              return hs
+            end
+            if c.status == "True" then
+              hs.status = "Healthy"
+              hs.message = c.message or ""
+              return hs
+            end
+            if c.reason == "ProxyGroupCreationFailed" or c.reason == "ProxyGroupInvalid" or c.reason == "ProxyGroupTailnetUnavailable" then
+              hs.status = "Degraded"
+              hs.message = c.reason .. ": " .. (c.message or "")
+              return hs
+            end
+            hs.status = "Progressing"
+            hs.message = c.message or c.reason or ""
+            return hs
+          end
+        end
+      end
+      hs.status = "Progressing"
+      hs.message = "Waiting for the ProxyGroupReady condition"
+      return hs
+    resource.customizations.health.tailscale.com_ProxyClass: |
+      hs = {}
+      if obj.status ~= nil and obj.status.conditions ~= nil then
+        for _, c in ipairs(obj.status.conditions) do
+          if c.type == "ProxyClassReady" then
+            if c.observedGeneration ~= nil and obj.metadata.generation ~= nil and c.observedGeneration ~= obj.metadata.generation then
+              hs.status = "Progressing"
+              hs.message = "Waiting for the controller to observe the latest ProxyClass spec"
+              return hs
+            end
+            if c.status == "True" then
+              hs.status = "Healthy"
+              hs.message = c.message or ""
+              return hs
+            end
+            if c.status == "False" then
+              hs.status = "Degraded"
+              hs.message = "ProxyClass is invalid: " .. (c.message or c.reason or "no message")
+              return hs
+            end
+          end
+        end
+      end
+      hs.status = "Progressing"
+      hs.message = "Waiting for the ProxyClassReady condition"
+      return hs
+    resource.customizations.health.actions.github.com_AutoscalingRunnerSet: |
+      -- Outdated means the controller stopped reconciling a runner set built for another ARC version.
+      hs = {}
+      if obj.status == nil or obj.status.phase == nil or obj.status.phase == "" then
+        hs.status = "Progressing"
+        hs.message = "Waiting for the listener to start"
+        return hs
+      end
+      if obj.status.observedGeneration ~= nil and obj.metadata.generation ~= nil and obj.status.observedGeneration ~= obj.metadata.generation then
+        hs.status = "Progressing"
+        hs.message = "Waiting for the controller to observe the latest runner set spec"
+        return hs
+      end
+      if obj.status.phase == "Running" then
+        hs.status = "Healthy"
+        hs.message = "Listener is running"
+        return hs
+      end
+      if obj.status.phase == "Outdated" then
+        hs.status = "Degraded"
+        hs.message = "Runner set is outdated for the installed ARC controller and is no longer reconciled"
+        return hs
+      end
+      hs.status = "Progressing"
+      hs.message = "Listener phase is " .. obj.status.phase
+      return hs
+    resource.customizations.health.longhorn.io_Node: |
+      hs = {}
+      if obj.status ~= nil and obj.status.conditions ~= nil then
+        for _, c in ipairs(obj.status.conditions) do
+          if c.type == "Ready" then
+            if c.status == "True" then
+              hs.status = "Healthy"
+              hs.message = c.message or ""
+              return hs
+            end
+            if c.status == "False" then
+              hs.status = "Degraded"
+              hs.message = "Longhorn node is not ready: " .. (c.message or c.reason or "no message")
+              return hs
+            end
+          end
+        end
+      end
+      hs.status = "Progressing"
+      hs.message = "Waiting for the Ready condition"
+      return hs
+    resource.customizations.health.cilium.io_CiliumNetworkPolicy: |
+      hs = {}
+      if obj.status ~= nil and obj.status.conditions ~= nil then
+        for _, c in ipairs(obj.status.conditions) do
+          if c.type == "Valid" then
+            if c.status == "True" then
+              hs.status = "Healthy"
+              hs.message = c.message or ""
+              return hs
+            end
+            if c.status == "False" then
+              hs.status = "Degraded"
+              hs.message = "Cilium rejected the policy: " .. (c.message or c.reason or "no message")
+              return hs
+            end
+          end
+        end
+      end
+      hs.status = "Progressing"
+      hs.message = "Waiting for the Valid condition"
+      return hs
+    resource.customizations.health.cilium.io_CiliumClusterwideNetworkPolicy: |
+      hs = {}
+      if obj.status ~= nil and obj.status.conditions ~= nil then
+        for _, c in ipairs(obj.status.conditions) do
+          if c.type == "Valid" then
+            if c.status == "True" then
+              hs.status = "Healthy"
+              hs.message = c.message or ""
+              return hs
+            end
+            if c.status == "False" then
+              hs.status = "Degraded"
+              hs.message = "Cilium rejected the policy: " .. (c.message or c.reason or "no message")
+              return hs
+            end
+          end
+        end
+      end
+      hs.status = "Progressing"
+      hs.message = "Waiting for the Valid condition"
+      return hs
+    resource.customizations.health.promoter.argoproj.io_DependentsSuccessfulCommitStatus: |
+      hs = {}
+      if obj.status ~= nil and obj.status.conditions ~= nil then
+        for _, c in ipairs(obj.status.conditions) do
+          if c.type == "Ready" then
+            if c.observedGeneration ~= nil and obj.metadata.generation ~= nil and c.observedGeneration ~= obj.metadata.generation then
+              hs.status = "Progressing"
+              hs.message = "Waiting for the controller to observe the latest DependentsSuccessfulCommitStatus spec"
+              return hs
+            end
+            if c.status == "True" then
+              hs.status = "Healthy"
+              hs.message = c.message or ""
+              return hs
+            end
+            if c.status == "False" then
+              hs.status = "Degraded"
+              hs.message = "Reconciliation failed: " .. (c.message or c.reason or "no message")
+              return hs
+            end
+          end
+        end
+      end
+      hs.status = "Progressing"
+      hs.message = "Waiting for the Ready condition"
+      return hs
+    resource.customizations.health.promoter.argoproj.io_ControllerConfiguration: |
+      hs = {}
+      if obj.status ~= nil and obj.status.conditions ~= nil then
+        for _, c in ipairs(obj.status.conditions) do
+          if c.type == "Ready" then
+            if c.observedGeneration ~= nil and obj.metadata.generation ~= nil and c.observedGeneration ~= obj.metadata.generation then
+              hs.status = "Progressing"
+              hs.message = "Waiting for the controller to observe the latest ControllerConfiguration spec"
+              return hs
+            end
+            if c.status == "True" then
+              hs.status = "Healthy"
+              hs.message = c.message or ""
+              return hs
+            end
+            if c.status == "False" then
+              hs.status = "Degraded"
+              hs.message = "Reconciliation failed: " .. (c.message or c.reason or "no message")
+              return hs
+            end
+          end
+        end
+      end
+      hs.status = "Progressing"
+      hs.message = "Waiting for the Ready condition"
+      return hs
   params:
     server.insecure: "true"
     hydrator.enabled: "true"

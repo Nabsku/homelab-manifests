@@ -1,0 +1,13 @@
+tests:
+  - healthStatus:
+      status: Healthy
+      message: Node worker-pve1 is ready
+    inputPath: testdata/ready.yaml
+  - healthStatus:
+      status: Degraded
+      message: 'Longhorn node is not ready: Kubernetes node worker-pve1 not ready: KubeletNotReady'
+    inputPath: testdata/not-ready.yaml
+  - healthStatus:
+      status: Progressing
+      message: Waiting for the Ready condition
+    inputPath: testdata/no-status.yaml

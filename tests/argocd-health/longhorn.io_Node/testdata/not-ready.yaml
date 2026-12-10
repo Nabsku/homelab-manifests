@@ -1,0 +1,16 @@
+apiVersion: longhorn.io/v1beta2
+kind: Node
+metadata:
+  name: worker-pve1
+  namespace: longhorn-system
+  generation: 6
+status:
+  conditions:
+    - message: 'Kubernetes node worker-pve1 not ready: KubeletNotReady'
+      reason: KubernetesNodeNotReady
+      status: "False"
+      type: Ready
+    - message: ""
+      reason: ""
+      status: "True"
+      type: Schedulable

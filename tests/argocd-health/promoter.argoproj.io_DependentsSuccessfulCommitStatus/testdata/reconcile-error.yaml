@@ -1,0 +1,13 @@
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: DependentsSuccessfulCommitStatus
+metadata:
+  name: arc-controller
+  namespace: promoter-system
+  generation: 2
+status:
+  conditions:
+    - message: 'failed to get ArgoCDCommitStatus arc-controller: not found'
+      observedGeneration: 2
+      reason: ReconciliationError
+      status: "False"
+      type: Ready

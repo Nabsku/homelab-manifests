@@ -1,0 +1,5 @@
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyGroup
+metadata:
+  name: homenet-ingress
+  generation: 2

@@ -1,0 +1,16 @@
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyGroup
+metadata:
+  name: homenet-ingress
+  generation: 3
+status:
+  conditions:
+    - message: 2/2 ProxyGroup pods running
+      reason: ProxyGroupAvailable
+      status: "True"
+      type: ProxyGroupAvailable
+    - message: ProxyGroupReady
+      observedGeneration: 2
+      reason: ProxyGroupReady
+      status: "True"
+      type: ProxyGroupReady

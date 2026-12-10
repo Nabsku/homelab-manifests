@@ -1,0 +1,6 @@
+apiVersion: longhorn.io/v1beta2
+kind: Node
+metadata:
+  name: worker-pve1
+  namespace: longhorn-system
+  generation: 6
