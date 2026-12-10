@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Kubernetes desired state and infrastructure code for the homelab. Argo CD deploys `main`, so every merge is a rollout.
+Kubernetes desired state and infrastructure code for the homelab. Argo CD deploys `main` through the hydrated `environments/prod` branch. An Application hydrated to its own `environments/prod-next/<name>` branch rolls out only when its `promote: <name>` pull request merges; every other merge to `main` is a rollout.
 
 ## Layout
 
