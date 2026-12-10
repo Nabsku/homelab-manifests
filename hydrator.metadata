@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5e6cb89aefd99950e263efa913d62e3b6f9a414a",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-10T17:43:54Z",
-  "subject": "Merge pull request #331 from Nabsku/renovate/docker.io-envoyproxy-ratelimit-master"
+  "drySha": "1e12366dc4860a354524394e61fa15e5502e6827",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-10T17:54:02Z",
+  "subject": "chore(deps): Update Envoy Gateway to v1.10.1"
 }
