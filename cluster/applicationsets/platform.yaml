@@ -29,6 +29,9 @@ spec:
           repoURL: https://github.com/Nabsku/homelab-manifests.git
           path: "{{ .path.path }}"
           targetRevision: main
+        # Each Application reaches environments/prod through its own promotion pull request.
+        hydrateTo:
+          targetBranch: "environments/prod-next/{{ .name }}"
         syncSource:
           targetBranch: environments/prod
           path: "{{ .name }}"

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Kubernetes desired state and infrastructure code for the homelab. Argo CD deploys `main` through the hydrated `environments/prod` branch. An Application hydrated to its own `environments/prod-next/<name>` branch rolls out only when its `promote: <name>` pull request merges; every other merge to `main` is a rollout.
+Kubernetes desired state and infrastructure code for the homelab. Argo CD hydrates each Application from `main` to `environments/prod-next/<name>` and deploys `environments/prod`, so a merge to `main` rolls out when its `promote: <name>` pull request merges. `homelab-root`, `argocd` and `cluster/` deploy straight from `main`.
 
 ## Layout
 
@@ -17,7 +17,7 @@ Kubernetes desired state and infrastructure code for the homelab. Argo CD deploy
 
 - Enable automated sync and self-heal on every Application. Leave pruning off unless the Application needs it.
 - Source Applications from this repository. Charts are rendered by Kustomize, not referenced from Argo CD.
-- Hydrate Applications with `spec.sourceHydrator` into `<name>/` on `environments/prod`; only `homelab-root` and `argocd` use `spec.source` and stay plain Applications in `cluster/`. Argo CD hydrates each commit to `main` once: an Application that reaches the cluster after its commit was hydrated waits for the next commit.
+- Hydrate Applications with `spec.sourceHydrator` into `<name>/` on `environments/prod-next/<name>`; only `homelab-root` and `argocd` use `spec.source` and stay plain Applications in `cluster/`. Argo CD hydrates each commit to `main` once: an Application that reaches the cluster after its commit was hydrated waits for the next commit.
 - The ApplicationSets only create and update Applications. Removing an `app.yaml` leaves its Application and resources running until the Application is deleted by hand.
 - Give each AppProject only the sources, destinations and kinds its Application uses.
 
