@@ -40,3 +40,70 @@ deny contains message if {
   not document.contents.spec.project in project_names
   message := sprintf("%s: AppProject %q has no file in cluster/projects/", [document.path, document.contents.spec.project])
 }
+
+# The ApplicationSets in cluster/applicationsets/ generate one Application from each app.yaml.
+app_files contains document if {
+  some document in input
+  regex.match(`^(apps|platform)/[^/]+/app\.yaml$`, document.path)
+}
+
+deny contains message if {
+  some document in app_files
+  not is_string(document.contents.name)
+  message := sprintf("%s: name must be a string", [document.path])
+}
+
+deny contains message if {
+  some document in app_files
+  some key in object.keys(document.contents)
+  not key in {"name", "metadata", "spec"}
+  message := sprintf("%s: unknown field %q; app.yaml holds name, metadata and spec", [document.path, key])
+}
+
+# The ApplicationSet controller ignores a patched project.
+deny contains message if {
+  some document in app_files
+  document.contents.spec.project
+  message := sprintf("%s: spec.project is always the Application name", [document.path])
+}
+
+deny contains message if {
+  some document in app_files
+  not document.contents.name in project_names
+  message := sprintf("%s: AppProject %q has no file in cluster/projects/", [document.path, document.contents.name])
+}
+
+application_names contains document.contents.name if some document in app_files
+
+deny contains message if {
+  some document in applications
+  document.contents.metadata.name in application_names
+  message := sprintf("%s: Application %q is also generated from an app.yaml", [document.path, document.contents.metadata.name])
+}
+
+deny contains message if {
+  some document in app_files
+  some other in app_files
+  document.path < other.path
+  document.contents.name == other.contents.name
+  message := sprintf("%s: Application name %q is also used by %s", [document.path, document.contents.name, other.path])
+}
+
+deployed_directories contains regex.replace(document.path, `/app\.yaml$`, "") if some document in app_files
+
+deployed_directories contains document.contents.spec.source.path if some document in applications
+
+deployed_directories contains document.contents.spec.sourceHydrator.drySource.path if some document in applications
+
+workload_directories contains concat("/", array.slice(parts, 0, 2)) if {
+  some document in input
+  parts := split(document.path, "/")
+  parts[0] in {"apps", "platform"}
+  count(parts) > 2
+}
+
+deny contains message if {
+  some directory in workload_directories
+  not directory in deployed_directories
+  message := sprintf("%s: no app.yaml or Application deploys this directory", [directory])
+}

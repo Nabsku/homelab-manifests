@@ -102,6 +102,8 @@ resources:
   - projects/zitadel.yaml
   - policies/victorialogs-internal-services.yaml
   - policies/victorialogs-internal-services-binding.yaml
+  - applicationsets/apps.yaml
+  - applicationsets/platform.yaml
   - applications/arc-controller.yaml
   - applications/argocd.yaml
   - applications/backblaze-metrics.yaml
@@ -125,7 +127,6 @@ resources:
   - applications/grafana-operator.yaml
   - applications/grafana.yaml
   - applications/homelab-etcd-backup.yaml
-  - applications/homepage.yaml
   - applications/jellyfin.yaml
   - applications/jellystat.yaml
   - applications/kube-prometheus-stack.yaml
