@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5e6cb89aefd99950e263efa913d62e3b6f9a414a",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-10T17:43:54Z",
-  "subject": "Merge pull request #331 from Nabsku/renovate/docker.io-envoyproxy-ratelimit-master"
+  "drySha": "39b5ae5f2dc8c727a67caf94e72cd6d5d0751272",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-10T18:17:41Z",
+  "subject": "feat(gitops-promoter): serve the dashboard API for the Argo CD extension",
+  "body": "The Argo CD UI extension reads PromotionStrategyDetails from the\nview.promoter.argoproj.io aggregated API. Enable the chart's apiserver\nwith its built-in serving certificate, which the controller issues,\nrotates and injects into the APIService. Allow its kinds and the\nkube-system RoleBinding in the AppProject.\n"
 }
