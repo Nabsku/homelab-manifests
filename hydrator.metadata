@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "079f1dda91fac49870ee3ab6979282d925e8b82f",
+  "drySha": "7920efc71582b0181e72ed17662dbfd781c7eebd",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T16:39:55Z",
-  "subject": "feat(homepage): serve the background image locally",
-  "body": "Mount the background as a WebP from a ConfigMap at /app/public/images\ninstead of loading it from Wikimedia on every page view.\n"
+  "date": "2026-12-10T17:53:29Z",
+  "subject": "feat(gitops-promoter): report Argo CD health and link promotions",
+  "body": "Add an ArgoCDCommitStatus per Application, selected by a new\nhomelab.wahner.dev/application label from the ApplicationSets, and list\nits key as an active commit status so promotion pull requests show the\ndeployed commit's health. The ordering check on each pull request links\nto the Application in Argo CD.\n\nRaise the controller's memory request to 128Mi; it uses about 92Mi.\n"
 }
