@@ -25,6 +25,11 @@ spec:
       labels:
         # Selects the Application for its GitOps Promoter ArgoCDCommitStatus.
         homelab.wahner.dev/application: "{{ .name }}"
+      annotations:
+        # Hydrate only commits that change this Application's directory. Each hydration pushes the
+        # shared hydrator.metadata git note, and hydrating every Application on every commit made
+        # those pushes collide and fail.
+        argocd.argoproj.io/manifest-generate-paths: "."
     spec:
       project: "{{ .name }}"
       sourceHydrator:
