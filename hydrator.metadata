@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "079f1dda91fac49870ee3ab6979282d925e8b82f",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T16:39:55Z",
-  "subject": "feat(homepage): serve the background image locally",
-  "body": "Mount the background as a WebP from a ConfigMap at /app/public/images\ninstead of loading it from Wikimedia on every page view.\n"
+  "drySha": "5e6cb89aefd99950e263efa913d62e3b6f9a414a",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-10T17:43:54Z",
+  "subject": "Merge pull request #331 from Nabsku/renovate/docker.io-envoyproxy-ratelimit-master"
 }
