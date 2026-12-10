@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d75e94f493d828f505b01e2ac6a47a2b2a366728",
+  "drySha": "7c051576b3059779fd909cccf54f861d09cc1608",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T15:38:03Z",
-  "subject": "feat(gitops-promoter): install GitOps Promoter",
-  "body": "Run the GitOps Promoter controller in promoter-system with the hydrator\nGitHub App, and add its Argo CD UI extension. Promotion strategies come\nin a later change, so the controller opens no pull requests yet.\n"
+  "date": "2026-12-10T15:59:56Z",
+  "subject": "fix(external-secrets-config): let promoter-system read the store",
+  "body": "The GitOps Promoter GitHub App key ExternalSecret failed with \"could not\nget secret data from provider\" because the ClusterSecretStore only serves\nlisted Namespaces.\n"
 }

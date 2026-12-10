@@ -28,6 +28,7 @@ spec:
         - homepage
         - digarr
         - jellystat
+        - promoter-system
         - protect-stream
         - prowlarr
         - sabnzbd
