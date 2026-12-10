@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "cc08732d9b2d8923b753e5b275ae6b03004a5a5e",
+  "drySha": "dabce98acd75e0edf292ad91a6accbf2fe4fa264",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T12:05:30Z",
-  "subject": "feat(tailscale-config): sync from the hydrated branch"
+  "date": "2026-12-10T12:08:46Z",
+  "subject": "feat(tailscale-operator): sync from the hydrated branch"
 }
