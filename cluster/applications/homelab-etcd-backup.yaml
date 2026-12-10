@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: homelab-etcd-backup
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/homelab-etcd-backup
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/homelab-etcd-backup
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: homelab-etcd-backup
   destination:
     server: https://kubernetes.default.svc
     namespace: github-runners
