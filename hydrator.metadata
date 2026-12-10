@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "703790eebbf1074c3cd725c9ccaf96d0a0321abc",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-10T17:54:29Z",
-  "subject": "chore(deps): Update Helm release kube-prometheus-stack to v95"
+  "drySha": "39b5ae5f2dc8c727a67caf94e72cd6d5d0751272",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-10T18:17:41Z",
+  "subject": "feat(gitops-promoter): serve the dashboard API for the Argo CD extension",
+  "body": "The Argo CD UI extension reads PromotionStrategyDetails from the\nview.promoter.argoproj.io aggregated API. Enable the chart's apiserver\nwith its built-in serving certificate, which the controller issues,\nrotates and injects into the APIService. Allow its kinds and the\nkube-system RoleBinding in the AppProject.\n"
 }
