@@ -30,7 +30,7 @@ image:
     supportBundleKit:
       registry: docker.io
       repository: longhornio/support-bundle-kit
-      tag: v1.1.2@sha256:296351b064625fa0a86333cd4e3d394d4363ada9aa51317f6740c06ea26411e5
+      tag: v1.1.3@sha256:1661e19524f7b466d8663f94958a35e2ff8e2d6cf3619b5a594ccc67a243980b
   csi:
     attacher:
       registry: docker.io
