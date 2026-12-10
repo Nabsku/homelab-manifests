@@ -119,6 +119,12 @@ persistence:
     globalMounts:
       - path: /app/config
         readOnly: true
+  images:
+    type: configMap
+    name: homepage-images
+    globalMounts:
+      - path: /app/public/images
+        readOnly: true
   tmp:
     type: emptyDir
 configMaps:
@@ -504,7 +510,7 @@ configMaps:
         color: slate
         cardBlur: sm
         background:
-          image: https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/Algorithmically-generated_AI-generated_artwork_of_a_cyberpunk_cityscape.png/1280px-Algorithmically-generated_AI-generated_artwork_of_a_cyberpunk_cityscape.png
+          image: /images/background.webp
           opacity: 70
         layout:
           Overview:
