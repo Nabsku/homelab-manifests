@@ -5,10 +5,14 @@ metadata:
   namespace: argocd
 spec:
   project: tuppr-upgrades
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: platform/tuppr-upgrades
-    targetRevision: main
+  sourceHydrator:
+    drySource:
+      repoURL: https://github.com/Nabsku/homelab-manifests.git
+      path: platform/tuppr-upgrades
+      targetRevision: main
+    syncSource:
+      targetBranch: environments/prod
+      path: tuppr-upgrades
   destination:
     server: https://kubernetes.default.svc
     namespace: system-upgrade
