@@ -10,4 +10,7 @@ spec:
   key: dependents-successful
   promotionStrategyRef:
     name: {{ $app.name }}
+  # The pull request check links to the Application in Argo CD.
+  url:
+    template: https://argocd.apps.homeops.wahner.dev/applications/argocd/{{ $app.name }}
 {{- end }}

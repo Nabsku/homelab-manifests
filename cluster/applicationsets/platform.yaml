@@ -22,6 +22,9 @@ spec:
     metadata:
       name: "{{ .name }}"
       namespace: argocd
+      labels:
+        # Selects the Application for its GitOps Promoter ArgoCDCommitStatus.
+        homelab.wahner.dev/application: "{{ .name }}"
     spec:
       project: "{{ .name }}"
       sourceHydrator:
