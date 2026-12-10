@@ -1,0 +1,44 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  name: zitadel
+  namespace: burrito-services
+  generation: 10
+status:
+  state: Idle
+  conditions:
+    - message: A run is in progress
+      observedGeneration: 10
+      reason: RunRunning
+      status: "True"
+      type: IsRunning
+    - message: The plan is recent
+      observedGeneration: 10
+      reason: PlanIsRecent
+      status: "False"
+      type: IsLastPlanTooOld
+    - message: The last relevant commit has not been planned yet
+      observedGeneration: 10
+      reason: LastRelevantCommitNotPlanned
+      status: "False"
+      type: IsLastRelevantCommitPlanned
+    - message: The last plan has succeeded
+      observedGeneration: 10
+      reason: LastPlanHasSucceeded
+      status: "False"
+      type: HasLastPlanFailed
+    - message: The last plan has been applied
+      observedGeneration: 10
+      reason: ApplyUpToDate
+      status: "True"
+      type: IsApplyUpToDate
+    - message: No sync has been manually scheduled
+      observedGeneration: 10
+      reason: NoSyncScheduled
+      status: "False"
+      type: IsSyncScheduled
+    - message: The last run has not reached the retry limit
+      observedGeneration: 10
+      reason: NoRetryLimitReached
+      status: "False"
+      type: HasLastRunReachedRetryLimit

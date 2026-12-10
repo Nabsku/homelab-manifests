@@ -1,0 +1,13 @@
+tests:
+  - healthStatus:
+      status: Healthy
+      message: Policy validation succeeded
+    inputPath: testdata/valid.yaml
+  - healthStatus:
+      status: Degraded
+      message: 'Cilium rejected the policy: Invalid CiliumNetworkPolicy spec: rule must have at least one of Ingress, IngressDeny, Egress, EgressDeny'
+    inputPath: testdata/invalid.yaml
+  - healthStatus:
+      status: Progressing
+      message: Waiting for the Valid condition
+    inputPath: testdata/no-status.yaml

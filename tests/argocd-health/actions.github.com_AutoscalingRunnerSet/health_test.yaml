@@ -1,0 +1,21 @@
+tests:
+  - healthStatus:
+      status: Healthy
+      message: Listener is running
+    inputPath: testdata/running.yaml
+  - healthStatus:
+      status: Degraded
+      message: Runner set is outdated for the installed ARC controller and is no longer reconciled
+    inputPath: testdata/outdated.yaml
+  - healthStatus:
+      status: Progressing
+      message: Listener phase is Pending
+    inputPath: testdata/pending.yaml
+  - healthStatus:
+      status: Progressing
+      message: Waiting for the controller to observe the latest runner set spec
+    inputPath: testdata/generation-outdated.yaml
+  - healthStatus:
+      status: Progressing
+      message: Waiting for the listener to start
+    inputPath: testdata/no-status.yaml

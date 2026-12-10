@@ -1,4 +1,5 @@
 [tools]
+"aqua:argoproj/argo-cd" = "3.6.6"
 conftest = "0.71.1"
 gitleaks = "8.30.1"
 grype = "0.122.1"
@@ -16,7 +17,7 @@ yq = "4.54.3"
 
 [tasks.validate]
 description = "Run every validation check"
-depends = ["one-document", "kubeconform", "conftest", "kyverno", "terraform", "tflint", "trivy", "ansible", "gitleaks"]
+depends = ["one-document", "kubeconform", "conftest", "kyverno", "argocd-health", "terraform", "tflint", "trivy", "ansible", "gitleaks"]
 
 # Helm templates in cluster/promotions are not YAML until rendered; the rendered checks cover them.
 [tasks.one-document]
@@ -98,6 +99,39 @@ for file in .cache/rendered/*.yaml; do
     exit 1
   }
 done
+'''
+
+# Fixtures follow Argo CD's resource_customizations test layout: <group>_<Kind>/health_test.yaml.
+[tasks.argocd-health]
+description = "Test the Argo CD custom health checks against their fixtures"
+depends = ["render"]
+shell = "bash -c"
+run = '''
+set -euo pipefail
+cm=.cache/argocd-cm.yaml
+yq 'select(.kind == "ConfigMap" and .metadata.name == "argocd-cm")' .cache/rendered/platform-argocd.yaml >"$cm"
+checks="$(yq '.data | keys | .[] | select(test("^resource\\.customizations\\.health\\.")) | sub("^resource\\.customizations\\.health\\.", "")' "$cm" | sort)"
+tested="$(find tests/argocd-health -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort)"
+if [[ "$checks" != "$tested" ]]; then
+  printf 'Health checks and fixture directories differ:\n' >&2
+  diff <(printf '%s\n' "$checks") <(printf '%s\n' "$tested") >&2 || true
+  exit 1
+fi
+status=0
+for dir in tests/argocd-health/*/; do
+  count="$(yq '.tests | length' "$dir/health_test.yaml")"
+  for ((i = 0; i < count; i++)); do
+    input="$dir$(yq ".tests[$i].inputPath" "$dir/health_test.yaml")"
+    want="$(yq ".tests[$i].healthStatus.status + \": \" + .tests[$i].healthStatus.message" "$dir/health_test.yaml")"
+    out="$(argocd admin settings resource-overrides health "$input" --argocd-cm-path "$cm" 2>/dev/null)"
+    got="$(sed -n 's/^STATUS: //p' <<<"$out"): $(sed -n 's/^MESSAGE: //p' <<<"$out")"
+    if [[ "$got" != "$want" ]]; then
+      printf '%s\n  want %s\n  got  %s\n' "$input" "$want" "$got" >&2
+      status=1
+    fi
+  done
+done
+exit "$status"
 '''
 
 [tasks.terraform]

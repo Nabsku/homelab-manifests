@@ -1,0 +1,29 @@
+tests:
+  - healthStatus:
+      status: Degraded
+      message: The last plan run has reached the retry limit (0); needs manual intervention
+    inputPath: testdata/retry-limit-reached.yaml
+  - healthStatus:
+      status: Healthy
+      message: Apply needed
+    inputPath: testdata/apply-needed.yaml
+  - healthStatus:
+      status: Healthy
+      message: Up to date
+    inputPath: testdata/idle.yaml
+  - healthStatus:
+      status: Progressing
+      message: A Terraform run is in progress
+    inputPath: testdata/running.yaml
+  - healthStatus:
+      status: Progressing
+      message: A plan is needed
+    inputPath: testdata/plan-needed.yaml
+  - healthStatus:
+      status: Degraded
+      message: 'The last plan failed: The last plan has failed'
+    inputPath: testdata/plan-failed.yaml
+  - healthStatus:
+      status: Progressing
+      message: Waiting for Burrito to evaluate the layer
+    inputPath: testdata/no-status.yaml

@@ -1,0 +1,13 @@
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: DependentsSuccessfulCommitStatus
+metadata:
+  name: arc-controller
+  namespace: promoter-system
+  generation: 3
+status:
+  conditions:
+    - message: Reconciliation successful
+      observedGeneration: 2
+      reason: ReconciliationSuccess
+      status: "True"
+      type: Ready

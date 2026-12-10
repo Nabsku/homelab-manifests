@@ -1,0 +1,12 @@
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: homelab
+  generation: 5
+status:
+  conditions:
+    - message: ProxyClassValid
+      observedGeneration: 5
+      reason: ProxyClassValid
+      status: "True"
+      type: ProxyClassReady

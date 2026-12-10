@@ -1,0 +1,13 @@
+tests:
+  - healthStatus:
+      status: Healthy
+      message: ProxyClassValid
+    inputPath: testdata/ready.yaml
+  - healthStatus:
+      status: Degraded
+      message: 'ProxyClass is invalid: spec.statefulSet.pod.tailscaleContainer.image is invalid'
+    inputPath: testdata/invalid.yaml
+  - healthStatus:
+      status: Progressing
+      message: Waiting for the ProxyClassReady condition
+    inputPath: testdata/no-status.yaml

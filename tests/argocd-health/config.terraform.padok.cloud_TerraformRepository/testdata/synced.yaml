@@ -1,0 +1,18 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRepository
+metadata:
+  name: homelab-manifests
+  namespace: burrito-services
+  generation: 1
+status:
+  conditions:
+    - message: Last sync for all branches was less than 5m0s ago
+      observedGeneration: 1
+      reason: SyncRecent
+      status: "False"
+      type: IsLastSyncTooOld
+    - message: Last sync succeeded for all branches
+      observedGeneration: 1
+      reason: SyncSucceeded
+      status: "False"
+      type: HasLastSyncFailed

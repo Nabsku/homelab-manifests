@@ -21,6 +21,7 @@ Kubernetes desired state and infrastructure code for the homelab. Argo CD hydrat
 - `cluster/promotions` renders a GitOps Promoter PromotionStrategy for every `app.yaml`. Every PromotionStrategy environment sets `autoMerge: false`.
 - The ApplicationSets only create and update Applications. Removing an `app.yaml` leaves its Application and resources running until the Application is deleted by hand.
 - Give each AppProject only the sources, destinations and kinds its Application uses.
+- When a custom resource kind without a built-in Argo CD health check reports status, add a check to `configs.cm` in `platform/argocd/values.yaml` and fixtures in `tests/argocd-health/<group>_<Kind>/`. Degraded means the resource needs intervention; running work and retries are Progressing.
 
 ## Workloads
 

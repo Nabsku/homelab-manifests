@@ -30,8 +30,9 @@
   "commitMessagePrefix": "chore(deps):",
   "packageRules": [
     {
-      "matchFileNames": ["platform/argocd/kustomization.yaml", "platform/argocd/values.yaml"],
-      "matchDepNames": ["argo-cd", "quay.io/argoproj/argocd"],
+      "description": "The mise argocd CLI tests health checks and must match the server version",
+      "matchFileNames": ["platform/argocd/kustomization.yaml", "platform/argocd/values.yaml", "mise.toml"],
+      "matchDepNames": ["argo-cd", "quay.io/argoproj/argocd", "aqua:argoproj/argo-cd", "argoproj/argo-cd"],
       "groupName": "Argo CD"
     },
     {

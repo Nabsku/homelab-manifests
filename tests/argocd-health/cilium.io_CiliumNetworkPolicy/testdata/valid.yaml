@@ -1,0 +1,11 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: digarr
+  namespace: digarr
+  generation: 1
+status:
+  conditions:
+    - message: Policy validation succeeded
+      status: "True"
+      type: Valid

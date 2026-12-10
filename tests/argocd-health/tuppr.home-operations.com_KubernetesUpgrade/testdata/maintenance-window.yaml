@@ -1,0 +1,20 @@
+apiVersion: tuppr.home-operations.com/v1alpha1
+kind: KubernetesUpgrade
+metadata:
+  name: kubernetes
+  generation: 5
+status:
+  phase: MaintenanceWindow
+  message: Next window opens at 02:00 UTC
+  observedGeneration: 5
+  conditions:
+    - message: Cluster successfully upgraded to v1.37.4
+      observedGeneration: 5
+      reason: Completed
+      status: "False"
+      type: Progressing
+    - message: Cluster successfully upgraded to v1.37.4
+      observedGeneration: 5
+      reason: Completed
+      status: "True"
+      type: Ready

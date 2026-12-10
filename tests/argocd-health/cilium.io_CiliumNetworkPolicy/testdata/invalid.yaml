@@ -1,0 +1,11 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: digarr
+  namespace: digarr
+  generation: 1
+status:
+  conditions:
+    - message: 'Invalid CiliumNetworkPolicy spec: rule must have at least one of Ingress, IngressDeny, Egress, EgressDeny'
+      status: "False"
+      type: Valid

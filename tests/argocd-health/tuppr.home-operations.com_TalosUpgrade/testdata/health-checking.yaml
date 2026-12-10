@@ -1,0 +1,20 @@
+apiVersion: tuppr.home-operations.com/v1alpha1
+kind: TalosUpgrade
+metadata:
+  name: cluster
+  generation: 6
+status:
+  phase: HealthChecking
+  message: 'Waiting for cluster health checks: pre-pulling installer image'
+  observedGeneration: 6
+  conditions:
+    - message: Successfully upgraded 7 nodes
+      observedGeneration: 6
+      reason: Completed
+      status: "False"
+      type: Progressing
+    - message: Successfully upgraded 7 nodes
+      observedGeneration: 6
+      reason: Completed
+      status: "True"
+      type: Ready

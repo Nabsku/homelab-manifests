@@ -30,8 +30,9 @@ spec:
               port and the argocd PodMonitor. The Argo CD alerts below cannot
               fire without these metrics.
         - alert: ArgoCDApplicationUnhealthy
+          # Progressing has its own, longer alert: upgrades and retries legitimately take hours.
           expr: |
-            argocd_app_info{health_status!="Healthy"}
+            argocd_app_info{health_status!~"Healthy|Progressing"}
           for: 15m
           labels:
             component: argocd
@@ -42,6 +43,19 @@ spec:
               {{ $labels.name }} has reported health {{ $labels.health_status }}
               for 15 minutes. Open the Application in Argo CD and check the
               unhealthy resources.
+        - alert: ArgoCDApplicationProgressing
+          expr: |
+            argocd_app_info{health_status="Progressing"}
+          for: 2h
+          labels:
+            component: argocd
+            severity: warning
+          annotations:
+            summary: Argo CD Application {{ $labels.name }} has been Progressing for 2 hours
+            description: >-
+              {{ $labels.name }} has reported health Progressing for 2 hours.
+              A rollout, upgrade or retry loop is not finishing; open the
+              Application in Argo CD and check which resources are progressing.
         - alert: ArgoCDApplicationOutOfSync
           # Every Application syncs automatically, so lasting drift means syncing fails.
           expr: |

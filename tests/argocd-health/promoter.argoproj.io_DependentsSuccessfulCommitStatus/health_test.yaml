@@ -1,0 +1,13 @@
+tests:
+  - healthStatus:
+      status: Healthy
+      message: Reconciliation successful
+    inputPath: testdata/ready.yaml
+  - healthStatus:
+      status: Degraded
+      message: 'Reconciliation failed: failed to get ArgoCDCommitStatus arc-controller: not found'
+    inputPath: testdata/reconcile-error.yaml
+  - healthStatus:
+      status: Progressing
+      message: Waiting for the controller to observe the latest DependentsSuccessfulCommitStatus spec
+    inputPath: testdata/generation-outdated.yaml

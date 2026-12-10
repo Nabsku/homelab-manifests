@@ -1,0 +1,16 @@
+apiVersion: longhorn.io/v1beta2
+kind: Node
+metadata:
+  name: worker-pve1
+  namespace: longhorn-system
+  generation: 6
+status:
+  conditions:
+    - message: Node worker-pve1 is ready
+      reason: ""
+      status: "True"
+      type: Ready
+    - message: ""
+      reason: ""
+      status: "True"
+      type: Schedulable

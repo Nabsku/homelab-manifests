@@ -1,0 +1,21 @@
+tests:
+  - healthStatus:
+      status: Healthy
+      message: ProxyGroupReady
+    inputPath: testdata/ready.yaml
+  - healthStatus:
+      status: Progressing
+      message: 0/2 ProxyGroup pods running
+    inputPath: testdata/creating.yaml
+  - healthStatus:
+      status: Degraded
+      message: 'ProxyGroupInvalid: ProxyClass homelab-ingress not found'
+    inputPath: testdata/invalid.yaml
+  - healthStatus:
+      status: Progressing
+      message: Waiting for the operator to observe the latest ProxyGroup spec
+    inputPath: testdata/generation-outdated.yaml
+  - healthStatus:
+      status: Progressing
+      message: Waiting for the ProxyGroupReady condition
+    inputPath: testdata/no-status.yaml
