@@ -1,3 +1,2 @@
-# Applications that GitOps Promoter promotes. The Promote workflow still opens the others' pull requests.
-applications:
-  - homepage
+# The chart reads every app.yaml through the apps and platform symlinks.
+{}
