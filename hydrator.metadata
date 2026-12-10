@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c8bc4edd3f973701ae261315b2e1d973184753a4",
+  "drySha": "2f5082a7977367c5fb6efea515afb479e0618bb7",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T12:17:38Z",
-  "subject": "feat(cilium): sync from the hydrated branch"
+  "date": "2026-12-10T12:20:40Z",
+  "subject": "feat(prometheus-auth): sync from the hydrated branch"
 }
