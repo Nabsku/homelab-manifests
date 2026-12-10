@@ -1,0 +1,14 @@
+name: tuppr-upgrades
+spec:
+  destination:
+    namespace: system-upgrade
+  syncPolicy:
+    syncOptions:
+      # The CRDs and admission webhook come from the tuppr Application.
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 10m

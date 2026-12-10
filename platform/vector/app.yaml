@@ -1,0 +1,4 @@
+name: vector
+spec:
+  destination:
+    namespace: vector-logs

@@ -1,0 +1,4 @@
+name: seerr
+spec:
+  destination:
+    namespace: sabnzbd

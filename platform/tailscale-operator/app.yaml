@@ -1,0 +1,4 @@
+name: tailscale-operator
+spec:
+  destination:
+    namespace: tailscale

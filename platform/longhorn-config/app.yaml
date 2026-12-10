@@ -1,0 +1,4 @@
+name: longhorn-config
+spec:
+  destination:
+    namespace: longhorn-system

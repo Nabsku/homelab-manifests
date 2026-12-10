@@ -1,0 +1,7 @@
+name: tuppr
+spec:
+  destination:
+    namespace: system-upgrade
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true

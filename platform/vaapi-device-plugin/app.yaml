@@ -1,0 +1,5 @@
+name: vaapi-device-plugin
+spec:
+  syncPolicy:
+    automated:
+      prune: true

@@ -1,0 +1,7 @@
+name: cloudnative-pg
+spec:
+  destination:
+    namespace: cnpg-system
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true

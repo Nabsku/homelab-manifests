@@ -1,0 +1,4 @@
+name: external-secrets-config
+spec:
+  destination:
+    namespace: external-secrets

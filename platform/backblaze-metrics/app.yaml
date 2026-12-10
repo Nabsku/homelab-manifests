@@ -1,0 +1,7 @@
+name: backblaze-metrics
+spec:
+  destination:
+    namespace: monitoring
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true

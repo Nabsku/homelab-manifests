@@ -1,0 +1,4 @@
+name: recyclarr
+spec:
+  destination:
+    namespace: sabnzbd

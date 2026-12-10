@@ -1,0 +1,4 @@
+name: homelab-etcd-backup
+spec:
+  destination:
+    namespace: github-runners

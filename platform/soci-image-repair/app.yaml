@@ -1,0 +1,5 @@
+name: soci-image-repair
+spec:
+  syncPolicy:
+    automated:
+      prune: true

@@ -1,0 +1,4 @@
+name: kubelet-serving-cert-approver
+spec:
+  destination:
+    namespace: kube-system

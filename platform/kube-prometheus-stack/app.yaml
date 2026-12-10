@@ -1,0 +1,7 @@
+name: kube-prometheus-stack
+spec:
+  destination:
+    namespace: monitoring
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true

@@ -1,0 +1,7 @@
+name: arc-controller
+spec:
+  destination:
+    namespace: arc-systems
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true
