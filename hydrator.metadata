@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "de51052fddeb4d52397cccb38248933a98123d7f",
+  "drySha": "39b5ae5f2dc8c727a67caf94e72cd6d5d0751272",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T18:55:50Z",
-  "subject": "feat(monitoring): scrape and alert on Argo CD and GitOps Promoter"
+  "date": "2026-12-10T18:17:41Z",
+  "subject": "feat(gitops-promoter): serve the dashboard API for the Argo CD extension",
+  "body": "The Argo CD UI extension reads PromotionStrategyDetails from the\nview.promoter.argoproj.io aggregated API. Enable the chart's apiserver\nwith its built-in serving certificate, which the controller issues,\nrotates and injects into the APIService. Allow its kinds and the\nkube-system RoleBinding in the AppProject.\n"
 }
