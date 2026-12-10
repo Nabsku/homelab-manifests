@@ -14,12 +14,12 @@ results:
   - policy: application-source
     isValidatingPolicy: true
     kind: Application
-    resources: [good-app]
+    resources: [good-app, hydrated-app]
     result: pass
   - policy: application-source
     isValidatingPolicy: true
     kind: Application
-    resources: [bad-app]
+    resources: [bad-app, bad-hydrated-app]
     result: fail
   - policy: httproute-gateways
     isValidatingPolicy: true
