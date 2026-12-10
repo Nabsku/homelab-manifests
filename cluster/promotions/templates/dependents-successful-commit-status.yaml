@@ -1,6 +1,5 @@
 {{- range $file, $_ := .Files.Glob "{apps,platform}/*/app.yaml" }}
 {{- $app := $.Files.Get $file | fromYaml }}
-{{- if has $app.name $.Values.applications }}
 ---
 apiVersion: promoter.argoproj.io/v1alpha1
 kind: DependentsSuccessfulCommitStatus
@@ -11,5 +10,4 @@ spec:
   key: dependents-successful
   promotionStrategyRef:
     name: {{ $app.name }}
-{{- end }}
 {{- end }}

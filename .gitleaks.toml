@@ -11,4 +11,4 @@ regexes = ['''^\s*checksum/[\w.-]+: [a-f0-9]{64}$''']
 [[allowlists]]
 description = "Alertmanager routing configuration"
 targetRules = ["kubernetes-secret-yaml"]
-paths = ['''^kube-prometheus-stack/manifest\.yaml$''']
+paths = ['''^(platform/)?kube-prometheus-stack/manifest\.yaml$''']

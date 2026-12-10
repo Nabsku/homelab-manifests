@@ -29,12 +29,12 @@ spec:
           repoURL: https://github.com/Nabsku/homelab-manifests.git
           path: "{{ .path.path }}"
           targetRevision: main
-        # Each Application reaches environments/prod through its own promotion pull request.
+        # GitOps Promoter opens each Application's promotion pull request; see cluster/promotions.
         hydrateTo:
-          targetBranch: "environments/prod-next/{{ .name }}"
+          targetBranch: "environments/prod-next/{{ .path.path }}"
         syncSource:
           targetBranch: environments/prod
-          path: "{{ .name }}"
+          path: "{{ .path.path }}"
       destination:
         server: https://kubernetes.default.svc
         namespace: "{{ .name }}"

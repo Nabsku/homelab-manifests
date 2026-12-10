@@ -1,6 +1,8 @@
+{{- if not (.Files.Glob "{apps,platform}/*/app.yaml") }}
+{{- fail "no app.yaml found; check the apps and platform symlinks" }}
+{{- end }}
 {{- range $file, $_ := .Files.Glob "{apps,platform}/*/app.yaml" }}
 {{- $app := $.Files.Get $file | fromYaml }}
-{{- if has $app.name $.Values.applications }}
 ---
 apiVersion: promoter.argoproj.io/v1alpha1
 kind: PromotionStrategy
@@ -20,5 +22,4 @@ spec:
     # Only the owner merges promotion pull requests.
     - branch: environments/prod
       autoMerge: false
-{{- end }}
 {{- end }}
