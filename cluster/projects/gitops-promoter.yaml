@@ -1,0 +1,99 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: gitops-promoter
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  sourceRepos:
+    - https://github.com/Nabsku/homelab-manifests.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: promoter-system
+  clusterResourceWhitelist:
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: argocdcommitstatuses.promoter.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: changetransferpolicies.promoter.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: changetransferpolicyhistories.promoter.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: clusterscmproviders.promoter.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: commitstatuses.promoter.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: controllerconfigurations.promoter.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: dependentssuccessfulcommitstatuses.promoter.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: gitcommitstatuses.promoter.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: gitrepositories.promoter.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: promotionstrategies.promoter.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: pullrequests.promoter.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: restoreactivecommits.promoter.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: revertcommits.promoter.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: scheduledcommitstatuses.promoter.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: scmproviders.promoter.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: timedcommitstatuses.promoter.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: webrequestcommitstatuses.promoter.argoproj.io
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: gitops-promoter-manager-role
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: gitops-promoter-metrics-reader
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: gitops-promoter-proxy-role
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: gitops-promoter-manager-rolebinding
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: gitops-promoter-proxy-rolebinding
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ServiceAccount
+    - group: apps
+      kind: Deployment
+    - group: external-secrets.io
+      kind: ExternalSecret
+    - group: promoter.argoproj.io
+      kind: ControllerConfiguration
+    - group: promoter.argoproj.io
+      kind: GitRepository
+    - group: promoter.argoproj.io
+      kind: ScmProvider
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding

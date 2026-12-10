@@ -1,0 +1,17 @@
+manager:
+  image:
+    repository: quay.io/argoprojlabs/gitops-promoter
+    tag: v0.51.0@sha256:23a135d0c2f2bd28e9a7e17e9e0e8c7919943a112e60094318135e44597d9356
+  resources:
+    limits: null
+    requests:
+      cpu: 10m
+      memory: 64Mi
+metrics:
+  kubeRbacProxy:
+    image:
+      repository: quay.io/brancz/kube-rbac-proxy
+      tag: v0.23.1@sha256:c280684dd23793fb2f287d1f4efc84b7800b3e01205d770b98694827bfe514cb
+# The cluster has no public route for GitHub webhooks; the controller polls instead.
+webhook:
+  enable: false

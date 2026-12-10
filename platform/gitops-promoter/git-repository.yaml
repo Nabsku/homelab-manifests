@@ -1,0 +1,12 @@
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: GitRepository
+metadata:
+  name: homelab-manifests
+  namespace: promoter-system
+spec:
+  github:
+    owner: Nabsku
+    name: homelab-manifests
+  scmProviderRef:
+    kind: ScmProvider
+    name: github

@@ -26,6 +26,7 @@ resources:
   - namespaces/monitoring.yaml
   - namespaces/node-exporter.yaml
   - namespaces/node-feature-discovery.yaml
+  - namespaces/promoter-system.yaml
   - namespaces/protect-stream.yaml
   - namespaces/prowlarr.yaml
   - namespaces/sabnzbd.yaml
@@ -60,6 +61,7 @@ resources:
   - projects/external-secrets-config.yaml
   - projects/external-secrets.yaml
   - projects/github-runners.yaml
+  - projects/gitops-promoter.yaml
   - projects/grafana-operator.yaml
   - projects/grafana.yaml
   - projects/homelab-etcd-backup.yaml

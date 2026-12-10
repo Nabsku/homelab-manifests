@@ -10,6 +10,21 @@ server:
   image:
     repository: quay.io/argoproj/argocd
     tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+  # Shows GitOps Promoter PromotionStrategies in the Argo CD UI.
+  extensions:
+    enabled: true
+    image:
+      repository: quay.io/argoprojlabs/argocd-extension-installer
+      tag: v1.1.0@sha256:6cc786ba4dc96ba81d5010fbf92adabef15aff89753a55e22b8d829cd8b6e2a8
+    extensionList:
+      - name: extension-gitops-promoter
+        env:
+          - name: EXTENSION_NAME
+            value: gitops-promoter
+          - name: EXTENSION_URL
+            value: https://github.com/argoproj-labs/gitops-promoter/releases/download/v0.51.0/gitops-promoter-argocd-extension.tar.gz
+          - name: EXTENSION_CHECKSUM_URL
+            value: https://github.com/argoproj-labs/gitops-promoter/releases/download/v0.51.0/gitops-promoter_0.51.0_checksums.txt
 repoServer:
   image:
     repository: quay.io/argoproj/argocd
