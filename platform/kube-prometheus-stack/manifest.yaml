@@ -73212,6 +73212,19 @@ subjects:
     name: kube-prometheus-stack-prometheus
     namespace: monitoring
 ---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kube-prometheus-stack-prometheus-gitops-promoter-metrics
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: gitops-promoter-metrics-reader
+subjects:
+  - kind: ServiceAccount
+    name: kube-prometheus-stack-prometheus
+    namespace: monitoring
+---
 apiVersion: v1
 data:
   alertmanager-overview.json: '{"graphTooltip":1,"panels":[{"collapsed":false,"gridPos":{"h":1,"w":24,"x":0,"y":0},"id":1,"panels":[],"title":"Alerts","type":"row"},{"datasource":{"type":"prometheus","uid":"$datasource"},"description":"current set of alerts stored in the Alertmanager","fieldConfig":{"defaults":{"custom":{"fillOpacity":10,"showPoints":"never","stacking":{"mode":"normal"}},"unit":"none"}},"gridPos":{"h":7,"w":12,"x":0,"y":1},"id":2,"options":{"legend":{"showLegend":false},"tooltip":{"mode":"multi"}},"pluginVersion":"v13.0.0","targets":[{"datasource":{"type":"prometheus","uid":"$datasource"},"expr":"sum(alertmanager_alerts{namespace=~\"$namespace\",service=~\"$service\"}) by (namespace,service,instance)","intervalFactor":2,"legendFormat":"{{instance}}"}],"title":"Alerts","type":"timeseries"},{"datasource":{"type":"prometheus","uid":"$datasource"},"description":"rate of successful and invalid alerts received by the Alertmanager","fieldConfig":{"defaults":{"custom":{"fillOpacity":10,"showPoints":"never","stacking":{"mode":"normal"}},"unit":"ops"}},"gridPos":{"h":7,"w":12,"x":12,"y":1},"id":3,"options":{"legend":{"showLegend":false},"tooltip":{"mode":"multi"}},"pluginVersion":"v13.0.0","targets":[{"datasource":{"type":"prometheus","uid":"$datasource"},"expr":"sum(rate(alertmanager_alerts_received_total{namespace=~\"$namespace\",service=~\"$service\"}[$__rate_interval])) by (namespace,service,instance)","intervalFactor":2,"legendFormat":"{{instance}} Received"},{"datasource":{"type":"prometheus","uid":"$datasource"},"expr":"sum(rate(alertmanager_alerts_invalid_total{namespace=~\"$namespace\",service=~\"$service\"}[$__rate_interval])) by (namespace,service,instance)","intervalFactor":2,"legendFormat":"{{instance}} Invalid"}],"title":"Alerts receive rate","type":"timeseries"},{"collapsed":false,"gridPos":{"h":1,"w":24,"x":0,"y":8},"id":4,"panels":[],"title":"Notifications","type":"row"},{"datasource":{"type":"prometheus","uid":"$datasource"},"description":"rate of successful and invalid notifications sent by the Alertmanager","fieldConfig":{"defaults":{"custom":{"fillOpacity":10,"showPoints":"never","stacking":{"mode":"normal"}},"unit":"ops"}},"gridPos":{"h":7,"w":12,"x":0,"y":9},"id":5,"options":{"legend":{"showLegend":false},"tooltip":{"mode":"multi"}},"pluginVersion":"v13.0.0","repeat":"integration","targets":[{"datasource":{"type":"prometheus","uid":"$datasource"},"expr":"sum(rate(alertmanager_notifications_total{namespace=~\"$namespace\",service=~\"$service\", integration=\"$integration\"}[$__rate_interval])) by (integration,namespace,service,instance)","intervalFactor":2,"legendFormat":"{{instance}} Total"},{"datasource":{"type":"prometheus","uid":"$datasource"},"expr":"sum(rate(alertmanager_notifications_failed_total{namespace=~\"$namespace\",service=~\"$service\", integration=\"$integration\"}[$__rate_interval])) by (integration,namespace,service,instance)","intervalFactor":2,"legendFormat":"{{instance}} Failed"}],"title":"$integration: Notifications Send Rate","type":"timeseries"},{"datasource":{"type":"prometheus","uid":"$datasource"},"description":"latency of notifications sent by the Alertmanager","fieldConfig":{"defaults":{"custom":{"fillOpacity":10,"showPoints":"never","stacking":{"mode":"normal"}},"unit":"s"}},"gridPos":{"h":7,"w":12,"x":12,"y":9},"id":6,"options":{"legend":{"showLegend":false},"tooltip":{"mode":"multi"}},"pluginVersion":"v13.0.0","repeat":"integration","targets":[{"datasource":{"type":"prometheus","uid":"$datasource"},"expr":"histogram_quantile(0.99,\n  sum(rate(alertmanager_notification_latency_seconds_bucket{namespace=~\"$namespace\",service=~\"$service\", integration=\"$integration\"}[$__rate_interval])) by (le,namespace,service,instance)\n)\n","intervalFactor":2,"legendFormat":"{{instance}} 99th Percentile"},{"datasource":{"type":"prometheus","uid":"$datasource"},"expr":"histogram_quantile(0.50,\n  sum(rate(alertmanager_notification_latency_seconds_bucket{namespace=~\"$namespace\",service=~\"$service\", integration=\"$integration\"}[$__rate_interval])) by (le,namespace,service,instance)\n)\n","intervalFactor":2,"legendFormat":"{{instance}} Median"},{"datasource":{"type":"prometheus","uid":"$datasource"},"expr":"sum(rate(alertmanager_notification_latency_seconds_sum{namespace=~\"$namespace\",service=~\"$service\", integration=\"$integration\"}[$__rate_interval])) by (namespace,service,instance)\n/\nsum(rate(alertmanager_notification_latency_seconds_count{namespace=~\"$namespace\",service=~\"$service\", integration=\"$integration\"}[$__rate_interval])) by (namespace,service,instance)\n","intervalFactor":2,"legendFormat":"{{instance}} Average"}],"title":"$integration: Notification Duration","type":"timeseries"}],"schemaVersion":39,"tags":["alertmanager-mixin"],"templating":{"list":[{"current":{"selected":false,"text":"Prometheus","value":"Prometheus"},"hide":0,"label":"Data Source","name":"datasource","query":"prometheus","type":"datasource"},{"current":{"selected":false,"text":"","value":""},"datasource":{"type":"prometheus","uid":"${datasource}"},"includeAll":false,"label":"namespace","name":"namespace","query":"label_values(alertmanager_alerts, namespace)","refresh":2,"sort":1,"type":"query"},{"current":{"selected":false,"text":"","value":""},"datasource":{"type":"prometheus","uid":"${datasource}"},"includeAll":false,"label":"service","name":"service","query":"label_values(alertmanager_alerts, service)","refresh":2,"sort":1,"type":"query"},{"current":{"selected":false,"text":"$__all","value":"$__all"},"datasource":{"type":"prometheus","uid":"${datasource}"},"hide":2,"includeAll":true,"name":"integration","query":"label_values(alertmanager_notifications_total{integration=~\".*\"}, integration)","refresh":2,"sort":1,"type":"query"}]},"time":{"from":"now-1h","to":"now"},"timepicker":{"refresh_intervals":["30s"]},"timezone": "utc","title":"Alertmanager / Overview","uid":"alertmanager-overview"}'
@@ -74765,6 +74778,34 @@ kind: PodMonitor
 metadata:
   labels:
     release: kube-prometheus-stack
+  name: argocd
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - argocd
+  podMetricsEndpoints:
+    - interval: 30s
+      path: /metrics
+      port: metrics
+  selector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - argocd-application-controller
+          - argocd-applicationset-controller
+          - argocd-commit-server
+          - argocd-repo-server
+          - argocd-server
+    matchLabels:
+      app.kubernetes.io/instance: argocd
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  labels:
+    release: kube-prometheus-stack
   name: kubiosity-arc-listener
   namespace: monitoring
 spec:
@@ -75420,6 +75461,106 @@ spec:
           for: 5m
           labels:
             component: longhorn
+            severity: warning
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    release: kube-prometheus-stack
+  name: gitops-health
+  namespace: monitoring
+spec:
+  groups:
+    - name: gitops.health
+      rules:
+        - alert: ArgoCDMetricsUnavailable
+          annotations:
+            description: Prometheus has not successfully scraped Argo CD {{ $labels.container }} for 10 minutes. Check the pod, its metrics port and the argocd PodMonitor. The Argo CD alerts below cannot fire without these metrics.
+            summary: Argo CD {{ $labels.container }} metrics are unavailable
+          expr: |
+            (max by (container) (up{job="monitoring/argocd"}) == 0)
+            or absent(up{job="monitoring/argocd",container="application-controller"})
+            or absent(up{job="monitoring/argocd",container="applicationset-controller"})
+            or absent(up{job="monitoring/argocd",container="commit-server"})
+            or absent(up{job="monitoring/argocd",container="repo-server"})
+            or absent(up{job="monitoring/argocd",container="server"})
+          for: 10m
+          labels:
+            component: argocd
+            severity: warning
+        - alert: ArgoCDApplicationUnhealthy
+          annotations:
+            description: '{{ $labels.name }} has reported health {{ $labels.health_status }} for 15 minutes. Open the Application in Argo CD and check the unhealthy resources.'
+            summary: Argo CD Application {{ $labels.name }} is {{ $labels.health_status }}
+          expr: |
+            argocd_app_info{health_status!="Healthy"}
+          for: 15m
+          labels:
+            component: argocd
+            severity: warning
+        - alert: ArgoCDApplicationOutOfSync
+          annotations:
+            description: '{{ $labels.name }} has been {{ $labels.sync_status }} for 15 minutes despite automated sync (last operation phase {{ $labels.phase }}). Check the sync result in Argo CD.'
+            summary: Argo CD Application {{ $labels.name }} is {{ $labels.sync_status }}
+          expr: |
+            argocd_app_info{sync_status!="Synced"}
+          for: 15m
+          labels:
+            component: argocd
+            severity: warning
+        - alert: ArgoCDHydrationFailing
+          annotations:
+            description: The source hydrator has reported Failed for {{ $labels.name }} for 30 minutes, so new commits on main do not reach its environments/prod-next branch. Read status.sourceHydrator.currentOperation.message on the Application; add the argocd.argoproj.io/hydrate annotation to retry.
+            summary: Argo CD cannot hydrate {{ $labels.name }}
+          expr: |
+            argocd_app_info{hydrator_status="Failed"}
+          for: 30m
+          labels:
+            component: argocd
+            severity: warning
+        - alert: ArgoCDApplicationSetNotUpToDate
+          annotations:
+            description: ApplicationSet {{ $labels.name }} has not reported its Applications up to date for 15 minutes. Check its conditions; new or changed app.yaml files are not applied meanwhile.
+            summary: ApplicationSet {{ $labels.name }} is {{ $labels.resource_update_status }}
+          expr: |
+            argocd_appset_info{resource_update_status!="ApplicationSetUpToDate"}
+          for: 15m
+          labels:
+            component: argocd
+            severity: warning
+        - alert: GitOpsPromoterMetricsUnavailable
+          annotations:
+            description: Prometheus has not successfully scraped the GitOps Promoter controller for 10 minutes. Check the controller pod, the kube-rbac-proxy sidecar and the gitops-promoter ServiceMonitor.
+            summary: GitOps Promoter metrics are unavailable
+          expr: |
+            (max(up{job="gitops-promoter-controller-manager-metrics-service"}) == 0)
+            or absent(up{job="gitops-promoter-controller-manager-metrics-service"})
+          for: 10m
+          labels:
+            component: gitops-promoter
+            severity: warning
+        - alert: GitOpsPromoterReconcileErrors
+          annotations:
+            description: The {{ $labels.controller }} controller has reported reconcile errors for at least 15 minutes. Check the controller logs; promotions may stop opening or updating pull requests.
+            summary: GitOps Promoter {{ $labels.controller }} reconciles keep failing
+          expr: |
+            sum by (controller) (
+              increase(controller_runtime_reconcile_errors_total{job="gitops-promoter-controller-manager-metrics-service"}[15m])
+            ) > 0
+          for: 15m
+          labels:
+            component: gitops-promoter
+            severity: warning
+        - alert: GitOpsPromoterResourceNotReady
+          annotations:
+            description: '{{ $value }} {{ $labels.kind }} resources have reported Ready False for 15 minutes. Check their status conditions in promoter-system.'
+            summary: '{{ $value }} GitOps Promoter {{ $labels.kind }} resources are not ready'
+          expr: |
+            promoter_kubernetes_resources{readiness="False"} > 0
+          for: 15m
+          labels:
+            component: gitops-promoter
             severity: warning
 ---
 apiVersion: monitoring.coreos.com/v1
@@ -79246,6 +79387,35 @@ spec:
             component: proxmox-host
             namespace: monitoring
             severity: warning
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    release: kube-prometheus-stack
+  name: gitops-promoter
+  namespace: monitoring
+spec:
+  endpoints:
+    - authorization:
+        credentials:
+          key: token
+          name: kube-prometheus-stack-prometheus-token
+        type: Bearer
+      interval: 30s
+      path: /metrics
+      port: https
+      scheme: https
+      tlsConfig:
+        insecureSkipVerify: true
+        serverName: gitops-promoter-controller-manager-metrics-service.promoter-system.svc
+  namespaceSelector:
+    matchNames:
+      - promoter-system
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: controller-manager-metrics-service
+      control-plane: controller-manager
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
