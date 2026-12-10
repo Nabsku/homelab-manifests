@@ -1,0 +1,19 @@
+{{- range $file, $_ := .Files.Glob "{apps,platform}/*/app.yaml" }}
+{{- $app := $.Files.Get $file | fromYaml }}
+---
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: ArgoCDCommitStatus
+metadata:
+  name: {{ $app.name }}
+  namespace: promoter-system
+spec:
+  # Keys must be unique among the strategies that share environments/prod.
+  key: argocd-health-{{ $app.name }}
+  promotionStrategyRef:
+    name: {{ $app.name }}
+  applicationSelector:
+    matchLabels:
+      homelab.wahner.dev/application: {{ $app.name }}
+  url:
+    template: https://argocd.apps.homeops.wahner.dev/applications/argocd/{{ $app.name }}
+{{- end }}

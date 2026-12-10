@@ -14,6 +14,9 @@ spec:
     name: homelab-manifests
   # Hydrated manifests live at the dry source path on environments/prod.
   activePath: {{ dir $file }}
+  # Shows the deployed commit's Argo CD health in promotion pull requests.
+  activeCommitStatuses:
+    - key: argocd-health-{{ $app.name }}
   orderCommitStatusRef:
     group: promoter.argoproj.io
     kind: DependentsSuccessfulCommitStatus
