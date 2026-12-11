@@ -442,4 +442,47 @@ configs:
 dex:
   enabled: false
 notifications:
-  enabled: false
+  # Records each successful, healthy sync as a GitHub deployment in the prod/<Application>
+  # environment, using the hydrator GitHub App.
+  enabled: true
+  image:
+    repository: quay.io/argoproj/argocd
+    tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+  argocdUrl: https://argocd.apps.homeops.wahner.dev
+  # notifications-external-secret.yaml provides the secret.
+  secret:
+    create: false
+  notifiers:
+    service.github: |
+      appID: $github-appID
+      installationID: $github-installationID
+      privateKey: $github-privateKey
+  subscriptions:
+    - recipients:
+        - github
+      selector: homelab.wahner.dev/application
+      triggers:
+        - on-deployed
+  templates:
+    # Generated Applications use spec.sourceHydrator, so the repository comes from the dry source.
+    # The revision is the synced environments/prod commit.
+    template.app-deployed: |
+      github:
+        repoURLPath: "{{.app.spec.sourceHydrator.drySource.repoURL}}"
+        revisionPath: "{{.app.status.operationState.syncResult.revision}}"
+        deployment:
+          state: success
+          environment: "prod/{{.app.metadata.name}}"
+          environmentURL: "{{.context.argocdUrl}}/applications/argocd/{{.app.metadata.name}}"
+          logURL: "{{.context.argocdUrl}}/applications/argocd/{{.app.metadata.name}}?operation=true"
+          # Deploy the exact synced commit; do not require its checks or merge the default branch.
+          requiredContexts: []
+          autoMerge: false
+          transientEnvironment: false
+  triggers:
+    trigger.on-deployed: |
+      - description: Application is synced and healthy. Triggered once per synced commit.
+        oncePer: app.status.operationState?.syncResult?.revision
+        send:
+          - app-deployed
+        when: app.status.operationState != nil and app.status.operationState.phase in ['Succeeded'] and app.status.health.status == 'Healthy'
