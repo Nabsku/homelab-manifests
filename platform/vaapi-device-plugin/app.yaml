@@ -1,4 +1,7 @@
 name: vaapi-device-plugin
+metadata:
+  annotations:
+    homelab.wahner.dev/prune-reason: Stateless DaemonSet and NetworkPolicy; pruning removes retired objects with no data to lose.
 spec:
   syncPolicy:
     automated:

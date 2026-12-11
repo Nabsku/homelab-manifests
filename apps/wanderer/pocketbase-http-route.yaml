@@ -3,6 +3,8 @@ apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
   name: wanderer-pocketbase
+  annotations:
+    homelab.wahner.dev/no-homepage-reason: PocketBase admin and API backend for Wanderer, not a page people open.
   namespace: wanderer
 spec:
   parentRefs:

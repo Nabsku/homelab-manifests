@@ -1,4 +1,7 @@
 name: envoy-gateway
+metadata:
+  annotations:
+    homelab.wahner.dev/prune-reason: Removes retired route objects after their replacements apply (PruneLast).
 spec:
   destination:
     namespace: envoy-gateway-system

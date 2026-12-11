@@ -122,3 +122,37 @@ deny contains message if {
   not directory in deployed_directories
   message := sprintf("%s: no app.yaml or Application deploys this directory", [directory])
 }
+
+# Every other Application is generated from an app.yaml and hydrated.
+plain_applications := {"argocd", "homelab-root"}
+
+deny contains message if {
+  some document in input
+  startswith(document.path, "cluster/")
+  document.contents.kind == "Application"
+  document.contents.spec.source
+  not document.contents.metadata.name in plain_applications
+  message := sprintf("%s: only argocd and homelab-root use spec.source; generate the Application from an app.yaml", [document.path])
+}
+
+# Argo CD hydrates an Application only for commits that change its own directory.
+kustomization_paths(contents) := array.concat(
+  array.concat(object.get(contents, "resources", []), object.get(contents, "components", [])),
+  [patch.path | some patch in object.get(contents, "patches", []); patch.path],
+)
+
+deny contains message if {
+  some document in input
+  endswith(document.path, "kustomization.yaml")
+  some path in kustomization_paths(document.contents)
+  is_string(path)
+  regex.match(`(^|/)\.\.(/|$)`, path)
+  message := sprintf("%s: %q leaves the Application directory; keep everything an Application renders inside it", [document.path, path])
+}
+
+deny contains message if {
+  some document in app_files
+  document.contents.spec.syncPolicy.automated.prune == true
+  not document.contents.metadata.annotations["homelab.wahner.dev/prune-reason"]
+  message := sprintf("%s: automated pruning needs metadata.annotations homelab.wahner.dev/prune-reason", [document.path])
+}
