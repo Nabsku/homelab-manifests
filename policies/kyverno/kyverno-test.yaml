@@ -82,5 +82,5 @@ results:
   - policy: container-requests
     isValidatingPolicy: true
     kind: Pod
-    resources: [cnpg-instance]
+    resources: [longhorn-share-manager]
     result: skip

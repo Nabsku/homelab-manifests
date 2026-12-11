@@ -22,6 +22,11 @@ spec:
     wal:
       compression: gzip
   instanceSidecarConfiguration:
+    # Sidecar idles at 35-70Mi; 14-day peak 205Mi and 48m CPU during base backups.
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
     env:
       - name: AWS_DEFAULT_REGION
         value: us-east-005

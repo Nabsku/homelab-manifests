@@ -210,10 +210,10 @@ spec:
 apiVersion: v1
 kind: Pod
 metadata:
-  name: cnpg-instance
-  namespace: demo
-  labels: {cnpg.io/cluster: demo-db}
+  name: longhorn-share-manager
+  namespace: longhorn-system
+  labels: {longhorn.io/component: share-manager}
 spec:
   containers:
-    - name: postgres
+    - name: share-manager
       image: ghcr.io/example/app:v1.2.3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
