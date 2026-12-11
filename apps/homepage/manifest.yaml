@@ -2110,6 +2110,8 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
+  annotations:
+    homelab.wahner.dev/no-homepage-reason: Homepage is the dashboard itself.
   labels:
     app.kubernetes.io/instance: homepage
     app.kubernetes.io/managed-by: Helm
@@ -2155,6 +2157,8 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1beta1
 kind: ReferenceGrant
 metadata:
+  annotations:
+    homelab.wahner.dev/no-homepage-reason: Homepage is the dashboard itself.
   labels:
     app.kubernetes.io/instance: homepage
     app.kubernetes.io/managed-by: Helm
