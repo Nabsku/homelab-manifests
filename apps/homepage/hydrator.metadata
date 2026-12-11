@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "079f1dda91fac49870ee3ab6979282d925e8b82f",
+  "drySha": "65d357f7a4949ce286a1ba087ba2769a1f041adc",
   "commands": [
     "kustomize build ./apps/homepage --enable-helm"
   ]
