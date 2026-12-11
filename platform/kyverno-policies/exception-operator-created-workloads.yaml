@@ -4,20 +4,15 @@ metadata:
   name: operator-created-workloads
   namespace: kyverno
   annotations:
-    policies.kyverno.io/description: "Operators create these workloads from their own templates. Remove each match once its requests are set through the operator's settings."
+    policies.kyverno.io/description: "Longhorn creates its CSI, engine-image, share-manager and recurring-job workloads without configurable requests."
 spec:
   policyRefs:
     - name: container-requests
       kind: ValidatingPolicy
   matchConditions:
-    - name: operator-created
+    - name: longhorn-created
       expression: >-
-        has(object.metadata.labels) && (
-        object.metadata.labels[?'cnpg.io/cluster'].hasValue() ||
-        object.metadata.labels[?'app.kubernetes.io/managed-by'].orValue('') == 'prometheus-operator' ||
-        object.metadata.labels[?'tailscale.com/managed'].orValue('') == 'true' ||
-        object.metadata.labels[?'burrito/component'].orValue('') == 'runner' ||
-        (object.metadata.namespace == 'longhorn-system' && (
+        has(object.metadata.labels) && object.metadata.namespace == 'longhorn-system' && (
         object.metadata.labels[?'longhorn.io/managed-by'].orValue('') == 'longhorn-manager' ||
         object.metadata.labels[?'longhorn.io/component'].hasValue() ||
-        object.metadata.labels[?'app'].orValue('') in ['csi-attacher', 'csi-provisioner', 'csi-resizer', 'csi-snapshotter', 'longhorn-csi-plugin'])))
+        object.metadata.labels[?'app'].orValue('') in ['csi-attacher', 'csi-provisioner', 'csi-resizer', 'csi-snapshotter', 'longhorn-csi-plugin'])

@@ -25,6 +25,12 @@ spec:
       secret:
         name: zitadel-db-v2-app
       dataChecksums: true
+  # Requests from 14-day Prometheus peaks (postgres 96m CPU, 215Mi working set);
+  # CNPG applies the same resources to the bootstrap-controller init container.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
   storage:
     storageClass: longhorn-v2
     size: 20Gi
