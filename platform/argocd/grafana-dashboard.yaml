@@ -1,0 +1,13 @@
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: argocd
+  namespace: monitoring
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.homeops.wahner.dev/instance: grafana
+  folderRef: gitops
+  configMapRef:
+    name: grafana-dashboard-argocd
+    key: argocd.json

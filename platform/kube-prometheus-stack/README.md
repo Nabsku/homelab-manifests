@@ -17,6 +17,10 @@ This slice installs the metrics and alerting foundation through the pinned
   unhydrated Applications, stale ApplicationSets, Promoter reconcile errors and
   not-ready Promoter resources. Prometheus reads Promoter metrics through
   kube-rbac-proxy with its service account token.
+- kube-state-metrics exports each GitOps Promoter commit status phase as
+  `gitops_promoter_commit_status_phase` for the GitOps Promoter dashboard. The
+  Argo CD and GitOps Promoter dashboards live in the GitOps Grafana folder and
+  are deployed by those Applications.
 - CloudNativePG operator and ZITADEL database metrics discovered by labeled
   PodMonitors.
 - Longhorn manager metrics scraped through the chart-generated ServiceMonitor.

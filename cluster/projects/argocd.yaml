@@ -11,6 +11,9 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: argocd
+    # The Argo CD Grafana dashboard and its ConfigMap live with Grafana.
+    - server: https://kubernetes.default.svc
+      namespace: monitoring
   clusterResourceWhitelist:
     - group: apiextensions.k8s.io
       kind: CustomResourceDefinition
@@ -50,6 +53,8 @@ spec:
       kind: Job
     - group: external-secrets.io
       kind: ExternalSecret
+    - group: grafana.integreatly.org
+      kind: GrafanaDashboard
     - group: networking.k8s.io
       kind: NetworkPolicy
     - group: rbac.authorization.k8s.io

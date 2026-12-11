@@ -1,0 +1,6 @@
+# Point GrafanaDashboard at the generated, hash-suffixed dashboard ConfigMap.
+nameReference:
+  - kind: ConfigMap
+    fieldSpecs:
+      - kind: GrafanaDashboard
+        path: spec/configMapRef/name

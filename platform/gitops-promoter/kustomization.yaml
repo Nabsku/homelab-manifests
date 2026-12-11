@@ -4,6 +4,17 @@ resources:
   - external-secret-github-app.yaml
   - scm-provider.yaml
   - git-repository.yaml
+  - grafana-dashboard.yaml
+configurations:
+  - kustomizeconfig.yaml
+configMapGenerator:
+  - name: grafana-dashboard-gitops-promoter
+    namespace: monitoring
+    options:
+      labels:
+        grafana_dashboard: "1"
+    files:
+      - gitops-promoter.json=dashboard.json
 helmCharts:
   - name: gitops-promoter
     repo: https://argoproj-labs.github.io/gitops-promoter-helm/
