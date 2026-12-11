@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0cfa71197ab2b134d35adc704ff1eb3c79d084ba",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-11T17:49:03Z",
-  "subject": "Merge pull request #396 from Nabsku/ci/renovate-coverage"
+  "drySha": "98358b9d51360fe0ffc3f19f1afbf1457c1ea4d9",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-10T17:56:38Z",
+  "subject": "chore(deps): Update docker.io/getmeili/meilisearch Docker tag to v1.60.1"
 }
