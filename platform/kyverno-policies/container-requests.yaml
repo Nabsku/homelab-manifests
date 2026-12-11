@@ -5,7 +5,7 @@ metadata:
   annotations:
     policies.kyverno.io/description: "Every container and init container sets CPU and memory requests."
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny]
   failurePolicy: Ignore
   matchConstraints:
     resourceRules:

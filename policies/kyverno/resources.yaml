@@ -206,3 +206,14 @@ spec:
               image: ghcr.io/example/app:v1.2.3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
               resources:
                 requests: {memory: 32Mi}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: cnpg-instance
+  namespace: demo
+  labels: {cnpg.io/cluster: demo-db}
+spec:
+  containers:
+    - name: postgres
+      image: ghcr.io/example/app:v1.2.3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

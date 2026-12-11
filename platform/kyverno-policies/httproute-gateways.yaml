@@ -5,7 +5,7 @@ metadata:
   annotations:
     policies.kyverno.io/description: "Every HTTPRoute attaches to both homelab Gateways unless it sets homelab.wahner.dev/route-scope."
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny]
   failurePolicy: Ignore
   matchConstraints:
     resourceRules:

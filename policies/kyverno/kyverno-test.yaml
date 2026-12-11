@@ -9,6 +9,8 @@ policies:
   - ../../platform/kyverno-policies/image-digest.yaml
   - ../../platform/kyverno-policies/namespace-pod-security.yaml
   - ../../platform/kyverno-policies/no-secret-write-back.yaml
+exceptions:
+  - ../../platform/kyverno-policies/exception-operator-created-workloads.yaml
 resources:
   - resources.yaml
 results:
@@ -77,3 +79,8 @@ results:
     kind: CronJob
     resources: [memory-only]
     result: fail
+  - policy: container-requests
+    isValidatingPolicy: true
+    kind: Pod
+    resources: [cnpg-instance]
+    result: skip

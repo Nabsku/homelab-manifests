@@ -5,7 +5,7 @@ metadata:
   annotations:
     policies.kyverno.io/description: "Every Argo CD Application sources or hydrates this repository."
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny]
   failurePolicy: Ignore
   matchConstraints:
     resourceRules:
