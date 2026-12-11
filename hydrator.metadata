@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "079f1dda91fac49870ee3ab6979282d925e8b82f",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T16:39:55Z",
-  "subject": "feat(homepage): serve the background image locally",
-  "body": "Mount the background as a WebP from a ConfigMap at /app/public/images\ninstead of loading it from Wikimedia on every page view.\n"
+  "drySha": "69d50b34b24dc2c4e11a05e1e2ecd5d1473993f5",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-11T17:50:18Z",
+  "subject": "Merge pull request #395 from Nabsku/renovate/burrito"
 }
