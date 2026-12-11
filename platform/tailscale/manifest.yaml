@@ -448,6 +448,11 @@ spec:
           requests:
             cpu: 10m
             memory: 64Mi
+      tailscaleInitContainer:
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
 ---
 apiVersion: tailscale.com/v1alpha1
 kind: ProxyClass
