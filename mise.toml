@@ -18,7 +18,7 @@ zizmor = "1.33.1"
 
 [tasks.validate]
 description = "Run every validation check"
-depends = ["one-document", "no-plan-archives", "kubeconform", "conftest", "kyverno", "argocd-health", "terraform", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
+depends = ["one-document", "no-plan-archives", "commit-messages", "kubeconform", "conftest", "kyverno", "argocd-health", "terraform", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
 
 [tasks.no-plan-archives]
 description = "Block tracked plan/archive folders and living handoff/plan files"
@@ -46,6 +46,23 @@ while IFS= read -r file; do
     status=1
   fi
 done < <(find apps cluster platform -name '*.yaml' -type f ! -path 'cluster/promotions/templates/*' | sort)
+exit "$status"
+'''
+
+[tasks.commit-messages]
+description = "Check that commit subjects since BASE (default origin/main) follow Conventional Commits"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+base="${BASE:-origin/main}"
+pattern='^(build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([^)]+\))?!?: .+'
+status=0
+while IFS= read -r subject; do
+  if [[ ! "$subject" =~ $pattern ]]; then
+    printf 'Not a Conventional Commit subject: %s\n' "$subject" >&2
+    status=1
+  fi
+done < <(git log --no-merges --format=%s "$base..HEAD")
 exit "$status"
 '''
 
@@ -89,10 +106,10 @@ shell = "bash -c"
 run = '''
 set -euo pipefail
 conftest verify
-files=(mise.toml cluster/kustomization.yaml apps/*/kustomization.yaml platform/*/kustomization.yaml)
+files=(mise.toml)
 while IFS= read -r file; do
   files+=("$file")
-done < <(find apps cluster platform -name '*.yaml' -type f ! -name kustomization.yaml ! -name 'values*.yaml' ! -path 'cluster/promotions/templates/*' | sort)
+done < <(find apps cluster platform -name '*.yaml' -type f ! -name 'values*.yaml' ! -path 'cluster/promotions/templates/*' | sort)
 conftest test "${files[@]}"
 '''
 
@@ -104,6 +121,7 @@ run = '''
 set -euo pipefail
 conftest test --namespace rendered --combine=false .cache/rendered/*.yaml
 conftest test --namespace projects cluster/projects/*.yaml cluster/applications/*.yaml apps/*/app.yaml platform/*/app.yaml .cache/rendered/apps-*.yaml .cache/rendered/platform-*.yaml
+conftest test --namespace catalog .cache/rendered/apps-*.yaml
 '''
 
 [tasks.kyverno]

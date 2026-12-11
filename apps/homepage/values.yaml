@@ -656,6 +656,8 @@ networkpolicies:
 route:
   main:
     forceRename: homepage
+    annotations:
+      homelab.wahner.dev/no-homepage-reason: Homepage is the dashboard itself.
     namespaceOverride: envoy-gateway-system
     hostnames:
       - homepage.apps.homeops.wahner.dev

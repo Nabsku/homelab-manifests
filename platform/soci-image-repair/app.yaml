@@ -1,4 +1,7 @@
 name: soci-image-repair
+metadata:
+  annotations:
+    homelab.wahner.dev/prune-reason: Removes the previous hash-suffixed ConfigMap that configMapGenerator leaves behind.
 spec:
   syncPolicy:
     automated:

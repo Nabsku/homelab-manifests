@@ -50,3 +50,19 @@ test_unpinned_mise_tool_rejected if {
   count(deny) == 1 with input as [{"path": "mise.toml", "contents": {"tools": {"yq": "latest"}}}]
 }
 
+test_generated_application_with_plain_source_rejected if {
+  count(deny) == 1 with input as [listing, project, {"path": "cluster/applications/demo.yaml", "contents": {"kind": "Application", "metadata": {"name": "demo"}, "spec": {"project": "demo", "source": {"path": "apps/demo"}}}}]
+}
+
+test_kustomization_parent_path_rejected if {
+  count(deny) == 1 with input as [project, app_file("demo", {"name": "demo"}), {"path": "apps/demo/kustomization.yaml", "contents": {"resources": ["../other/deployment.yaml"]}}]
+}
+
+test_prune_without_reason_rejected if {
+  count(deny) == 1 with input as [project, app_file("demo", {"name": "demo", "spec": {"syncPolicy": {"automated": {"prune": true}}}})]
+}
+
+test_prune_with_reason_allowed if {
+  count(deny) == 0 with input as [project, app_file("demo", {"name": "demo", "metadata": {"annotations": {"homelab.wahner.dev/prune-reason": "Removes stale generated ConfigMaps."}}, "spec": {"syncPolicy": {"automated": {"prune": true}}}})]
+}
+

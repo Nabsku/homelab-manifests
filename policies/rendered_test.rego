@@ -45,3 +45,19 @@ test_applicationset_without_self_heal_rejected if {
 test_homepage_tile_without_icon_rejected if {
   count(deny) == 1 with input as {"kind": "ConfigMap", "metadata": {"name": "homepage-config"}, "data": {"services.yaml": "- Apps:\n    - Demo:\n        siteMonitor: https://demo.example\n", "custom.js": "const icons = {};"}}
 }
+
+test_public_parent_rejected if {
+  count(deny) == 1 with input as {"kind": "HTTPRoute", "metadata": {"name": "demo", "namespace": "demo"}, "spec": {"parentRefs": [{"name": "homelab", "namespace": "envoy-gateway-system"}, {"name": "public", "namespace": "envoy-gateway-system"}]}}
+}
+
+test_ingress_rejected if {
+  count(deny) == 1 with input as {"kind": "Ingress", "metadata": {"name": "demo"}}
+}
+
+test_three_replicas_without_reason_rejected if {
+  count(deny) == 1 with input as {"kind": "Deployment", "metadata": {"name": "demo"}, "spec": {"replicas": 3}}
+}
+
+test_cnpg_three_instances_with_reason_allowed if {
+  count(deny) == 0 with input as {"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster", "metadata": {"name": "db", "annotations": {"homelab.wahner.dev/replicas-reason": "Quorum."}}, "spec": {"instances": 3}}
+}

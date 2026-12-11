@@ -45,3 +45,38 @@ deny contains message if {
   not contains(custom_js, sprintf("%q:", [name]))
   message := sprintf("ConfigMap homepage-config: service %q sets siteMonitor but has no icon entry in custom.js", [name])
 }
+
+# Routes are never public: they attach only to the private homelab Gateways.
+private_gateways := {"homelab", "homelab-tailscale"}
+
+private_parent(route, parent) if {
+  parent.name in private_gateways
+  object.get(parent, "namespace", object.get(route.metadata, "namespace", "")) == "envoy-gateway-system"
+}
+
+deny contains message if {
+  input.kind == "HTTPRoute"
+  some parent in input.spec.parentRefs
+  not private_parent(input, parent)
+  message := sprintf("HTTPRoute %s: parentRef %s is not a private homelab Gateway in envoy-gateway-system", [input.metadata.name, parent.name])
+}
+
+deny contains message if {
+  input.kind == "Ingress"
+  message := sprintf("Ingress %s: use an HTTPRoute on the private homelab Gateways", [input.metadata.name])
+}
+
+replica_count(obj) := obj.spec.replicas if obj.kind in {"Deployment", "StatefulSet", "Prometheus", "Alertmanager"}
+
+replica_count(obj) := obj.spec.instances if {
+  obj.kind == "Cluster"
+  startswith(obj.apiVersion, "postgresql.cnpg.io/")
+}
+
+# Two replicas are fine; more need a stated availability reason.
+deny contains message if {
+  replicas := replica_count(input)
+  replicas > 2
+  not input.metadata.annotations["homelab.wahner.dev/replicas-reason"]
+  message := sprintf("%s %s: %d replicas need metadata.annotations homelab.wahner.dev/replicas-reason", [input.kind, input.metadata.name, replicas])
+}
