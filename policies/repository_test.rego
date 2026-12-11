@@ -50,6 +50,10 @@ test_unpinned_mise_tool_rejected if {
   count(deny) == 1 with input as [{"path": "mise.toml", "contents": {"tools": {"yq": "latest"}}}]
 }
 
+test_unpinned_mise_tool_table_rejected if {
+  count(deny) == 1 with input as [{"path": "mise.toml", "contents": {"tools": {"npm:renovate": {"version": "latest"}}}}]
+}
+
 test_generated_application_with_plain_source_rejected if {
   count(deny) == 1 with input as [listing, project, {"path": "cluster/applications/demo.yaml", "contents": {"kind": "Application", "metadata": {"name": "demo"}, "spec": {"project": "demo", "source": {"path": "apps/demo"}}}}]
 }

@@ -1,0 +1,57 @@
+#!/usr/bin/env python3
+"""Fail when a pin in the repository is missing from Renovate's extracted dependencies.
+
+Usage: scripts/renovate-coverage.py RENOVATE_EXTRACT_REPORT
+"""
+import json
+import re
+import subprocess
+import sys
+import tomllib
+
+DIGEST = re.compile(r"sha256:[a-f0-9]{64}")
+ACTION = re.compile(r"uses: [^@\s]+@([0-9a-f]{40})")
+# Vendored schemas, CRD bundles, dashboards and lock files carry digests that are not image pins.
+NOT_PINS = re.compile(r"(^schemas/|-crds/|\.json$|\.lock\.hcl$)")
+
+report = json.load(open(sys.argv[1]))
+digests, actions, charts, tools = set(), set(), set(), set()
+for repository in report["repositories"].values():
+    for manager, package_files in repository["packageFiles"].items():
+        for package_file in package_files:
+            for dep in package_file.get("deps", []):
+                for key in ("currentDigest", "currentValue", "replaceString"):
+                    if isinstance(dep.get(key), str):
+                        digests.update(DIGEST.findall(dep[key]))
+                if manager == "github-actions" and dep.get("currentDigest"):
+                    actions.add(dep["currentDigest"])
+                if dep.get("depType") == "HelmChart":
+                    charts.add((package_file["packageFile"], dep.get("depName"), dep.get("currentValue")))
+                if manager == "mise":
+                    tools.add(dep.get("depName"))
+
+missing = []
+files = subprocess.run(["git", "ls-files", "apps", "platform", "cluster", "infrastructure", "terraform", ".github/workflows"],
+                       check=True, capture_output=True, text=True).stdout.split()
+for path in files:
+    if NOT_PINS.search(path):
+        continue
+    try:
+        text = open(path, encoding="utf-8").read()
+    except (UnicodeDecodeError, IsADirectoryError):
+        continue
+    missing += [f"{path}: image digest {d}" for d in sorted(set(DIGEST.findall(text)) - digests)]
+    if path.startswith(".github/workflows/"):
+        missing += [f"{path}: action {s}" for s in sorted(set(ACTION.findall(text)) - actions)]
+    if path.endswith("kustomization.yaml"):
+        helm_charts = json.loads(subprocess.run(["yq", "-o", "json", ".helmCharts // []", path],
+                                                check=True, capture_output=True, text=True).stdout)
+        for chart in helm_charts:
+            if "version" in chart and (path, chart["name"], str(chart["version"])) not in charts:
+                missing.append(f"{path}: Helm chart {chart['name']} {chart['version']}")
+
+missing += [f"mise.toml: tool {t}" for t in tomllib.load(open("mise.toml", "rb"))["tools"] if t not in tools]
+
+for line in missing:
+    print(f"Not tracked by Renovate: {line}", file=sys.stderr)
+sys.exit(1 if missing else 0)

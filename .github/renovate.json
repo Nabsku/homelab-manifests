@@ -19,7 +19,7 @@
     "pinDigests": true
   },
   "kubernetes": {
-    "managerFilePatterns": ["/^apps\\/surplus-repricer\\/deployment\\.yaml$/", "/^platform\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/daemonset\\.yaml$/", "/^platform\\/soci-image-repair\\/daemonset\\.yaml$/", "/^platform\\/control-plane-metrics\\/daemonset\\.yaml$/", "/^platform\\/envoy-gateway\\/envoy-proxy(?:-tailscale)?\\.yaml$/", "/^platform\\/tailscale(?:-peer-relay)?\\/[^/]+\\.yaml$/", "/^platform\\/kubiosity-ci-store\\/bootstrap\\.yaml$/", "/^platform\\/backblaze-metrics\\/deployment\\.yaml$/"],
+    "managerFilePatterns": ["/^apps\\/surplus-repricer\\/deployment\\.yaml$/", "/^platform\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/daemonset\\.yaml$/", "/^platform\\/soci-image-repair\\/daemonset\\.yaml$/", "/^platform\\/control-plane-metrics\\/daemonset\\.yaml$/", "/^platform\\/envoy-gateway\\/envoy-proxy(?:-tailscale)?\\.yaml$/", "/^platform\\/tailscale(?:-peer-relay)?\\/[^/]+\\.yaml$/", "/^platform\\/kubiosity-ci-store\\/bootstrap\\.yaml$/", "/^platform\\/backblaze-metrics\\/deployment\\.yaml$/", "/^cluster\\/worker-role-labeler\\/cron-job\\.yaml$/"],
     "pinDigests": true
   },
   "dependencyDashboard": {

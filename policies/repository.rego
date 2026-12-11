@@ -78,9 +78,14 @@ deny contains message if {
   some document in input
   document.path == "mise.toml"
   some tool, version in document.contents.tools
-  not regex.match(`^[0-9]+\.[0-9]+\.[0-9]+$`, version)
+  not regex.match(`^[0-9]+\.[0-9]+\.[0-9]+$`, tool_version(version))
   message := sprintf("mise.toml: tool %q version %q must be pinned to an exact x.y.z version", [tool, version])
 }
+
+# A tool is either a version string or a table with a version key.
+tool_version(version) := version if is_string(version)
+
+tool_version(tool) := object.get(tool, "version", "") if is_object(tool)
 
 deny contains message if {
   some document in app_files
