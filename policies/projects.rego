@@ -13,7 +13,7 @@ projects[name] := document.contents if {
 }
 
 apps[name] := {
-  "project": name,
+  "project": object.get(spec, "project", name),
   "namespace": namespace,
   "repo_url": "https://github.com/Nabsku/homelab-manifests.git",
   "rendered_path": sprintf(".cache/rendered/%s.yaml", [replace(directory, "/", "-")]),
@@ -88,6 +88,74 @@ has_namespace(obj) if {
   ns != ""
 }
 
+# Argo CD checks cluster-scoped kinds only against clusterResourceWhitelist, so each rendered
+# object needs a known scope. Built-in groups are listed here; custom kinds take the scope of
+# their rendered CustomResourceDefinition or of external_crd_scopes.
+builtin_groups := {
+  "", "admissionregistration.k8s.io", "apiextensions.k8s.io", "apiregistration.k8s.io", "apps",
+  "autoscaling", "batch", "certificates.k8s.io", "coordination.k8s.io", "discovery.k8s.io",
+  "events.k8s.io", "flowcontrol.apiserver.k8s.io", "networking.k8s.io", "node.k8s.io", "policy",
+  "rbac.authorization.k8s.io", "resource.k8s.io", "scheduling.k8s.io", "storage.k8s.io",
+}
+
+# Every other built-in kind is namespaced.
+builtin_cluster_kinds := {
+  ["", "Namespace"], ["", "Node"], ["", "PersistentVolume"],
+  ["admissionregistration.k8s.io", "MutatingAdmissionPolicy"],
+  ["admissionregistration.k8s.io", "MutatingAdmissionPolicyBinding"],
+  ["admissionregistration.k8s.io", "MutatingWebhookConfiguration"],
+  ["admissionregistration.k8s.io", "ValidatingAdmissionPolicy"],
+  ["admissionregistration.k8s.io", "ValidatingAdmissionPolicyBinding"],
+  ["admissionregistration.k8s.io", "ValidatingWebhookConfiguration"],
+  ["apiextensions.k8s.io", "CustomResourceDefinition"],
+  ["apiregistration.k8s.io", "APIService"],
+  ["certificates.k8s.io", "CertificateSigningRequest"], ["certificates.k8s.io", "ClusterTrustBundle"],
+  ["flowcontrol.apiserver.k8s.io", "FlowSchema"], ["flowcontrol.apiserver.k8s.io", "PriorityLevelConfiguration"],
+  ["networking.k8s.io", "IngressClass"], ["networking.k8s.io", "IPAddress"], ["networking.k8s.io", "ServiceCIDR"],
+  ["node.k8s.io", "RuntimeClass"],
+  ["rbac.authorization.k8s.io", "ClusterRole"], ["rbac.authorization.k8s.io", "ClusterRoleBinding"],
+  ["resource.k8s.io", "DeviceClass"], ["resource.k8s.io", "ResourceSlice"],
+  ["scheduling.k8s.io", "PriorityClass"],
+  ["storage.k8s.io", "CSIDriver"], ["storage.k8s.io", "CSINode"], ["storage.k8s.io", "StorageClass"],
+  ["storage.k8s.io", "VolumeAttachment"], ["storage.k8s.io", "VolumeAttributesClass"],
+}
+
+# CRDs installed outside the rendered manifests; Cilium's operator installs its own CRDs.
+external_crd_scopes := {
+  ["cilium.io", "CiliumClusterwideNetworkPolicy"]: "Cluster",
+  ["cilium.io", "CiliumL2AnnouncementPolicy"]: "Cluster",
+  ["cilium.io", "CiliumLoadBalancerIPPool"]: "Cluster",
+  ["cilium.io", "CiliumNetworkPolicy"]: "Namespaced",
+}
+
+rendered_crd_scopes[[crd.spec.group, crd.spec.names.kind]] := crd.spec.scope if {
+  some document in input
+  crd := document.contents
+  crd.kind == "CustomResourceDefinition"
+}
+
+known_scope(obj) := "Cluster" if [api_group(obj), obj.kind] in builtin_cluster_kinds
+
+known_scope(obj) := "Namespaced" if {
+  api_group(obj) in builtin_groups
+  not [api_group(obj), obj.kind] in builtin_cluster_kinds
+}
+
+known_scope(obj) := rendered_crd_scopes[[api_group(obj), obj.kind]] if not api_group(obj) in builtin_groups
+
+known_scope(obj) := external_crd_scopes[[api_group(obj), obj.kind]] if {
+  not api_group(obj) in builtin_groups
+  not rendered_crd_scopes[[api_group(obj), obj.kind]]
+}
+
+scope(obj) := known_scope(obj)
+
+# An unknown kind with a namespace can only be namespaced.
+scope(obj) := "Namespaced" if {
+  not known_scope(obj)
+  has_namespace(obj)
+}
+
 denies_all_namespaced(project) if {
   some entry in object.get(project.spec, "namespaceResourceBlacklist", [])
   entry.group == "*"
@@ -95,20 +163,20 @@ denies_all_namespaced(project) if {
 }
 
 cluster_entry_matches(entry, obj) if {
-  not has_namespace(obj)
+  scope(obj) == "Cluster"
   entry_field_matches(entry.group, api_group(obj))
   entry_field_matches(entry.kind, obj.kind)
   entry_field_matches(object.get(entry, "name", "*"), obj.metadata.name)
 }
 
 namespace_entry_matches(entry, obj) if {
+  scope(obj) == "Namespaced"
   entry_field_matches(entry.group, api_group(obj))
   entry_field_matches(entry.kind, obj.kind)
 }
 
-entry_field_matches("*", _)
-
-entry_field_matches(expected, actual) if expected == actual
+# Argo CD matches group, kind and name as globs without separators.
+entry_field_matches(pattern, actual) if glob.match(pattern, null, actual)
 
 cluster_allowed(project, obj) if {
   some entry in object.get(project.spec, "clusterResourceWhitelist", [])
@@ -134,12 +202,17 @@ needed_namespaces[project_name] contains ns if {
 needed_namespaces[project_name] contains obj.metadata.namespace if {
   some project_name, objects in rendered_by_project
   some obj in objects
+  scope(obj) == "Namespaced"
   has_namespace(obj)
 }
 
 format_gk(group, kind) := kind if group == ""
 
 format_gk(group, kind) := sprintf("%s/%s", [group, kind]) if group != ""
+
+format_object_name(obj) := sprintf("%s/%s", [obj.metadata.namespace, obj.metadata.name]) if has_namespace(obj)
+
+format_object_name(obj) := obj.metadata.name if not has_namespace(obj)
 
 format_cluster_entry(entry) := sprintf("%s (%s)", [format_gk(entry.group, entry.kind), entry.name]) if entry.name
 
@@ -156,18 +229,24 @@ deny contains message if {
 deny contains message if {
   some name, project in projects
   some obj in rendered_by_project[name]
-  has_namespace(obj)
+  scope(obj) == "Namespaced"
   not namespace_allowed(project, obj)
-  message := sprintf("AppProject %s: rendered %s %s/%s is not permitted by namespaceResourceWhitelist", [name, format_gk(api_group(obj), obj.kind), obj.metadata.namespace, obj.metadata.name])
+  message := sprintf("AppProject %s: rendered %s %s is not permitted by namespaceResourceWhitelist", [name, format_gk(api_group(obj), obj.kind), format_object_name(obj)])
 }
 
 deny contains message if {
   some name, project in projects
   some obj in rendered_by_project[name]
-  not has_namespace(obj)
+  scope(obj) == "Cluster"
   not cluster_allowed(project, obj)
-  not namespace_allowed(project, obj)
-  message := sprintf("AppProject %s: rendered %s %s is not permitted by clusterResourceWhitelist or namespaceResourceWhitelist", [name, format_gk(api_group(obj), obj.kind), obj.metadata.name])
+  message := sprintf("AppProject %s: rendered cluster-scoped %s %s is not permitted by clusterResourceWhitelist", [name, format_gk(api_group(obj), obj.kind), obj.metadata.name])
+}
+
+deny contains message if {
+  some name, _ in projects
+  some obj in rendered_by_project[name]
+  not scope(obj)
+  message := sprintf("AppProject %s: cannot tell whether rendered %s %s is cluster-scoped; no CustomResourceDefinition is rendered for it, so add its scope to external_crd_scopes in policies/projects.rego", [name, format_gk(api_group(obj), obj.kind), obj.metadata.name])
 }
 
 deny contains message if {
@@ -192,13 +271,12 @@ any_cluster_match(project_name, entry) if {
 deny contains message if {
   some name, project in projects
   some entry in object.get(project.spec, "namespaceResourceWhitelist", [])
-  not any_namespace_match(name, project, entry)
+  not any_namespace_match(name, entry)
   message := sprintf("AppProject %s: unused namespaceResourceWhitelist entry %s", [name, format_gk(entry.group, entry.kind)])
 }
 
-any_namespace_match(project_name, project, entry) if {
+any_namespace_match(project_name, entry) if {
   some obj in rendered_by_project[project_name]
-  not cluster_allowed(project, obj)
   namespace_entry_matches(entry, obj)
 }
 
