@@ -10,21 +10,14 @@ _Kubernetes workloads for my homelab_
 
 ---
 
-## Workloads
+## Layout
 
-- [Blackbox Exporter](platform/blackbox-exporter) — HTTP probes for Prometheus.
-- [VictoriaLogs](platform/victorialogs) — internal Kubernetes log storage and search through Grafana.
+- [`apps/`](apps) — user-facing workloads.
+- [`platform/`](platform) — cluster services and admission policies.
+- [`cluster/`](cluster) — Argo CD root: Applications, ApplicationSets, AppProjects, Namespaces, and GitOps Promoter strategies. Start a new cluster with [Argo CD bootstrap](cluster/bootstrap/argocd/README.md).
+- [`infrastructure/`](infrastructure) and [`terraform/`](terraform) — Proxmox, Talos, UniFi, Tailscale, and ZITADEL infrastructure code.
 
-[`cluster`](cluster) is the Argo CD root: Applications, AppProjects, Namespaces
-and admission policies. Start a new cluster with the [Argo CD bootstrap](cluster/bootstrap/argocd).
-
-Argo CD renders every Application except `homelab-root` and `argocd` from `main` into the
-[`environments/prod`](https://github.com/Nabsku/homelab-manifests/tree/environments/prod)
-branch, one directory per Application, and syncs them from there. Only Argo CD writes to that branch.
-
-Keep one YAML document per file and group related resources in
-`kustomization.yaml`. The numbered [Cilium bootstrap manifests](platform/cilium/bootstrap)
-preserve bootstrap order and are not included in the live Cilium Kustomization.
+Argo CD hydrates every Application except `homelab-root` and `argocd` from `main` into `environments/prod-next/<path>`, and GitOps Promoter opens a `Promote <path>` pull request to deploy into [`environments/prod`](https://github.com/Nabsku/homelab-manifests/tree/environments/prod).
 
 ## Validation
 
