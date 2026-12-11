@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "079f1dda91fac49870ee3ab6979282d925e8b82f",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T16:39:55Z",
-  "subject": "feat(homepage): serve the background image locally",
-  "body": "Mount the background as a WebP from a ConfigMap at /app/public/images\ninstead of loading it from Wikimedia on every page view.\n"
+  "drySha": "d1f20e863312ff35331863811f7c05328c152779",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-11T07:59:46Z",
+  "subject": "chore(deps): Update victoria-logs-single Docker tag to v0.13.15"
 }
