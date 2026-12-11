@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "95ae4b1e67c9c17a430611031245344135d3d4db",
+  "drySha": "9faddb30723b1f9cb83686b196f93847d4168583",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-11T11:43:52Z",
-  "subject": "ci(zizmor): audit workflows and require SHA-pinned actions"
+  "date": "2026-12-11T11:18:56Z",
+  "subject": "chore(monitoring): lower Kubiosity alerts to warning"
 }
