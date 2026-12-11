@@ -79144,7 +79144,7 @@ spec:
             component: arc
             runner_scale_set: kubiosity-amd64
             service: kubiosity
-            severity: critical
+            severity: warning
             team: kubiosity
             workflow_class: production
     - name: kubiosity.published.health
@@ -79174,7 +79174,7 @@ spec:
           labels:
             component: published-health
             service: kubiosity
-            severity: critical
+            severity: warning
             team: kubiosity
         - alert: KubiosityHealthLastModifiedMissing
           annotations:
@@ -79209,7 +79209,7 @@ spec:
           labels:
             component: published-health
             service: kubiosity
-            severity: critical
+            severity: warning
             team: kubiosity
         - alert: KubiosityHealthProbeMissing
           annotations:
@@ -79224,7 +79224,7 @@ spec:
           labels:
             component: published-health
             service: kubiosity
-            severity: critical
+            severity: warning
             team: kubiosity
 ---
 apiVersion: monitoring.coreos.com/v1
