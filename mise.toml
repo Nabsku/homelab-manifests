@@ -270,5 +270,28 @@ done
   sed -E 's#^Only in (base|head)/([^:]+): (.*)\.yml$#\2/\3 \1#; s#^Files base/([^ ]+)\.yml and .*#\1 changed#' |
   awk '{split($1, p, "/"); state = ($2 == "base") ? "removed" : ($2 == "head") ? "added" : "changed"; print p[1] "\t" state "\t" p[2]}' |
   sort >"$out/changes.tsv"
+# Objects whose change replaces running pods; CNPG and its Barman sidecar restart the database instances.
+: >"$out/restarts.tsv"
+while IFS=$'\t' read -r app state id; do
+  [ "$state" = changed ] || continue
+  case "${id%%_*}" in
+    Deployment | DaemonSet | StatefulSet) path='.spec.template' ;;
+    Cluster) path='select(.apiVersion == "postgresql.cnpg.io/v1") | .spec | del(.instances)' ;;
+    ObjectStore) path='.spec.instanceSidecarConfiguration' ;;
+    Prometheus | Alertmanager) path='.spec' ;;
+    ProxyClass) path='.spec.statefulSet' ;;
+    *) continue ;;
+  esac
+  if [ "$(yq "$path" "$out/base/$app/$id.yml")" != "$(yq "$path" "$out/head/$app/$id.yml")" ]; then
+    printf '%s\t%s\n' "$app" "$id" >>"$out/restarts.tsv"
+  fi
+done <"$out/changes.tsv"
+# Argo CD Applications to promote: the longest app.yaml directory that owns each rendered file.
+owners="$(for app in apps/*/app.yaml platform/*/app.yaml; do
+  printf '%s\t%s\n' "$(dirname "$app" | tr / -)" "$(yq .name "$app")"
+done | awk -F '\t' '{ print length($1) "\t" $0 }' | sort -rn | cut -f2-)"
+cut -f1 "$out/changes.tsv" | sort -u | while read -r rendered; do
+  awk -F '\t' -v r="$rendered" 'r == $1 || index(r, $1 "-") == 1 { print $2; exit }' <<<"$owners"
+done | sort -u >"$out/promotions.txt"
 printf '%s objects changed\n' "$(wc -l <"$out/changes.tsv" | tr -d ' ')"
 '''
