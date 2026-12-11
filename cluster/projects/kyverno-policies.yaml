@@ -17,3 +17,6 @@ spec:
     - group: rbac.authorization.k8s.io
       kind: ClusterRole
       name: kyverno-policies:reports
+  namespaceResourceWhitelist:
+    - group: policies.kyverno.io
+      kind: PolicyException
