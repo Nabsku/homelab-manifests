@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "65d357f7a4949ce286a1ba087ba2769a1f041adc",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-10T17:53:52Z",
-  "subject": "chore(deps): Update docker.io/amazon/aws-cli Docker tag to v2.43.6"
+  "drySha": "8eaf991cf13b4d7f3c849a5f512add5c8c18ee45",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-10T21:56:59Z",
+  "subject": "feat(argocd): add health checks for custom resources"
 }
