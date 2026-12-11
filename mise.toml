@@ -12,12 +12,13 @@ terraform = "1.17.2"
 tflint = "0.66.0"
 trivy = "0.77.0"
 yq = "4.54.3"
+zizmor = "1.33.1"
 
 # Validation: `mise run validate` runs every check, and CI runs the same task.
 
 [tasks.validate]
 description = "Run every validation check"
-depends = ["one-document", "kubeconform", "conftest", "kyverno", "argocd-health", "terraform", "tflint", "trivy", "ansible", "gitleaks"]
+depends = ["one-document", "kubeconform", "conftest", "kyverno", "argocd-health", "terraform", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
 
 # Helm templates in cluster/promotions are not YAML until rendered; the rendered checks cover them.
 [tasks.one-document]
@@ -176,6 +177,10 @@ done
 [tasks.gitleaks]
 description = "Scan the Git history for secrets"
 run = "gitleaks git --redact --no-banner"
+
+[tasks.zizmor]
+description = "Audit the GitHub Actions workflows; .github/zizmor.yml requires every action pinned to a commit SHA"
+run = "zizmor --offline --no-progress ."
 
 [tasks.render-diff]
 description = "Diff rendered manifests against BASE (default origin/main), one file per object"
