@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9faddb30723b1f9cb83686b196f93847d4168583",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-11T11:18:56Z",
-  "subject": "chore(monitoring): lower Kubiosity alerts to warning"
+  "drySha": "98358b9d51360fe0ffc3f19f1afbf1457c1ea4d9",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-10T17:56:38Z",
+  "subject": "chore(deps): Update docker.io/getmeili/meilisearch Docker tag to v1.60.1"
 }
