@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9faddb30723b1f9cb83686b196f93847d4168583",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-11T11:18:56Z",
-  "subject": "chore(monitoring): lower Kubiosity alerts to warning"
+  "drySha": "0cfa71197ab2b134d35adc704ff1eb3c79d084ba",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-11T17:49:03Z",
+  "subject": "Merge pull request #396 from Nabsku/ci/renovate-coverage"
 }

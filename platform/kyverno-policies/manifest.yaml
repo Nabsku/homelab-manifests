@@ -74,6 +74,21 @@ apiVersion: policies.kyverno.io/v1
 kind: PolicyException
 metadata:
   annotations:
+    policies.kyverno.io/description: Operators create these workloads from their own templates. Remove each match once its requests are set through the operator's settings.
+  name: operator-created-workloads
+  namespace: kyverno
+spec:
+  matchConditions:
+    - expression: has(object.metadata.labels) && ( object.metadata.labels[?'cnpg.io/cluster'].hasValue() || object.metadata.labels[?'app.kubernetes.io/managed-by'].orValue('') == 'prometheus-operator' || object.metadata.labels[?'tailscale.com/managed'].orValue('') == 'true' || object.metadata.labels[?'burrito/component'].orValue('') == 'runner' || (object.metadata.namespace == 'longhorn-system' && ( object.metadata.labels[?'longhorn.io/managed-by'].orValue('') == 'longhorn-manager' || object.metadata.labels[?'longhorn.io/component'].hasValue() || object.metadata.labels[?'app'].orValue('') in ['csi-attacher', 'csi-provisioner', 'csi-resizer', 'csi-snapshotter', 'longhorn-csi-plugin'])))
+      name: operator-created
+  policyRefs:
+    - kind: ValidatingPolicy
+      name: container-requests
+---
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  annotations:
     policies.kyverno.io/description: Talos runs the control-plane static Pods and CoreDNS from tag-only images it manages.
   name: talos-control-plane-images
   namespace: kyverno
@@ -120,7 +135,7 @@ spec:
         resources:
           - applications
   validationActions:
-    - Audit
+    - Deny
   validations:
     - expression: '!has(object.spec.sources) && ((has(object.spec.source) && !has(object.spec.sourceHydrator) && object.spec.source.repoURL == variables.repo) || (has(object.spec.sourceHydrator) && !has(object.spec.source) && object.spec.sourceHydrator.drySource.repoURL == variables.repo && (!has(object.spec.sourceHydrator.syncSource.repoURL) || object.spec.sourceHydrator.syncSource.repoURL == variables.repo)))'
       message: An Application sources or hydrates https://github.com/Nabsku/homelab-manifests.git.
@@ -181,7 +196,7 @@ spec:
         resources:
           - autoscalingrunnersets
   validationActions:
-    - Audit
+    - Deny
   validations:
     - expression: size(variables.missing) == 0
       messageExpression: '''Containers set CPU and memory requests. Missing: '' + variables.missing.join('', '')'
@@ -218,7 +233,7 @@ spec:
         resources:
           - httproutes
   validationActions:
-    - Audit
+    - Deny
   validations:
     - expression: 'variables.scope == '''' ? (''homelab'' in variables.parents && ''homelab-tailscale'' in variables.parents) : variables.scope == ''lan-only'' ? ''homelab'' in variables.parents : variables.scope == ''tailnet-only'' ? ''homelab-tailscale'' in variables.parents : false'
       messageExpression: '''An HTTPRoute attaches to homelab and homelab-tailscale, or sets homelab.wahner.dev/route-scope to lan-only or tailnet-only. Scope: "'' + variables.scope + ''", parents: '' + variables.parents.join('', '')'
@@ -290,7 +305,7 @@ spec:
         resources:
           - clusters
   validationActions:
-    - Audit
+    - Deny
   validations:
     - expression: variables.images.all(i, i.matches(variables.pinned))
       messageExpression: '''Images are repository:tag@sha256:<digest>. Unpinned: '' + variables.images.filter(i, !i.matches(variables.pinned)).join('', '')'
@@ -322,7 +337,7 @@ spec:
         resources:
           - namespaces
   validationActions:
-    - Audit
+    - Deny
   validations:
     - expression: variables.enforce != ''
       message: A Namespace sets pod-security.kubernetes.io/enforce.
@@ -362,7 +377,7 @@ spec:
           - roles
           - clusterroles
   validationActions:
-    - Audit
+    - Deny
   validations:
     - expression: object.kind != 'CustomResourceDefinition' || !(object.spec.names.kind in ['PushSecret', 'ClusterPushSecret'])
       message: External Secrets write-back CRDs are not allowed.
