@@ -1,21 +1,6 @@
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
-  name: good-app
-  namespace: argocd
-spec:
-  project: good-app
-  source:
-    repoURL: https://github.com/Nabsku/homelab-manifests.git
-    path: apps/good-app
-    targetRevision: main
-  destination:
-    server: https://kubernetes.default.svc
-    namespace: good-app
----
-apiVersion: argoproj.io/v1alpha1
-kind: Application
-metadata:
   name: bad-app
   namespace: argocd
 spec:
@@ -70,18 +55,6 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: both-gateways
-  namespace: demo
-spec:
-  parentRefs:
-    - name: homelab
-      namespace: envoy-gateway-system
-    - name: homelab-tailscale
-      namespace: envoy-gateway-system
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
   name: lan-only
   namespace: demo
   annotations:
@@ -100,15 +73,6 @@ spec:
   parentRefs:
     - name: homelab
       namespace: envoy-gateway-system
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: privileged-with-reason
-  labels:
-    pod-security.kubernetes.io/enforce: privileged
-  annotations:
-    homelab.wahner.dev/privileged-reason: Needs hostNetwork.
 ---
 apiVersion: v1
 kind: Namespace
@@ -176,29 +140,11 @@ spec:
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
-  name: pinned-db
-  namespace: demo
-spec:
-  instances: 1
-  imageName: ghcr.io/cloudnative-pg/postgresql:18.1@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
----
-apiVersion: postgresql.cnpg.io/v1
-kind: Cluster
-metadata:
   name: tag-only-db
   namespace: demo
 spec:
   instances: 1
   imageName: ghcr.io/cloudnative-pg/postgresql:18.1
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: ClusterRole
-metadata:
-  name: reads-externalsecrets
-rules:
-  - apiGroups: [external-secrets.io]
-    resources: [externalsecrets]
-    verbs: [get, list, watch]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
@@ -221,29 +167,6 @@ spec:
     plural: pushsecrets
   scope: Namespaced
   versions: []
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: with-requests
-  namespace: demo
-spec:
-  selector:
-    matchLabels: {app: with-requests}
-  template:
-    metadata:
-      labels: {app: with-requests}
-    spec:
-      initContainers:
-        - name: init
-          image: ghcr.io/example/app:v1.2.3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-          resources:
-            requests: {cpu: 5m, memory: 16Mi}
-      containers:
-        - name: app
-          image: ghcr.io/example/app:v1.2.3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
-          resources:
-            requests: {cpu: 10m, memory: 32Mi}
 ---
 apiVersion: apps/v1
 kind: Deployment
