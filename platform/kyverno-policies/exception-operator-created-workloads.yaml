@@ -1,0 +1,23 @@
+apiVersion: policies.kyverno.io/v1
+kind: PolicyException
+metadata:
+  name: operator-created-workloads
+  namespace: kyverno
+  annotations:
+    policies.kyverno.io/description: "Operators create these workloads from their own templates. Remove each match once its requests are set through the operator's settings."
+spec:
+  policyRefs:
+    - name: container-requests
+      kind: ValidatingPolicy
+  matchConditions:
+    - name: operator-created
+      expression: >-
+        has(object.metadata.labels) && (
+        object.metadata.labels[?'cnpg.io/cluster'].hasValue() ||
+        object.metadata.labels[?'app.kubernetes.io/managed-by'].orValue('') == 'prometheus-operator' ||
+        object.metadata.labels[?'tailscale.com/managed'].orValue('') == 'true' ||
+        object.metadata.labels[?'burrito/component'].orValue('') == 'runner' ||
+        (object.metadata.namespace == 'longhorn-system' && (
+        object.metadata.labels[?'longhorn.io/managed-by'].orValue('') == 'longhorn-manager' ||
+        object.metadata.labels[?'longhorn.io/component'].hasValue() ||
+        object.metadata.labels[?'app'].orValue('') in ['csi-attacher', 'csi-provisioner', 'csi-resizer', 'csi-snapshotter', 'longhorn-csi-plugin'])))

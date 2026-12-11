@@ -5,7 +5,7 @@ metadata:
   annotations:
     policies.kyverno.io/description: "Every Namespace sets a Pod Security level, and a privileged one states why."
 spec:
-  validationActions: [Audit]
+  validationActions: [Deny]
   failurePolicy: Ignore
   matchConstraints:
     resourceRules:
