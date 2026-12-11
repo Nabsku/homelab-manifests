@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - application-source.yaml
   - cluster-role-reports.yaml
+  - container-requests.yaml
   - exception-built-in-namespaces.yaml
   - exception-talos-control-plane-images.yaml
   - exception-tuppr-upgrade-jobs.yaml

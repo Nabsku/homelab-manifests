@@ -221,3 +221,65 @@ spec:
     plural: pushsecrets
   scope: Namespaced
   versions: []
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: with-requests
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: with-requests}
+  template:
+    metadata:
+      labels: {app: with-requests}
+    spec:
+      initContainers:
+        - name: init
+          image: ghcr.io/example/app:v1.2.3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          resources:
+            requests: {cpu: 5m, memory: 16Mi}
+      containers:
+        - name: app
+          image: ghcr.io/example/app:v1.2.3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: init-without-requests
+  namespace: demo
+spec:
+  selector:
+    matchLabels: {app: init-without-requests}
+  template:
+    metadata:
+      labels: {app: init-without-requests}
+    spec:
+      initContainers:
+        - name: init
+          image: ghcr.io/example/app:v1.2.3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+      containers:
+        - name: app
+          image: ghcr.io/example/app:v1.2.3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: memory-only
+  namespace: demo
+spec:
+  schedule: "0 * * * *"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: job
+              image: ghcr.io/example/app:v1.2.3@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+              resources:
+                requests: {memory: 32Mi}

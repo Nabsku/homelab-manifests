@@ -4,6 +4,7 @@ metadata:
   name: homelab-rules
 policies:
   - ../../platform/kyverno-policies/application-source.yaml
+  - ../../platform/kyverno-policies/container-requests.yaml
   - ../../platform/kyverno-policies/httproute-gateways.yaml
   - ../../platform/kyverno-policies/image-digest.yaml
   - ../../platform/kyverno-policies/namespace-pod-security.yaml
@@ -80,4 +81,19 @@ results:
     isValidatingPolicy: true
     kind: CustomResourceDefinition
     resources: [pushsecrets.external-secrets.io]
+    result: fail
+  - policy: container-requests
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [with-requests]
+    result: pass
+  - policy: container-requests
+    isValidatingPolicy: true
+    kind: Deployment
+    resources: [init-without-requests]
+    result: fail
+  - policy: container-requests
+    isValidatingPolicy: true
+    kind: CronJob
+    resources: [memory-only]
     result: fail
