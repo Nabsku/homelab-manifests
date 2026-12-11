@@ -477,7 +477,7 @@ spec:
                   name: wanderer-secrets
             - name: MEILI_UPGRADE_DB
               value: "true"
-          image: docker.io/getmeili/meilisearch:v1.60.0@sha256:baad19324a589607f2d3782923ebbfecc20c1fd57e09a2491234256d35f269c3
+          image: docker.io/getmeili/meilisearch:v1.60.1@sha256:886ac790377daf1aa13a837c59591bd763c3d4917c22e098fa86d684dfdba9e3
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 3
