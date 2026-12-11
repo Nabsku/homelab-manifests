@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: bootstrap
-          image: docker.io/amazon/aws-cli:2.43.6@sha256:02b9eea77480e2c5d9a784aced984fa12db3f63915a65fa6274b14656b6f3372
+          image: docker.io/amazon/aws-cli:2.43.7@sha256:d0d11b429967af73a21ed2afddee8971b90bb87f395f3d1b1856cef428d42f24
           command: [/bin/sh, /config/bootstrap.sh]
           env:
             - name: KRE_CI_STORE_ENDPOINT
