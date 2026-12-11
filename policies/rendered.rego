@@ -17,3 +17,31 @@ deny contains message if {
   object.get(environment, "autoMerge", true) != false
   message := sprintf("PromotionStrategy %s: environment %s must set autoMerge: false; only the owner merges promotions", [input.metadata.name, environment.branch])
 }
+
+# Every Application enables automated sync with selfHeal.
+deny contains message if {
+  input.kind == "Application"
+  object.get(object.get(object.get(input.spec, "syncPolicy", {}), "automated", {}), "selfHeal", false) != true
+  message := sprintf("Application %s: spec.syncPolicy.automated.selfHeal must be true", [input.metadata.name])
+}
+
+deny contains message if {
+  input.kind == "ApplicationSet"
+  object.get(object.get(object.get(input.spec.template.spec, "syncPolicy", {}), "automated", {}), "selfHeal", false) != true
+  message := sprintf("ApplicationSet %s: spec.template.spec.syncPolicy.automated.selfHeal must be true", [input.metadata.name])
+}
+
+# Every Homepage tile with siteMonitor needs a matching icon entry in custom.js.
+deny contains message if {
+  input.kind == "ConfigMap"
+  input.metadata.name == "homepage-config"
+  services := yaml.unmarshal(input.data["services.yaml"])
+  custom_js := object.get(input.data, "custom.js", "")
+  some group in services
+  some _, entries in group
+  some entry in entries
+  some name, cfg in entry
+  cfg.siteMonitor
+  not contains(custom_js, sprintf("%q:", [name]))
+  message := sprintf("ConfigMap homepage-config: service %q sets siteMonitor but has no icon entry in custom.js", [name])
+}

@@ -69,6 +69,21 @@ deny contains message if {
 
 deny contains message if {
   some document in app_files
+  automated := document.contents.spec.syncPolicy.automated
+  object.get(automated, "selfHeal", true) != true
+  message := sprintf("%s: spec.syncPolicy.automated.selfHeal must remain true", [document.path])
+}
+
+deny contains message if {
+  some document in input
+  document.path == "mise.toml"
+  some tool, version in document.contents.tools
+  not regex.match(`^[0-9]+\.[0-9]+\.[0-9]+$`, version)
+  message := sprintf("mise.toml: tool %q version %q must be pinned to an exact x.y.z version", [tool, version])
+}
+
+deny contains message if {
+  some document in app_files
   not document.contents.name in project_names
   message := sprintf("%s: AppProject %q has no file in cluster/projects/", [document.path, document.contents.name])
 }

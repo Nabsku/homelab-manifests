@@ -29,3 +29,19 @@ test_promotion_with_auto_merge_rejected if {
 test_manual_promotion_allowed if {
   count(deny) == 0 with input as strategy({"branch": "environments/prod", "autoMerge": false})
 }
+
+test_application_without_self_heal_rejected if {
+  count(deny) == 1 with input as {"kind": "Application", "metadata": {"name": "demo"}, "spec": {"syncPolicy": {"automated": {}}}}
+}
+
+test_application_with_self_heal_allowed if {
+  count(deny) == 0 with input as {"kind": "Application", "metadata": {"name": "demo"}, "spec": {"syncPolicy": {"automated": {"selfHeal": true}}}}
+}
+
+test_applicationset_without_self_heal_rejected if {
+  count(deny) == 1 with input as {"kind": "ApplicationSet", "metadata": {"name": "apps"}, "spec": {"template": {"spec": {}}}}
+}
+
+test_homepage_tile_without_icon_rejected if {
+  count(deny) == 1 with input as {"kind": "ConfigMap", "metadata": {"name": "homepage-config"}, "data": {"services.yaml": "- Apps:\n    - Demo:\n        siteMonitor: https://demo.example\n", "custom.js": "const icons = {};"}}
+}
