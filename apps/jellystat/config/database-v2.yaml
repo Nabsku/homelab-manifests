@@ -35,8 +35,6 @@ spec:
         parameters:
           barmanObjectName: jellystat-db-b2
           serverName: jellystat-db
-  # Requests from 14-day Prometheus peaks (postgres 96m CPU, 215Mi working set);
-  # CNPG applies the same resources to the bootstrap-controller init container.
   resources:
     requests:
       cpu: 100m

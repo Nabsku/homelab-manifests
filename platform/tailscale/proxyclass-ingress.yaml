@@ -13,7 +13,6 @@ spec:
     pod:
       labels:
         homelab.wahner.dev/tailscale-proxy: "true"
-      # sysctler only sets forwarding sysctls and exits.
       tailscaleInitContainer:
         resources:
           requests:

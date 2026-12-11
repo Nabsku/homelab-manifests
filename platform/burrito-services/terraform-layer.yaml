@@ -19,7 +19,6 @@ spec:
       maxRetries: 0
   overrideRunnerSpec:
     serviceAccountName: terraform-runner
-    # 14-day peak 229Mi and 36m CPU across plan runs.
     resources:
       requests:
         cpu: 50m
