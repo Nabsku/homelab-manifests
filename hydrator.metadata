@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d1f20e863312ff35331863811f7c05328c152779",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-11T07:59:46Z",
-  "subject": "chore(deps): Update victoria-logs-single Docker tag to v0.13.15"
+  "drySha": "8eaf991cf13b4d7f3c849a5f512add5c8c18ee45",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-10T21:56:59Z",
+  "subject": "feat(argocd): add health checks for custom resources"
 }
