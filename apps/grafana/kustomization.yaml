@@ -26,3 +26,4 @@ resources:
   - folder-monitoring.yaml
   - folder-backups.yaml
   - folder-upgrades.yaml
+  - folder-gitops.yaml

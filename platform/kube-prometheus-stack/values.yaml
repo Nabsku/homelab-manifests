@@ -165,6 +165,34 @@ kube-state-metrics:
     registry: registry.k8s.io
     repository: kube-state-metrics/kube-state-metrics
     tag: v2.21.0@sha256:f087de8d12aa88c73469aaec9e72371c299bab95ee662144ba7a31ce848b0b47
+  # Exposes each GitOps Promoter gate result for the GitOps Promoter dashboard.
+  rbac:
+    extraRules:
+      - apiGroups: [promoter.argoproj.io]
+        resources: [commitstatuses]
+        verbs: [list, watch]
+  customResourceState:
+    enabled: true
+    config:
+      spec:
+        resources:
+          - groupVersionKind:
+              group: promoter.argoproj.io
+              version: v1alpha1
+              kind: CommitStatus
+            metricNamePrefix: gitops_promoter
+            labelsFromPath:
+              name: [metadata, name]
+              key: [metadata, labels, promoter.argoproj.io/commit-status]
+            metrics:
+              - name: commit_status_phase
+                help: Current phase of each GitOps Promoter commit status.
+                each:
+                  type: StateSet
+                  stateSet:
+                    labelName: phase
+                    path: [spec, phase]
+                    list: [pending, success, failure]
   # Omit Secret inventory; the chart uses this list for both collection and RBAC.
   collectors:
     - certificatesigningrequests
