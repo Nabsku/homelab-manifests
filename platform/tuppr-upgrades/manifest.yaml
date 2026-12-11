@@ -35,4 +35,4 @@ spec:
           value: ^(KubeNodeNotReady|KubeNodeUnreachable|TargetDown|etcdHighNumberOfLeaderChanges|LonghornVolumeDegraded)$
       maxDuration: 2h
   talos:
-    version: v1.14.7
+    version: v1.14.8
