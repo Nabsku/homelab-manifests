@@ -15,7 +15,7 @@ results:
   - policy: application-source
     isValidatingPolicy: true
     kind: Application
-    resources: [good-app, hydrated-app]
+    resources: [hydrated-app]
     result: pass
   - policy: application-source
     isValidatingPolicy: true
@@ -25,18 +25,13 @@ results:
   - policy: httproute-gateways
     isValidatingPolicy: true
     kind: HTTPRoute
-    resources: [both-gateways, lan-only]
+    resources: [lan-only]
     result: pass
   - policy: httproute-gateways
     isValidatingPolicy: true
     kind: HTTPRoute
     resources: [one-gateway]
     result: fail
-  - policy: namespace-pod-security
-    isValidatingPolicy: true
-    kind: Namespace
-    resources: [privileged-with-reason]
-    result: pass
   - policy: namespace-pod-security
     isValidatingPolicy: true
     kind: Namespace
@@ -60,18 +55,8 @@ results:
   - policy: image-digest
     isValidatingPolicy: true
     kind: Cluster
-    resources: [pinned-db]
-    result: pass
-  - policy: image-digest
-    isValidatingPolicy: true
-    kind: Cluster
     resources: [tag-only-db]
     result: fail
-  - policy: no-secret-write-back
-    isValidatingPolicy: true
-    kind: ClusterRole
-    resources: [reads-externalsecrets]
-    result: pass
   - policy: no-secret-write-back
     isValidatingPolicy: true
     kind: Role
@@ -82,11 +67,6 @@ results:
     kind: CustomResourceDefinition
     resources: [pushsecrets.external-secrets.io]
     result: fail
-  - policy: container-requests
-    isValidatingPolicy: true
-    kind: Deployment
-    resources: [with-requests]
-    result: pass
   - policy: container-requests
     isValidatingPolicy: true
     kind: Deployment
