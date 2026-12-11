@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "7329224aae2f57b34bd40b93f7e353ce8164e4af",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-11T08:28:11Z",
-  "subject": "feat(monitoring): add Argo CD and GitOps Promoter dashboards"
+  "drySha": "8f6d904f7c13760afb0d8acacd8dbc67ab0895d6",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-11T09:59:39Z",
+  "subject": "Merge pull request #373 from Nabsku/renovate/prometheus-stack"
 }
