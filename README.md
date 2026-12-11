@@ -39,6 +39,11 @@ scans the Git history for secrets. CI runs the same task on every pull request.
 Pull requests that change the rendered manifests get a comment listing the changed
 objects; `mise run render-diff` produces the same diff locally.
 
+`mise generate git-pre-commit --write --task=pre-commit` installs a pre-commit
+hook that runs the checks that need no rendering: one YAML document per file,
+the repository Conftest policies, zizmor, and gitleaks on staged changes. It
+takes a few seconds; the rendered checks stay in `mise run validate`.
+
 [`scripts/scan-images.sh`](scripts/scan-images.sh) scans every rendered image
 with Grype. It runs after each merge and weekly, and reports findings in the
 workflow summary without failing on them.

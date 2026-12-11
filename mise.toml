@@ -71,9 +71,8 @@ kubeconform \
 
 # Settings in conftest.toml. The cluster Kustomization lists every Application, and each
 # workload Kustomization marks a directory that an app.yaml or Application must deploy.
-[tasks.conftest]
-description = "Check repository files and rendered resources with the Conftest policies"
-depends = ["render"]
+[tasks.conftest-repository]
+description = "Check repository files with the Conftest policies"
 shell = "bash -c"
 run = '''
 set -euo pipefail
@@ -83,8 +82,12 @@ while IFS= read -r file; do
   files+=("$file")
 done < <(find apps cluster platform -name '*.yaml' -type f ! -name kustomization.yaml ! -name 'values*.yaml' ! -path 'cluster/promotions/templates/*' | sort)
 conftest test "${files[@]}"
-conftest test --namespace rendered --combine=false .cache/rendered/*.yaml
 '''
+
+[tasks.conftest]
+description = "Check repository files and rendered resources with the Conftest policies"
+depends = ["render", "conftest-repository"]
+run = "conftest test --namespace rendered --combine=false .cache/rendered/*.yaml"
 
 [tasks.kyverno]
 description = "Test the Kyverno policies and apply them to the rendered resources"
@@ -181,6 +184,16 @@ run = "gitleaks git --redact --no-banner"
 [tasks.zizmor]
 description = "Audit the GitHub Actions workflows; .github/zizmor.yml requires every action pinned to a commit SHA"
 run = "zizmor --offline --no-progress ."
+
+# Install with: mise generate git-pre-commit --write --task=pre-commit
+# Rendering takes about a minute, so rendered checks stay in validate and CI.
+[tasks.pre-commit]
+description = "Fast checks for the Git pre-commit hook"
+depends = ["one-document", "conftest-repository", "zizmor", "gitleaks-staged"]
+
+[tasks.gitleaks-staged]
+description = "Scan staged changes for secrets"
+run = "gitleaks git --pre-commit --staged --redact --no-banner"
 
 [tasks.render-diff]
 description = "Diff rendered manifests against BASE (default origin/main), one file per object"
