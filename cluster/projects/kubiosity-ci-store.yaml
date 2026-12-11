@@ -21,8 +21,6 @@ spec:
     - group: ""
       kind: PersistentVolumeClaim
     - group: ""
-      kind: Secret
-    - group: ""
       kind: Service
     - group: ""
       kind: ServiceAccount

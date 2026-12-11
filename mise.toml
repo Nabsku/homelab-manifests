@@ -87,7 +87,12 @@ conftest test "${files[@]}"
 [tasks.conftest]
 description = "Check repository files and rendered resources with the Conftest policies"
 depends = ["render", "conftest-repository"]
-run = "conftest test --namespace rendered --combine=false .cache/rendered/*.yaml"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+conftest test --namespace rendered --combine=false .cache/rendered/*.yaml
+conftest test --namespace projects cluster/projects/*.yaml cluster/applications/*.yaml apps/*/app.yaml platform/*/app.yaml .cache/rendered/apps-*.yaml .cache/rendered/platform-*.yaml
+'''
 
 [tasks.kyverno]
 description = "Test the Kyverno policies and apply them to the rendered resources"
