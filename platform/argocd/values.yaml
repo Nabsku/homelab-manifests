@@ -398,6 +398,39 @@ configs:
       hs.status = "Progressing"
       hs.message = "Waiting for the Ready condition"
       return hs
+    resource.customizations.health.promoter.argoproj.io_WebRequestCommitStatus: |
+      -- A pending or failing gate is the gate's result, shown on the promotion pull request, not a
+      -- resource fault; the built-in check reports pending gates as Progressing, which keeps
+      -- homelab-root's sync waiting. Only reconcile problems affect health.
+      hs = {}
+      if obj.status ~= nil and obj.status.conditions ~= nil then
+        for _, c in ipairs(obj.status.conditions) do
+          if c.type == "Ready" then
+            if c.observedGeneration ~= nil and obj.metadata.generation ~= nil and c.observedGeneration ~= obj.metadata.generation then
+              hs.status = "Progressing"
+              hs.message = "Waiting for the controller to observe the latest WebRequestCommitStatus spec"
+              return hs
+            end
+            if c.status == "False" then
+              hs.status = "Degraded"
+              hs.message = "Reconciliation failed: " .. (c.message or c.reason or "no message")
+              return hs
+            end
+            if c.status == "True" then
+              phases = {}
+              for _, e in ipairs(obj.status.environments or {}) do
+                table.insert(phases, (e.branch or "") .. "=" .. (e.phase or "pending"))
+              end
+              hs.status = "Healthy"
+              hs.message = "Gate " .. table.concat(phases, ", ")
+              return hs
+            end
+          end
+        end
+      end
+      hs.status = "Progressing"
+      hs.message = "Waiting for the Ready condition"
+      return hs
   params:
     server.insecure: "true"
     hydrator.enabled: "true"

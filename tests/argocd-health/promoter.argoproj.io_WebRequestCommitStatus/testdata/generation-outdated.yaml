@@ -1,0 +1,18 @@
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: WebRequestCommitStatus
+metadata:
+  name: soak-time-homepage
+  namespace: promoter-system
+  generation: 2
+status:
+  conditions:
+    - message: Reconciliation successful
+      observedGeneration: 1
+      reason: ReconciliationSuccess
+      status: "True"
+      type: Ready
+  environments:
+    - branch: environments/prod
+      phase: pending
+      reportedSha: 0e134d92f3f6d273bc6a9651d7573eff687af0b2
+  observedGeneration: 1

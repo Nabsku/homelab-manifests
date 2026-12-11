@@ -1,0 +1,6 @@
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: WebRequestCommitStatus
+metadata:
+  name: soak-time-homepage
+  namespace: promoter-system
+  generation: 1
