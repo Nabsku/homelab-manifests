@@ -1,0 +1,38 @@
+{{- range $file, $_ := .Files.Glob "{apps,platform}/*/app.yaml" }}
+{{- $app := $.Files.Get $file | fromYaml }}
+---
+# Passes once the Application's live promotion is 30 minutes old. Every strategy shares the
+# environments/prod tip, so the age is measured from the strategy's own active dry commit.
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: WebRequestCommitStatus
+metadata:
+  name: soak-time-{{ $app.name }}
+  namespace: promoter-system
+spec:
+  key: soak-time
+  promotionStrategyRef:
+    name: {{ $app.name }}
+  reportOn: proposed
+  descriptionTemplate: {{`'{{ if eq .Phase "success" }}Live promotion is older than 30 minutes{{ else }}Live promotion is {{ index .SuccessVariables "minutes" }} of 30 minutes old{{ end }}'`}}
+  # The gate needs no request; it only remembers when the active dry commit changed.
+  httpRequest:
+    urlTemplate: http://kube-prometheus-stack-prometheus.monitoring.svc:9090/-/ready
+    methodTemplate: GET
+  mode:
+    trigger:
+      requeueDuration: 1m
+      when:
+        expression: "false"
+  success:
+    when:
+      variables:
+        expression: |
+          let env = find(PromotionStrategy.Status.Environments, {.Branch == Branch});
+          let dry = env == nil ? "" : env.Active.Dry.Sha;
+          let prev = SuccessOutput ?? {};
+          let since = (prev.activeDry ?? "") == dry && prev.since != nil ? int(prev.since) : now().Unix();
+          { activeDry: dry, since: since, minutes: int((now().Unix() - since) / 60) }
+      expression: Variables.activeDry != "" && Variables.minutes >= 30
+      output:
+        expression: "{ activeDry: Variables.activeDry, since: Variables.since }"
+{{- end }}

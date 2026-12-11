@@ -1,2 +1,2 @@
-# The chart reads every app.yaml through the apps and platform symlinks.
-{}
+# Set to true to hold every promotion: each promotion pull request's freeze check stays pending.
+freeze: false

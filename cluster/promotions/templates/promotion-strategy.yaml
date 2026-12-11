@@ -25,4 +25,9 @@ spec:
     # Only the owner merges promotion pull requests.
     - branch: environments/prod
       autoMerge: false
+      # Advisory checks on the promotion pull request; see soak-time, cluster-health and freeze.
+      proposedCommitStatuses:
+        - key: soak-time
+        - key: cluster-health
+        - key: freeze
 {{- end }}

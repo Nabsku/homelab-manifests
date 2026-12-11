@@ -1,0 +1,38 @@
+{{- range $file, $_ := .Files.Glob "{apps,platform}/*/app.yaml" }}
+{{- $app := $.Files.Get $file | fromYaml }}
+---
+# Passes while no critical alert fires in the cluster.
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: WebRequestCommitStatus
+metadata:
+  name: cluster-health-{{ $app.name }}
+  namespace: promoter-system
+spec:
+  key: cluster-health
+  promotionStrategyRef:
+    name: {{ $app.name }}
+  reportOn: proposed
+  descriptionTemplate: {{`'{{ if eq .Phase "success" }}No critical alerts firing{{ else if index .SuccessVariables "ok" }}{{ index .SuccessVariables "firing" }} critical alerts firing{{ else }}Could not query Prometheus{{ end }}'`}}
+  urlTemplate: https://grafana.apps.homeops.wahner.dev/alerting/list
+  httpRequest:
+    httpRequestVariables:
+      expression: |
+        { query: urlValuesEncode({ query: 'count(ALERTS{alertstate="firing",severity="critical"})' }) }
+    urlTemplate: {{`'http://kube-prometheus-stack-prometheus.monitoring.svc:9090/api/v1/query?{{ index .HTTPRequestVariables "query" }}'`}}
+    methodTemplate: GET
+    timeout: 10s
+  # Trigger mode re-checks every minute; polling mode would keep the first success for a commit.
+  mode:
+    trigger:
+      requeueDuration: 1m
+      when:
+        expression: "true"
+  success:
+    when:
+      variables:
+        expression: |
+          let ok = Response != nil && Response.StatusCode == 200 && Response.Body.status == "success";
+          let result = ok ? Response.Body.data.result : [];
+          { ok: ok, firing: len(result) == 0 ? 0 : int(float(result[0].value[1])) }
+      expression: Variables.ok && Variables.firing == 0
+{{- end }}
