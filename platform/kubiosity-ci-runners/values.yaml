@@ -49,6 +49,10 @@ template:
           - -r
           - /home/runner/externals/.
           - /home/runner/tmpDir/
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
         volumeMounts:
           - name: dind-externals
             mountPath: /home/runner/tmpDir
