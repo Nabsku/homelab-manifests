@@ -1,0 +1,38 @@
+apiVersion: tuppr.home-operations.com/v1alpha1
+kind: KubernetesUpgrade
+metadata:
+  name: kubernetes
+spec:
+  kubernetes:
+    version: v1.37.4
+---
+apiVersion: tuppr.home-operations.com/v1alpha1
+kind: TalosUpgrade
+metadata:
+  name: cluster
+spec:
+  healthChecks:
+    - apiVersion: longhorn.io/v1beta2
+      description: attached Longhorn volumes healthy
+      expr: '!has(status.state) || status.state != "attached" || (has(status.robustness) && status.robustness == "healthy")'
+      kind: Volume
+      namespace: longhorn-system
+    - apiVersion: postgresql.cnpg.io/v1
+      description: CloudNativePG clusters fully ready
+      expr: has(status.readyInstances) && status.readyInstances == object.spec.instances
+      kind: Cluster
+    - apiVersion: v1
+      description: GPU nodes advertise VA-API
+      expr: has(status.allocatable) && "devic.es/vaapi" in status.allocatable && status.allocatable["devic.es/vaapi"] == "1"
+      kind: Node
+      labelSelector:
+        matchLabels:
+          feature.node.kubernetes.io/vaapi-candidate: "true"
+  silences:
+    - matchers:
+        - matchType: =~
+          name: alertname
+          value: ^(KubeNodeNotReady|KubeNodeUnreachable|TargetDown|etcdHighNumberOfLeaderChanges|LonghornVolumeDegraded)$
+      maxDuration: 2h
+  talos:
+    version: v1.14.8

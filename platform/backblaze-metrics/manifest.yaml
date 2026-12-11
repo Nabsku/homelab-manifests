@@ -1,0 +1,415 @@
+apiVersion: v1
+data:
+  aws-config: |
+    [default]
+    s3 =
+        addressing_style = path
+  collect.sh: |
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    collect_once() (
+      umask 077
+      directory=$1
+      temporary="$(mktemp -d "$directory/.scan.XXXXXX")"
+      trap 'rm -rf "$temporary"' EXIT
+      started=$SECONDS
+      success=0
+      total_bytes=0 total_count=0 longhorn_bytes=0 longhorn_count=0 cnpg_bytes=0 cnpg_count=0
+
+      # Text queries run once per page. Sum every page; never cap the inventory.
+      # shellcheck disable=SC2016 # Backticks are JMESPath JSON literals.
+      if aws s3api list-object-versions \
+        --bucket nb-hl-backups \
+        --endpoint-url https://s3.us-east-005.backblazeb2.com \
+        --output text \
+        --query '[
+          sum(Versions[].Size || `[]`), length(Versions || `[]`),
+          sum(Versions[?starts_with(Key, `"longhorn/"`)].Size || `[]`),
+          length(Versions[?starts_with(Key, `"longhorn/"`)] || `[]`),
+          sum(Versions[?starts_with(Key, `"cnpg/"`)].Size || `[]`),
+          length(Versions[?starts_with(Key, `"cnpg/"`)] || `[]`),
+          length(Versions[?Size >= `0`] || `[]`)
+        ]' >"$temporary/pages" 2>/dev/null; then
+        success=1
+        pages=0
+        while read -r bytes count longhorn_size longhorn_versions cnpg_size cnpg_versions sized_count extra; do
+          # Projection drops missing sizes; require a nonnegative size for every version.
+          if [[ -n "$extra" || "$sized_count" != "$count" ]]; then success=0; break; fi
+          for value in "$bytes" "$count" "$longhorn_size" "$longhorn_versions" "$cnpg_size" "$cnpg_versions" "$sized_count"; do
+            if [[ ! "$value" =~ ^[0-9]+$ ]]; then success=0; break; fi
+          done
+          if (( ! success )); then break; fi
+          total_bytes=$((total_bytes + 10#$bytes))
+          total_count=$((total_count + 10#$count))
+          longhorn_bytes=$((longhorn_bytes + 10#$longhorn_size))
+          longhorn_count=$((longhorn_count + 10#$longhorn_versions))
+          cnpg_bytes=$((cnpg_bytes + 10#$cnpg_size))
+          cnpg_count=$((cnpg_count + 10#$cnpg_versions))
+          pages=$((pages + 1))
+        done <"$temporary/pages"
+        if (( pages == 0 || ! success )); then
+          success=0
+          printf '%s\n' 'B2 usage scan returned invalid aggregates; previous totals retained. Check the CLI query and API response format.' >&2
+        fi
+      else
+        result=$?
+        printf 'B2 usage scan failed (AWS CLI exit %s); previous totals retained. Check listing permissions, endpoint connectivity and TLS.\n' "$result" >&2
+      fi
+
+      if (( success )); then
+        {
+          printf 'backblaze_b2_stored_bytes{bucket="nb-hl-backups",prefix="%s"} %s\n' \
+            "" "$total_bytes" "longhorn/" "$longhorn_bytes" "cnpg/" "$cnpg_bytes"
+          printf 'backblaze_b2_object_versions{bucket="nb-hl-backups",prefix="%s"} %s\n' \
+            "" "$total_count" "longhorn/" "$longhorn_count" "cnpg/" "$cnpg_count"
+          printf 'backblaze_b2_last_success_timestamp_seconds{bucket="nb-hl-backups"} %s\n' "$(date +%s)"
+        } >"$temporary/success"
+        mv "$temporary/success" "$directory/.last-success.prom"
+      fi
+      {
+        printf '# TYPE %s gauge\n' backblaze_b2_stored_bytes backblaze_b2_object_versions \
+          backblaze_b2_last_success_timestamp_seconds backblaze_b2_collection_success backblaze_b2_collection_duration_seconds
+        if [[ -f "$directory/.last-success.prom" ]]; then
+          cat "$directory/.last-success.prom"
+        else
+          printf 'backblaze_b2_last_success_timestamp_seconds{bucket="nb-hl-backups"} 0\n'
+        fi
+        printf 'backblaze_b2_collection_success{bucket="nb-hl-backups"} %s\n' "$success"
+        printf 'backblaze_b2_collection_duration_seconds{bucket="nb-hl-backups"} %s\n' "$((SECONDS - started))"
+      } >"$temporary/metrics"
+      mv "$temporary/metrics" "$directory/metrics"
+    )
+
+    if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+      while :; do
+        collect_once /metrics
+        # Storage inventory follows the existing daily backup workload, not scrapes.
+        sleep 86400
+      done
+    fi
+kind: ConfigMap
+metadata:
+  name: backblaze-metrics-scripts-dtb2bckg42
+  namespace: monitoring
+---
+apiVersion: v1
+data:
+  backblaze.json: |
+    {
+      "uid": "backblaze-b2",
+      "title": "Backblaze B2",
+      "description": "Daily inventory of stored object versions in nb-hl-backups. Includes noncurrent versions, but not unfinished multipart uploads or exact billed usage. Cached totals remain visible after a failed scan; check scan status and age.",
+      "tags": ["backup", "backblaze"],
+      "timezone": "utc",
+      "schemaVersion": 41,
+      "version": 1,
+      "editable": false,
+      "refresh": "1m",
+      "time": {"from": "now-7d", "to": "now"},
+      "templating": {
+        "list": [
+          {"name": "datasource", "label": "Data source", "type": "datasource", "query": "prometheus", "refresh": 1}
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "title": "Bucket size",
+          "type": "stat",
+          "gridPos": {"x": 0, "y": 0, "w": 6, "h": 4},
+          "datasource": {"type": "prometheus", "uid": "$datasource"},
+          "targets": [
+            {"refId": "A", "expr": "backblaze_b2_stored_bytes{bucket=\"nb-hl-backups\",prefix=\"\"}", "instant": true}
+          ],
+          "fieldConfig": {"defaults": {"unit": "bytes", "min": 0, "noValue": "No data"}, "overrides": []},
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "none", "graphMode": "none"}
+        },
+        {
+          "id": 2,
+          "title": "Stored object versions",
+          "type": "stat",
+          "gridPos": {"x": 6, "y": 0, "w": 6, "h": 4},
+          "datasource": {"type": "prometheus", "uid": "$datasource"},
+          "targets": [
+            {"refId": "A", "expr": "backblaze_b2_object_versions{bucket=\"nb-hl-backups\",prefix=\"\"}", "instant": true}
+          ],
+          "fieldConfig": {"defaults": {"unit": "short", "min": 0, "noValue": "No data"}, "overrides": []},
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "none", "graphMode": "none"}
+        },
+        {
+          "id": 3,
+          "title": "Latest completed scan",
+          "type": "stat",
+          "gridPos": {"x": 12, "y": 0, "w": 6, "h": 4},
+          "datasource": {"type": "prometheus", "uid": "$datasource"},
+          "targets": [
+            {"refId": "A", "expr": "backblaze_b2_collection_success{bucket=\"nb-hl-backups\"}", "instant": true}
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "noValue": "No data",
+              "mappings": [
+                {"type": "value", "options": {"0": {"text": "Failed", "color": "red"}, "1": {"text": "Successful", "color": "green"}}}
+              ],
+              "thresholds": {"mode": "absolute", "steps": [{"color": "red", "value": null}, {"color": "green", "value": 1}]}
+            },
+            "overrides": []
+          },
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "value", "graphMode": "none"}
+        },
+        {
+          "id": 4,
+          "title": "Age of last successful scan",
+          "type": "stat",
+          "gridPos": {"x": 18, "y": 0, "w": 6, "h": 4},
+          "datasource": {"type": "prometheus", "uid": "$datasource"},
+          "targets": [
+            {"refId": "A", "expr": "time() - (backblaze_b2_last_success_timestamp_seconds{bucket=\"nb-hl-backups\"} > 0)", "instant": true}
+          ],
+          "fieldConfig": {"defaults": {"unit": "s", "min": 0, "noValue": "No successful scan"}, "overrides": []},
+          "options": {"reduceOptions": {"calcs": ["lastNotNull"]}, "colorMode": "none", "graphMode": "none"}
+        },
+        {
+          "id": 5,
+          "title": "Stored bytes over time",
+          "type": "timeseries",
+          "gridPos": {"x": 0, "y": 4, "w": 24, "h": 10},
+          "datasource": {"type": "prometheus", "uid": "$datasource"},
+          "targets": [
+            {"refId": "A", "expr": "backblaze_b2_stored_bytes{bucket=\"nb-hl-backups\",prefix=\"\"}", "legendFormat": "Bucket total"},
+            {"refId": "B", "expr": "backblaze_b2_stored_bytes{bucket=\"nb-hl-backups\",prefix!=\"\"}", "legendFormat": "{{prefix}}"}
+          ],
+          "fieldConfig": {"defaults": {"unit": "bytes", "min": 0}, "overrides": []},
+          "options": {"legend": {"displayMode": "list", "placement": "bottom"}, "tooltip": {"mode": "multi"}}
+        }
+      ]
+    }
+kind: ConfigMap
+metadata:
+  labels:
+    grafana_dashboard: "1"
+  name: grafana-dashboard-backblaze-t6d42hhck4
+  namespace: monitoring
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/name: backblaze-bucket-metrics
+  name: backblaze-bucket-metrics
+  namespace: monitoring
+spec:
+  ports:
+    - name: metrics
+      port: 9100
+      targetPort: metrics
+  selector:
+    app.kubernetes.io/name: backblaze-bucket-metrics
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backblaze-bucket-metrics
+  namespace: monitoring
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: backblaze-bucket-metrics
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: backblaze-bucket-metrics
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - /bin/bash
+            - /config/collect.sh
+          env:
+            - name: AWS_ACCESS_KEY_ID
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_ACCESS_KEY_ID
+                  name: backblaze-bucket-metrics
+            - name: AWS_SECRET_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: AWS_SECRET_ACCESS_KEY
+                  name: backblaze-bucket-metrics
+            - name: AWS_DEFAULT_REGION
+              value: us-east-005
+            - name: AWS_CONFIG_FILE
+              value: /config/aws-config
+            - name: AWS_EC2_METADATA_DISABLED
+              value: "true"
+            - name: AWS_PAGER
+              value: ""
+            - name: HOME
+              value: /tmp
+          image: docker.io/amazon/aws-cli:2.43.6@sha256:02b9eea77480e2c5d9a784aced984fa12db3f63915a65fa6274b14656b6f3372
+          name: collector
+          resources:
+            requests:
+              cpu: 25m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /config
+              name: config
+              readOnly: true
+            - mountPath: /metrics
+              name: metrics
+            - mountPath: /tmp
+              name: scratch
+        - command:
+            - /bin/busybox
+            - httpd
+            - -f
+            - -p
+            - "9100"
+            - -h
+            - /www
+          image: docker.io/library/busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+          livenessProbe:
+            tcpSocket:
+              port: metrics
+          name: metrics
+          ports:
+            - containerPort: 9100
+              name: metrics
+          readinessProbe:
+            httpGet:
+              path: /metrics
+              port: metrics
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /www
+              name: metrics
+              readOnly: true
+      securityContext:
+        fsGroup: 65534
+        runAsGroup: 65534
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - configMap:
+            name: backblaze-metrics-scripts-dtb2bckg42
+          name: config
+        - emptyDir: {}
+          name: metrics
+        - emptyDir: {}
+          name: scratch
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: backblaze-bucket-metrics
+  namespace: monitoring
+spec:
+  egress:
+    - toFQDNs:
+        - matchName: s3.us-east-005.backblazeb2.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: s3.us-east-005.backblazeb2.com
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: backblaze-bucket-metrics
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: prometheus
+            k8s:io.kubernetes.pod.namespace: monitoring
+            k8s:prometheus: kube-prometheus-stack-prometheus
+      toPorts:
+        - ports:
+            - port: "9100"
+              protocol: TCP
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: backblaze-bucket-metrics
+  namespace: monitoring
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/Longhorn/AWS_ACCESS_KEY_ID
+      secretKey: AWS_ACCESS_KEY_ID
+    - remoteRef:
+        key: /kubernetes/Longhorn/AWS_SECRET_ACCESS_KEY
+      secretKey: AWS_SECRET_ACCESS_KEY
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: backblaze-bucket-metrics
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: backblaze-b2
+  namespace: monitoring
+spec:
+  configMapRef:
+    key: backblaze.json
+    name: grafana-dashboard-backblaze-t6d42hhck4
+  folderRef: backups
+  instanceSelector:
+    matchLabels:
+      grafana.homeops.wahner.dev/instance: grafana
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    release: kube-prometheus-stack
+  name: backblaze-bucket-metrics
+  namespace: monitoring
+spec:
+  endpoints:
+    - path: /metrics
+      port: metrics
+  fallbackScrapeProtocol: PrometheusText0.0.4
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: backblaze-bucket-metrics
