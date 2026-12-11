@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "7329224aae2f57b34bd40b93f7e353ce8164e4af",
+  "drySha": "9faddb30723b1f9cb83686b196f93847d4168583",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-11T08:28:11Z",
-  "subject": "feat(monitoring): add Argo CD and GitOps Promoter dashboards"
+  "date": "2026-12-11T11:18:56Z",
+  "subject": "chore(monitoring): lower Kubiosity alerts to warning"
 }
