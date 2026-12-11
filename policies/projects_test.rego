@@ -171,3 +171,74 @@ test_plain_application_checked if {
     rendered("platform-argocd", {"apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": "server", "namespace": "argocd"}}),
   ]
 }
+
+test_cluster_kind_in_namespace_whitelist_rejected if {
+  some message in deny with input as [
+    app_file("demo", {}),
+    project("demo", object.union(base_spec, {"namespaceResourceWhitelist": [
+      {"group": "apps", "kind": "Deployment"},
+      {"group": "rbac.authorization.k8s.io", "kind": "ClusterRole"},
+    ]})),
+    rendered("apps-demo", deployment),
+    rendered("apps-demo", {"apiVersion": "rbac.authorization.k8s.io/v1", "kind": "ClusterRole", "metadata": {"name": "demo"}}),
+  ]
+  contains(message, "rendered cluster-scoped rbac.authorization.k8s.io/ClusterRole demo is not permitted")
+}
+
+test_namespaced_object_without_namespace_uses_namespace_whitelist if {
+  count(deny) == 0 with input as [
+    app_file("demo", {}),
+    project("demo", base_spec),
+    rendered("apps-demo", {"apiVersion": "apps/v1", "kind": "Deployment", "metadata": {"name": "demo"}}),
+  ]
+}
+
+test_rendered_crd_scope_used if {
+  crd := {"apiVersion": "apiextensions.k8s.io/v1", "kind": "CustomResourceDefinition", "metadata": {"name": "widgets.example.com"}, "spec": {"group": "example.com", "names": {"kind": "Widget"}, "scope": "Cluster"}}
+  some message in deny with input as [
+    app_file("demo", {}),
+    project("demo", object.union(base_spec, {"namespaceResourceWhitelist": [
+      {"group": "apps", "kind": "Deployment"},
+      {"group": "example.com", "kind": "Widget"},
+    ]})),
+    rendered("apps-demo", deployment),
+    rendered("platform-widgets", crd),
+    rendered("apps-demo", {"apiVersion": "example.com/v1", "kind": "Widget", "metadata": {"name": "demo"}}),
+  ]
+  contains(message, "rendered cluster-scoped example.com/Widget demo is not permitted")
+}
+
+test_unknown_scope_rejected if {
+  some message in deny with input as [
+    app_file("demo", {}),
+    project("demo", base_spec),
+    rendered("apps-demo", deployment),
+    rendered("apps-demo", {"apiVersion": "example.com/v1", "kind": "Widget", "metadata": {"name": "demo"}}),
+  ]
+  contains(message, "cannot tell whether rendered example.com/Widget demo is cluster-scoped")
+}
+
+test_external_crd_scope_used if {
+  count(deny) == 0 with input as [
+    app_file("demo", {}),
+    project("demo", object.union(base_spec, {"clusterResourceWhitelist": [{"group": "cilium.io", "kind": "CiliumClusterwideNetworkPolicy"}]})),
+    rendered("apps-demo", deployment),
+    rendered("apps-demo", {"apiVersion": "cilium.io/v2", "kind": "CiliumClusterwideNetworkPolicy", "metadata": {"name": "demo"}}),
+  ]
+}
+
+test_glob_entries_match if {
+  count(deny) == 0 with input as [
+    app_file("demo", {}),
+    project("demo", object.union(base_spec, {"namespaceResourceWhitelist": [{"group": "*.example.com", "kind": "Gadget*"}]})),
+    rendered("apps-demo", {"apiVersion": "api.example.com/v1", "kind": "GadgetPool", "metadata": {"name": "demo", "namespace": "demo"}}),
+  ]
+}
+
+test_app_file_project_override_used if {
+  count(deny) == 0 with input as [
+    app_file("demo", {"spec": {"project": "shared"}}),
+    project("shared", base_spec),
+    rendered("apps-demo", deployment),
+  ]
+}
