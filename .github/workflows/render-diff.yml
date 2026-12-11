@@ -33,9 +33,20 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           changes=.cache/render-diff/changes.tsv
+          restarts=.cache/render-diff/restarts.tsv
+          promotions=.cache/render-diff/promotions.txt
           {
             printf '### Rendered changes\n'
             if [ -s "$changes" ]; then
+              if [ -s "$promotions" ]; then
+                printf '\nAfter merge, promote %s apps: %s\n' "$(wc -l <"$promotions" | tr -d ' ')" "$(paste -sd, - <"$promotions" | sed 's/,/, /g')"
+              fi
+              if [ -s "$restarts" ]; then
+                printf '\n> [!WARNING]\n> Promotion restarts pods of:\n'
+                awk -F '\t' '!seen[$2]++ { n = split($2, id, "_"); name = id[3]; for (i = 4; i <= n; i++) name = name "_" id[i]
+                  scope = (id[2] == "cluster") ? "" : id[2] "/"
+                  printf "> - `%s %s%s`\n", id[1], scope, name }' "$restarts"
+              fi
               awk -F '\t' '
                 $1 != app { app = $1; printf "\n**%s**\n\n", app }
                 { n = split($3, id, "_"); name = id[3]; for (i = 4; i <= n; i++) name = name "_" id[i]
