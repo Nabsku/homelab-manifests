@@ -6,16 +6,28 @@ controller:
   image:
     repository: quay.io/argoproj/argocd
     tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+  resources:
+    requests:
+      cpu: 410m
+      memory: 1568Mi
 server:
   image:
     repository: quay.io/argoproj/argocd
     tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+  resources:
+    requests:
+      cpu: 10m
+      memory: 288Mi
   # Shows GitOps Promoter PromotionStrategies in the Argo CD UI.
   extensions:
     enabled: true
     image:
       repository: quay.io/argoprojlabs/argocd-extension-installer
       tag: v1.1.0@sha256:6cc786ba4dc96ba81d5010fbf92adabef15aff89753a55e22b8d829cd8b6e2a8
+    resources:
+      requests:
+        cpu: 5m
+        memory: 16Mi
     extensionList:
       - name: extension-gitops-promoter
         env:
@@ -29,24 +41,49 @@ repoServer:
   image:
     repository: quay.io/argoproj/argocd
     tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+  resources:
+    requests:
+      cpu: 230m
+      memory: 1216Mi
+  copyutil:
+    resources:
+      requests:
+        cpu: 5m
+        memory: 16Mi
 applicationSet:
   image:
     repository: quay.io/argoproj/argocd
     tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+  resources:
+    requests:
+      cpu: 45m
+      memory: 176Mi
 commitServer:
   # Pushes source hydrator output to environments/prod.
   enabled: true
   image:
     repository: quay.io/argoproj/argocd
     tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+  resources:
+    requests:
+      cpu: 380m
+      memory: 416Mi
 redisSecretInit:
   image:
     repository: quay.io/argoproj/argocd
     tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+  resources:
+    requests:
+      cpu: 5m
+      memory: 16Mi
 redis:
   image:
     repository: ecr-public.aws.com/docker/library/redis
     tag: 8.12.2-alpine@sha256:1393c3a0ca1888254b6129002eec13320610ba7ca96932c8681d2ecf0cfd4740
+  resources:
+    requests:
+      cpu: 5m
+      memory: 288Mi
 crds:
   install: true
   keep: true
@@ -448,6 +485,10 @@ notifications:
   image:
     repository: quay.io/argoproj/argocd
     tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+  resources:
+    requests:
+      cpu: 5m
+      memory: 80Mi
   argocdUrl: https://argocd.apps.homeops.wahner.dev
   # notifications-external-secret.yaml provides the secret.
   secret:
