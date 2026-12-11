@@ -1,0 +1,23 @@
+{{- range $file, $_ := .Files.Glob "{apps,platform}/*/app.yaml" }}
+{{- $app := $.Files.Get $file | fromYaml }}
+---
+# Passes unless values.yaml sets freeze: true; the exclusion window then always covers now.
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: ScheduledCommitStatus
+metadata:
+  name: freeze-{{ $app.name }}
+  namespace: promoter-system
+spec:
+  key: freeze
+  promotionStrategyRef:
+    name: {{ $app.name }}
+  timezone: Europe/Berlin
+  environments:
+    - branch: environments/prod
+      {{- if $.Values.freeze }}
+      exclude:
+        - cron: "0 0 * * *"
+          duration: 25h
+          description: Promotions are frozen in cluster/promotions/values.yaml
+      {{- end }}
+{{- end }}
