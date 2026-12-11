@@ -1,0 +1,21 @@
+tests:
+  - healthStatus:
+      status: Healthy
+      message: Gate environments/prod=pending
+    inputPath: testdata/pending.yaml
+  - healthStatus:
+      status: Healthy
+      message: Gate environments/prod=success
+    inputPath: testdata/success.yaml
+  - healthStatus:
+      status: Degraded
+      message: 'Reconciliation failed: failed to evaluate success.when: unknown name Variables'
+    inputPath: testdata/reconcile-error.yaml
+  - healthStatus:
+      status: Progressing
+      message: Waiting for the controller to observe the latest WebRequestCommitStatus spec
+    inputPath: testdata/generation-outdated.yaml
+  - healthStatus:
+      status: Progressing
+      message: Waiting for the Ready condition
+    inputPath: testdata/no-status.yaml

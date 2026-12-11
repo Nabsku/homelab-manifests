@@ -1,0 +1,18 @@
+apiVersion: promoter.argoproj.io/v1alpha1
+kind: WebRequestCommitStatus
+metadata:
+  name: soak-time-homepage
+  namespace: promoter-system
+  generation: 1
+status:
+  conditions:
+    - message: 'failed to evaluate success.when: unknown name Variables'
+      observedGeneration: 1
+      reason: ReconciliationError
+      status: "False"
+      type: Ready
+  environments:
+    - branch: environments/prod
+      phase: pending
+      reportedSha: 0e134d92f3f6d273bc6a9651d7573eff687af0b2
+  observedGeneration: 1
