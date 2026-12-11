@@ -58,7 +58,7 @@ spec:
             service: kubiosity
             team: kubiosity
             workflow_class: production
-            severity: critical
+            severity: warning
           annotations:
             summary: 'Kubiosity publication {{$labels.job_name}}: {{$labels.job_result}} ({{$labels.job_workflow_ref}})'
             description: >-
@@ -91,7 +91,7 @@ spec:
             component: published-health
             service: kubiosity
             team: kubiosity
-            severity: critical
+            severity: warning
           annotations:
             summary: Kubiosity published health is older than 13 hours
             description: >-
@@ -134,7 +134,7 @@ spec:
             component: published-health
             service: kubiosity
             team: kubiosity
-            severity: critical
+            severity: warning
           annotations:
             summary: Kubiosity published health HTTPS probe is failing
             description: >-
@@ -151,7 +151,7 @@ spec:
             component: published-health
             service: kubiosity
             team: kubiosity
-            severity: critical
+            severity: warning
           annotations:
             summary: Kubiosity published health probe metrics are missing
             description: >-

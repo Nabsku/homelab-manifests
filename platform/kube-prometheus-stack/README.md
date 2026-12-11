@@ -31,8 +31,8 @@ This slice installs the metrics and alerting foundation through the pinned
 - Native ZITADEL database backup/WAL alerts and per-claim freshness alerts for
   the nine approved Longhorn nightly config backups.
 - ARC alerts for missing metrics, missing listeners, stalled assigned jobs, and
-  failed ephemeral runners, plus Kubiosity job-result alerts with separate
-  production-publication urgency.
+  failed ephemeral runners, plus Kubiosity job-result alerts. Every Kubiosity
+  alert is a warning.
 - A pinned blackbox exporter and an in-cluster HTTPS Probe of Kubiosity's
   published health-age heartbeat (not an external failure-domain monitor).
 - Verified HTTPS readiness probes for ZITADEL, Grafana and Argo CD, with
@@ -243,11 +243,11 @@ route above.
 | Alert | Meaning / hold time | Severity |
 | --- | --- | --- |
 | `KubiosityCIJobFailed` | Non-production job completion with a non-success result observed in the last 15m; includes `workspace.yml`, `exporter-proof.yml` and any other Kubiosity workflow on this scale set. No additional hold. | warning |
-| `KubiosityProductionPublishFailed` | Same detection for `.github/workflows/production-publish.yml`; `workflow_class: production` permits higher-urgency routing (other jobs use `workflow_class: ci`). No additional hold. | critical |
-| `KubiosityHealthStale` | Successful probe with a positive Last-Modified timestamp older than 13h, for 15m. | critical |
+| `KubiosityProductionPublishFailed` | Same detection for `.github/workflows/production-publish.yml`; `workflow_class: production` permits higher-urgency routing (other jobs use `workflow_class: ci`). No additional hold. | warning |
+| `KubiosityHealthStale` | Successful probe with a positive Last-Modified timestamp older than 13h, for 15m. | warning |
 | `KubiosityHealthLastModifiedMissing` | Successful probes but timestamp absent or non-positive for 1h: the age heartbeat is blind. | warning |
-| `KubiosityHealthProbeFailing` | `probe_success == 0` for 30m (DNS/TLS/HTTP/egress failure, including redirects). | critical |
-| `KubiosityHealthProbeMissing` | No `probe_success` series for 30m (discovery/exporter/scrape failure). | critical |
+| `KubiosityHealthProbeFailing` | `probe_success == 0` for 30m (DNS/TLS/HTTP/egress failure, including redirects). | warning |
+| `KubiosityHealthProbeMissing` | No `probe_success` series for 30m (discovery/exporter/scrape failure). | warning |
 
 ### CI metric contract and limitations
 
