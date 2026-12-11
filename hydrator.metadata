@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "8eaf991cf13b4d7f3c849a5f512add5c8c18ee45",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T21:56:59Z",
-  "subject": "feat(argocd): add health checks for custom resources"
+  "drySha": "20a0b3289c0e26dd70c4ac65c13a5859050556f3",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-11T14:53:41Z",
+  "subject": "chore(deps): Update ghcr.io/actions/actions-runner Docker tag to v2.339.0"
 }
