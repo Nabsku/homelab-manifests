@@ -18,7 +18,19 @@ zizmor = "1.33.1"
 
 [tasks.validate]
 description = "Run every validation check"
-depends = ["one-document", "kubeconform", "conftest", "kyverno", "argocd-health", "terraform", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
+depends = ["one-document", "no-plan-archives", "kubeconform", "conftest", "kyverno", "argocd-health", "terraform", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
+
+[tasks.no-plan-archives]
+description = "Block tracked plan/archive folders and living handoff/plan files"
+shell = "bash -c"
+run = '''
+set -euo pipefail
+matches="$(git ls-files | grep -iE '(^|/)(plans|archives?)/|(^|/)(HANDOFF|PLAN|TODO|NOTES|SCRATCHPAD)\.md$' || true)"
+if [[ -n "$matches" ]]; then
+  printf 'Tracked plan/archive files are not allowed (git history is the archive):\n%s\n' "$matches" >&2
+  exit 1
+fi
+'''
 
 # Helm templates in cluster/promotions are not YAML until rendered; the rendered checks cover them.
 [tasks.one-document]
@@ -77,7 +89,7 @@ shell = "bash -c"
 run = '''
 set -euo pipefail
 conftest verify
-files=(cluster/kustomization.yaml apps/*/kustomization.yaml platform/*/kustomization.yaml)
+files=(mise.toml cluster/kustomization.yaml apps/*/kustomization.yaml platform/*/kustomization.yaml)
 while IFS= read -r file; do
   files+=("$file")
 done < <(find apps cluster platform -name '*.yaml' -type f ! -name kustomization.yaml ! -name 'values*.yaml' ! -path 'cluster/promotions/templates/*' | sort)
@@ -194,7 +206,7 @@ run = "zizmor --offline --no-progress ."
 # Rendering takes about a minute, so rendered checks stay in validate and CI.
 [tasks.pre-commit]
 description = "Fast checks for the Git pre-commit hook"
-depends = ["one-document", "conftest-repository", "zizmor", "gitleaks-staged"]
+depends = ["one-document", "no-plan-archives", "conftest-repository", "zizmor", "gitleaks-staged"]
 
 [tasks.gitleaks-staged]
 description = "Scan staged changes for secrets"

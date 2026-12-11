@@ -42,3 +42,11 @@ test_undeployed_directory_rejected if {
   count(deny) == 1 with input as [{"path": "apps/demo/deployment.yaml", "contents": {"kind": "Deployment"}}]
 }
 
+test_app_file_disabling_self_heal_rejected if {
+  count(deny) == 1 with input as [project, app_file("demo", {"name": "demo", "spec": {"syncPolicy": {"automated": {"selfHeal": false}}}})]
+}
+
+test_unpinned_mise_tool_rejected if {
+  count(deny) == 1 with input as [{"path": "mise.toml", "contents": {"tools": {"yq": "latest"}}}]
+}
+
