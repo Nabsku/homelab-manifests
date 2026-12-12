@@ -64,7 +64,7 @@
       "id": 2,
       "type": "stat",
       "title": "Pending gate checks",
-      "description": "Commit statuses in the pending phase across all Applications. Soak time and cluster health also report pending when no promotion is open.",
+      "description": "Cluster health checks can be pending even when no promotion is open.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
