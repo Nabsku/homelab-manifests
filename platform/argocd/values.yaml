@@ -91,7 +91,7 @@ crds:
   keep: true
 configs:
   cm:
-    timeout.reconciliation: 20s
+    timeout.reconciliation: 25s
     timeout.reconciliation.jitter: 5s
     kustomize.buildOptions: --enable-helm
     url: https://argocd.apps.homeops.wahner.dev

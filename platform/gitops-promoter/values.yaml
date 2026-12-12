@@ -27,7 +27,7 @@ apiserver:
 controllerConfiguration:
   changeTransferPolicy:
     workQueue:
-      requeueDuration: 1m
+      requeueDuration: 1m15s
   pullRequest:
     template:
       # The per-path hydrator.metadata has no commit subject (argoproj/argo-cd#31683).
