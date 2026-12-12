@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "3b4650481f0d7e8ce0216ea0926146e852d7b274",
+  "drySha": "1f2f31bfef7d301630e31f223ef259fd0e59d8ee",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-12T09:43:31Z",
-  "subject": "feat(paperless): add a private household document archive"
+  "date": "2026-12-12T18:36:45Z",
+  "subject": "perf(gitops-promoter): check proposal branches every minute"
 }
