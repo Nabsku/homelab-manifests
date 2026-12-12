@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1f2f31bfef7d301630e31f223ef259fd0e59d8ee",
+  "drySha": "ec4569ef76f30c1676b00aacc8af64756aeca671",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-12T18:36:45Z",
-  "subject": "perf(gitops-promoter): check proposal branches every minute"
+  "date": "2026-12-12T21:45:30Z",
+  "subject": "perf(gitops): reduce background polling in Argo CD and Promoter"
 }

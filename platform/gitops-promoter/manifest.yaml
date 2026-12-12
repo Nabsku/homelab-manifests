@@ -11075,7 +11075,7 @@ spec:
               fastDelay: 1s
               maxFastAttempts: 3
               slowDelay: 5m
-      requeueDuration: 1m
+      requeueDuration: 1m15s
   changeTransferPolicyHistory:
     workQueue:
       maxConcurrentReconciles: 5
