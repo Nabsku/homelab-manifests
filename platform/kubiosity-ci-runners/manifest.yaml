@@ -123,7 +123,7 @@ metadata:
     actions.github.com/cleanup-manager-role-binding: kubiosity-ci-amd64-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: kubiosity-ci-amd64-gha-rs-manager
     actions.github.com/cleanup-no-permission-service-account-name: kubiosity-ci-amd64-gha-rs-no-permission
-    actions.github.com/values-hash: e893e044a4d79689d75c758d17ef00a05029d9a584a2638ca88267b36443024
+    actions.github.com/values-hash: 34582fc2652ecaf196d1723c437e20349f9b8e6c192c2fa7d5163b093c253dc
   labels:
     actions.github.com/scale-set-name: kubiosity-ci-amd64
     actions.github.com/scale-set-namespace: kubiosity-runners
@@ -264,6 +264,10 @@ spec:
             - /home/runner/tmpDir/
           image: ghcr.io/nabsku/kubiosity-runner:ca2a3bd@sha256:b74ea24ed159f486bd0dcd72e293b59f864e15ea329514da02233e8be9bc2fca
           name: init-dind-externals
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

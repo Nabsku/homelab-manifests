@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "403ed8a722d357d927ba334db576a5f256dc8d1a",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-12T18:08:18Z",
-  "subject": "Merge pull request #431 from Nabsku/renovate/ghcr.io-recyclarr-recyclarr-9.x"
+  "drySha": "56c688d4c9ecb6c7d33d32c3f0480a1b75dc70a6",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-11T22:19:48Z",
+  "subject": "feat(cnpg): switch over before updating the primary"
 }
