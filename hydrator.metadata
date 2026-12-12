@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5c92b550265732acbf4b5638881911bf8d661e8b",
+  "drySha": "56c688d4c9ecb6c7d33d32c3f0480a1b75dc70a6",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-12T17:50:15Z",
-  "subject": "chore(promotions): remove the advisory soak check"
+  "date": "2026-12-11T22:19:48Z",
+  "subject": "feat(cnpg): switch over before updating the primary"
 }
