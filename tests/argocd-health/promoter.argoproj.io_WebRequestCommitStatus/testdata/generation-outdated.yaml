@@ -1,7 +1,7 @@
 apiVersion: promoter.argoproj.io/v1alpha1
 kind: WebRequestCommitStatus
 metadata:
-  name: soak-time-homepage
+  name: cluster-health-homepage
   namespace: promoter-system
   generation: 2
 status:
