@@ -289,6 +289,10 @@ spec:
     env:
       - name: AWS_DEFAULT_REGION
         value: us-east-005
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
   retentionPolicy: 30d
 ---
 apiVersion: external-secrets.io/v1
@@ -575,7 +579,12 @@ spec:
       parameters:
         barmanObjectName: jellystat-db-v2-b2
         serverName: jellystat-db-v2
+  primaryUpdateMethod: switchover
   primaryUpdateStrategy: unsupervised
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
   storage:
     size: 5Gi
     storageClass: longhorn-v2

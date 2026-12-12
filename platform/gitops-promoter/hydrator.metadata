@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d75e94f493d828f505b01e2ac6a47a2b2a366728",
+  "drySha": "46b0a9d6ba59859a4089543a7412969113bfefe5",
   "commands": [
     "kustomize build ./platform/gitops-promoter --enable-helm"
   ]

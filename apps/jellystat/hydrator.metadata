@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "f348d02ce08a22c1b5d18c44f2bc28cbbe9c92c1",
+  "drySha": "56c688d4c9ecb6c7d33d32c3f0480a1b75dc70a6",
   "commands": [
     "kustomize build ./apps/jellystat --enable-helm"
   ]

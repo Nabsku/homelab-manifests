@@ -563,6 +563,10 @@ spec:
     env:
       - name: AWS_DEFAULT_REGION
         value: us-east-005
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
   retentionPolicy: 30d
 ---
 apiVersion: batch/v1
@@ -1136,7 +1140,12 @@ spec:
       dataDurability: preferred
       method: any
       number: 1
+  primaryUpdateMethod: switchover
   primaryUpdateStrategy: unsupervised
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
   storage:
     size: 20Gi
     storageClass: longhorn-v2
