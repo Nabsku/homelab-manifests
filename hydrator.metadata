@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "56c688d4c9ecb6c7d33d32c3f0480a1b75dc70a6",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-11T22:19:48Z",
-  "subject": "feat(cnpg): switch over before updating the primary"
+  "drySha": "d32084aa6e93027c637ec40106ab5adb39127729",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-12T22:02:24Z",
+  "subject": "Merge pull request #422 from Nabsku/renovate/kube-prometheus-stack-96.x"
 }
