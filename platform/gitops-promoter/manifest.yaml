@@ -10206,7 +10206,7 @@ data:
           "id": 2,
           "type": "stat",
           "title": "Pending gate checks",
-          "description": "Commit statuses in the pending phase across all Applications. Soak time and cluster health also report pending when no promotion is open.",
+          "description": "Cluster health checks can be pending even when no promotion is open.",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -10723,7 +10723,7 @@ kind: ConfigMap
 metadata:
   labels:
     grafana_dashboard: "1"
-  name: grafana-dashboard-gitops-promoter-88ckdkbgtf
+  name: grafana-dashboard-gitops-promoter-bg29gm7g5t
   namespace: monitoring
 ---
 apiVersion: v1
@@ -11031,7 +11031,7 @@ metadata:
 spec:
   configMapRef:
     key: gitops-promoter.json
-    name: grafana-dashboard-gitops-promoter-88ckdkbgtf
+    name: grafana-dashboard-gitops-promoter-bg29gm7g5t
   folderRef: gitops
   instanceSelector:
     matchLabels:

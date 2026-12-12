@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d4c0aaf2c99641d58b2787a6d42eef91c44d8514",
+  "drySha": "5c92b550265732acbf4b5638881911bf8d661e8b",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-11T18:04:03Z",
-  "subject": "chore(platform): drop request sizing comments"
+  "date": "2026-12-12T17:50:15Z",
+  "subject": "chore(promotions): remove the advisory soak check"
 }
