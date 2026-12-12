@@ -28,6 +28,7 @@ spec:
         - homepage
         - digarr
         - jellystat
+        - paperless
         - promoter-system
         - protect-stream
         - prowlarr
