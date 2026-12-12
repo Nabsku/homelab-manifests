@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "56c688d4c9ecb6c7d33d32c3f0480a1b75dc70a6",
+  "drySha": "1f2f31bfef7d301630e31f223ef259fd0e59d8ee",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-11T22:19:48Z",
-  "subject": "feat(cnpg): switch over before updating the primary"
+  "date": "2026-12-12T18:36:45Z",
+  "subject": "perf(gitops-promoter): check proposal branches every minute"
 }
