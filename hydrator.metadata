@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d32084aa6e93027c637ec40106ab5adb39127729",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-12T22:02:24Z",
-  "subject": "Merge pull request #422 from Nabsku/renovate/kube-prometheus-stack-96.x"
+  "drySha": "ec4569ef76f30c1676b00aacc8af64756aeca671",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-12T21:45:30Z",
+  "subject": "perf(gitops): reduce background polling in Argo CD and Promoter"
 }
