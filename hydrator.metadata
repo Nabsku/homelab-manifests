@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9faddb30723b1f9cb83686b196f93847d4168583",
+  "drySha": "3b4650481f0d7e8ce0216ea0926146e852d7b274",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-11T11:18:56Z",
-  "subject": "chore(monitoring): lower Kubiosity alerts to warning"
+  "date": "2026-12-12T09:43:31Z",
+  "subject": "feat(paperless): add a private household document archive"
 }
