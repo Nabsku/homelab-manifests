@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "56c688d4c9ecb6c7d33d32c3f0480a1b75dc70a6",
+  "drySha": "3b4650481f0d7e8ce0216ea0926146e852d7b274",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-11T22:19:48Z",
-  "subject": "feat(cnpg): switch over before updating the primary"
+  "date": "2026-12-12T09:43:31Z",
+  "subject": "feat(paperless): add a private household document archive"
 }
