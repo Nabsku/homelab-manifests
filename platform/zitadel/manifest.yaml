@@ -1140,6 +1140,7 @@ spec:
       dataDurability: preferred
       method: any
       number: 1
+  primaryUpdateMethod: switchover
   primaryUpdateStrategy: unsupervised
   resources:
     requests:
