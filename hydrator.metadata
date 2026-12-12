@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "98358b9d51360fe0ffc3f19f1afbf1457c1ea4d9",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-10T17:56:38Z",
-  "subject": "chore(deps): Update docker.io/getmeili/meilisearch Docker tag to v1.60.1"
+  "drySha": "3b4650481f0d7e8ce0216ea0926146e852d7b274",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-12T09:43:31Z",
+  "subject": "feat(paperless): add a private household document archive"
 }

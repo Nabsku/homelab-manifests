@@ -75446,6 +75446,7 @@ spec:
             or label_replace(label_replace(vector(1), "pvc_namespace", "prowlarr", "", ""), "pvc", "prowlarr-config-v2", "", "")
             or label_replace(label_replace(vector(1), "pvc_namespace", "monitoring", "", ""), "pvc", "grafana-config-v2", "", "")
             or label_replace(label_replace(vector(1), "pvc_namespace", "digarr", "", ""), "pvc", "digarr-data-v2", "", "")
+            or label_replace(label_replace(vector(1), "pvc_namespace", "paperless", "", ""), "pvc", "paperless-data", "", "")
           record: homelab:longhorn_backup_expected:info
         - expr: |
             label_replace(label_replace(

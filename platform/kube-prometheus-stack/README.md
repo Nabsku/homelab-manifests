@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout d4c0aaf2c99641d58b2787a6d42eef91c44d8514
+git checkout 3b4650481f0d7e8ce0216ea0926146e852d7b274
 kustomize build ./platform/kube-prometheus-stack --enable-helm
 ```
