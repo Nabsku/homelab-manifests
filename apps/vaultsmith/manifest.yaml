@@ -617,6 +617,8 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
+  annotations:
+    homelab.wahner.dev/no-homepage-reason: Redirects the old hostname to the Vaultsmith tile's URL.
   name: vaultsmith-legacy-http
   namespace: envoy-gateway-system
 spec:

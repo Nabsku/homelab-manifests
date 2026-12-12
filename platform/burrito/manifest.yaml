@@ -11641,8 +11641,6 @@ data:
       hostname: burrito-datastore.burrito-system.svc.cluster.local
       logFormat: text
       serviceAccounts:
-      - burrito-services/terraform-runner
-      - burrito-services/burrito-runner
       - burrito-system/burrito-controllers
       - burrito-system/burrito-server
       storage:
@@ -11657,6 +11655,9 @@ data:
         s3:
           bucket: nb-burrito
           usePathStyle: true
+      tenantServiceAccounts:
+      - burrito-services/terraform-runner
+      - burrito-services/burrito-runner
       tls: true
     hermitcrab:
       certificateSecretName: burrito-hermitcrab-tls
@@ -11670,7 +11671,7 @@ data:
       image:
         pullPolicy: IfNotPresent
         repository: ghcr.io/padok-team/burrito
-        tag: v0.15.0@sha256:124e57acd29aefe4d5d727be79cda7bcb5efc70de9702d1c1d7827b64202ceb9
+        tag: v0.16.0@sha256:bdb88d91221809f8cdf796c7cd8704ac14b2c63e829ca92ede1ffa604d8a94b1
       sshKnownHostsConfigMapName: burrito-ssh-known-hosts
     server:
       addr: :8080
@@ -11758,7 +11759,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/burrito-config: 94db2e9c5817dc165db4082efee8869506b9cc70e29067ba63a5a29644c60bfe
+        checksum/burrito-config: 9a81e803e0c496aaf658c6890ef2266b0dc399c8d1815867b0b5ca5f9ffaa4db
         checksum/burrito-ssh-known-hosts: e1f77f57e7ef8b4667da4903a35969639d80f5dbe929a50ff070a769dcb3c372
         kubectl.kubernetes.io/default-container: burrito
       labels:
@@ -11776,7 +11777,7 @@ spec:
             - name: SSH_KNOWN_HOSTS
               value: /home/burrito/.ssh/known_hosts
           envFrom: []
-          image: ghcr.io/padok-team/burrito:v0.15.0@sha256:124e57acd29aefe4d5d727be79cda7bcb5efc70de9702d1c1d7827b64202ceb9
+          image: ghcr.io/padok-team/burrito:v0.16.0@sha256:bdb88d91221809f8cdf796c7cd8704ac14b2c63e829ca92ede1ffa604d8a94b1
           imagePullPolicy: IfNotPresent
           livenessProbe:
             httpGet:
@@ -11868,7 +11869,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/burrito-config: 94db2e9c5817dc165db4082efee8869506b9cc70e29067ba63a5a29644c60bfe
+        checksum/burrito-config: 9a81e803e0c496aaf658c6890ef2266b0dc399c8d1815867b0b5ca5f9ffaa4db
         kubectl.kubernetes.io/default-container: burrito
       labels:
         app.kubernetes.io/component: datastore
@@ -11889,7 +11890,7 @@ spec:
                 name: burrito-datastore-s3
             - secretRef:
                 name: burrito-datastore-encryption
-          image: ghcr.io/padok-team/burrito:v0.15.0@sha256:124e57acd29aefe4d5d727be79cda7bcb5efc70de9702d1c1d7827b64202ceb9
+          image: ghcr.io/padok-team/burrito:v0.16.0@sha256:bdb88d91221809f8cdf796c7cd8704ac14b2c63e829ca92ede1ffa604d8a94b1
           imagePullPolicy: IfNotPresent
           livenessProbe:
             httpGet:
@@ -11956,7 +11957,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/burrito-config: 94db2e9c5817dc165db4082efee8869506b9cc70e29067ba63a5a29644c60bfe
+        checksum/burrito-config: 9a81e803e0c496aaf658c6890ef2266b0dc399c8d1815867b0b5ca5f9ffaa4db
         checksum/burrito-ssh-known-hosts: e1f77f57e7ef8b4667da4903a35969639d80f5dbe929a50ff070a769dcb3c372
         kubectl.kubernetes.io/default-container: burrito
       labels:
@@ -11974,7 +11975,7 @@ spec:
           envFrom:
             - secretRef:
                 name: burrito-oidc
-          image: ghcr.io/padok-team/burrito:v0.15.0@sha256:124e57acd29aefe4d5d727be79cda7bcb5efc70de9702d1c1d7827b64202ceb9
+          image: ghcr.io/padok-team/burrito:v0.16.0@sha256:bdb88d91221809f8cdf796c7cd8704ac14b2c63e829ca92ede1ffa604d8a94b1
           imagePullPolicy: IfNotPresent
           livenessProbe:
             httpGet:
