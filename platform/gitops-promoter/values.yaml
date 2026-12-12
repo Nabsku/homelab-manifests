@@ -24,3 +24,21 @@ apiserver:
     requests:
       cpu: 10m
       memory: 64Mi
+controllerConfiguration:
+  pullRequest:
+    template:
+      # The per-path hydrator.metadata has no commit subject (argoproj/argo-cd#31683).
+      description: |
+        Promotes `{{ .ChangeTransferPolicy.Spec.ActivePath }}` to **`{{ .ChangeTransferPolicy.Spec.ActiveBranch }}`**.
+        {{- $repo := trimSuffix "/" .ChangeTransferPolicy.Status.Proposed.Dry.RepoURL }}
+        {{- $base := .ChangeTransferPolicy.Status.Active.Dry.Sha }}
+        {{- $head := .ChangeTransferPolicy.Status.Proposed.Dry.Sha }}
+
+        | Deployed | Proposed |
+        |---|---|
+        | {{ if $base }}[{{ trunc 7 $base }}]({{ $repo }}/commit/{{ $base }}){{ else }}none{{ end }} | [{{ trunc 7 $head }}]({{ $repo }}/commit/{{ $head }}) |
+        {{- if $base }}
+
+        - [Commits since the deployed version]({{ $repo }}/compare/{{ $base }}...{{ $head }})
+        {{- end }}
+        - [History of `{{ .ChangeTransferPolicy.Spec.ActivePath }}`]({{ $repo }}/commits/{{ $head }}/{{ .ChangeTransferPolicy.Spec.ActivePath }})
