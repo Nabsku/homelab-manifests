@@ -1978,7 +1978,7 @@ spec:
               value: 0.0.0.0
             - name: LOG_TARGETS
               value: stdout
-          image: ghcr.io/gethomepage/homepage:v2.9.1@sha256:62d91aa40aaa6ce04facb0d378d683f0b1e1b55c5d529153ecf589d87e5fd35e
+          image: ghcr.io/gethomepage/homepage:v2.10.0@sha256:4bc3722255a9265326a963ec0897fd4281a3431f7506e0b4f72dd51187f2242f
           name: homepage
           ports:
             - containerPort: 3000
@@ -2110,6 +2110,8 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
+  annotations:
+    homelab.wahner.dev/no-homepage-reason: Homepage is the dashboard itself.
   labels:
     app.kubernetes.io/instance: homepage
     app.kubernetes.io/managed-by: Helm
@@ -2155,6 +2157,8 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1beta1
 kind: ReferenceGrant
 metadata:
+  annotations:
+    homelab.wahner.dev/no-homepage-reason: Homepage is the dashboard itself.
   labels:
     app.kubernetes.io/instance: homepage
     app.kubernetes.io/managed-by: Helm

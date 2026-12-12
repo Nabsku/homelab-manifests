@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "46b0a9d6ba59859a4089543a7412969113bfefe5",
+  "drySha": "d4c0aaf2c99641d58b2787a6d42eef91c44d8514",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-12T07:30:47Z",
-  "subject": "feat(gitops-promoter): link the promoted commit range in promotion pull requests"
+  "date": "2026-12-11T18:04:03Z",
+  "subject": "chore(platform): drop request sizing comments"
 }
