@@ -39,7 +39,7 @@ jobs:
             printf '### Rendered changes\n'
             if [ -s "$changes" ]; then
               if [ -s "$promotions" ]; then
-                printf '\nAfter merge, promote %s apps: %s\n' "$(wc -l <"$promotions" | tr -d ' ')" "$(paste -sd, - <"$promotions" | sed 's/,/, /g')"
+                printf '\nAfter merge, promote: %s\n' "$(paste -sd, - <"$promotions" | sed 's/,/, /g')"
               fi
               if [ -s "$restarts" ]; then
                 printf '\n> [!WARNING]\n> Promotion restarts pods of:\n'
