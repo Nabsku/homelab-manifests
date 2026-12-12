@@ -26,6 +26,7 @@ resources:
   - namespaces/monitoring.yaml
   - namespaces/node-exporter.yaml
   - namespaces/node-feature-discovery.yaml
+  - namespaces/paperless.yaml
   - namespaces/promoter-system.yaml
   - namespaces/protect-stream.yaml
   - namespaces/prowlarr.yaml
@@ -80,6 +81,7 @@ resources:
   - projects/metrics-server.yaml
   - projects/node-exporter.yaml
   - projects/node-feature-discovery.yaml
+  - projects/paperless.yaml
   - projects/plugin-barman-cloud.yaml
   - projects/prometheus-auth.yaml
   - projects/protect-stream.yaml

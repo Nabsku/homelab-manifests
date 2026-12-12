@@ -10,6 +10,7 @@ locals {
   jellystat_url  = "https://jellystat.apps.homeops.wahner.dev"
   camera_url     = "https://protect-stream.apps.homeops.wahner.dev"
   digarr_url     = "https://digarr.apps.homeops.wahner.dev"
+  paperless_url  = "https://paperless.apps.homeops.wahner.dev"
   radarr_url     = "https://radarr.apps.homeops.wahner.dev"
 
   argocd_groups_claim_script = <<-EOT
@@ -78,6 +79,17 @@ resource "zitadel_project" "jellystat" {
 
 resource "zitadel_project" "digarr" {
   name                   = "Digarr"
+  org_id                 = zitadel_organization.homelab.id
+  project_role_assertion = true
+  project_role_check     = true
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "zitadel_project" "paperless" {
+  name                   = "Paperless-ngx"
   org_id                 = zitadel_organization.homelab.id
   project_role_assertion = true
   project_role_check     = true
@@ -197,6 +209,17 @@ resource "zitadel_project_role" "digarr_owner" {
   }
 }
 
+resource "zitadel_project_role" "paperless_user" {
+  org_id       = zitadel_organization.homelab.id
+  project_id   = zitadel_project.paperless.id
+  role_key     = "paperless_user"
+  display_name = "Paperless user"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
 data "zitadel_human_users" "argocd_admin" {
   org_id            = zitadel_organization.homelab.id
   login_name        = var.zitadel_argocd_admin_login_name
@@ -237,6 +260,14 @@ resource "zitadel_user_grant" "digarr_owner" {
   org_id     = zitadel_organization.homelab.id
   project_id = zitadel_project.digarr.id
   role_keys  = [zitadel_project_role.digarr_owner.role_key]
+  user_id    = one(data.zitadel_human_users.argocd_admin.user_ids)
+}
+
+# Other household members receive this role individually in ZITADEL.
+resource "zitadel_user_grant" "paperless_owner" {
+  org_id     = zitadel_organization.homelab.id
+  project_id = zitadel_project.paperless.id
+  role_keys  = [zitadel_project_role.paperless_user.role_key]
   user_id    = one(data.zitadel_human_users.argocd_admin.user_ids)
 }
 
@@ -490,6 +521,29 @@ resource "zitadel_application_oidc" "jellyfin" {
   org_id                      = zitadel_organization.homelab.id
   project_id                  = zitadel_project.jellyfin.id
   redirect_uris               = ["${local.jellyfin_url}/sso/OID/redirect/zitadel"]
+  response_types              = ["OIDC_RESPONSE_TYPE_CODE"]
+  grant_types                 = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"]
+  app_type                    = "OIDC_APP_TYPE_WEB"
+  auth_method_type            = "OIDC_AUTH_METHOD_TYPE_BASIC"
+  version                     = "OIDC_VERSION_1_0"
+  access_token_type           = "OIDC_TOKEN_TYPE_BEARER"
+  id_token_userinfo_assertion = true
+
+  login_version {
+    login_v2 {}
+  }
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "zitadel_application_oidc" "paperless" {
+  name                        = "Paperless-ngx"
+  org_id                      = zitadel_organization.homelab.id
+  project_id                  = zitadel_project.paperless.id
+  redirect_uris               = ["${local.paperless_url}/oauth2/callback"]
+  post_logout_redirect_uris   = [local.paperless_url]
   response_types              = ["OIDC_RESPONSE_TYPE_CODE"]
   grant_types                 = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"]
   app_type                    = "OIDC_APP_TYPE_WEB"

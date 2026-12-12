@@ -15,7 +15,7 @@
     "ansible-galaxy"
   ],
   "helm-values": {
-    "includePaths": ["platform/argocd/values.yaml", "apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "platform/kubelet-serving-cert-approver/values.yaml", "platform/metrics-server/values.yaml", "platform/node-exporter/values.yaml", "platform/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/vaultsmith/values.yaml", "platform/victorialogs/values.yaml", "platform/cert-manager/values.yaml", "platform/cloudnative-pg/values.yaml", "platform/descheduler/values.yaml", "platform/envoy-gateway/values.yaml", "platform/external-secrets/values.yaml", "platform/gitops-promoter/values.yaml", "platform/grafana-operator/values.yaml", "platform/kube-prometheus-stack/values.yaml", "platform/kyverno/values.yaml", "platform/node-feature-discovery/values.yaml", "platform/plugin-barman-cloud/values.yaml", "platform/arc-controller/values.yaml", "platform/burrito/values.yaml", "platform/tailscale-operator/values.yaml", "platform/tuppr/values.yaml", "platform/zitadel/values.yaml"],
+    "includePaths": ["platform/argocd/values.yaml", "apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/grafana/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/paperless/values.yaml", "platform/kubelet-serving-cert-approver/values.yaml", "platform/metrics-server/values.yaml", "platform/node-exporter/values.yaml", "platform/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/vaultsmith/values.yaml", "platform/victorialogs/values.yaml", "platform/cert-manager/values.yaml", "platform/cloudnative-pg/values.yaml", "platform/descheduler/values.yaml", "platform/envoy-gateway/values.yaml", "platform/external-secrets/values.yaml", "platform/gitops-promoter/values.yaml", "platform/grafana-operator/values.yaml", "platform/kube-prometheus-stack/values.yaml", "platform/kyverno/values.yaml", "platform/node-feature-discovery/values.yaml", "platform/plugin-barman-cloud/values.yaml", "platform/arc-controller/values.yaml", "platform/burrito/values.yaml", "platform/tailscale-operator/values.yaml", "platform/tuppr/values.yaml", "platform/zitadel/values.yaml"],
     "pinDigests": true
   },
   "kubernetes": {
@@ -524,10 +524,11 @@
       "autoReplaceStringTemplate": "{{{indentation}}}registry: quay.io\n{{{indentation}}}repository: prometheus/blackbox-exporter\n{{{indentation}}}tag: {{{newValue}}}\n{{{indentation}}}digest: {{{newDigest}}}"
     },
     {
-      "description": "Update CloudNativePG imageName pins for Jellystat and ZITADEL",
+      "description": "Update CloudNativePG imageName pins",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^(?:apps\\/jellystat\\/config|platform\\/zitadel)\\/database-v2\\.yaml$/"
+        "/^(?:apps\\/jellystat\\/config|platform\\/zitadel)\\/database-v2\\.yaml$/",
+        "/^apps\\/paperless\\/database\\.yaml$/"
       ],
       "matchStrings": [
         "(?<indentation>(?:^|\\r?\\n)[ \\t]+)imageName:[ \\t]*(?<depName>ghcr\\.io/cloudnative-pg/postgresql):(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"

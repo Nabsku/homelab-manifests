@@ -1,0 +1,332 @@
+global:
+  nameOverride: paperless
+  fullnameOverride: paperless
+  createDefaultServiceAccount: false
+controllers:
+  main:
+    type: deployment
+    replicas: 1
+    strategy: Recreate
+    pod:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+    containers:
+      paperless:
+        image:
+          repository: ghcr.io/paperless-ngx/paperless-ngx
+          tag: 3.6.0@sha256:1b19c2776eac9188d3ce2dde9795ef97260c190ba8ad5abf77a3f8a74e2125d0
+        resources:
+          requests:
+            cpu: 250m
+            memory: 1Gi
+        env:
+          PAPERLESS_URL: https://paperless.apps.homeops.wahner.dev
+          PAPERLESS_BIND_ADDR: 127.0.0.1
+          PAPERLESS_PROXY_SSL_HEADER: '["HTTP_X_FORWARDED_PROTO", "https"]'
+          PAPERLESS_COOKIE_SECURE: "true"
+          PAPERLESS_REDIS: redis://127.0.0.1:6379
+          PAPERLESS_DBHOST: paperless-db-rw.paperless.svc.cluster.local
+          PAPERLESS_DB_OPTIONS: sslmode=verify-full,sslrootcert=/etc/paperless-db-ca/ca.crt
+          PAPERLESS_DBNAME: paperless
+          PAPERLESS_DBUSER:
+            valueFrom:
+              secretKeyRef:
+                name: paperless-db-app
+                key: username
+          PAPERLESS_DBPASS:
+            valueFrom:
+              secretKeyRef:
+                name: paperless-db-app
+                key: password
+          PAPERLESS_OCR_LANGUAGE: deu+eng
+          PAPERLESS_SECRET_KEY:
+            valueFrom:
+              secretKeyRef:
+                name: paperless
+                key: secret-key
+          # The proxy supplies the immutable OIDC subject, not a mutable email.
+          PAPERLESS_ENABLE_HTTP_REMOTE_USER: "true"
+          PAPERLESS_HTTP_REMOTE_USER_HEADER_NAME: HTTP_X_FORWARDED_USER
+          PAPERLESS_DISABLE_REGULAR_LOGIN: "true"
+          PAPERLESS_LOGOUT_REDIRECT_URL: /oauth2/sign_out
+          PAPERLESS_ADMIN_USER:
+            valueFrom:
+              secretKeyRef:
+                name: paperless
+                key: owner-subject
+          PAPERLESS_ADMIN_PASSWORD:
+            valueFrom:
+              secretKeyRef:
+                name: paperless
+                key: admin-password
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command: [curl, -fsS, -o, /dev/null, http://127.0.0.1:8000/]
+      redis:
+        image:
+          repository: ecr-public.aws.com/docker/library/redis
+          tag: 8.12.2-alpine@sha256:7c001f908c1ff6b7cb87fabf75dce17abea4de0f4a4a1e26d94a43a7c2a4ddb2
+        args: [redis-server, --bind, 127.0.0.1, --appendonly, "yes"]
+        resources:
+          requests:
+            cpu: 5m
+            memory: 288Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              exec:
+                command: [redis-cli, ping]
+      oidc-proxy:
+        image:
+          repository: quay.io/oauth2-proxy/oauth2-proxy
+          tag: v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
+        resources:
+          requests:
+            cpu: 5m
+            memory: 48Mi
+        args:
+          - --http-address=0.0.0.0:4180
+          - --provider=oidc
+          - --oidc-issuer-url=https://zitadel.apps.homeops.wahner.dev
+          - --redirect-url=https://paperless.apps.homeops.wahner.dev/oauth2/callback
+          - --cookie-secure=true
+          - --cookie-samesite=lax
+          - --cookie-expire=24h
+          - --email-domain=*
+          - --scope=openid email profile
+          - --code-challenge-method=S256
+          - --insecure-oidc-skip-nonce=false
+          - --upstream=http://127.0.0.1:8000/
+          - --reverse-proxy=true
+          - --skip-provider-button=true
+          - --pass-basic-auth=false
+          - --pass-user-headers=true
+          - --skip-auth-strip-headers=true
+          - --prefer-email-to-user=false
+          - --pass-access-token=false
+          - --pass-authorization-header=false
+          - --request-logging=false
+          - --auth-logging=false
+        env:
+          OAUTH2_PROXY_CLIENT_ID:
+            valueFrom:
+              secretKeyRef:
+                name: paperless
+                key: oidc-client-id
+          OAUTH2_PROXY_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: paperless
+                key: oidc-client-secret
+          OAUTH2_PROXY_COOKIE_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: paperless
+                key: cookie-secret
+        ports:
+          - name: proxy
+            containerPort: 4180
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /ping
+                port: proxy
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+service:
+  main:
+    controller: main
+    type: ClusterIP
+    ports:
+      http:
+        port: 4180
+        targetPort: proxy
+persistence:
+  data:
+    type: persistentVolumeClaim
+    existingClaim: paperless-data
+    advancedMounts:
+      main:
+        paperless:
+          - path: /usr/src/paperless/data
+            subPath: data
+          - path: /usr/src/paperless/media
+            subPath: media
+        redis:
+          - path: /data
+            subPath: redis
+  database-ca:
+    type: secret
+    name: paperless-db-ca
+    items:
+      - key: ca.crt
+        path: ca.crt
+    advancedMounts:
+      main:
+        paperless:
+          - path: /etc/paperless-db-ca
+            readOnly: true
+externalSecrets:
+  main:
+    annotations:
+      argocd.argoproj.io/sync-wave: "-3"
+    refreshPolicy: Periodic
+    refreshInterval: 1h
+    secretStoreRef:
+      name: homelab-infisical
+      kind: ClusterSecretStore
+    target:
+      name: paperless
+      creationPolicy: Owner
+      deletionPolicy: Retain
+    data:
+      - secretKey: secret-key
+        remoteRef:
+          key: Paperless/PAPERLESS_SECRET_KEY
+      - secretKey: owner-subject
+        remoteRef:
+          key: Paperless/PAPERLESS_OWNER_SUBJECT
+      - secretKey: admin-password
+        remoteRef:
+          key: Paperless/PAPERLESS_ADMIN_PASSWORD
+      - secretKey: oidc-client-id
+        remoteRef:
+          key: Paperless/PAPERLESS_OIDC_CLIENT_ID
+      - secretKey: oidc-client-secret
+        remoteRef:
+          key: Paperless/PAPERLESS_OIDC_CLIENT_SECRET
+      - secretKey: cookie-secret
+        remoteRef:
+          key: Paperless/PAPERLESS_COOKIE_SECRET
+networkpolicies:
+  main:
+    type: native
+    forceRename: paperless
+    annotations:
+      argocd.argoproj.io/sync-wave: "-3"
+    podSelector:
+      matchLabels:
+        app.kubernetes.io/name: paperless
+    policyTypes:
+      - Ingress
+      - Egress
+    rules:
+      ingress:
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: envoy-gateway-system
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: envoy
+                  app.kubernetes.io/component: proxy
+                  gateway.envoyproxy.io/owning-gateway-name: homelab
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: envoy-gateway-system
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: envoy
+                  app.kubernetes.io/component: proxy
+                  gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+          ports:
+            - protocol: TCP
+              port: 4180
+      egress:
+        - to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: kube-system
+              podSelector:
+                matchLabels:
+                  k8s-app: kube-dns
+          ports:
+            - protocol: UDP
+              port: 53
+            - protocol: TCP
+              port: 53
+        - to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: envoy-gateway-system
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: envoy
+                  app.kubernetes.io/component: proxy
+                  gateway.envoyproxy.io/owning-gateway-name: homelab
+          ports:
+            - protocol: TCP
+              port: 10443
+        - to:
+            - podSelector:
+                matchLabels:
+                  cnpg.io/cluster: paperless-db
+          ports:
+            - protocol: TCP
+              port: 5432
+route:
+  main:
+    namespaceOverride: envoy-gateway-system
+    parentRefs:
+      - name: homelab
+        namespace: envoy-gateway-system
+        sectionName: https
+      - name: homelab-tailscale
+        namespace: envoy-gateway-system
+        sectionName: https
+    hostnames:
+      - paperless.apps.homeops.wahner.dev
+    rules:
+      - matches:
+          - path:
+              type: PathPrefix
+              value: /
+        filters:
+          - type: RequestHeaderModifier
+            requestHeaderModifier:
+              # Django normalizes both dashes and underscores to underscores.
+              remove:
+                - X-Forwarded-User
+                - X_Forwarded-User
+                - X-Forwarded_User
+                - X_Forwarded_User
+              set:
+                - name: X-Forwarded-Host
+                  value: paperless.apps.homeops.wahner.dev
+                - name: X-Forwarded-Proto
+                  value: https
+        backendRefs:
+          - identifier: main
+            port: http

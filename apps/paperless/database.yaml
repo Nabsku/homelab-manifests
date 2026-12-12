@@ -1,0 +1,32 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: paperless-db
+  namespace: paperless
+  labels:
+    app.kubernetes.io/name: paperless-db
+    app.kubernetes.io/part-of: paperless
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  instances: 2
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.6@sha256:899d3ed526b659d77935dde0e6bf2d69dbbf17d3d8c6486ca8cfd04bd3c18533
+  primaryUpdateStrategy: unsupervised
+  primaryUpdateMethod: switchover
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: paperless-db-b2
+        serverName: paperless-db
+  bootstrap:
+    initdb:
+      database: paperless
+      owner: paperless
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+  storage:
+    storageClass: longhorn-v2
+    size: 5Gi
