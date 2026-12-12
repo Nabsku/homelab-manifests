@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d4c0aaf2c99641d58b2787a6d42eef91c44d8514",
+  "drySha": "56c688d4c9ecb6c7d33d32c3f0480a1b75dc70a6",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-11T18:04:03Z",
-  "subject": "chore(platform): drop request sizing comments"
+  "date": "2026-12-11T22:19:48Z",
+  "subject": "feat(cnpg): switch over before updating the primary"
 }
