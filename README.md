@@ -19,6 +19,8 @@ _Kubernetes workloads for my homelab_
 
 Argo CD hydrates every Application except `homelab-root` and `argocd` from `main` into `environments/prod-next/<path>`, and GitOps Promoter opens a `Promote <path>` pull request to deploy into [`environments/prod`](https://github.com/Nabsku/homelab-manifests/tree/environments/prod).
 
+Each Application promotes independently, so a change that tightens a policy or removes an exception lands in its own pull request after the workloads it depends on are promoted.
+
 ## Validation
 
 ```sh

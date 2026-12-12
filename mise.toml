@@ -276,7 +276,7 @@ while IFS=$'\t' read -r app state id; do
   [ "$state" = changed ] || continue
   case "${id%%_*}" in
     Deployment | DaemonSet | StatefulSet) path='.spec.template' ;;
-    Cluster) path='select(.apiVersion == "postgresql.cnpg.io/v1") | .spec | del(.instances)' ;;
+    Cluster) path='select(.apiVersion == "postgresql.cnpg.io/v1") | .spec | pick(["imageName", "imageCatalogRef", "resources", "env", "envFrom", "affinity", "topologySpreadConstraints", "priorityClassName", "schedulerName", "podSecurityContext", "securityContext", "projectedVolumeTemplate", "ephemeralVolumeSource", "ephemeralVolumesSizeLimit", "plugins"])' ;;
     ObjectStore) path='.spec.instanceSidecarConfiguration' ;;
     Prometheus | Alertmanager) path='.spec' ;;
     ProxyClass) path='.spec.statefulSet' ;;
