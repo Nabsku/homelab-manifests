@@ -579,6 +579,7 @@ spec:
       parameters:
         barmanObjectName: jellystat-db-v2-b2
         serverName: jellystat-db-v2
+  primaryUpdateMethod: switchover
   primaryUpdateStrategy: unsupervised
   resources:
     requests:
