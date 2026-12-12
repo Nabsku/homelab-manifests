@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9449c90fd854939ff116cc332f2a15f12f44adb8",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-12T07:25:24Z",
-  "subject": "chore(deps): Update Tailscale to v1.106.5"
+  "drySha": "ec4569ef76f30c1676b00aacc8af64756aeca671",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-12T21:45:30Z",
+  "subject": "perf(gitops): reduce background polling in Argo CD and Promoter"
 }
