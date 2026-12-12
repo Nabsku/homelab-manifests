@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "8eaf991cf13b4d7f3c849a5f512add5c8c18ee45",
+  "drySha": "46b0a9d6ba59859a4089543a7412969113bfefe5",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T21:56:59Z",
-  "subject": "feat(argocd): add health checks for custom resources"
+  "date": "2026-12-12T07:30:47Z",
+  "subject": "feat(gitops-promoter): link the promoted commit range in promotion pull requests"
 }
