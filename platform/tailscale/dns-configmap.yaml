@@ -9,7 +9,7 @@ data:
         errors
         cache 30
         template IN ANY {
-            match ^(argocd|grafana|prometheus|zitadel|vaultsmith|wanderer|wanderer-pb|burrito|sabnzbd|prowlarr|sonarr|radarr|jellyfin|jellystat|bazarr|seerr|bookshelf|calibre|homepage|protect-stream)\.apps\.homeops\.wahner\.dev\.$
+            match ^(argocd|grafana|prometheus|zitadel|vaultsmith|wanderer|wanderer-pb|burrito|sabnzbd|prowlarr|sonarr|radarr|jellyfin|jellystat|bazarr|seerr|bookshelf|calibre|paperless|homepage|protect-stream)\.apps\.homeops\.wahner\.dev\.$
             answer "{{ .Name }} 30 IN CNAME gateway-tailscale.tail883a8b.ts.net."
             fallthrough
         }

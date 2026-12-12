@@ -137,6 +137,7 @@ spec:
             or label_replace(label_replace(vector(1), "pvc_namespace", "prowlarr", "", ""), "pvc", "prowlarr-config-v2", "", "")
             or label_replace(label_replace(vector(1), "pvc_namespace", "monitoring", "", ""), "pvc", "grafana-config-v2", "", "")
             or label_replace(label_replace(vector(1), "pvc_namespace", "digarr", "", ""), "pvc", "digarr-data-v2", "", "")
+            or label_replace(label_replace(vector(1), "pvc_namespace", "paperless", "", ""), "pvc", "paperless-data", "", "")
         # Use the approved claim set until each claim's first eligible run.
         - record: homelab:longhorn_backup_first_run_grace:info
           expr: |
