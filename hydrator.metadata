@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9c93b82295d5036b414f8049c6694ef4be6c4077",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-11T22:20:59Z",
-  "subject": "chore(deps): Update docker.io/amazon/aws-cli Docker tag to v2.43.7"
+  "drySha": "e856f97bccce84672007618d2902934ac6369322",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-13T10:12:47Z",
+  "subject": "feat(chaski): route signed GitHub pushes to Argo CD and Promoter",
+  "body": "Expose only POST /hooks/github on the public Gateway. Chaski verifies\nthe signature and repository before it forwards the original payload.\n\nSend main and production pushes to Argo CD. Promoter uses the previous\ncommit to find a proposal, so send it only per-app proposal pushes.\nRestrict its unsigned receiver to Chaski and keep polling as a fallback.\n"
 }
