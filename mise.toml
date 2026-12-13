@@ -10,6 +10,7 @@ kyverno = "1.20.0"
 node = "26.15.0"
 # @yarnpkg/libzip 3.2.2 was published without the provenance attestation that 3.2.0 had.
 "npm:renovate" = { version = "45.30.5", trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"] }
+opentofu = "1.13.11"
 "pipx:ansible-core" = "2.22.1"
 terraform = "1.17.2"
 tflint = "0.66.0"
@@ -187,7 +188,7 @@ exit "$status"
 '''
 
 [tasks.terraform]
-description = "Check Terraform formatting and validate each stack"
+description = "Check Terraform and OpenTofu formatting and validate each stack"
 shell = "bash -c"
 run = '''
 set -euo pipefail
@@ -200,6 +201,11 @@ for stack in terraform/zitadel infrastructure/terraform infrastructure/terraform
   terraform -chdir="$stack" validate -no-color
 done
 terraform -chdir=infrastructure/modules fmt -check -recursive
+
+export TF_DATA_DIR="$data/terraform-zitadel-paperless"
+tofu -chdir=terraform/zitadel-paperless fmt -check -recursive
+tofu -chdir=terraform/zitadel-paperless init -backend=false -input=false -lockfile=readonly -no-color
+tofu -chdir=terraform/zitadel-paperless validate -no-color
 '''
 
 [tasks.tflint]
