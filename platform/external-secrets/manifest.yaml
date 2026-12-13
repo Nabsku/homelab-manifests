@@ -8163,9 +8163,7 @@ spec:
                                       type: string
                                   type: object
                                 jwt:
-                                  description: |-
-                                    SecretKeySelector is a reference to a specific 'key' within a Secret resource.
-                                    In some instances, `key` is a required field.
+                                  description: JWT references a stored token when serviceAccountRef is not set.
                                   properties:
                                     key:
                                       description: |-
@@ -8190,10 +8188,42 @@ spec:
                                       pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
                                       type: string
                                   type: object
+                                serviceAccountRef:
+                                  description: |-
+                                    ServiceAccountRef requests a short-lived token for JWT Auth through the Kubernetes TokenRequest API.
+                                    Takes precedence over jwt.
+                                  properties:
+                                    audiences:
+                                      description: |-
+                                        Audience specifies the `aud` claim for the service account token
+                                        Some providers automatically extend the audience field based on well-known annotations for workload
+                                        identity (e.g. IRSA or GCP Workload Identity)
+                                      items:
+                                        type: string
+                                      type: array
+                                    name:
+                                      description: The name of the ServiceAccount resource being referred to.
+                                      maxLength: 253
+                                      minLength: 1
+                                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
+                                      type: string
+                                    namespace:
+                                      description: |-
+                                        Namespace of the resource being referred to.
+                                        Ignored if referent is not cluster-scoped, otherwise defaults to the namespace of the referent.
+                                      maxLength: 63
+                                      minLength: 1
+                                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                                      type: string
+                                  required:
+                                    - name
+                                  type: object
                               required:
                                 - identityId
-                                - jwt
                               type: object
+                              x-kubernetes-validations:
+                                - message: jwt or serviceAccountRef is required
+                                  rule: has(self.jwt) || has(self.serviceAccountRef)
                             kubernetesAuthCredentials:
                               description: KubernetesAuthCredentials represents the credentials for Kubernetes authentication.
                               properties:
@@ -22598,9 +22628,7 @@ spec:
                                       type: string
                                   type: object
                                 jwt:
-                                  description: |-
-                                    SecretKeySelector is a reference to a specific 'key' within a Secret resource.
-                                    In some instances, `key` is a required field.
+                                  description: JWT references a stored token when serviceAccountRef is not set.
                                   properties:
                                     key:
                                       description: |-
@@ -22625,10 +22653,42 @@ spec:
                                       pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
                                       type: string
                                   type: object
+                                serviceAccountRef:
+                                  description: |-
+                                    ServiceAccountRef requests a short-lived token for JWT Auth through the Kubernetes TokenRequest API.
+                                    Takes precedence over jwt.
+                                  properties:
+                                    audiences:
+                                      description: |-
+                                        Audience specifies the `aud` claim for the service account token
+                                        Some providers automatically extend the audience field based on well-known annotations for workload
+                                        identity (e.g. IRSA or GCP Workload Identity)
+                                      items:
+                                        type: string
+                                      type: array
+                                    name:
+                                      description: The name of the ServiceAccount resource being referred to.
+                                      maxLength: 253
+                                      minLength: 1
+                                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
+                                      type: string
+                                    namespace:
+                                      description: |-
+                                        Namespace of the resource being referred to.
+                                        Ignored if referent is not cluster-scoped, otherwise defaults to the namespace of the referent.
+                                      maxLength: 63
+                                      minLength: 1
+                                      pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                                      type: string
+                                  required:
+                                    - name
+                                  type: object
                               required:
                                 - identityId
-                                - jwt
                               type: object
+                              x-kubernetes-validations:
+                                - message: jwt or serviceAccountRef is required
+                                  rule: has(self.jwt) || has(self.serviceAccountRef)
                             kubernetesAuthCredentials:
                               description: KubernetesAuthCredentials represents the credentials for Kubernetes authentication.
                               properties:
@@ -32946,7 +33006,7 @@ spec:
             - --metrics-addr=:8080
             - --loglevel=info
             - --zap-time-encoding=epoch
-          image: ghcr.io/external-secrets/external-secrets:v2.15.0@sha256:6888f243e5f8f7592c6d7fae2a5547c9e33531441b47b53807b9093b25a00e31
+          image: ghcr.io/nabsku/external-secrets:v2.15.0-infisical-jwt.90ece69a@sha256:a4d9eec0d4815a69c9ec85bbb917779070165715cdc7fa79fb7360b16976c967
           imagePullPolicy: IfNotPresent
           name: external-secrets
           ports:
@@ -33087,7 +33147,7 @@ spec:
             - --healthz-addr=:8081
             - --loglevel=info
             - --zap-time-encoding=epoch
-          image: ghcr.io/external-secrets/external-secrets:v2.15.0@sha256:6888f243e5f8f7592c6d7fae2a5547c9e33531441b47b53807b9093b25a00e31
+          image: ghcr.io/nabsku/external-secrets:v2.15.0-infisical-jwt.90ece69a@sha256:a4d9eec0d4815a69c9ec85bbb917779070165715cdc7fa79fb7360b16976c967
           imagePullPolicy: IfNotPresent
           name: webhook
           ports:

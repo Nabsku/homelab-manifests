@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "079f1dda91fac49870ee3ab6979282d925e8b82f",
+  "drySha": "1483e7d2043aa141e7f5a9985be2dcb7bfa4dda7",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T16:39:55Z",
-  "subject": "feat(homepage): serve the background image locally",
-  "body": "Mount the background as a WebP from a ConfigMap at /app/public/images\ninstead of loading it from Wikimedia on every page view.\n"
+  "date": "2026-12-13T19:59:09Z",
+  "subject": "feat(external-secrets): support Infisical JWTs from ServiceAccounts",
+  "body": "Pin the controller and webhook to the v2.15.0 backport and extend the v1 store schemas. Keep Universal Auth and RBAC unchanged so the operator can roll out independently of the identity migration.\n"
 }
