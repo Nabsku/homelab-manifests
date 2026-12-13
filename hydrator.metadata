@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "567bea6d63e39e2767bc2ea06ac3ddc92076c7e9",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-13T02:34:21Z",
-  "subject": "chore(deps): Update Tailscale to v1.106.5"
+  "drySha": "98ffc5799d9497d033b3edaa54fd271c3b759cc9",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-13T09:27:54Z",
+  "subject": "feat(cloudflared): isolate the public tunnel and gateway",
+  "body": "Allow only edge discovery and tunnel transport from the connector.\nKeep a single 404 response until an origin is explicitly authorized.\nUse import blocks to adopt the existing tunnel and its configuration.\n"
 }

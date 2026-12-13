@@ -1,0 +1,7 @@
+{
+  "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
+  "drySha": "98ffc5799d9497d033b3edaa54fd271c3b759cc9",
+  "commands": [
+    "kustomize build ./platform/cloudflared --enable-helm"
+  ]
+}
