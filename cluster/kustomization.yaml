@@ -11,6 +11,7 @@ resources:
   - namespaces/argocd.yaml
   - namespaces/burrito-system.yaml
   - namespaces/cert-manager.yaml
+  - namespaces/cloudflared.yaml
   - namespaces/cnpg-system.yaml
   - namespaces/control-plane-metrics.yaml
   - namespaces/digarr.yaml
@@ -54,6 +55,7 @@ resources:
   - projects/cert-manager.yaml
   - projects/cilium-networking.yaml
   - projects/cilium.yaml
+  - projects/cloudflared.yaml
   - projects/cloudnative-pg.yaml
   - projects/control-plane-metrics.yaml
   - projects/descheduler.yaml
