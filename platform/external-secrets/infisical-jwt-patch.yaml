@@ -1,0 +1,48 @@
+- op: test
+  path: /spec/versions/0/name
+  value: v1
+- op: test
+  path: /spec/versions/0/schema/openAPIV3Schema/properties/spec/properties/provider/properties/infisical/properties/auth/properties/jwtAuthCredentials/required
+  value: [identityId, jwt]
+- op: replace
+  path: /spec/versions/0/schema/openAPIV3Schema/properties/spec/properties/provider/properties/infisical/properties/auth/properties/jwtAuthCredentials/required
+  value: [identityId]
+- op: replace
+  path: /spec/versions/0/schema/openAPIV3Schema/properties/spec/properties/provider/properties/infisical/properties/auth/properties/jwtAuthCredentials/properties/jwt/description
+  value: JWT references a stored token when serviceAccountRef is not set.
+- op: add
+  path: /spec/versions/0/schema/openAPIV3Schema/properties/spec/properties/provider/properties/infisical/properties/auth/properties/jwtAuthCredentials/properties/serviceAccountRef
+  value:
+    description: |-
+      ServiceAccountRef requests a short-lived token for JWT Auth through the Kubernetes TokenRequest API.
+      Takes precedence over jwt.
+    properties:
+      audiences:
+        description: |-
+          Audience specifies the `aud` claim for the service account token
+          Some providers automatically extend the audience field based on well-known annotations for workload
+          identity (e.g. IRSA or GCP Workload Identity)
+        items:
+          type: string
+        type: array
+      name:
+        description: The name of the ServiceAccount resource being referred to.
+        maxLength: 253
+        minLength: 1
+        pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?(\.[a-z0-9]([-a-z0-9]*[a-z0-9])?)*$
+        type: string
+      namespace:
+        description: |-
+          Namespace of the resource being referred to.
+          Ignored if referent is not cluster-scoped, otherwise defaults to the namespace of the referent.
+        maxLength: 63
+        minLength: 1
+        pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+        type: string
+    required: [name]
+    type: object
+- op: add
+  path: /spec/versions/0/schema/openAPIV3Schema/properties/spec/properties/provider/properties/infisical/properties/auth/properties/jwtAuthCredentials/x-kubernetes-validations
+  value:
+    - message: jwt or serviceAccountRef is required
+      rule: has(self.jwt) || has(self.serviceAccountRef)
