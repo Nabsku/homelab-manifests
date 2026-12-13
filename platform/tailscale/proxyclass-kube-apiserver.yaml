@@ -24,7 +24,7 @@ spec:
                   tailscale.com/parent-resource-type: proxygroup
               topologyKey: kubernetes.io/hostname
       tailscaleContainer:
-        image: tailscale/k8s-proxy:v1.106.4@sha256:0065f3d3fcd7ed09b03a780cff2e66379159f86d062b68890eca42d254208f50
+        image: tailscale/k8s-proxy:v1.106.5@sha256:3e2caedf9d53785bb469783708b1f2beb48ffba64b3323f17cea342c27398065
         imagePullPolicy: IfNotPresent
         resources:
           requests:
