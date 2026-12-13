@@ -18,6 +18,7 @@ spec:
         - argocd
         - burrito-services
         - cert-manager
+        - cloudflared
         - burrito-system
         - descheduler
         - github-runners
@@ -28,6 +29,7 @@ spec:
         - homepage
         - digarr
         - jellystat
+        - paperless
         - promoter-system
         - protect-stream
         - prowlarr

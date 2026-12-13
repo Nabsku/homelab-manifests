@@ -36,6 +36,10 @@ spec:
           secretKeyRef:
             key: TF_VAR_zitadel_jwt_profile_json
             name: zitadel-terraform-inputs
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
     serviceAccountName: terraform-runner
   path: terraform/zitadel
   remediationStrategy:
