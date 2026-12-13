@@ -123,6 +123,8 @@ spec:
       kind: ExternalSecret
     - group: grafana.integreatly.org
       kind: GrafanaDashboard
+    - group: networking.k8s.io
+      kind: NetworkPolicy
     - group: promoter.argoproj.io
       kind: ControllerConfiguration
     - group: promoter.argoproj.io

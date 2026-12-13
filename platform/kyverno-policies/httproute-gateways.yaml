@@ -3,7 +3,7 @@ kind: ValidatingPolicy
 metadata:
   name: httproute-gateways
   annotations:
-    policies.kyverno.io/description: "Every HTTPRoute attaches to both homelab Gateways unless it sets homelab.wahner.dev/route-scope."
+    policies.kyverno.io/description: "Only the GitHub webhook may attach to homelab-public."
 spec:
   validationActions: [Deny]
   failurePolicy: Ignore
@@ -22,8 +22,22 @@ spec:
         has(object.spec.parentRefs) ? object.spec.parentRefs.map(p, p.name) : []
   validations:
     - expression: >-
+        'homelab-public' in variables.parents ?
+        variables.parents == ['homelab-public'] &&
+        object.metadata.namespace == 'chaski' && object.metadata.name == 'github' &&
+        object.spec.parentRefs[0].?namespace.orValue('') == 'cloudflared' &&
+        object.spec.parentRefs[0].?sectionName.orValue('') == 'http' &&
+        object.spec.?hostnames.orValue([]) == ['hooks.wahner.dev'] &&
+        size(object.spec.?rules.orValue([])) == 1 && object.spec.rules.all(r,
+          !has(r.filters) && size(r.?matches.orValue([])) == 1 && r.matches.all(m,
+            m.?method.orValue('') == 'POST' && has(m.path) &&
+            m.path.?type.orValue('') == 'Exact' && m.path.?value.orValue('') == '/hooks/github') &&
+          size(r.?backendRefs.orValue([])) == 1 && r.backendRefs.all(b,
+            !has(b.filters) && b.?group.orValue('') == '' && b.?kind.orValue('Service') == 'Service' &&
+            b.?namespace.orValue('chaski') == 'chaski' && b.name == 'chaski' && b.?port.orValue(0) == 8080)) :
         variables.scope == '' ? ('homelab' in variables.parents && 'homelab-tailscale' in variables.parents) :
         variables.scope == 'lan-only' ? 'homelab' in variables.parents :
         variables.scope == 'tailnet-only' ? 'homelab-tailscale' in variables.parents : false
       messageExpression: >-
+        'homelab-public' in variables.parents ? 'Only chaski/github may route POST /hooks/github on hooks.wahner.dev to the chaski Service.' :
         'An HTTPRoute attaches to homelab and homelab-tailscale, or sets homelab.wahner.dev/route-scope to lan-only or tailnet-only. Scope: "' + variables.scope + '", parents: ' + variables.parents.join(', ')
