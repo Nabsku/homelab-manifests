@@ -1,7 +1,0 @@
-{
-  "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d5221782b350da0a9184a5a660882eb434ab7d8d",
-  "commands": [
-    "kustomize build ./platform/plugin-barman-cloud --enable-helm"
-  ]
-}
