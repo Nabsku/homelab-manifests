@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout f348d02ce08a22c1b5d18c44f2bc28cbbe9c92c1
+git checkout be1b5825c91f7c6d7bec15f1382fd94d7cbe07ec
 kustomize build ./platform/victorialogs --enable-helm
 ```
