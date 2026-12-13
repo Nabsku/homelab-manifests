@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "ec4569ef76f30c1676b00aacc8af64756aeca671",
+  "drySha": "98ffc5799d9497d033b3edaa54fd271c3b759cc9",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-12T21:45:30Z",
-  "subject": "perf(gitops): reduce background polling in Argo CD and Promoter"
+  "date": "2026-12-13T09:27:54Z",
+  "subject": "feat(cloudflared): isolate the public tunnel and gateway",
+  "body": "Allow only edge discovery and tunnel transport from the connector.\nKeep a single 404 response until an origin is explicitly authorized.\nUse import blocks to adopt the existing tunnel and its configuration.\n"
 }
