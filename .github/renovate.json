@@ -199,7 +199,7 @@
     },
     {
       "matchFileNames": ["platform/external-secrets/**"],
-      "matchDepNames": ["external-secrets", "ghcr.io/external-secrets/external-secrets"],
+      "matchDepNames": ["external-secrets", "ghcr.io/external-secrets/external-secrets", "ghcr.io/nabsku/external-secrets"],
       "groupName": "External Secrets",
       "automerge": false
     },

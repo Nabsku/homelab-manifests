@@ -8,3 +8,9 @@ helmCharts:
     namespace: external-secrets
     includeCRDs: true
     valuesFile: values.yaml
+patches:
+  # Apply the fork's v1 Infisical schema without replacing the chart's CRDs.
+  - path: infisical-jwt-patch.yaml
+    target:
+      kind: CustomResourceDefinition
+      name: (cluster)?secretstores\.external-secrets\.io
