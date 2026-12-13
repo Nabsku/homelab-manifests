@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e1e683ccbfe10447032ac70504cfd01ea1534083",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-12T07:25:06Z",
-  "subject": "chore(deps): Update docker Docker tag to v29.10.2"
+  "drySha": "98ffc5799d9497d033b3edaa54fd271c3b759cc9",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-13T09:27:54Z",
+  "subject": "feat(cloudflared): isolate the public tunnel and gateway",
+  "body": "Allow only edge discovery and tunnel transport from the connector.\nKeep a single 404 response until an origin is explicitly authorized.\nUse import blocks to adopt the existing tunnel and its configuration.\n"
 }
