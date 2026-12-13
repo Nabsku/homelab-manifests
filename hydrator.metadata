@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1483e7d2043aa141e7f5a9985be2dcb7bfa4dda7",
+  "drySha": "e856f97bccce84672007618d2902934ac6369322",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-13T19:59:09Z",
-  "subject": "feat(external-secrets): support Infisical JWTs from ServiceAccounts",
-  "body": "Pin the controller and webhook to the v2.15.0 backport and extend the v1 store schemas. Keep Universal Auth and RBAC unchanged so the operator can roll out independently of the identity migration.\n"
+  "date": "2026-12-13T10:12:47Z",
+  "subject": "feat(chaski): route signed GitHub pushes to Argo CD and Promoter",
+  "body": "Expose only POST /hooks/github on the public Gateway. Chaski verifies\nthe signature and repository before it forwards the original payload.\n\nSend main and production pushes to Argo CD. Promoter uses the previous\ncommit to find a proposal, so send it only per-app proposal pushes.\nRestrict its unsigned receiver to Chaski and keep polling as a fallback.\n"
 }
