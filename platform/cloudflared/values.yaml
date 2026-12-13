@@ -1,0 +1,47 @@
+global:
+  createDefaultServiceAccount: false
+controllers:
+  main:
+    type: deployment
+    replicas: 1
+    strategy: RollingUpdate
+    pod:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+    containers:
+      cloudflared:
+        image:
+          repository: docker.io/cloudflare/cloudflared
+          tag: 2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+        args: [tunnel, --metrics, "0.0.0.0:2000", run]
+        env:
+          TUNNEL_TOKEN:
+            valueFrom:
+              secretKeyRef:
+                name: cloudflared
+                key: tunnelToken
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /ready
+                port: 2000

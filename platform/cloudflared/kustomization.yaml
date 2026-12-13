@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - cilium-network-policy.yaml
+  - external-secret.yaml
+  - envoy-proxy.yaml
+  - gateway.yaml
+# cloudflare-tunnel-remote renders the token as a Secret and ignores pod security and resource requests.
+helmCharts:
+  - name: app-template
+    repo: oci://ghcr.io/bjw-s-labs/helm
+    version: 5.4.0
+    releaseName: cloudflared
+    namespace: cloudflared
+    valuesFile: values.yaml
+    skipTests: true
