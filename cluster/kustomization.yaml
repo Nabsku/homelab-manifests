@@ -11,6 +11,7 @@ resources:
   - namespaces/argocd.yaml
   - namespaces/burrito-system.yaml
   - namespaces/cert-manager.yaml
+  - namespaces/chaski.yaml
   - namespaces/cloudflared.yaml
   - namespaces/cnpg-system.yaml
   - namespaces/control-plane-metrics.yaml
@@ -53,6 +54,7 @@ resources:
   - projects/burrito.yaml
   - projects/cert-manager-config.yaml
   - projects/cert-manager.yaml
+  - projects/chaski.yaml
   - projects/cilium-networking.yaml
   - projects/cilium.yaml
   - projects/cloudflared.yaml

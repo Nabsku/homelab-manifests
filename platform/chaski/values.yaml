@@ -1,0 +1,47 @@
+image:
+  repository: ghcr.io/home-operations/chaski
+  # The chart's digest field omits the tag required by admission.
+  digest: ""
+  tag: 0.5.5@sha256:b8be163339db52bac7ecc8e0714bd9d677d1aad0441add2b28c9e48f9a67266b
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+extraEnv:
+  - name: GITHUB_MANIFESTS_WEBHOOK_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: chaski
+        key: github
+config:
+  metricsEnabled: false
+  # Leave time for the response inside GitHub's 10-second delivery deadline.
+  requestTimeout: 8s
+  routes:
+    github:
+      verify:
+        github:
+          secret: '{{ env "GITHUB_MANIFESTS_WEBHOOK_SECRET" }}'
+      whenExpr: >-
+        size(query) == 0 &&
+        'x-github-event' in headers && headers['x-github-event'] == 'push' &&
+        payload.repository.id == 1474745526.0 &&
+        payload.repository.full_name == 'Nabsku/homelab-manifests' &&
+        !payload.deleted
+      headers:
+        X-GitHub-Event: push
+        X-GitHub-Delivery: '{{ index .headers "x-github-delivery" }}'
+        X-Hub-Signature-256: '{{ index .headers "x-hub-signature-256" }}'
+      target:
+        - name: argocd
+          whenExpr: payload.ref in ['refs/heads/main', 'refs/heads/environments/prod']
+        # Only the per-app proposal branches have distinct previous SHAs.
+        - name: promoter
+          whenExpr: payload.ref.matches('^refs/heads/environments/prod-next/(apps|platform)/[^/]+$')
+  targets:
+    argocd:
+      http:
+        url: http://argocd-server.argocd.svc.cluster.local/api/webhook
+    promoter:
+      http:
+        url: http://gitops-promoter-webhook-receiver.promoter-system.svc.cluster.local:3333/

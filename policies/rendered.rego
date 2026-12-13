@@ -46,7 +46,6 @@ deny contains message if {
   message := sprintf("ConfigMap homepage-config: service %q sets siteMonitor but has no icon entry in custom.js", [name])
 }
 
-# Routes are never public: they attach only to the private homelab Gateways.
 private_gateways := {"homelab", "homelab-tailscale"}
 
 private_parent(route, parent) if {
@@ -54,11 +53,25 @@ private_parent(route, parent) if {
   object.get(parent, "namespace", object.get(route.metadata, "namespace", "")) == "envoy-gateway-system"
 }
 
+github_webhook(route) if {
+  route.metadata.namespace == "chaski"
+  route.metadata.name == "github"
+  route.spec == {
+    "parentRefs": [{"name": "homelab-public", "namespace": "cloudflared", "sectionName": "http"}],
+    "hostnames": ["hooks.wahner.dev"],
+    "rules": [{
+      "matches": [{"method": "POST", "path": {"type": "Exact", "value": "/hooks/github"}}],
+      "backendRefs": [{"name": "chaski", "port": 8080}],
+    }],
+  }
+}
+
 deny contains message if {
   input.kind == "HTTPRoute"
   some parent in input.spec.parentRefs
   not private_parent(input, parent)
-  message := sprintf("HTTPRoute %s: parentRef %s is not a private homelab Gateway in envoy-gateway-system", [input.metadata.name, parent.name])
+  not github_webhook(input)
+  message := sprintf("HTTPRoute %s: parentRef %s must be a private homelab Gateway unless this is the approved GitHub webhook", [input.metadata.name, parent.name])
 }
 
 deny contains message if {

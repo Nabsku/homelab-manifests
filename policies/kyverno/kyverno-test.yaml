@@ -13,6 +13,7 @@ exceptions:
   - ../../platform/kyverno-policies/exception-operator-created-workloads.yaml
 resources:
   - resources.yaml
+  - ../../platform/chaski/httproute.yaml
 results:
   - policy: application-source
     isValidatingPolicy: true
@@ -27,12 +28,12 @@ results:
   - policy: httproute-gateways
     isValidatingPolicy: true
     kind: HTTPRoute
-    resources: [lan-only]
+    resources: [lan-only, github]
     result: pass
   - policy: httproute-gateways
     isValidatingPolicy: true
     kind: HTTPRoute
-    resources: [one-gateway]
+    resources: [one-gateway, mixed-public]
     result: fail
   - policy: namespace-pod-security
     isValidatingPolicy: true
