@@ -1,4 +1,11 @@
 global:
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: ScheduleAnyway
+      labelSelector:
+        matchLabels:
+          app.kubernetes.io/instance: argocd
   image:
     repository: quay.io/argoproj/argocd
     tag: v3.6.6
