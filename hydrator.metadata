@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "98ffc5799d9497d033b3edaa54fd271c3b759cc9",
+  "drySha": "e856f97bccce84672007618d2902934ac6369322",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-13T09:27:54Z",
-  "subject": "feat(cloudflared): isolate the public tunnel and gateway",
-  "body": "Allow only edge discovery and tunnel transport from the connector.\nKeep a single 404 response until an origin is explicitly authorized.\nUse import blocks to adopt the existing tunnel and its configuration.\n"
+  "date": "2026-12-13T10:12:47Z",
+  "subject": "feat(chaski): route signed GitHub pushes to Argo CD and Promoter",
+  "body": "Expose only POST /hooks/github on the public Gateway. Chaski verifies\nthe signature and repository before it forwards the original payload.\n\nSend main and production pushes to Argo CD. Promoter uses the previous\ncommit to find a proposal, so send it only per-app proposal pushes.\nRestrict its unsigned receiver to Chaski and keep polling as a fallback.\n"
 }
