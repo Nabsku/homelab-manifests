@@ -123,7 +123,7 @@ metadata:
     actions.github.com/cleanup-manager-role-binding: kubiosity-ci-amd64-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: kubiosity-ci-amd64-gha-rs-manager
     actions.github.com/cleanup-no-permission-service-account-name: kubiosity-ci-amd64-gha-rs-no-permission
-    actions.github.com/values-hash: 34582fc2652ecaf196d1723c437e20349f9b8e6c192c2fa7d5163b093c253dc
+    actions.github.com/values-hash: cb0443a49f0df841d5f660e68e486244a1c28b05da84fec6b6617355eae078e
   labels:
     actions.github.com/scale-set-name: kubiosity-ci-amd64
     actions.github.com/scale-set-namespace: kubiosity-runners
@@ -288,7 +288,7 @@ spec:
               value: "123"
             - name: DOCKER_TLS_CERTDIR
               value: ""
-          image: docker:29.10.1-dind@sha256:7cf9bd36769c77fbcdad6eb3d272dff7036ce951202b264ff24918e361d68671
+          image: docker:29.10.2-dind@sha256:726af61591f25803f346bf425b929b3bba2a8210f5956bfa78a53e658762902f
           name: dind
           resources:
             limits:
