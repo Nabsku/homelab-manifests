@@ -23,6 +23,10 @@ module "organization" {
     homelab = { id = var.project_id, slug = "homelab-x-im5" }
   }
 
+  folders = {
+    write_check = { project = "homelab", environment = "prod", path = "/", name = "tofu-check-59a83c2" }
+  }
+
   identities = {
     eso = {
       project               = "homelab"
