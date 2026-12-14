@@ -87,10 +87,10 @@ template:
           failureThreshold: 24
           periodSeconds: 5
         resources:
-          # D58 (2026-10-22): requests sized to fit the two reachable workers; limits unchanged.
+          # Leave room for the runner on shared workers. DinD peaked at 271Mi over 15 days.
           requests:
-            cpu: 500m
-            memory: 2Gi
+            cpu: 400m
+            memory: 768Mi
             ephemeral-storage: 50Gi
           limits:
             cpu: '2'
