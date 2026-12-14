@@ -214,10 +214,12 @@ for stack in terraform/zitadel infrastructure/terraform infrastructure/terraform
 done
 terraform -chdir=infrastructure/modules fmt -check -recursive
 
-export TF_DATA_DIR="$data/terraform-zitadel-paperless"
-tofu -chdir=terraform/zitadel-paperless fmt -check -recursive
-tofu -chdir=terraform/zitadel-paperless init -backend=false -input=false -lockfile=readonly -no-color
-tofu -chdir=terraform/zitadel-paperless validate -no-color
+for stack in terraform/zitadel-paperless terraform/infisical; do
+  export TF_DATA_DIR="$data/${stack//\//-}"
+  tofu -chdir="$stack" fmt -check -recursive
+  tofu -chdir="$stack" init -backend=false -input=false -lockfile=readonly -no-color
+  tofu -chdir="$stack" validate -no-color
+done
 '''
 
 [tasks.tflint]

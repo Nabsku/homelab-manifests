@@ -1,0 +1,74 @@
+name: Infisical access
+
+on:
+  workflow_dispatch:
+    inputs:
+      approved_plan:
+        description: Leave blank to plan. To apply, paste the reviewed plan digest.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# B2 does not support S3 lockfiles. Serialize plans and applies for this state.
+concurrency:
+  group: infisical-opentofu
+  cancel-in-progress: false
+
+jobs:
+  infisical:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: infisical
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          install_args: opentofu
+          cache: false
+      - name: Plan or apply reviewed access changes
+        working-directory: terraform/infisical
+        shell: bash
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.B2_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          TF_VAR_infisical_state_passphrase: ${{ secrets.INFISICAL_STATE_PASSPHRASE }}
+          TF_VAR_project_id: ${{ vars.INFISICAL_PROJECT_ID }}
+          TF_VAR_eso_identity_id: ${{ vars.ESO_IDENTITY_ID }}
+          TF_VAR_eso_privilege_id: ${{ vars.ESO_PRIVILEGE_ID }}
+          INFISICAL_AUTH_METHOD: oidc
+          INFISICAL_MACHINE_IDENTITY_ID: ${{ vars.INFISICAL_PROVISIONER_ID }}
+          APPROVED_PLAN: ${{ inputs.approved_plan }}
+        run: |
+          set -euo pipefail
+          tofu init -input=false -lockfile=readonly
+          jwt=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=infisical" | jq -er '.value')
+          echo "::add-mask::$jwt"
+          export INFISICAL_AUTH_JWT="$jwt"
+          tofu plan -input=false -out=access.tfplan
+
+          # Only import unchanged resources. Later runs may update them in place.
+          # Bind approval to the commit and changes, not the randomized plan ciphertext.
+          digest=$(tofu show -json access.tfplan | jq -ceS --arg commit "$GITHUB_SHA" '
+            .resource_changes
+            | if any(.[]; .change.importing) then
+                if any(.[]; .change.actions != ["no-op"]) then error("Import must not change live access") else . end
+              elif any(.[]; .change.actions != ["no-op"] and .change.actions != ["update"]) then
+                error("Only in-place updates are permitted")
+              else . end
+            | {commit: $commit, changes: sort_by(.address)}
+          ' | sha256sum | cut -d " " -f1)
+          echo "Plan digest: $digest"
+          if [[ -z "$APPROVED_PLAN" ]]; then exit 0; fi
+          if [[ "$APPROVED_PLAN" != "$digest" ]]; then
+            echo "::error::Plan changed. Review the new plan before applying."
+            exit 1
+          fi
+          tofu apply -input=false access.tfplan
