@@ -16,29 +16,11 @@ variable "project_id" {
   type = string
 }
 
-variable "eso_identity_id" {
-  type = string
-}
-
-variable "eso_privilege_id" {
-  type = string
-}
-
-import {
-  to = infisical_project_scoped_identity.eso
-  id = "${var.project_id},${var.eso_identity_id}"
-}
-
 resource "infisical_project_scoped_identity" "eso" {
   project_id            = var.project_id
   name                  = "homelab-eso-jwt"
   roles                 = [{ role_slug = "no-access" }]
   has_delete_protection = true
-}
-
-import {
-  to = infisical_identity_jwt_auth.eso
-  id = var.eso_identity_id
 }
 
 resource "infisical_identity_jwt_auth" "eso" {
@@ -51,11 +33,6 @@ resource "infisical_identity_jwt_auth" "eso" {
   bound_audiences      = []
   access_token_ttl     = 600
   access_token_max_ttl = 600
-}
-
-import {
-  to = infisical_project_identity_specific_privilege.eso
-  id = "${var.project_id},${var.eso_identity_id},${var.eso_privilege_id}"
 }
 
 resource "infisical_project_identity_specific_privilege" "eso" {
