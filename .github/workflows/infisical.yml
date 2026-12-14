@@ -1,4 +1,4 @@
-name: Infisical access
+name: Infisical management
 
 on:
   workflow_dispatch:
@@ -7,6 +7,10 @@ on:
         description: Leave blank to plan. To apply, paste the reviewed plan digest.
         required: false
         type: string
+      approve_destroy:
+        description: Confirm deletes and replacements in the reviewed plan.
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,7 +36,7 @@ jobs:
         with:
           install_args: opentofu
           cache: false
-      - name: Plan or apply reviewed access changes
+      - name: Plan or apply reviewed changes
         working-directory: terraform/infisical
         shell: bash
         env:
@@ -43,6 +47,7 @@ jobs:
           INFISICAL_AUTH_METHOD: oidc
           INFISICAL_MACHINE_IDENTITY_ID: ${{ vars.INFISICAL_PROVISIONER_ID }}
           APPROVED_PLAN: ${{ inputs.approved_plan }}
+          APPROVE_DESTROY: ${{ inputs.approve_destroy }}
         run: |
           set -euo pipefail
           tofu init -input=false -lockfile=readonly
@@ -52,17 +57,8 @@ jobs:
           export INFISICAL_AUTH_JWT="$jwt"
           tofu plan -input=false -out=access.tfplan
 
-          # Only import unchanged resources. Later runs may update them in place.
           # Bind approval to the commit and changes, not the randomized plan ciphertext.
-          digest=$(tofu show -json access.tfplan | jq -ceS --arg commit "$GITHUB_SHA" '
-            .resource_changes
-            | if any(.[]; .change.importing) then
-                if any(.[]; .change.actions != ["no-op"]) then error("Import must not change live access") else . end
-              elif any(.[]; .change.actions != ["no-op"] and .change.actions != ["update"]) then
-                error("Only in-place updates are permitted")
-              else . end
-            | {commit: $commit, changes: sort_by(.address)}
-          ' | sha256sum | cut -d " " -f1)
+          digest=$(tofu show -json access.tfplan | jq -ceS -f review.jq | sha256sum | cut -d " " -f1)
           echo "Plan digest: $digest"
           if [[ -z "$APPROVED_PLAN" ]]; then exit 0; fi
           if [[ "$APPROVED_PLAN" != "$digest" ]]; then
