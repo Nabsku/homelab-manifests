@@ -220,6 +220,8 @@ for stack in terraform/zitadel-paperless terraform/infisical; do
   tofu -chdir="$stack" init -backend=false -input=false -lockfile=readonly -no-color
   tofu -chdir="$stack" validate -no-color
 done
+tofu -chdir=terraform/infisical test -no-color
+bash terraform/infisical/tests/review.sh
 '''
 
 [tasks.tflint]
