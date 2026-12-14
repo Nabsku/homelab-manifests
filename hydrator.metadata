@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "98ffc5799d9497d033b3edaa54fd271c3b759cc9",
+  "drySha": "6fcb90abd058e4ffd59748afe9d55d998439fdea",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-13T09:27:54Z",
-  "subject": "feat(cloudflared): isolate the public tunnel and gateway",
-  "body": "Allow only edge discovery and tunnel transport from the connector.\nKeep a single 404 response until an origin is explicitly authorized.\nUse import blocks to adopt the existing tunnel and its configuration.\n"
+  "date": "2026-12-14T08:14:18Z",
+  "subject": "fix(kubiosity-runners): lower DinD requests",
+  "body": "The runner and Docker sidecar requested 6 GiB and 1.5 CPUs together.\nNo shared worker could schedule the pod. A 15-day sample of 115\nsidecars showed a peak working set of 271 MiB.\n\nReserve 768 MiB and 400m CPU for DinD so the pod fits the available\ncapacity. Keep the runner requests and all limits unchanged.\n"
 }
