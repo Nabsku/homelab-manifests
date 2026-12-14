@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "56c688d4c9ecb6c7d33d32c3f0480a1b75dc70a6",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-11T22:19:48Z",
-  "subject": "feat(cnpg): switch over before updating the primary"
+  "drySha": "c99b98cdd55071178421cb09826e452b62bff36c",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-14T04:28:53Z",
+  "subject": "chore(deps): Update alpine/k8s Docker tag to v1.37.4"
 }
