@@ -1,5 +1,5 @@
 rbac:
-  # The Infisical store uses Universal Auth, not Kubernetes service account tokens.
+  # A namespaced Role limits TokenRequest to the Infisical ServiceAccount.
   serviceAccountTokenCreate: false
 image:
   repository: ghcr.io/nabsku/external-secrets
