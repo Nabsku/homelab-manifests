@@ -123,7 +123,7 @@ metadata:
     actions.github.com/cleanup-manager-role-binding: kubiosity-amd64-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: kubiosity-amd64-gha-rs-manager
     actions.github.com/cleanup-no-permission-service-account-name: kubiosity-amd64-gha-rs-no-permission
-    actions.github.com/values-hash: 63cf8256a61a73994a6e78de1b680546961312e58b9ac36913bf9db20759d75
+    actions.github.com/values-hash: 7c61623ba136cabc1482977a6b02c307cf5ba3985b06b83d56839c393370e82
   labels:
     actions.github.com/scale-set-name: kubiosity-amd64
     actions.github.com/scale-set-namespace: kubiosity-runners
@@ -296,9 +296,9 @@ spec:
               ephemeral-storage: 60Gi
               memory: 4Gi
             requests:
-              cpu: 500m
+              cpu: 400m
               ephemeral-storage: 50Gi
-              memory: 2Gi
+              memory: 768Mi
           restartPolicy: Always
           securityContext:
             privileged: true
