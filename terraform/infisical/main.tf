@@ -24,7 +24,7 @@ module "organization" {
   }
 
   folders = {
-    write_check = { project = "homelab", environment = "prod", path = "/", name = "tofu-check-59a83c2" }
+    write_check = { project = "homelab", environment = "prod", path = "/", name = "tofu-verified-59a83c2" }
   }
 
   identities = {
