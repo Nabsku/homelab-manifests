@@ -30,9 +30,10 @@ import {
 }
 
 resource "infisical_project_scoped_identity" "eso" {
-  project_id = var.project_id
-  name       = "homelab-eso-jwt"
-  roles      = [{ role_slug = "no-access" }]
+  project_id            = var.project_id
+  name                  = "homelab-eso-jwt"
+  roles                 = [{ role_slug = "no-access" }]
+  has_delete_protection = true
 }
 
 import {
