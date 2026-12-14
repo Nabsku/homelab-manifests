@@ -40,8 +40,6 @@ jobs:
           AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APPLICATION_KEY }}
           TF_VAR_infisical_state_passphrase: ${{ secrets.INFISICAL_STATE_PASSPHRASE }}
           TF_VAR_project_id: ${{ vars.INFISICAL_PROJECT_ID }}
-          TF_VAR_eso_identity_id: ${{ vars.ESO_IDENTITY_ID }}
-          TF_VAR_eso_privilege_id: ${{ vars.ESO_PRIVILEGE_ID }}
           INFISICAL_AUTH_METHOD: oidc
           INFISICAL_MACHINE_IDENTITY_ID: ${{ vars.INFISICAL_PROVISIONER_ID }}
           APPROVED_PLAN: ${{ inputs.approved_plan }}
