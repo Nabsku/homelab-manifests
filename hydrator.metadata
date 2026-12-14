@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "98ffc5799d9497d033b3edaa54fd271c3b759cc9",
+  "drySha": "233459b16d58711abbd6f0457894071bb50bbb96",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-13T09:27:54Z",
-  "subject": "feat(cloudflared): isolate the public tunnel and gateway",
-  "body": "Allow only edge discovery and tunnel transport from the connector.\nKeep a single 404 response until an origin is explicitly authorized.\nUse import blocks to adopt the existing tunnel and its configuration.\n"
+  "date": "2026-12-14T09:08:59Z",
+  "subject": "ci(validate): derive the ClusterSecretStore schema from the rendered CRD",
+  "body": "The catalog requires a stored JWT. Use the rendered v1 schema so\nkubeconform follows the Infisical patch and rejects unknown fields\nwithout a separate schema copy.\n"
 }
