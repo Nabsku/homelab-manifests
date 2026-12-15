@@ -1,0 +1,51 @@
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: burrito-management-egress
+# UniFi sees worker IPs after masquerading. Deny each mismatched identity
+# attribute separately, including pods without the runner label.
+specs:
+  - endpointSelector:
+      matchExpressions:
+        - key: k8s:io.kubernetes.pod.namespace
+          operator: NotIn
+          values: [burrito-services]
+    enableDefaultDeny:
+      egress: false
+    egressDeny:
+      - &unifi
+        toCIDR: ["192.168.4.1/32"]
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: TCP
+      - &proxmox
+        toCIDR: ["192.168.4.21/32", "192.168.4.22/32", "192.168.4.23/32"]
+        toPorts:
+          - ports:
+              - port: "8006"
+                protocol: TCP
+  - endpointSelector:
+      matchExpressions:
+        - key: k8s:io.cilium.k8s.policy.serviceaccount
+          operator: NotIn
+          values: [terraform-runner]
+    enableDefaultDeny:
+      egress: false
+    egressDeny: [*unifi, *proxmox]
+  - endpointSelector:
+      matchExpressions:
+        - key: k8s:homelab.wahner.dev/management-api
+          operator: NotIn
+          values: [unifi]
+    enableDefaultDeny:
+      egress: false
+    egressDeny: [*unifi]
+  - endpointSelector:
+      matchExpressions:
+        - key: k8s:homelab.wahner.dev/management-api
+          operator: NotIn
+          values: [proxmox]
+    enableDefaultDeny:
+      egress: false
+    egressDeny: [*proxmox]

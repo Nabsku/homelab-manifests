@@ -5,3 +5,4 @@ resources:
   - l2-announcement-policy.yaml
   - node-exporter-host-policy.yaml
   - control-plane-metrics-host-policy.yaml
+  - burrito-management-egress.yaml
