@@ -35,7 +35,7 @@ spec:
           type: Unconfined
       containers:
       - name: cilium-envoy
-        image: "quay.io/cilium/cilium-envoy:v1.40.2-1796867808-38ff25f51e3e6a1e152284e1a3af52471d391613@sha256:e96edd1fc85b9a94c97776b5379d1356584c16be9a31718907eb8bef5177123d"
+        image: "quay.io/cilium/cilium-envoy:v1.40.2-1797293076-949a91b781d89a6ace5f1df22190d86e4f80364d@sha256:2fe547beb6e3c4d606018d76896545167b6329cf9efb5892d3de5caa442c74db"
         imagePullPolicy: IfNotPresent
         command:
         - /usr/bin/cilium-envoy-starter
