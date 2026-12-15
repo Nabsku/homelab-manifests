@@ -14,7 +14,6 @@ helmCharts:
 resources:
   - storage-class.yaml
   - persistent-volume-claim.yaml
-  - persistent-volume-claim-downloads-v2.yaml
 patches:
   # Preserve the existing Deployment and Service selectors during chart adoption.
   - target:
