@@ -80,7 +80,7 @@ locals {
       address      = "10.10.10.21"
       mac_address  = "02:00:00:00:01:12"
       cpu_cores    = 6
-      memory_mb    = 16384
+      memory_mb    = 24576
       disk_size_gb = 500
       pci_mapping  = "pve1-igd"
       longhorn     = true
@@ -123,7 +123,7 @@ locals {
       address      = "10.10.10.23"
       mac_address  = "02:00:00:00:03:12"
       cpu_cores    = 6
-      memory_mb    = 16384
+      memory_mb    = 24576
       disk_size_gb = 500
       pci_mapping  = "pve3-gpu"
       pci_rom_file = "pve3-radeon-780m-6ddbbfc0.rom"
