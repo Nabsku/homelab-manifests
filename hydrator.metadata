@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d4c0aaf2c99641d58b2787a6d42eef91c44d8514",
+  "drySha": "cdd5346ab9b7be64c9f9697b1326078ef68553be",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-11T18:04:03Z",
-  "subject": "chore(platform): drop request sizing comments"
+  "date": "2026-12-15T08:11:28Z",
+  "subject": "feat(zitadel): keep Burrito's ZITADEL state encrypted in B2",
+  "body": "Burrito now runs the shared ZITADEL root with OpenTofu and reads its\nstate from homelab-zitadel/terraform.tfstate in nb-tofu-state instead\nof the HCP Terraform workspace. OpenTofu encrypts state and plans with\na passphrase from Infisical. B2 cannot lock state, so only Burrito may\nrun this root.\n"
 }
