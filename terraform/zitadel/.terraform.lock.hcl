@@ -1,7 +1,7 @@
-# This file is maintained automatically by "terraform init".
+# This file is maintained automatically by "tofu init".
 # Manual edits may be lost in future updates.
 
-provider "registry.terraform.io/zitadel/zitadel" {
+provider "registry.opentofu.org/zitadel/zitadel" {
   version     = "3.8.8"
   constraints = "3.8.8"
   hashes = [
