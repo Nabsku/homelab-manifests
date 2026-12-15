@@ -369,6 +369,11 @@
       "matchManagers": ["terraform"],
       "matchPackageNames": ["bpg/proxmox", "siderolabs/talos"],
       "groupName": "Talos infrastructure"
+    },
+    {
+      "description": "Require dashboard approval before opening Terraform provider PRs",
+      "matchDatasources": ["terraform-provider"],
+      "dependencyDashboardApproval": true
     }
   ],
   "customManagers": [
