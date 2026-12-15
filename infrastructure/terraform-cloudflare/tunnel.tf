@@ -42,6 +42,15 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "public" {
   }
 }
 
+variable "hooks_record_id" {
+  type = string
+}
+
+import {
+  to = cloudflare_dns_record.hooks
+  id = "${var.zone_id}/${var.hooks_record_id}"
+}
+
 resource "cloudflare_dns_record" "hooks" {
   zone_id = var.zone_id
   name    = local.hostname

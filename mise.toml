@@ -12,7 +12,6 @@ node = "26.15.0"
 "npm:renovate" = { version = "45.32.5", trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"] }
 opentofu = "1.13.11"
 "pipx:ansible-core" = "2.22.1"
-terraform = "1.17.2"
 tflint = "0.66.0"
 trivy = "0.77.0"
 yq = "4.55.1"
@@ -22,7 +21,7 @@ zizmor = "1.33.1"
 
 [tasks.validate]
 description = "Run every validation check"
-depends = ["one-document", "no-plan-archives", "commit-messages", "renovate-coverage", "kubeconform", "conftest", "kyverno", "argocd-health", "terraform", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
+depends = ["one-document", "no-plan-archives", "commit-messages", "renovate-coverage", "kubeconform", "conftest", "kyverno", "argocd-health", "opentofu", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
 
 [tasks.renovate-coverage]
 description = "Fail when an image, chart, action or tool pin is missing from Renovate's extracted dependencies"
@@ -199,27 +198,20 @@ done
 exit "$status"
 '''
 
-[tasks.terraform]
-description = "Check Terraform and OpenTofu formatting and validate each stack"
+[tasks.opentofu]
+description = "Check OpenTofu formatting and validate each root"
 shell = "bash -c"
 run = '''
 set -euo pipefail
 data="$(mktemp -d)"
 trap 'rm -rf "$data"' EXIT
-for stack in infrastructure/terraform-cloudflare; do
-  export TF_DATA_DIR="$data/${stack//\//-}"
-  terraform -chdir="$stack" fmt -check -recursive
-  terraform -chdir="$stack" init -backend=false -input=false -lockfile=readonly -no-color
-  terraform -chdir="$stack" validate -no-color
-done
-terraform -chdir=infrastructure/modules fmt -check -recursive
-
-for stack in infrastructure/terraform infrastructure/terraform-proxmox-access infrastructure/terraform-unifi terraform/zitadel terraform/zitadel-paperless terraform/infisical; do
+for stack in infrastructure/terraform infrastructure/terraform-cloudflare infrastructure/terraform-proxmox-access infrastructure/terraform-unifi terraform/zitadel terraform/zitadel-paperless terraform/infisical; do
   export TF_DATA_DIR="$data/${stack//\//-}"
   tofu -chdir="$stack" fmt -check -recursive
   tofu -chdir="$stack" init -backend=false -input=false -lockfile=readonly -no-color
   tofu -chdir="$stack" validate -no-color
 done
+tofu -chdir=infrastructure/modules fmt -check -recursive
 tofu -chdir=terraform/infisical test -no-color
 bash terraform/infisical/tests/review.sh
 '''

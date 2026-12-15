@@ -165,14 +165,14 @@
     {
       "description": "Update the Burrito chart, controller and runner images together",
       "matchFileNames": ["platform/burrito/**", "platform/burrito-services/**"],
-      "matchPackageNames": ["!hashicorp/terraform"],
+      "matchPackageNames": ["!opentofu/opentofu"],
       "groupName": "Burrito",
       "automerge": false
     },
     {
-      "description": "Keep the CI and Burrito runner Terraform versions together",
-      "matchDepNames": ["hashicorp/terraform", "terraform"],
-      "groupName": "Terraform",
+      "description": "Keep the CI and Burrito runner OpenTofu versions together",
+      "matchDepNames": ["opentofu/opentofu", "opentofu"],
+      "groupName": "OpenTofu",
       "automerge": false
     },
     {
@@ -369,11 +369,6 @@
       "matchManagers": ["terraform"],
       "matchPackageNames": ["bpg/proxmox", "siderolabs/talos"],
       "groupName": "Talos infrastructure"
-    },
-    {
-      "description": "Hold Terraform and HashiCorp provider updates until HashiCorp closes HCSEC-2026-64",
-      "matchPackageNames": ["terraform", "hashicorp/terraform", "hashicorp/tfe"],
-      "enabled": false
     }
   ],
   "customManagers": [
