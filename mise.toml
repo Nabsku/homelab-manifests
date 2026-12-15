@@ -206,7 +206,7 @@ run = '''
 set -euo pipefail
 data="$(mktemp -d)"
 trap 'rm -rf "$data"' EXIT
-for stack in infrastructure/terraform infrastructure/terraform-cloudflare infrastructure/terraform-proxmox-access; do
+for stack in infrastructure/terraform-cloudflare; do
   export TF_DATA_DIR="$data/${stack//\//-}"
   terraform -chdir="$stack" fmt -check -recursive
   terraform -chdir="$stack" init -backend=false -input=false -lockfile=readonly -no-color
@@ -214,7 +214,7 @@ for stack in infrastructure/terraform infrastructure/terraform-cloudflare infras
 done
 terraform -chdir=infrastructure/modules fmt -check -recursive
 
-for stack in infrastructure/terraform-unifi terraform/zitadel terraform/zitadel-paperless terraform/infisical; do
+for stack in infrastructure/terraform infrastructure/terraform-proxmox-access infrastructure/terraform-unifi terraform/zitadel terraform/zitadel-paperless terraform/infisical; do
   export TF_DATA_DIR="$data/${stack//\//-}"
   tofu -chdir="$stack" fmt -check -recursive
   tofu -chdir="$stack" init -backend=false -input=false -lockfile=readonly -no-color
