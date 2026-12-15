@@ -563,6 +563,10 @@ spec:
     env:
       - name: AWS_DEFAULT_REGION
         value: us-east-005
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
   retentionPolicy: 30d
 ---
 apiVersion: batch/v1
@@ -604,7 +608,7 @@ spec:
                 --selector='app.kubernetes.io/managed-by=Zitadel,app.kubernetes.io/instance=zitadel' \
                 --ignore-not-found=true
               echo "Cleanup completed"
-          image: docker.io/alpine/k8s:1.37.3@sha256:13dc944ef9f90986517337e9145e0f25457a825ff2b5c285e06252542326e5aa
+          image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
           imagePullPolicy: IfNotPresent
           name: zitadel-cleanup
           resources:
@@ -849,7 +853,7 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
-          image: docker.io/alpine/k8s:1.37.3@sha256:13dc944ef9f90986517337e9145e0f25457a825ff2b5c285e06252542326e5aa
+          image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
           imagePullPolicy: IfNotPresent
           name: zitadel-machinekey
           resources:
@@ -897,7 +901,7 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
-          image: docker.io/alpine/k8s:1.37.3@sha256:13dc944ef9f90986517337e9145e0f25457a825ff2b5c285e06252542326e5aa
+          image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
           imagePullPolicy: IfNotPresent
           name: zitadel-machine-pat
           resources:
@@ -1136,7 +1140,12 @@ spec:
       dataDurability: preferred
       method: any
       number: 1
+  primaryUpdateMethod: switchover
   primaryUpdateStrategy: unsupervised
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
   storage:
     size: 20Gi
     storageClass: longhorn-v2
