@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d3c98f6a21705e5642af97a68cdac3f2e040bf1a",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-15T01:52:08Z",
-  "subject": "chore(deps): Update docker.io/envoyproxy/ratelimit:master Docker digest to ab622df"
+  "drySha": "88f639da8700c018a4626a86fd367869ccf4c527",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-15T11:53:29Z",
+  "subject": "chore(zitadel): remove completed organization import"
 }

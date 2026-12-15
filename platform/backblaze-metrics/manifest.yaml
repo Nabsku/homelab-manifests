@@ -251,7 +251,7 @@ spec:
               value: ""
             - name: HOME
               value: /tmp
-          image: docker.io/amazon/aws-cli:2.43.5@sha256:a477f3b8652e42b846ef76636e4f2aa492c974e685952dba2b1060adb619fc45
+          image: docker.io/amazon/aws-cli:2.43.7@sha256:d0d11b429967af73a21ed2afddee8971b90bb87f395f3d1b1856cef428d42f24
           name: collector
           resources:
             requests:
