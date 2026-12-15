@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "ed47c053334842af642837bf73d445c3847f6728",
+  "drySha": "4a04a0a23768595881f4496141794ed9494f11fa",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-15T19:29:44Z",
-  "subject": "fix(burrito): allow the Proxmox CA ConfigMap in the services project"
+  "date": "2026-12-15T20:39:20Z",
+  "subject": "fix(burrito): preserve datastore trust when mounting the Proxmox CA"
 }
