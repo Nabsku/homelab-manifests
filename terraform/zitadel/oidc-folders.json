@@ -1,0 +1,13 @@
+{
+  "argocd": "ArgoCD",
+  "burrito": "Burrito",
+  "digarr": "Digarr",
+  "grafana": "Grafana",
+  "homepage": "Homepage",
+  "jellystat": "Jellystat",
+  "paperless": "Paperless",
+  "prometheus": "Prometheus",
+  "protect_stream": "ProtectStream",
+  "radarr": "Radarr",
+  "vaultsmith": "Vaultsmith"
+}

@@ -24,12 +24,20 @@ module "organization" {
   }
 
   identities = {
+    zitadel_writer = {
+      project = "homelab"
+      name    = "homelab-zitadel-writer"
+    }
     eso = {
       project               = "homelab"
       name                  = "homelab-eso-jwt"
       role                  = "no-access"
       has_delete_protection = true
     }
+  }
+
+  universal_auth = {
+    zitadel_writer = { ttl = 600 }
   }
 
   jwt_auth = {
@@ -44,6 +52,23 @@ module "organization" {
   }
 
   grants = {
+    zitadel_writer = {
+      project  = "homelab"
+      identity = "zitadel_writer"
+      slug     = "zitadel-oidc-writer"
+      permissions = [for app, folder in jsondecode(file("${path.module}/../zitadel/oidc-folders.json")) : {
+        action  = ["describeSecret", "create", "edit"]
+        subject = "secrets"
+        conditions = jsonencode({
+          environment = { "$eq" = "prod" }
+          secretPath  = { "$eq" = "/kubernetes/${folder}" }
+          secretName = { "$in" = concat(
+            ["${upper(app)}_OIDC_CLIENT_ID"],
+            app == "paperless" ? [] : ["${upper(app)}_OIDC_CLIENT_SECRET"]
+          ) }
+        })
+      }]
+    }
     eso = {
       project  = "homelab"
       identity = "eso"

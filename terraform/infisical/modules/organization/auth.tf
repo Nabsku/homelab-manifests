@@ -1,3 +1,17 @@
+variable "universal_auth" {
+  description = "Universal Auth access token lifetime in seconds, keyed by identity."
+  type        = map(object({ ttl = number }))
+  default     = {}
+}
+
+resource "infisical_identity_universal_auth" "this" {
+  for_each = var.universal_auth
+
+  identity_id          = local.identity_ids[each.key]
+  access_token_ttl     = each.value.ttl
+  access_token_max_ttl = each.value.ttl
+}
+
 variable "jwt_auth" {
   description = "JWT verification keyed by identity. TTLs are in seconds."
   type = map(object({
