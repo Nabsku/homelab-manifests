@@ -1,10 +1,9 @@
 locals {
-  talos_iso_url       = data.talos_image_factory_urls.cluster[0].urls.iso
+  talos_iso_url       = data.talos_image_factory_urls.cluster.urls.iso
   talos_iso_file_name = "talos-${local.bom.talos_configuration_version}-amd64.iso"
 }
 
 module "proxmox_pve1" {
-  count  = 1
   source = "./modules/proxmox-host"
 
   providers = {
@@ -21,7 +20,6 @@ module "proxmox_pve1" {
 }
 
 module "proxmox_pve2" {
-  count  = 1
   source = "./modules/proxmox-host"
 
   providers = {
@@ -38,7 +36,6 @@ module "proxmox_pve2" {
 }
 
 module "proxmox_pve3" {
-  count  = 1
   source = "./modules/proxmox-host"
 
   providers = {
@@ -52,4 +49,19 @@ module "proxmox_pve3" {
   bridge              = local.network.bridge
   vlan_id             = local.network.talos_vlan_id
   mtu                 = local.network.mtu
+}
+
+moved {
+  from = module.proxmox_pve1[0]
+  to   = module.proxmox_pve1
+}
+
+moved {
+  from = module.proxmox_pve2[0]
+  to   = module.proxmox_pve2
+}
+
+moved {
+  from = module.proxmox_pve3[0]
+  to   = module.proxmox_pve3
 }

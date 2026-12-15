@@ -57,7 +57,6 @@ locals {
   pve1_vm_paths = {
     controlplane = "/vms/111"
     worker       = "/vms/112"
-    bench        = "/vms/113"
   }
 }
 

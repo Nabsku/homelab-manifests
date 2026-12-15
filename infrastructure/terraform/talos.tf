@@ -8,8 +8,6 @@ locals {
 }
 
 resource "talos_image_factory_schematic" "cluster" {
-  count = 1
-
   schematic = yamlencode({
     customization = {
       systemExtensions = {
@@ -20,27 +18,23 @@ resource "talos_image_factory_schematic" "cluster" {
 }
 
 data "talos_image_factory_urls" "cluster" {
-  count = 1
-
   talos_version = local.bom.talos_configuration_version
-  schematic_id  = talos_image_factory_schematic.cluster[0].id
+  schematic_id  = talos_image_factory_schematic.cluster.id
   platform      = "metal"
   architecture  = "amd64"
 }
 
 resource "talos_machine_secrets" "cluster" {
-  count = 1
-
   talos_version = local.bom.talos_configuration_version
 }
 
 data "talos_machine_configuration" "node" {
-  for_each = local.cluster_nodes
+  for_each = local.nodes
 
   cluster_name       = "homenet"
   cluster_endpoint   = local.network.api_endpoint
   machine_type       = each.value.role
-  machine_secrets    = talos_machine_secrets.cluster[0].machine_secrets
+  machine_secrets    = talos_machine_secrets.cluster.machine_secrets
   talos_version      = local.bom.talos_configuration_version
   kubernetes_version = local.bom.kubernetes_version
 
@@ -238,9 +232,7 @@ removed {
 }
 
 resource "talos_machine_bootstrap" "cluster" {
-  count = 1
-
-  client_configuration = talos_machine_secrets.cluster[0].client_configuration
+  client_configuration = talos_machine_secrets.cluster.client_configuration
   endpoint             = local.control_plane_nodes[local.bootstrap_node_name].address
   node                 = local.control_plane_nodes[local.bootstrap_node_name].address
 
@@ -252,4 +244,19 @@ resource "talos_machine_bootstrap" "cluster" {
   }
 
   depends_on = [talos_machine.worker_pve1]
+}
+
+moved {
+  from = talos_image_factory_schematic.cluster[0]
+  to   = talos_image_factory_schematic.cluster
+}
+
+moved {
+  from = talos_machine_secrets.cluster[0]
+  to   = talos_machine_secrets.cluster
+}
+
+moved {
+  from = talos_machine_bootstrap.cluster[0]
+  to   = talos_machine_bootstrap.cluster
 }
