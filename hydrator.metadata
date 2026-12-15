@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "217e49104db414fcc57ff72007834d9e74e5db06",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-15T17:48:38Z",
-  "subject": "Merge pull request #559 from Nabsku/feat/kyverno-denial-alert",
-  "body": "feat(kube-prometheus-stack): warn on repeated Kyverno admission denials\n"
+  "drySha": "ed47c053334842af642837bf73d445c3847f6728",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-15T19:29:44Z",
+  "subject": "fix(burrito): allow the Proxmox CA ConfigMap in the services project"
 }
