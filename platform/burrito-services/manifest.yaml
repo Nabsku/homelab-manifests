@@ -127,8 +127,6 @@ spec:
             name: burrito-github-token
       - name: TF_VAR_proxmox_insecure_tls
         value: "false"
-      - name: SSL_CERT_DIR
-        value: /etc/proxmox-ca
     envFrom:
       - secretRef:
           name: foundation-terraform-inputs
@@ -138,9 +136,10 @@ spec:
         memory: 256Mi
     serviceAccountName: terraform-runner
     volumeMounts:
-      - mountPath: /etc/proxmox-ca
+      - mountPath: /etc/ssl/certs/proxmox-ca.crt
         name: proxmox-ca
         readOnly: true
+        subPath: proxmox-ca.crt
     volumes:
       - configMap:
           name: proxmox-ca
@@ -174,8 +173,6 @@ spec:
           secretKeyRef:
             key: TENV_GITHUB_TOKEN
             name: burrito-github-token
-      - name: SSL_CERT_DIR
-        value: /etc/proxmox-ca
     envFrom:
       - secretRef:
           name: proxmox-access-terraform-inputs
@@ -185,9 +182,10 @@ spec:
         memory: 256Mi
     serviceAccountName: terraform-runner
     volumeMounts:
-      - mountPath: /etc/proxmox-ca
+      - mountPath: /etc/ssl/certs/proxmox-ca.crt
         name: proxmox-ca
         readOnly: true
+        subPath: proxmox-ca.crt
     volumes:
       - configMap:
           name: proxmox-ca
