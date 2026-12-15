@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "079f1dda91fac49870ee3ab6979282d925e8b82f",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T16:39:55Z",
-  "subject": "feat(homepage): serve the background image locally",
-  "body": "Mount the background as a WebP from a ConfigMap at /app/public/images\ninstead of loading it from Wikimedia on every page view.\n"
+  "drySha": "84635a860d46a1379f3d22ecca4b56f122703240",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-15T21:01:09Z",
+  "subject": "Merge pull request #575 from Nabsku/fix/burrito-management-egress",
+  "body": "fix(burrito): restrict worker access to UniFi and Proxmox management APIs\n"
 }
