@@ -8,13 +8,13 @@ global:
           app.kubernetes.io/instance: argocd
   image:
     repository: quay.io/argoproj/argocd
-    tag: v3.6.6
+    tag: v3.6.7
 controller:
   extraArgs:
     - --hydration-processors=1
   image:
     repository: quay.io/argoproj/argocd
-    tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+    tag: v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
   resources:
     requests:
       cpu: 410m
@@ -22,7 +22,7 @@ controller:
 server:
   image:
     repository: quay.io/argoproj/argocd
-    tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+    tag: v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
   resources:
     requests:
       cpu: 10m
@@ -49,7 +49,7 @@ server:
 repoServer:
   image:
     repository: quay.io/argoproj/argocd
-    tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+    tag: v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
   resources:
     requests:
       cpu: 230m
@@ -62,7 +62,7 @@ repoServer:
 applicationSet:
   image:
     repository: quay.io/argoproj/argocd
-    tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+    tag: v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
   resources:
     requests:
       cpu: 45m
@@ -72,7 +72,7 @@ commitServer:
   enabled: true
   image:
     repository: quay.io/argoproj/argocd
-    tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+    tag: v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
   resources:
     requests:
       cpu: 380m
@@ -80,7 +80,7 @@ commitServer:
 redisSecretInit:
   image:
     repository: quay.io/argoproj/argocd
-    tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+    tag: v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
   resources:
     requests:
       cpu: 5m
@@ -493,7 +493,7 @@ notifications:
   enabled: true
   image:
     repository: quay.io/argoproj/argocd
-    tag: v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+    tag: v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
   resources:
     requests:
       cpu: 5m
