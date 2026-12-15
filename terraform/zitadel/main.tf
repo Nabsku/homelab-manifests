@@ -30,11 +30,6 @@ locals {
   EOT
 }
 
-import {
-  to = zitadel_organization.homelab
-  id = var.zitadel_org_id
-}
-
 resource "zitadel_organization" "homelab" {
   name = var.zitadel_org_name
 

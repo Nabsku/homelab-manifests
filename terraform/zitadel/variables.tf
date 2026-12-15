@@ -4,11 +4,6 @@ variable "zitadel_domain" {
   default     = "zitadel.apps.homeops.wahner.dev"
 }
 
-variable "zitadel_org_id" {
-  description = "ID of the existing homelab organization to import."
-  type        = string
-}
-
 variable "zitadel_org_name" {
   description = "Current name of the existing homelab organization."
   type        = string
