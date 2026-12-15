@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout 67fe55385f7f0b7ff17754fd1ac48fd572e45480
+git checkout 6860d6efaae6dcd2a5076f3046439bbe73d0bd7c
 kustomize build ./apps/radarr --enable-helm
 ```

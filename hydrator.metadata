@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "20a45d97042100bbe9a09adea012a5e0788bc012",
+  "drySha": "0b4e271e2a872578d04ad2ad7a39f0e3d1a25756",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-15T16:50:13Z",
-  "subject": "feat(burrito): authenticate OpenTofu release lookups with a GitHub token"
+  "date": "2026-12-15T13:41:06Z",
+  "subject": "chore(sabnzbd): retire the unused downloads claim"
 }

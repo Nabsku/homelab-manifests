@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "bfcae50b29dc2f447636cc83c984d3f1205a48e8",
+  "drySha": "9e0f995dc289db42715c7e841e907d778c73efa5",
   "commands": [
     "kustomize build ./platform/longhorn --enable-helm"
   ]
