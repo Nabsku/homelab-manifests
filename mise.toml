@@ -89,8 +89,9 @@ mkdir -p .cache/rendered
 scripts/render.sh .cache/rendered
 '''
 
-# Vendored schemas in schemas/ cover CRDs whose catalog copy is older than the installed release.
-# The catalog is pinned because later revisions use regex escapes that kubeconform cannot compile.
+# Schemas generated from the rendered CRDs match the installed releases, including patched CRDs.
+# The catalog covers CRDs that controllers install at runtime, such as Cilium's. It is pinned because
+# later revisions use regex escapes that kubeconform cannot compile.
 # Skipped kinds have no usable published schema.
 # Patch releases do not change the API, so the minor's .0 schemas cover every patch.
 [tasks.kubeconform]
@@ -100,25 +101,30 @@ shell = "bash -c"
 # The raw block keeps mise from expanding kubeconform's schema templates.
 run = '''{% raw %}
 set -euo pipefail
-# The catalog lacks the Infisical JWT patch. Close declared objects for strict validation.
-yq -e -o=json '
-  select(.kind == "CustomResourceDefinition" and .metadata.name == "clustersecretstores.external-secrets.io")
-  | .spec.versions[] | select(.name == "v1" and .served)
-  | .schema.openAPIV3Schema | select(.type == "object")
+rm -rf .cache/schemas
+mkdir -p .cache/schemas
+# One schema per served CRD version, with declared objects closed for strict validation.
+# x-kubernetes-group-version-kind names the file; validators ignore the extension.
+(cd .cache/schemas && yq -o=json --split-exp '."x-kubernetes-group-version-kind"[0] | .group + "_" + (.kind | downcase) + "_" + .version + ".json"' '
+  select(.kind == "CustomResourceDefinition")
+  | .spec as $crd
+  | .spec.versions[] | select(.served)
+  | .name as $version
+  | .schema.openAPIV3Schema
   | with(.. | select(has("properties"))
-            | select(.type == "object" and (has("additionalProperties") | not));
+            | select(.type == "object" and (has("additionalProperties") | not) and (has("x-kubernetes-preserve-unknown-fields") | not));
       .additionalProperties = false)
   | ."$schema" = "http://json-schema.org/draft-04/schema#"
-' .cache/rendered/platform-external-secrets.yaml > .cache/rendered/external-secrets.io_clustersecretstore_v1.json
+  | ."x-kubernetes-group-version-kind" = [{"group": $crd.group, "kind": $crd.names.kind, "version": $version}]
+' ../rendered/*.yaml)
 
 kubeconform \
   -strict \
   -summary \
   -kubernetes-version 1.37.0 \
-  -skip CustomResourceDefinition,ValidatingAdmissionPolicy,ValidatingAdmissionPolicyBinding,GatewayClass,Gateway,AutoscalingRunnerSet,ProxyClass,ProxyGroup,ProxyGroupPolicy,TerraformLayer,TerraformRepository \
+  -skip CustomResourceDefinition,ValidatingAdmissionPolicy,ValidatingAdmissionPolicyBinding \
   -schema-location default \
-  -schema-location '.cache/rendered/{{.Group}}_{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
-  -schema-location 'schemas/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+  -schema-location '.cache/schemas/{{.Group}}_{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
   -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/6ec4c804fcb9b0a90fec9dd468aa57b984be150a/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
   .cache/rendered/*.yaml platform/cilium/bootstrap/*.yaml
 {% endraw %}'''
