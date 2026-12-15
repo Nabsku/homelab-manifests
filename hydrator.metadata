@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "69374e2240f8cd627c89fa5654d47845658b1c4d",
+  "drySha": "443ae9f7f491d8793cb5dfba624fde7415054d87",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-15T11:01:40Z",
-  "subject": "refactor(burrito): name the webhook layer cloudflare-hooks"
+  "date": "2026-12-15T11:22:34Z",
+  "subject": "chore(cloudflare): remove completed webhook imports"
 }
