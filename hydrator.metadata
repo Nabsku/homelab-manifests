@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e856f97bccce84672007618d2902934ac6369322",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-13T10:12:47Z",
-  "subject": "feat(chaski): route signed GitHub pushes to Argo CD and Promoter",
-  "body": "Expose only POST /hooks/github on the public Gateway. Chaski verifies\nthe signature and repository before it forwards the original payload.\n\nSend main and production pushes to Argo CD. Promoter uses the previous\ncommit to find a proposal, so send it only per-app proposal pushes.\nRestrict its unsigned receiver to Chaski and keep polling as a fallback.\n"
+  "drySha": "53f3e0ab340102e32e46b51e5810db25b5faca95",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-15T01:52:39Z",
+  "subject": "chore(deps): Update quay.io/cilium/cilium-envoy Docker tag to v1.40.2-1797293076-949a91b781d89a6ace5f1df22190d86e4f80364d"
 }
