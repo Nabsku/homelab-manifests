@@ -26,6 +26,12 @@ spec:
     env:
       - name: TF_INPUT
         value: "0"
+      # Authenticates tenv's OpenTofu release lookups to avoid GitHub's anonymous rate limit.
+      - name: TENV_GITHUB_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: burrito-github-token
+            key: TENV_GITHUB_TOKEN
       - name: AWS_ACCESS_KEY_ID
         valueFrom:
           secretKeyRef:
