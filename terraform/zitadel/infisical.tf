@@ -1,0 +1,42 @@
+provider "infisical" {}
+
+locals {
+  infisical_project_id = "28c68ea0-5c43-431b-8bc1-1c54ff0905f9"
+  oidc_folders         = jsondecode(file("${path.module}/oidc-folders.json"))
+
+  # Paperless was imported, so ZITADEL cannot return its secret.
+  oidc_keys = merge([for app, folder in local.oidc_folders : {
+    for field in(app == "paperless" ? ["client_id"] : ["client_id", "client_secret"]) :
+    "${upper(app)}_OIDC_${upper(field)}" => {
+      app    = app
+      field  = field
+      folder = "/kubernetes/${folder}"
+    }
+  }]...)
+}
+
+resource "infisical_secret" "oidc" {
+  for_each = local.oidc_keys
+
+  workspace_id = local.infisical_project_id
+  env_slug     = "prod"
+  folder_path  = each.value.folder
+  name         = each.key
+  value_wo     = zitadel_application_oidc.this[each.value.app][each.value.field]
+  # Write-only imports start at 1. Increment the affected key on rotation.
+  value_wo_version = 1
+
+  lifecycle {
+    prevent_destroy = true
+    precondition {
+      condition     = try(length(zitadel_application_oidc.this[each.value.app][each.value.field]) > 0, false)
+      error_message = "Cannot publish an unavailable ZITADEL credential for ${each.key}."
+    }
+  }
+}
+
+import {
+  for_each = local.oidc_keys
+  to       = infisical_secret.oidc[each.key]
+  id       = "write-only:${local.infisical_project_id}:prod:${each.value.folder}:${each.key}"
+}
