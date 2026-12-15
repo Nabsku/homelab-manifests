@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "4a77e49643adee922f6c1027bf18277e705bcd75",
+  "drySha": "0b4e271e2a872578d04ad2ad7a39f0e3d1a25756",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-15T15:09:59Z",
-  "subject": "chore(gitops-promoter): size manager requests for measured usage"
+  "date": "2026-12-15T13:41:06Z",
+  "subject": "chore(sabnzbd): retire the unused downloads claim"
 }

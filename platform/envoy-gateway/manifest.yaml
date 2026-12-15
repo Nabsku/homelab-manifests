@@ -52572,7 +52572,7 @@ data:
       kubernetes:
         rateLimitDeployment:
           container:
-            image: docker.io/envoyproxy/ratelimit:master@sha256:9c95ef4ef960386da22238567e315c89dba2741462456e7148a94439d8797cbe
+            image: docker.io/envoyproxy/ratelimit:master@sha256:ab622dfd030189c3a83fba0fae7c2f23f3240a43461373cba35a9e15457ac332
           patch:
             type: StrategicMerge
             value:
