@@ -34,6 +34,9 @@ run "organization" {
     memberships = {
       ci = { project = "new", identity = "ci", roles = ["viewer"] }
     }
+    universal_auth = {
+      app = { ttl = 600 }
+    }
     oidc_auth = {
       ci = {
         issuer    = "https://issuer.example"
@@ -51,6 +54,14 @@ run "organization" {
         permissions = [{ subject = "secrets", action = ["describeSecret"], conditions = jsonencode({ environment = { "$eq" = "dev" } }) }]
       }
     }
+  }
+
+  assert {
+    condition = (
+      infisical_identity_universal_auth.this["app"].access_token_ttl == 600 &&
+      infisical_identity_universal_auth.this["app"].access_token_max_ttl == 600
+    )
+    error_message = "Renewal must not extend the configured Universal Auth token lifetime."
   }
 
   assert {
