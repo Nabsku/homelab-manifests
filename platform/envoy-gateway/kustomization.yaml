@@ -8,28 +8,22 @@ helmCharts:
     namespace: envoy-gateway-system
     valuesFile: values.yaml
     skipTests: true
+  # Gateway API (standard channel) and Envoy Gateway CRDs for the same release as gateway-helm.
+  - name: gateway-crds-helm
+    repo: oci://docker.io/envoyproxy
+    version: 1.10.1
+    releaseName: eg-crds
+    namespace: envoy-gateway-system
+    valuesInline:
+      crds:
+        gatewayAPI:
+          enabled: true
+          channel: standard
+        envoyGateway:
+          enabled: true
+    skipTests: true
 resources:
   - namespace.yaml
-  - gateway-api/customresourcedefinition-backendtlspolicies.gateway.networking.k8s.io.yaml
-  - gateway-api/customresourcedefinition-gatewayclasses.gateway.networking.k8s.io.yaml
-  - gateway-api/customresourcedefinition-gateways.gateway.networking.k8s.io.yaml
-  - gateway-api/customresourcedefinition-grpcroutes.gateway.networking.k8s.io.yaml
-  - gateway-api/customresourcedefinition-httproutes.gateway.networking.k8s.io.yaml
-  - gateway-api/customresourcedefinition-listenersets.gateway.networking.k8s.io.yaml
-  - gateway-api/customresourcedefinition-referencegrants.gateway.networking.k8s.io.yaml
-  - gateway-api/customresourcedefinition-tcproutes.gateway.networking.k8s.io.yaml
-  - gateway-api/customresourcedefinition-tlsroutes.gateway.networking.k8s.io.yaml
-  - gateway-api/customresourcedefinition-udproutes.gateway.networking.k8s.io.yaml
-  - gateway-api/validatingadmissionpolicy-safe-upgrades.gateway.networking.k8s.io.yaml
-  - gateway-api/validatingadmissionpolicybinding-safe-upgrades.gateway.networking.k8s.io.yaml
-  - envoy-gateway-crds/backends.gateway.envoyproxy.io.yaml
-  - envoy-gateway-crds/backendtrafficpolicies.gateway.envoyproxy.io.yaml
-  - envoy-gateway-crds/clienttrafficpolicies.gateway.envoyproxy.io.yaml
-  - envoy-gateway-crds/envoyextensionpolicies.gateway.envoyproxy.io.yaml
-  - envoy-gateway-crds/envoypatchpolicies.gateway.envoyproxy.io.yaml
-  - envoy-gateway-crds/envoyproxies.gateway.envoyproxy.io.yaml
-  - envoy-gateway-crds/httproutefilters.gateway.envoyproxy.io.yaml
-  - envoy-gateway-crds/securitypolicies.gateway.envoyproxy.io.yaml
   - envoy-proxy.yaml
   - envoy-proxy-tailscale.yaml
   - gatewayclass.yaml

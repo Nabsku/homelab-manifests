@@ -11,8 +11,8 @@ import tomllib
 
 DIGEST = re.compile(r"sha256:[a-f0-9]{64}")
 ACTION = re.compile(r"uses: [^@\s]+@([0-9a-f]{40})")
-# CRD bundles, dashboards and lock files carry digests that are not image pins.
-NOT_PINS = re.compile(r"(-crds/|\.json$|\.lock\.hcl$)")
+# Dashboards and lock files carry digests that are not image pins.
+NOT_PINS = re.compile(r"(\.json$|\.lock\.hcl$)")
 
 report = json.load(open(sys.argv[1]))
 digests, actions, charts, tools = set(), set(), set(), set()
