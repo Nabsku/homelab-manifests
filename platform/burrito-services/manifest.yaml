@@ -87,11 +87,6 @@ spec:
           secretKeyRef:
             key: TF_VAR_zitadel_state_passphrase
             name: zitadel-state
-      - name: TF_VAR_zitadel_org_id
-        valueFrom:
-          secretKeyRef:
-            key: TF_VAR_zitadel_org_id
-            name: zitadel-terraform-inputs
       - name: TF_VAR_zitadel_org_name
         valueFrom:
           secretKeyRef:
@@ -215,9 +210,6 @@ metadata:
   namespace: burrito-services
 spec:
   data:
-    - remoteRef:
-        key: /kubernetes/Burrito/ZITADEL_ORG_ID
-      secretKey: TF_VAR_zitadel_org_id
     - remoteRef:
         key: /kubernetes/Burrito/ZITADEL_ORG_NAME
       secretKey: TF_VAR_zitadel_org_name

@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "443ae9f7f491d8793cb5dfba624fde7415054d87",
+  "drySha": "88f639da8700c018a4626a86fd367869ccf4c527",
   "commands": [
     "kustomize build ./platform/burrito-services --enable-helm"
   ]
