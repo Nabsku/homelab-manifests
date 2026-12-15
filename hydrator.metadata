@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "a77b23ab4edab6b24df600a812f6f1ea10e68228",
+  "drySha": "0b4e271e2a872578d04ad2ad7a39f0e3d1a25756",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-15T14:07:00Z",
-  "subject": "feat(paperless): use native ZITADEL sign-in for readable profiles"
+  "date": "2026-12-15T13:41:06Z",
+  "subject": "chore(sabnzbd): retire the unused downloads claim"
 }
