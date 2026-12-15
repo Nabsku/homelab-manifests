@@ -63,7 +63,7 @@ resource "unifi_firewall_policy" "talos_allow_proxmox_node_exporter_replies" {
 }
 
 # New policies are appended after the Talos -> Internal block. Keep the
-# existing admin replies and the scrape allow ahead of it.
+# existing admin replies and explicit allows ahead of it.
 resource "unifi_firewall_zone_policy_order" "talos_internal_egress" {
   provider            = unifi-legacy
   source_zone_id      = unifi_firewall_zone.talos.id
@@ -72,6 +72,7 @@ resource "unifi_firewall_zone_policy_order" "talos_internal_egress" {
     unifi_firewall_policy.talos_allow_admin_tcp_responses.id,
     unifi_firewall_policy.talos_allow_admin_icmp_responses.id,
     unifi_firewall_policy.talos_allow_proxmox_node_exporter.id,
+    unifi_firewall_policy.burrito_api["proxmox"].id,
     unifi_firewall_policy.talos_block_internal_access.id,
   ]
 

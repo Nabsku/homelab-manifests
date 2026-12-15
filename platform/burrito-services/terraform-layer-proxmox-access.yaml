@@ -18,6 +18,9 @@ spec:
     onError:
       maxRetries: 0
   overrideRunnerSpec:
+    metadata:
+      labels:
+        homelab.wahner.dev/management-api: proxmox
     serviceAccountName: terraform-runner
     resources:
       requests:

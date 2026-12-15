@@ -18,6 +18,9 @@ spec:
     onError:
       maxRetries: 0
   overrideRunnerSpec:
+    metadata:
+      labels:
+        homelab.wahner.dev/management-api: unifi
     serviceAccountName: terraform-runner
     resources:
       requests:

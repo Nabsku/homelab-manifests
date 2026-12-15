@@ -14,6 +14,9 @@ spec:
   clusterResourceWhitelist:
     - group: cilium.io
       kind: CiliumClusterwideNetworkPolicy
+      name: burrito-management-egress
+    - group: cilium.io
+      kind: CiliumClusterwideNetworkPolicy
       name: control-plane-metrics-host
     - group: cilium.io
       kind: CiliumClusterwideNetworkPolicy
