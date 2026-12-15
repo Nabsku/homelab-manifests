@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "cc8db9ca99e4e6ff7f2de0d81c1b2529dfaf65a8",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-15T01:52:15Z",
-  "subject": "chore(deps): Update docker.io/library/docker:29.10.2-dind Docker digest to ff6bd2b"
+  "drySha": "88f639da8700c018a4626a86fd367869ccf4c527",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-15T11:53:29Z",
+  "subject": "chore(zitadel): remove completed organization import"
 }
