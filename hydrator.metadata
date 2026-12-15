@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e856f97bccce84672007618d2902934ac6369322",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-13T10:12:47Z",
-  "subject": "feat(chaski): route signed GitHub pushes to Argo CD and Promoter",
-  "body": "Expose only POST /hooks/github on the public Gateway. Chaski verifies\nthe signature and repository before it forwards the original payload.\n\nSend main and production pushes to Argo CD. Promoter uses the previous\ncommit to find a proposal, so send it only per-app proposal pushes.\nRestrict its unsigned receiver to Chaski and keep polling as a fallback.\n"
+  "drySha": "f77f03a332785f6fa64957fe34fe7067f6b72858",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-15T08:46:39Z",
+  "subject": "chore(deps): Update Hotio image rebuilds"
 }
