@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "f0b2a6ab2d91854413f0db2521fe245097e844e4",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-15T12:17:41Z",
-  "subject": "chore(deps): Update ghcr.io/home-operations/sabnzbd Docker tag to v5.2.0"
+  "drySha": "88f639da8700c018a4626a86fd367869ccf4c527",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-15T11:53:29Z",
+  "subject": "chore(zitadel): remove completed organization import"
 }
