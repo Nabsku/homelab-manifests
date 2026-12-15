@@ -26,19 +26,6 @@ resource "unifi_client" "item_192_168_188_150" {
   }
 }
 
-resource "unifi_client" "item_192_168_188_89" {
-  allow_existing         = true
-  blocked                = false
-  fixed_ip               = "192.168.188.89"
-  mac                    = "dc:a6:32:bd:2e:22"
-  site                   = "default"
-  skip_forget_on_destroy = false
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
 resource "unifi_client" "pve2" {
   allow_existing         = true
   blocked                = false
@@ -166,57 +153,6 @@ resource "unifi_device" "usw_flex_2_5g_5" {
   }
 }
 
-resource "unifi_dns_record" "gitlab_wahner_dev" {
-  provider    = unifi
-  enabled     = true
-  name        = "gitlab.wahner.dev"
-  port        = null
-  priority    = null
-  record_type = "A"
-  site        = "default"
-  ttl         = null
-  value       = "192.168.188.89"
-  weight      = null
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-resource "unifi_dns_record" "homer_wahner_dev" {
-  provider    = unifi
-  enabled     = true
-  name        = "homer.wahner.dev"
-  port        = null
-  priority    = null
-  record_type = "A"
-  site        = "default"
-  ttl         = null
-  value       = "192.168.188.89"
-  weight      = null
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-resource "unifi_dns_record" "pi_hole_wahner_dev" {
-  provider    = unifi
-  enabled     = true
-  name        = "pi-hole.wahner.dev"
-  port        = null
-  priority    = null
-  record_type = "A"
-  site        = "default"
-  ttl         = null
-  value       = "192.168.188.89"
-  weight      = null
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
 resource "unifi_dns_record" "pve2" {
   provider    = unifi
   enabled     = true
@@ -227,23 +163,6 @@ resource "unifi_dns_record" "pve2" {
   site        = "default"
   ttl         = null
   value       = "192.168.4.22"
-  weight      = null
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-resource "unifi_dns_record" "vault_wahner_dev" {
-  provider    = unifi
-  enabled     = true
-  name        = "vault.wahner.dev"
-  port        = null
-  priority    = null
-  record_type = "A"
-  site        = "default"
-  ttl         = null
-  value       = "192.168.188.89"
   weight      = null
 
   lifecycle {
