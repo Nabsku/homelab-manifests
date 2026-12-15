@@ -3,6 +3,65 @@ kind: TerraformLayer
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "0"
+  name: cloudflare-hooks
+  namespace: burrito-services
+spec:
+  branch: main
+  opentofu:
+    enabled: true
+  overrideRunnerSpec:
+    env:
+      - name: TF_INPUT
+        value: "0"
+      - name: AWS_ACCESS_KEY_ID
+        valueFrom:
+          secretKeyRef:
+            key: AWS_ACCESS_KEY_ID
+            name: cloudflare-terraform-inputs
+      - name: AWS_SECRET_ACCESS_KEY
+        valueFrom:
+          secretKeyRef:
+            key: AWS_SECRET_ACCESS_KEY
+            name: cloudflare-terraform-inputs
+      - name: TF_VAR_cloudflare_state_passphrase
+        valueFrom:
+          secretKeyRef:
+            key: TF_VAR_cloudflare_state_passphrase
+            name: cloudflare-terraform-inputs
+      - name: CLOUDFLARE_API_TOKEN
+        valueFrom:
+          secretKeyRef:
+            key: CLOUDFLARE_API_TOKEN
+            name: cloudflare-terraform-inputs
+      - name: TF_VAR_account_id
+        valueFrom:
+          secretKeyRef:
+            key: TF_VAR_account_id
+            name: cloudflare-terraform-inputs
+      - name: TF_VAR_zone_id
+        valueFrom:
+          secretKeyRef:
+            key: TF_VAR_zone_id
+            name: cloudflare-terraform-inputs
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+    serviceAccountName: terraform-runner
+  path: infrastructure/terraform-cloudflare
+  remediationStrategy:
+    autoApply: false
+    onError:
+      maxRetries: 0
+  repository:
+    name: homelab-manifests
+    namespace: burrito-services
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
   name: zitadel
   namespace: burrito-services
 spec:
@@ -28,11 +87,6 @@ spec:
           secretKeyRef:
             key: TF_VAR_zitadel_state_passphrase
             name: zitadel-state
-      - name: TF_VAR_zitadel_org_id
-        valueFrom:
-          secretKeyRef:
-            key: TF_VAR_zitadel_org_id
-            name: zitadel-terraform-inputs
       - name: TF_VAR_zitadel_org_name
         valueFrom:
           secretKeyRef:
@@ -83,6 +137,45 @@ kind: ExternalSecret
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-2"
+  name: cloudflare-terraform-inputs
+  namespace: burrito-services
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/Burrito/TOFU_STATE_CLOUDFLARE_S3_ACCESS_KEY_ID
+      secretKey: AWS_ACCESS_KEY_ID
+    - remoteRef:
+        key: /kubernetes/Burrito/TOFU_STATE_CLOUDFLARE_S3_SECRET_ACCESS_KEY
+      secretKey: AWS_SECRET_ACCESS_KEY
+    - remoteRef:
+        key: /kubernetes/Burrito/TOFU_STATE_CLOUDFLARE_PASSPHRASE
+      secretKey: TF_VAR_cloudflare_state_passphrase
+    - remoteRef:
+        key: /kubernetes/Burrito/CLOUDFLARE_API_TOKEN
+      secretKey: CLOUDFLARE_API_TOKEN
+    - remoteRef:
+        key: /kubernetes/Burrito/CLOUDFLARE_ACCOUNT_ID
+      secretKey: TF_VAR_account_id
+    - remoteRef:
+        key: /kubernetes/Burrito/CLOUDFLARE_ZONE_ID
+      secretKey: TF_VAR_zone_id
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: cloudflare-terraform-inputs
+    template:
+      type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
   name: zitadel-state
   namespace: burrito-services
 spec:
@@ -117,9 +210,6 @@ metadata:
   namespace: burrito-services
 spec:
   data:
-    - remoteRef:
-        key: /kubernetes/Burrito/ZITADEL_ORG_ID
-      secretKey: TF_VAR_zitadel_org_id
     - remoteRef:
         key: /kubernetes/Burrito/ZITADEL_ORG_NAME
       secretKey: TF_VAR_zitadel_org_name

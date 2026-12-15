@@ -75069,10 +75069,10 @@ spec:
   resources:
     limits:
       cpu: "1"
-      memory: 2Gi
+      memory: 2560Mi
     requests:
       cpu: 250m
-      memory: 512Mi
+      memory: 1792Mi
   retention: 15d
   retentionSize: 40GB
   routePrefix: /
