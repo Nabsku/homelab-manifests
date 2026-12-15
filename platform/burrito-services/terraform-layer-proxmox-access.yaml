@@ -34,11 +34,10 @@ spec:
           secretKeyRef:
             name: burrito-github-token
             key: TENV_GITHUB_TOKEN
-      - name: SSL_CERT_DIR
-        value: /etc/proxmox-ca
     volumeMounts:
       - name: proxmox-ca
-        mountPath: /etc/proxmox-ca
+        mountPath: /etc/ssl/certs/proxmox-ca.crt
+        subPath: proxmox-ca.crt
         readOnly: true
     volumes:
       - name: proxmox-ca
