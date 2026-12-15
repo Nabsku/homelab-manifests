@@ -1,5 +1,5 @@
 variable "proxmox_api_tokens" {
-  description = "Proxmox API tokens for pve2 and pve3, supplied out of band through TF_VAR_proxmox_api_tokens. The pve1 token comes from homelab-proxmox-access."
+  description = "Proxmox API tokens for pve1, pve2 and pve3, supplied out of band through TF_VAR_proxmox_api_tokens."
   type        = map(string)
   sensitive   = true
   default     = {}

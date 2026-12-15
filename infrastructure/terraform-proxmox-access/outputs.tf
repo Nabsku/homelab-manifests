@@ -4,7 +4,7 @@ output "pve1_apply_token_id" {
 }
 
 output "pve1_apply_token_value" {
-  description = "Sensitive token value, read by homelab-foundation through tfe_outputs."
+  description = "Sensitive token value, handed off to TF_VAR_proxmox_api_tokens in Infisical."
   value       = proxmox_user_token.pve1_apply.value
   sensitive   = true
 }
