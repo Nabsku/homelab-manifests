@@ -29,7 +29,6 @@ controllers:
             memory: 1Gi
         env:
           PAPERLESS_URL: https://paperless.apps.homeops.wahner.dev
-          PAPERLESS_BIND_ADDR: 127.0.0.1
           PAPERLESS_PROXY_SSL_HEADER: '["HTTP_X_FORWARDED_PROTO", "https"]'
           PAPERLESS_COOKIE_SECURE: "true"
           PAPERLESS_REDIS: redis://127.0.0.1:6379
@@ -52,21 +51,19 @@ controllers:
               secretKeyRef:
                 name: paperless
                 key: secret-key
-          # The proxy supplies the immutable OIDC subject, not a mutable email.
-          PAPERLESS_ENABLE_HTTP_REMOTE_USER: "true"
-          PAPERLESS_HTTP_REMOTE_USER_HEADER_NAME: HTTP_X_FORWARDED_USER
+          PAPERLESS_APPS: allauth.socialaccount.providers.openid_connect
+          PAPERLESS_SOCIALACCOUNT_PROVIDERS:
+            valueFrom:
+              secretKeyRef:
+                name: paperless
+                key: oidc-providers
           PAPERLESS_DISABLE_REGULAR_LOGIN: "true"
-          PAPERLESS_LOGOUT_REDIRECT_URL: /oauth2/sign_out
-          PAPERLESS_ADMIN_USER:
-            valueFrom:
-              secretKeyRef:
-                name: paperless
-                key: owner-subject
-          PAPERLESS_ADMIN_PASSWORD:
-            valueFrom:
-              secretKeyRef:
-                name: paperless
-                key: admin-password
+          PAPERLESS_REDIRECT_LOGIN_TO_SSO: "true"
+          PAPERLESS_SOCIAL_AUTO_SIGNUP: "true"
+          PAPERLESS_SESSION_COOKIE_AGE: "86400"
+        ports:
+          - name: http
+            containerPort: 8000
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -101,78 +98,14 @@ controllers:
             spec:
               exec:
                 command: [redis-cli, ping]
-      oidc-proxy:
-        image:
-          repository: quay.io/oauth2-proxy/oauth2-proxy
-          tag: v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
-        resources:
-          requests:
-            cpu: 5m
-            memory: 48Mi
-        args:
-          - --http-address=0.0.0.0:4180
-          - --provider=oidc
-          - --oidc-issuer-url=https://zitadel.apps.homeops.wahner.dev
-          - --redirect-url=https://paperless.apps.homeops.wahner.dev/oauth2/callback
-          - --cookie-secure=true
-          - --cookie-samesite=lax
-          - --cookie-expire=24h
-          - --email-domain=*
-          - --scope=openid email profile
-          - --code-challenge-method=S256
-          - --insecure-oidc-skip-nonce=false
-          - --upstream=http://127.0.0.1:8000/
-          - --reverse-proxy=true
-          - --skip-provider-button=true
-          - --pass-basic-auth=false
-          - --pass-user-headers=true
-          - --skip-auth-strip-headers=true
-          - --prefer-email-to-user=false
-          - --pass-access-token=false
-          - --pass-authorization-header=false
-          - --request-logging=false
-          - --auth-logging=false
-        env:
-          OAUTH2_PROXY_CLIENT_ID:
-            valueFrom:
-              secretKeyRef:
-                name: paperless
-                key: oidc-client-id
-          OAUTH2_PROXY_CLIENT_SECRET:
-            valueFrom:
-              secretKeyRef:
-                name: paperless
-                key: oidc-client-secret
-          OAUTH2_PROXY_COOKIE_SECRET:
-            valueFrom:
-              secretKeyRef:
-                name: paperless
-                key: cookie-secret
-        ports:
-          - name: proxy
-            containerPort: 4180
-        probes:
-          readiness:
-            enabled: true
-            custom: true
-            spec:
-              httpGet:
-                path: /ping
-                port: proxy
-        securityContext:
-          allowPrivilegeEscalation: false
-          readOnlyRootFilesystem: true
-          capabilities:
-            drop:
-              - ALL
 service:
   main:
     controller: main
     type: ClusterIP
     ports:
       http:
-        port: 4180
-        targetPort: proxy
+        port: 8000
+        targetPort: http
 persistence:
   data:
     type: persistentVolumeClaim
@@ -211,25 +144,31 @@ externalSecrets:
       name: paperless
       creationPolicy: Owner
       deletionPolicy: Retain
+      template:
+        data:
+          secret-key: '{{ .secretKey }}'
+          oidc-providers: >-
+            {"openid_connect":{"APPS":[{
+              "provider_id":"zitadel",
+              "name":"ZITADEL",
+              "client_id":{{ .clientID | toJson }},
+              "secret":{{ .clientSecret | toJson }},
+              "settings":{
+                "server_url":"https://zitadel.apps.homeops.wahner.dev",
+                "token_auth_method":"client_secret_basic",
+                "oauth_pkce_enabled":true
+              }
+            }]}}
     data:
-      - secretKey: secret-key
+      - secretKey: secretKey
         remoteRef:
           key: Paperless/PAPERLESS_SECRET_KEY
-      - secretKey: owner-subject
-        remoteRef:
-          key: Paperless/PAPERLESS_OWNER_SUBJECT
-      - secretKey: admin-password
-        remoteRef:
-          key: Paperless/PAPERLESS_ADMIN_PASSWORD
-      - secretKey: oidc-client-id
+      - secretKey: clientID
         remoteRef:
           key: Paperless/PAPERLESS_OIDC_CLIENT_ID
-      - secretKey: oidc-client-secret
+      - secretKey: clientSecret
         remoteRef:
           key: Paperless/PAPERLESS_OIDC_CLIENT_SECRET
-      - secretKey: cookie-secret
-        remoteRef:
-          key: Paperless/PAPERLESS_COOKIE_SECRET
 networkpolicies:
   main:
     type: native
@@ -263,7 +202,7 @@ networkpolicies:
                   gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
           ports:
             - protocol: TCP
-              port: 4180
+              port: 8000
       egress:
         - to:
             - namespaceSelector:
@@ -316,12 +255,6 @@ route:
         filters:
           - type: RequestHeaderModifier
             requestHeaderModifier:
-              # Django normalizes both dashes and underscores to underscores.
-              remove:
-                - X-Forwarded-User
-                - X_Forwarded-User
-                - X-Forwarded_User
-                - X_Forwarded_User
               set:
                 - name: X-Forwarded-Host
                   value: paperless.apps.homeops.wahner.dev

@@ -42,7 +42,7 @@ resource "zitadel_application_oidc" "paperless" {
   name                        = "Paperless-ngx"
   org_id                      = var.zitadel_org_id
   project_id                  = zitadel_project.paperless.id
-  redirect_uris               = ["${local.paperless_url}/oauth2/callback"]
+  redirect_uris               = ["${local.paperless_url}/accounts/oidc/zitadel/login/callback/"]
   post_logout_redirect_uris   = [local.paperless_url]
   response_types              = ["OIDC_RESPONSE_TYPE_CODE"]
   grant_types                 = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"]
