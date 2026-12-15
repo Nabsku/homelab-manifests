@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "233459b16d58711abbd6f0457894071bb50bbb96",
+  "drySha": "6860d6efaae6dcd2a5076f3046439bbe73d0bd7c",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-14T09:08:59Z",
-  "subject": "ci(validate): derive the ClusterSecretStore schema from the rendered CRD",
-  "body": "The catalog requires a stored JWT. Use the rendered v1 schema so\nkubeconform follows the Infisical patch and rejects unknown fields\nwithout a separate schema copy.\n"
+  "date": "2026-12-15T13:15:21Z",
+  "subject": "chore(media): drop legacy download mounts and pod affinity"
 }
