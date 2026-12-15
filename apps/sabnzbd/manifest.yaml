@@ -146,21 +146,6 @@ spec:
       storage: 2Gi
   storageClassName: longhorn-v2
 ---
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  labels:
-    homeops.wahner.dev/migration: sabnzbd-downloads-v2-20261114
-  name: sabnzbd-downloads-v2
-  namespace: sabnzbd
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 100Gi
-  storageClassName: longhorn-v2
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
