@@ -75,6 +75,16 @@ spec:
     enabled: true
   overrideRunnerSpec:
     env:
+      - name: INFISICAL_UNIVERSAL_AUTH_CLIENT_ID
+        valueFrom:
+          secretKeyRef:
+            key: INFISICAL_UNIVERSAL_AUTH_CLIENT_ID
+            name: zitadel-terraform-inputs
+      - name: INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
+        valueFrom:
+          secretKeyRef:
+            key: INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
+            name: zitadel-terraform-inputs
       - name: TF_INPUT
         value: "0"
       - name: TENV_GITHUB_TOKEN
@@ -244,6 +254,12 @@ metadata:
   namespace: burrito-services
 spec:
   data:
+    - remoteRef:
+        key: /kubernetes/Burrito/ZITADEL_INFISICAL_UNIVERSAL_AUTH_CLIENT_ID
+      secretKey: INFISICAL_UNIVERSAL_AUTH_CLIENT_ID
+    - remoteRef:
+        key: /kubernetes/Burrito/ZITADEL_INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
+      secretKey: INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
     - remoteRef:
         key: /kubernetes/Burrito/ZITADEL_ORG_NAME
       secretKey: TF_VAR_zitadel_org_name
