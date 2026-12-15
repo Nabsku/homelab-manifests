@@ -39,9 +39,3 @@ resource "infisical_secret" "oidc" {
     }
   }
 }
-
-import {
-  for_each = local.oidc_keys
-  to       = infisical_secret.oidc[each.key]
-  id       = "write-only:${local.infisical_project_id}:prod:${each.value.folder}:${each.key}"
-}
