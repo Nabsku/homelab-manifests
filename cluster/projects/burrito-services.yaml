@@ -12,6 +12,8 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: burrito-services
   namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
     - group: config.terraform.padok.cloud
       kind: TerraformLayer
     - group: config.terraform.padok.cloud
