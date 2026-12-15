@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "ec4569ef76f30c1676b00aacc8af64756aeca671",
+  "drySha": "8d32ac444a4fc6559ce85a6e52d4d5c809e0020c",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-12T21:45:30Z",
-  "subject": "perf(gitops): reduce background polling in Argo CD and Promoter"
+  "date": "2026-12-15T14:51:48Z",
+  "subject": "chore(prometheus): size memory requests and limits for observed usage"
 }
