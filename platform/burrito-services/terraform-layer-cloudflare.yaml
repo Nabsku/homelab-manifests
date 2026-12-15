@@ -1,0 +1,63 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  name: cloudflare
+  namespace: burrito-services
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  branch: main
+  path: infrastructure/terraform-cloudflare
+  repository:
+    name: homelab-manifests
+    namespace: burrito-services
+  opentofu:
+    enabled: true
+  remediationStrategy:
+    autoApply: false
+    onError:
+      maxRetries: 0
+  overrideRunnerSpec:
+    serviceAccountName: terraform-runner
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+    env:
+      - name: TF_INPUT
+        value: "0"
+      - name: AWS_ACCESS_KEY_ID
+        valueFrom:
+          secretKeyRef:
+            name: cloudflare-terraform-inputs
+            key: AWS_ACCESS_KEY_ID
+      - name: AWS_SECRET_ACCESS_KEY
+        valueFrom:
+          secretKeyRef:
+            name: cloudflare-terraform-inputs
+            key: AWS_SECRET_ACCESS_KEY
+      - name: TF_VAR_cloudflare_state_passphrase
+        valueFrom:
+          secretKeyRef:
+            name: cloudflare-terraform-inputs
+            key: TF_VAR_cloudflare_state_passphrase
+      - name: CLOUDFLARE_API_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: cloudflare-terraform-inputs
+            key: CLOUDFLARE_API_TOKEN
+      - name: TF_VAR_account_id
+        valueFrom:
+          secretKeyRef:
+            name: cloudflare-terraform-inputs
+            key: TF_VAR_account_id
+      - name: TF_VAR_zone_id
+        valueFrom:
+          secretKeyRef:
+            name: cloudflare-terraform-inputs
+            key: TF_VAR_zone_id
+      - name: TF_VAR_hooks_record_id
+        valueFrom:
+          secretKeyRef:
+            name: cloudflare-terraform-inputs
+            key: TF_VAR_hooks_record_id
