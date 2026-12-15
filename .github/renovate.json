@@ -176,7 +176,7 @@
       "automerge": false
     },
     {
-      "matchFileNames": ["terraform/zitadel/**", "terraform/zitadel-paperless/**"],
+      "matchFileNames": ["terraform/zitadel/**"],
       "groupName": "ZITADEL Terraform provider",
       "automerge": false
     },
