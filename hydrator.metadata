@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0b4e271e2a872578d04ad2ad7a39f0e3d1a25756",
+  "drySha": "4b8bc15cb52e6d77df427d54fbb70e8a127fdc77",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-15T13:41:06Z",
-  "subject": "chore(sabnzbd): retire the unused downloads claim"
+  "date": "2026-12-15T18:31:44Z",
+  "subject": "feat(burrito): supply Infisical credentials to the ZITADEL runner"
 }
