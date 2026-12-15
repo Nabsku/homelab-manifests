@@ -130,6 +130,9 @@ spec:
     envFrom:
       - secretRef:
           name: foundation-terraform-inputs
+    metadata:
+      labels:
+        homelab.wahner.dev/management-api: proxmox
     resources:
       requests:
         cpu: 50m
@@ -176,6 +179,9 @@ spec:
     envFrom:
       - secretRef:
           name: proxmox-access-terraform-inputs
+    metadata:
+      labels:
+        homelab.wahner.dev/management-api: proxmox
     resources:
       requests:
         cpu: 50m
@@ -222,6 +228,9 @@ spec:
     envFrom:
       - secretRef:
           name: unifi-terraform-inputs
+    metadata:
+      labels:
+        homelab.wahner.dev/management-api: unifi
     resources:
       requests:
         cpu: 50m

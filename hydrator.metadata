@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "4a04a0a23768595881f4496141794ed9494f11fa",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-15T20:39:20Z",
-  "subject": "fix(burrito): preserve datastore trust when mounting the Proxmox CA"
+  "drySha": "84635a860d46a1379f3d22ecca4b56f122703240",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-15T21:01:09Z",
+  "subject": "Merge pull request #575 from Nabsku/fix/burrito-management-egress",
+  "body": "fix(burrito): restrict worker access to UniFi and Proxmox management APIs\n"
 }
