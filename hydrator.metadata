@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "88f639da8700c018a4626a86fd367869ccf4c527",
+  "drySha": "a77b23ab4edab6b24df600a812f6f1ea10e68228",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-15T11:53:29Z",
-  "subject": "chore(zitadel): remove completed organization import"
+  "date": "2026-12-15T14:07:00Z",
+  "subject": "feat(paperless): use native ZITADEL sign-in for readable profiles"
 }
