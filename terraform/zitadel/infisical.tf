@@ -22,7 +22,9 @@ resource "infisical_secret" "oidc" {
   env_slug     = "prod"
   folder_path  = each.value.folder
   name         = each.key
-  value_wo     = zitadel_application_oidc.this[each.value.app][each.value.field]
+  # OpenTofu treats a sensitivity mark on an imported write-only field as an
+  # update. Strip it only at the provider boundary; value_wo never enters state.
+  value_wo = nonsensitive(zitadel_application_oidc.this[each.value.app][each.value.field])
   # Write-only imports start at 1. Increment the affected key on rotation.
   value_wo_version = 1
 
