@@ -124,7 +124,7 @@ locals {
 # tuppr owns the running Talos and Kubernetes versions. These resources only
 # apply machine configuration.
 resource "talos_machine" "cp_pve2" {
-  client_configuration            = talos_machine_secrets.cluster[0].client_configuration
+  client_configuration            = talos_machine_secrets.cluster.client_configuration
   machine_configuration           = data.talos_machine_configuration.node["cp-pve2"].machine_configuration
   endpoint                        = local.talos_endpoints["cp-pve2"]
   node                            = local.talos_endpoints["cp-pve2"]
@@ -132,7 +132,7 @@ resource "talos_machine" "cp_pve2" {
 }
 
 resource "talos_machine" "cp_pve3" {
-  client_configuration            = talos_machine_secrets.cluster[0].client_configuration
+  client_configuration            = talos_machine_secrets.cluster.client_configuration
   machine_configuration           = data.talos_machine_configuration.node["cp-pve3"].machine_configuration
   endpoint                        = local.talos_endpoints["cp-pve3"]
   node                            = local.talos_endpoints["cp-pve3"]
@@ -142,7 +142,7 @@ resource "talos_machine" "cp_pve3" {
 }
 
 resource "talos_machine" "cp_pve1" {
-  client_configuration            = talos_machine_secrets.cluster[0].client_configuration
+  client_configuration            = talos_machine_secrets.cluster.client_configuration
   machine_configuration           = data.talos_machine_configuration.node["cp-pve1"].machine_configuration
   endpoint                        = local.talos_endpoints["cp-pve1"]
   node                            = local.talos_endpoints["cp-pve1"]
@@ -152,7 +152,7 @@ resource "talos_machine" "cp_pve1" {
 }
 
 resource "talos_machine" "worker_pve2" {
-  client_configuration            = talos_machine_secrets.cluster[0].client_configuration
+  client_configuration            = talos_machine_secrets.cluster.client_configuration
   machine_configuration           = data.talos_machine_configuration.node["worker-pve2"].machine_configuration
   endpoint                        = local.talos_endpoints["worker-pve2"]
   node                            = local.talos_endpoints["worker-pve2"]
@@ -162,7 +162,7 @@ resource "talos_machine" "worker_pve2" {
 }
 
 resource "talos_machine" "worker_pve3" {
-  client_configuration            = talos_machine_secrets.cluster[0].client_configuration
+  client_configuration            = talos_machine_secrets.cluster.client_configuration
   machine_configuration           = data.talos_machine_configuration.node["worker-pve3"].machine_configuration
   endpoint                        = local.talos_endpoints["worker-pve3"]
   node                            = local.talos_endpoints["worker-pve3"]
@@ -172,7 +172,7 @@ resource "talos_machine" "worker_pve3" {
 }
 
 resource "talos_machine" "worker_pve1" {
-  client_configuration            = talos_machine_secrets.cluster[0].client_configuration
+  client_configuration            = talos_machine_secrets.cluster.client_configuration
   machine_configuration           = data.talos_machine_configuration.node["worker-pve1"].machine_configuration
   endpoint                        = local.talos_endpoints["worker-pve1"]
   node                            = local.talos_endpoints["worker-pve1"]
@@ -182,10 +182,10 @@ resource "talos_machine" "worker_pve1" {
 }
 
 resource "talos_machine" "worker_kata_pve3" {
-  client_configuration  = talos_machine_secrets.cluster[0].client_configuration
+  client_configuration  = talos_machine_secrets.cluster.client_configuration
   machine_configuration = data.talos_machine_configuration.node[local.kata_worker_name].machine_configuration
   # The control-plane API authenticates and proxies requests to the worker.
   endpoint                        = local.control_plane_nodes[local.bootstrap_node_name].address
-  node                            = local.cluster_nodes[local.kata_worker_name].address
+  node                            = local.nodes[local.kata_worker_name].address
   ignore_kubernetes_upgrade_drift = true
 }

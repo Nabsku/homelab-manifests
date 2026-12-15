@@ -54,96 +54,6 @@ resource "unifi_client" "pve2" {
   }
 }
 
-resource "unifi_client" "talos_cp1" {
-  allow_existing         = true
-  blocked                = false
-  fixed_ip               = "10.10.10.17"
-  local_dns_record       = "talos-cp1"
-  mac                    = "02:11:00:01:01:01"
-  name                   = "talos-cp1"
-  site                   = "default"
-  skip_forget_on_destroy = false
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-resource "unifi_client" "talos_cp2" {
-  allow_existing         = true
-  blocked                = false
-  fixed_ip               = "10.10.10.33"
-  local_dns_record       = "talos-cp2"
-  mac                    = "02:11:00:02:01:01"
-  name                   = "talos-cp2"
-  site                   = "default"
-  skip_forget_on_destroy = false
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-resource "unifi_client" "talos_cp3" {
-  allow_existing         = true
-  blocked                = false
-  fixed_ip               = "10.10.10.49"
-  local_dns_record       = "talos-cp3"
-  mac                    = "02:11:00:03:01:01"
-  name                   = "talos-cp3"
-  site                   = "default"
-  skip_forget_on_destroy = false
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-resource "unifi_client" "talos_w1" {
-  allow_existing         = true
-  blocked                = false
-  fixed_ip               = "10.10.10.18"
-  local_dns_record       = "talos-w1"
-  mac                    = "02:11:00:01:01:02"
-  name                   = "talos-w1"
-  site                   = "default"
-  skip_forget_on_destroy = false
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-resource "unifi_client" "talos_w2" {
-  allow_existing         = true
-  blocked                = false
-  fixed_ip               = "10.10.10.34"
-  local_dns_record       = "talos-w2"
-  mac                    = "02:11:00:02:01:02"
-  name                   = "talos-w2"
-  site                   = "default"
-  skip_forget_on_destroy = false
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
-resource "unifi_client" "talos_w3" {
-  allow_existing         = true
-  blocked                = false
-  fixed_ip               = "10.10.10.50"
-  local_dns_record       = "talos-w3"
-  mac                    = "02:11:00:03:01:02"
-  name                   = "talos-w3"
-  site                   = "default"
-  skip_forget_on_destroy = false
-
-  lifecycle {
-    prevent_destroy = true
-  }
-}
-
 resource "unifi_client_qos_rate" "overkill" {
   provider = unifi
   name     = "Overkill"
@@ -441,10 +351,6 @@ resource "unifi_firewall_policy" "talos_allow_admin_tcp" {
       "10.10.10.22/32",
       "10.10.10.23/32",
       "10.10.10.129/32",
-      # Disposable QuePaxa benchmark VMs (infrastructure/terraform/bench.tf).
-      "10.10.10.201/32",
-      "10.10.10.202/32",
-      "10.10.10.203/32",
     ]
     matching_target    = "IP"
     port_group_id      = unifi_firewall_group.talos_admin_tcp.id

@@ -30,33 +30,21 @@ locals {
   physical_hosts = {
     pve1 = {
       proxmox_node     = "pve1"
-      legacy_name      = null
       management_ip    = "192.168.4.21"
       iso_datastore_id = "local"
       vm_datastore_id  = "local-lvm"
-      identity_status  = "unverified"
-      switch_device    = null
-      switch_port      = null
     }
     pve2 = {
       proxmox_node     = "pve2"
-      legacy_name      = "master2"
       management_ip    = "192.168.4.22"
       iso_datastore_id = "local"
       vm_datastore_id  = "local-lvm"
-      identity_status  = "verified"
-      switch_device    = "USW Flex 2.5G 5"
-      switch_port      = 2
     }
     pve3 = {
       proxmox_node     = "pve3"
-      legacy_name      = null
       management_ip    = "192.168.4.23"
       iso_datastore_id = "local"
       vm_datastore_id  = "local-lvm"
-      identity_status  = "verified"
-      switch_device    = "USW Flex 2.5G 5"
-      switch_port      = 3
     }
   }
 
@@ -142,27 +130,24 @@ locals {
     }
   }
 
-  cluster_nodes = local.nodes
-
   control_plane_nodes = {
-    for name, node in local.cluster_nodes : name => node if node.role == "controlplane"
+    for name, node in local.nodes : name => node if node.role == "controlplane"
   }
 
   # Bootstrap is a stateful Talos resource. Keep its existing owner in the
   # topology instead of passing a host selector through a wrapper.
   bootstrap_node_name = "cp-pve3"
 
-  # Use the current guest address for the Talos API connection. Existing pve1
-  # VMs are in maintenance mode on their pre-configuration addresses; the
-  # machine configuration below moves them to the declared topology addresses.
+  # Reach the Talos API on the guest's current node-subnet address, falling
+  # back to the declared address before the guest agent reports one.
   vm_state = merge(
-    module.proxmox_pve1[0].vms,
-    module.proxmox_pve2[0].vms,
-    module.proxmox_pve3[0].vms,
+    module.proxmox_pve1.vms,
+    module.proxmox_pve2.vms,
+    module.proxmox_pve3.vms,
   )
 
   talos_endpoints = {
-    for name, node in local.cluster_nodes : name => try(
+    for name, node in local.nodes : name => try(
       [
         for address in flatten(local.vm_state[name].ipv4_addresses) : address
         if address != "127.0.0.1" && can(regex("^10\\.10\\.10\\.", address))
@@ -173,7 +158,7 @@ locals {
 
   nodes_by_host = {
     for host_name in keys(local.physical_hosts) : host_name => {
-      for node_name, node in local.cluster_nodes : node_name => node if node.host == host_name
+      for node_name, node in local.nodes : node_name => node if node.host == host_name
     }
   }
 }
