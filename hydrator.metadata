@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "233459b16d58711abbd6f0457894071bb50bbb96",
+  "drySha": "69374e2240f8cd627c89fa5654d47845658b1c4d",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-14T09:08:59Z",
-  "subject": "ci(validate): derive the ClusterSecretStore schema from the rendered CRD",
-  "body": "The catalog requires a stored JWT. Use the rendered v1 schema so\nkubeconform follows the Infisical patch and rejects unknown fields\nwithout a separate schema copy.\n"
+  "date": "2026-12-15T11:01:40Z",
+  "subject": "refactor(burrito): name the webhook layer cloudflare-hooks"
 }
