@@ -6,15 +6,15 @@ image:
     engine:
       registry: docker.io
       repository: longhornio/longhorn-engine
-      tag: v1.13.0@sha256:b0cc5090889d57705acd69c5106492992e84560170ac3bec4a1cc8dd3fe83ca6
+      tag: v1.13.1@sha256:292e7aedc43c47c5a8d2625b8ec84287cce455c1d864c8a869d0a10b38d0342d
     manager:
       registry: docker.io
       repository: longhornio/longhorn-manager
-      tag: v1.13.0@sha256:7372f3c59239e9a67c0017b3af32fabdf08c4dcc0631140161da9a47e3b142f0
+      tag: v1.13.1@sha256:3f09dedea6a8615ec696c934361d0c152494d1e6336da92e1f90d748b20e5ff9
     ui:
       registry: docker.io
       repository: longhornio/longhorn-ui
-      tag: v1.13.0@sha256:f22fb0254ae50195c1635ce428dfae26375956b3d7bd39640fae8fe33a236023
+      tag: v1.13.1@sha256:9fd7f90c9fbd2720b7ca8787833a10199271edae51b2cb4c8efd8e45daa87c97
     instanceManager:
       registry: docker.io
       repository: longhornio/longhorn-instance-manager
@@ -22,15 +22,15 @@ image:
     shareManager:
       registry: docker.io
       repository: longhornio/longhorn-share-manager
-      tag: v1.13.0@sha256:53950f78b7af38b8a943c298cd3020622191a4661a13036f69d83c154cc8690d
+      tag: v1.13.1@sha256:54a09fa3b02e19e6307ac2aaf7f6f03bd6b7ed0924efd45b8b2c7be72290ecba
     backingImageManager:
       registry: docker.io
       repository: longhornio/backing-image-manager
-      tag: v1.13.0@sha256:49779b9a8ab535f1e86d224f8e2eb5c2c3713b8f1783403fe00612a75de2b3b8
+      tag: v1.13.1@sha256:83cf117fd4e8d78cd6c1a671f879af6ca3d0fbed1e1ec05bda2b819f1f0fa97d
     supportBundleKit:
       registry: docker.io
       repository: longhornio/support-bundle-kit
-      tag: v1.1.3@sha256:1661e19524f7b466d8663f94958a35e2ff8e2d6cf3619b5a594ccc67a243980b
+      tag: v1.1.5@sha256:7a90628ce7191712f25e728c76e5d7bc3850a7712d846ec2e192c689e771f809
   csi:
     attacher:
       registry: docker.io
