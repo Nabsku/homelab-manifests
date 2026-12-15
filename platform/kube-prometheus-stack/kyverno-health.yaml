@@ -1,0 +1,33 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kyverno-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: kyverno.health
+      rules:
+        - alert: KyvernoAdmissionDenialsRepeating
+          # Rendered manifests are checked in CI. This catches objects that
+          # controllers create at runtime and that a policy keeps rejecting.
+          # Ignore isolated denials but catch retries spaced several minutes
+          # apart. Require the hourly count to stay elevated for 15 minutes.
+          expr: |
+            sum by (resource_namespace, resource_kind, resource_request_operation) (
+              increase(kyverno_admission_requests_total{request_allowed="false"}[1h])
+            ) >= 3
+          for: 15m
+          labels:
+            component: kyverno
+            severity: warning
+          annotations:
+            summary: Kyverno keeps denying {{ $labels.resource_kind }} {{ $labels.resource_request_operation }} requests in {{ $labels.resource_namespace }}
+            description: >-
+              Kyverno denied {{ $value | humanize }} {{ $labels.resource_kind }}
+              {{ $labels.resource_request_operation }} requests in
+              {{ $labels.resource_namespace }} over the last hour. Repeated
+              denials usually mean a controller creates objects at runtime that a
+              policy rejects. Find the rejected object and policy in the namespace
+              events, then fix the workload's configuration or adjust the policy.
