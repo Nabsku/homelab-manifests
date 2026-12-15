@@ -1,10 +1,16 @@
 name: Infisical management
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - terraform/infisical/**
+      - terraform/zitadel/oidc-folders.json
+      - .github/workflows/infisical.yml
   workflow_dispatch:
     inputs:
       approved_plan:
-        description: Leave blank to plan. To apply, paste the reviewed plan digest.
+        description: Leave blank to plan. For deletes or replacements, paste the reviewed digest.
         required: false
         type: string
       approve_destroy:
@@ -21,14 +27,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  infisical:
+  plan:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: infisical
     permissions:
       contents: read
       id-token: write
-    steps:
+    env:
+      APPROVED_PLAN: ${{ inputs.approved_plan }}
+      APPROVE_DESTROY: ${{ inputs.approve_destroy }}
+    outputs:
+      digest: ${{ steps.review.outputs.digest }}
+    steps: &review
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -37,6 +48,7 @@ jobs:
           install_args: opentofu
           cache: false
       - name: Plan or apply reviewed changes
+        id: review
         working-directory: terraform/infisical
         shell: bash
         env:
@@ -46,8 +58,7 @@ jobs:
           TF_VAR_project_id: ${{ vars.INFISICAL_PROJECT_ID }}
           INFISICAL_AUTH_METHOD: oidc
           INFISICAL_MACHINE_IDENTITY_ID: ${{ vars.INFISICAL_PROVISIONER_ID }}
-          APPROVED_PLAN: ${{ inputs.approved_plan }}
-          APPROVE_DESTROY: ${{ inputs.approve_destroy }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           tofu init -input=false -lockfile=readonly
@@ -58,11 +69,42 @@ jobs:
           tofu plan -input=false -out=access.tfplan
 
           # Bind approval to the commit and changes, not the randomized plan ciphertext.
-          digest=$(tofu show -json access.tfplan | jq -ceS -f review.jq | sha256sum | cut -d " " -f1)
+          review=$(tofu show -json access.tfplan | jq -ceS -f review.jq)
+          digest=$(sha256sum <<<"$review" | cut -d " " -f1)
           echo "Plan digest: $digest"
-          if [[ -z "$APPROVED_PLAN" ]]; then exit 0; fi
+          route=$(jq -er '
+            if any(.changes[]; .change.actions | index("delete")) then "manual"
+            elif any(.changes[]; .change.actions != ["no-op"] or .change.importing or .previous_address) then "review"
+            else "noop" end
+          ' <<<"$review")
+          case "$GITHUB_JOB:$route" in
+            plan:noop) exit 0 ;;
+            plan:review) echo "digest=$digest" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            plan:manual)
+              if [[ -z "$APPROVED_PLAN" ]]; then
+                echo "Dispatch manually with this digest and confirm deletes or replacements."
+                exit 0
+              fi ;;
+          esac
           if [[ "$APPROVED_PLAN" != "$digest" ]]; then
             echo "::error::Plan changed. Review the new plan before applying."
             exit 1
           fi
+          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+            echo "::error::main has advanced. Run a fresh plan on main."
+            exit 1
+          fi
           tofu apply -input=false access.tfplan
+
+  apply:
+    needs: plan
+    if: needs.plan.outputs.digest != ''
+    runs-on: ubuntu-latest
+    environment: infisical
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      APPROVED_PLAN: ${{ needs.plan.outputs.digest }}
+      APPROVE_DESTROY: "false"
+    steps: *review
