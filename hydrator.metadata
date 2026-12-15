@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "8d32ac444a4fc6559ce85a6e52d4d5c809e0020c",
+  "drySha": "0b4e271e2a872578d04ad2ad7a39f0e3d1a25756",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-15T14:51:48Z",
-  "subject": "chore(prometheus): size memory requests and limits for observed usage"
+  "date": "2026-12-15T13:41:06Z",
+  "subject": "chore(sabnzbd): retire the unused downloads claim"
 }
