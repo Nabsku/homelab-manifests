@@ -24,6 +24,16 @@ spec:
         cpu: 50m
         memory: 256Mi
     env:
+      - name: INFISICAL_UNIVERSAL_AUTH_CLIENT_ID
+        valueFrom:
+          secretKeyRef:
+            name: zitadel-terraform-inputs
+            key: INFISICAL_UNIVERSAL_AUTH_CLIENT_ID
+      - name: INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
+        valueFrom:
+          secretKeyRef:
+            name: zitadel-terraform-inputs
+            key: INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
       - name: TF_INPUT
         value: "0"
       # Authenticates tenv's OpenTofu release lookups to avoid GitHub's anonymous rate limit.
