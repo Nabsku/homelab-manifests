@@ -1,7 +1,7 @@
 apiVersion: config.terraform.padok.cloud/v1alpha1
 kind: TerraformLayer
 metadata:
-  name: cloudflare
+  name: cloudflare-hooks
   namespace: burrito-services
   annotations:
     argocd.argoproj.io/sync-wave: "0"
