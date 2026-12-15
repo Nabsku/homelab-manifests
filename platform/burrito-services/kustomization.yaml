@@ -4,7 +4,20 @@ resources:
   - external-secrets-externalsecret-burrito-github-token.yaml
   - external-secrets-externalsecret-cloudflare-terraform-inputs.yaml
   - terraform-layer-cloudflare-hooks.yaml
+  - external-secrets-externalsecret-foundation-terraform-inputs.yaml
+  - terraform-layer-foundation.yaml
+  - external-secrets-externalsecret-proxmox-access-terraform-inputs.yaml
+  - terraform-layer-proxmox-access.yaml
+  - external-secrets-externalsecret-unifi-terraform-inputs.yaml
+  - terraform-layer-unifi.yaml
   - external-secrets-externalsecret-zitadel-terraform-inputs.yaml
   - external-secrets-externalsecret-zitadel-state.yaml
   - terraform-repository.yaml
   - terraform-layer.yaml
+configMapGenerator:
+  - name: proxmox-ca
+    namespace: burrito-services
+    files:
+      - proxmox-ca.crt
+    options:
+      disableNameSuffixHash: true
