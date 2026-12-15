@@ -13,6 +13,7 @@ resources:
   - gitops-health.yaml
   - kubiosity-published-health-probe.yaml
   - kubiosity-health.yaml
+  - kyverno-health.yaml
   - longhorn-health.yaml
   - homelab-argocd-health-probe.yaml
   - homelab-grafana-health-probe.yaml
