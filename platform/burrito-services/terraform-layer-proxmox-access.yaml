@@ -1,0 +1,46 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  name: proxmox-access
+  namespace: burrito-services
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  branch: main
+  path: infrastructure/terraform-proxmox-access
+  repository:
+    name: homelab-manifests
+    namespace: burrito-services
+  opentofu:
+    enabled: true
+  remediationStrategy:
+    autoApply: false
+    onError:
+      maxRetries: 0
+  overrideRunnerSpec:
+    serviceAccountName: terraform-runner
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+    envFrom:
+      - secretRef:
+          name: proxmox-access-terraform-inputs
+    env:
+      - name: TF_INPUT
+        value: "0"
+      - name: TENV_GITHUB_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: burrito-github-token
+            key: TENV_GITHUB_TOKEN
+      - name: SSL_CERT_DIR
+        value: /etc/proxmox-ca
+    volumeMounts:
+      - name: proxmox-ca
+        mountPath: /etc/proxmox-ca
+        readOnly: true
+    volumes:
+      - name: proxmox-ca
+        configMap:
+          name: proxmox-ca
