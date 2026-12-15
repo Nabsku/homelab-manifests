@@ -28,6 +28,9 @@ resource "infisical_secret" "oidc" {
 
   lifecycle {
     prevent_destroy = true
+    # Infisical owns reminders. The provider imports an unset reminder as zero days.
+    ignore_changes = [secret_reminder]
+
     precondition {
       condition     = try(length(zitadel_application_oidc.this[each.value.app][each.value.field]) > 0, false)
       error_message = "Cannot publish an unavailable ZITADEL credential for ${each.key}."
