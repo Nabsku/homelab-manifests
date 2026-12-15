@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout b4615bbb043b398bd2c513a63e077dd2d06749ba
+git checkout c99b98cdd55071178421cb09826e452b62bff36c
 kustomize build ./platform/zitadel --enable-helm
 ```
