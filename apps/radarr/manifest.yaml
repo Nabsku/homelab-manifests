@@ -88,13 +88,6 @@ spec:
         app.kubernetes.io/instance: radarr
         app.kubernetes.io/name: radarr
     spec:
-      affinity:
-        podAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchLabels:
-                  app.kubernetes.io/name: sabnzbd
-              topologyKey: kubernetes.io/hostname
       automountServiceAccountToken: false
       containers:
         - args:
@@ -149,7 +142,7 @@ spec:
               value: "false"
             - name: RADARR__UPDATE__MECHANISM
               value: Docker
-          image: ghcr.io/hotio/radarr:release-7.0.3.10918@sha256:70100117aa2ac6c47e3d2ab56f4ec25e7b139737f2082d48fb803985b1d63c5f
+          image: ghcr.io/hotio/radarr:release-7.0.3.10918@sha256:58ab6945ec7fff65be992efac57ba66c651ebe670a74a5f732633a894ed93db6
           name: radarr
           ports:
             - containerPort: 7878
@@ -171,8 +164,6 @@ spec:
           volumeMounts:
             - mountPath: /config
               name: config
-            - mountPath: /downloads
-              name: downloads
             - mountPath: /media
               name: media
             - mountPath: /tmp
@@ -193,7 +184,7 @@ spec:
           command:
             - /bin/sh
             - -c
-          image: ghcr.io/hotio/radarr:release-7.0.3.10918@sha256:70100117aa2ac6c47e3d2ab56f4ec25e7b139737f2082d48fb803985b1d63c5f
+          image: ghcr.io/hotio/radarr:release-7.0.3.10918@sha256:58ab6945ec7fff65be992efac57ba66c651ebe670a74a5f732633a894ed93db6
           name: library-directory
           resources:
             requests:
@@ -221,9 +212,6 @@ spec:
         - name: config
           persistentVolumeClaim:
             claimName: radarr-config-v2
-        - name: downloads
-          persistentVolumeClaim:
-            claimName: sabnzbd-downloads-v2
         - name: media
           persistentVolumeClaim:
             claimName: media-library-v2

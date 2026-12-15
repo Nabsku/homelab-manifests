@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "02f108285f3393a767004a6ff1b669e045e6c55d",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-15T17:29:10Z",
-  "subject": "Merge pull request #550 from Nabsku/renovate/ci-storage",
-  "body": "chore(deps): Update docker.io/amazon/aws-cli Docker tag to v2.44.0\n"
+  "drySha": "0b4e271e2a872578d04ad2ad7a39f0e3d1a25756",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-15T13:41:06Z",
+  "subject": "chore(sabnzbd): retire the unused downloads claim"
 }
