@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e856f97bccce84672007618d2902934ac6369322",
+  "drySha": "4a77e49643adee922f6c1027bf18277e705bcd75",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-13T10:12:47Z",
-  "subject": "feat(chaski): route signed GitHub pushes to Argo CD and Promoter",
-  "body": "Expose only POST /hooks/github on the public Gateway. Chaski verifies\nthe signature and repository before it forwards the original payload.\n\nSend main and production pushes to Argo CD. Promoter uses the previous\ncommit to find a proposal, so send it only per-app proposal pushes.\nRestrict its unsigned receiver to Chaski and keep polling as a fallback.\n"
+  "date": "2026-12-15T15:09:59Z",
+  "subject": "chore(gitops-promoter): size manager requests for measured usage"
 }
