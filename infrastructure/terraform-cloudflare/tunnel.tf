@@ -7,24 +7,13 @@ variable "zone_id" {
 }
 
 locals {
-  tunnel_id = "ba1c93c7-c2e1-4bbf-974e-99de36f09a1e"
-  hostname  = "hooks.wahner.dev"
-}
-
-import {
-  to = cloudflare_zero_trust_tunnel_cloudflared.public
-  id = "${var.account_id}/${local.tunnel_id}"
+  hostname = "hooks.wahner.dev"
 }
 
 resource "cloudflare_zero_trust_tunnel_cloudflared" "public" {
   account_id = var.account_id
   name       = "homelab-public"
   config_src = "cloudflare"
-}
-
-import {
-  to = cloudflare_zero_trust_tunnel_cloudflared_config.public
-  id = "${var.account_id}/${local.tunnel_id}"
 }
 
 resource "cloudflare_zero_trust_tunnel_cloudflared_config" "public" {
@@ -40,15 +29,6 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "public" {
       { service = "http_status:404" }
     ]
   }
-}
-
-variable "hooks_record_id" {
-  type = string
-}
-
-import {
-  to = cloudflare_dns_record.hooks
-  id = "${var.zone_id}/${var.hooks_record_id}"
 }
 
 resource "cloudflare_dns_record" "hooks" {
