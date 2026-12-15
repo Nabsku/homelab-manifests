@@ -10,18 +10,6 @@ controllers:
     strategy: Recreate
     pod:
       automountServiceAccountToken: false
-      affinity:
-        podAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchExpressions:
-                  - key: app.kubernetes.io/name
-                    operator: In
-                    values:
-                      - sabnzbd
-                      - sonarr
-                      - radarr
-              topologyKey: kubernetes.io/hostname
       securityContext:
         fsGroup: 65534
         fsGroupChangePolicy: OnRootMismatch
@@ -119,13 +107,6 @@ persistence:
           - path: /config
         initialize:
           - path: /config
-  downloads:
-    type: persistentVolumeClaim
-    existingClaim: sabnzbd-downloads-v2
-    advancedMounts:
-      main:
-        sabnzbd:
-          - path: /downloads
   media:
     type: persistentVolumeClaim
     existingClaim: media-library-v2

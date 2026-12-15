@@ -18,13 +18,6 @@ controllers:
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
-      affinity:
-        podAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-          - labelSelector:
-              matchLabels:
-                app.kubernetes.io/name: sabnzbd
-            topologyKey: kubernetes.io/hostname
       dnsConfig:
         options:
         - name: ndots
@@ -109,13 +102,6 @@ persistence:
       main:
         sonarr:
         - path: /config
-  downloads:
-    type: persistentVolumeClaim
-    existingClaim: sabnzbd-downloads-v2
-    advancedMounts:
-      main:
-        sonarr:
-        - path: /downloads
   media:
     type: persistentVolumeClaim
     existingClaim: media-library-v2
