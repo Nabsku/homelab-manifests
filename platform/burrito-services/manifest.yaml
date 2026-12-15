@@ -13,6 +13,11 @@ spec:
     env:
       - name: TF_INPUT
         value: "0"
+      - name: TENV_GITHUB_TOKEN
+        valueFrom:
+          secretKeyRef:
+            key: TENV_GITHUB_TOKEN
+            name: burrito-github-token
       - name: AWS_ACCESS_KEY_ID
         valueFrom:
           secretKeyRef:
@@ -72,6 +77,11 @@ spec:
     env:
       - name: TF_INPUT
         value: "0"
+      - name: TENV_GITHUB_TOKEN
+        valueFrom:
+          secretKeyRef:
+            key: TENV_GITHUB_TOKEN
+            name: burrito-github-token
       - name: AWS_ACCESS_KEY_ID
         valueFrom:
           secretKeyRef:
@@ -131,6 +141,30 @@ spec:
     autoApply: true
   repository:
     url: https://github.com/Nabsku/homelab-manifests.git
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: burrito-github-token
+  namespace: burrito-services
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/Burrito/TENV_GITHUB_TOKEN
+      secretKey: TENV_GITHUB_TOKEN
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: burrito-github-token
+    template:
+      type: Opaque
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
