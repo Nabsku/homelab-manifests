@@ -56,8 +56,3 @@ spec:
           secretKeyRef:
             name: cloudflare-terraform-inputs
             key: TF_VAR_zone_id
-      - name: TF_VAR_hooks_record_id
-        valueFrom:
-          secretKeyRef:
-            name: cloudflare-terraform-inputs
-            key: TF_VAR_hooks_record_id
