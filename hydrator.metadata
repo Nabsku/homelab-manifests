@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e856f97bccce84672007618d2902934ac6369322",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-13T10:12:47Z",
-  "subject": "feat(chaski): route signed GitHub pushes to Argo CD and Promoter",
-  "body": "Expose only POST /hooks/github on the public Gateway. Chaski verifies\nthe signature and repository before it forwards the original payload.\n\nSend main and production pushes to Argo CD. Promoter uses the previous\ncommit to find a proposal, so send it only per-app proposal pushes.\nRestrict its unsigned receiver to Chaski and keep polling as a fallback.\n"
+  "drySha": "02f108285f3393a767004a6ff1b669e045e6c55d",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-15T17:29:10Z",
+  "subject": "Merge pull request #550 from Nabsku/renovate/ci-storage",
+  "body": "chore(deps): Update docker.io/amazon/aws-cli Docker tag to v2.44.0\n"
 }
