@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "4b8bc15cb52e6d77df427d54fbb70e8a127fdc77",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-15T18:31:44Z",
-  "subject": "feat(burrito): supply Infisical credentials to the ZITADEL runner"
+  "drySha": "217e49104db414fcc57ff72007834d9e74e5db06",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-15T17:48:38Z",
+  "subject": "Merge pull request #559 from Nabsku/feat/kyverno-denial-alert",
+  "body": "feat(kube-prometheus-stack): warn on repeated Kyverno admission denials\n"
 }
