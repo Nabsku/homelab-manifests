@@ -282,7 +282,8 @@ for side in base head; do
     mkdir -p "$out/$side/$app"
     # Secret values never reach the diff or its artifact.
     yq -i 'with(select(.kind == "Secret" and has("data")); .data[] = "redacted") | with(select(.kind == "Secret" and has("stringData")); .stringData[] = "redacted")' "$file"
-    (cd "$out/$side/$app" && yq --split-exp '.kind + "_" + (.metadata.namespace // "cluster") + "_" + .metadata.name' "$file")
+    # yq adds .yml only to names without a dot, so CRD names need it explicitly.
+    (cd "$out/$side/$app" && yq --split-exp '.kind + "_" + (.metadata.namespace // "cluster") + "_" + .metadata.name + ".yml"' "$file")
   done
 done
 (cd "$out" && diff -ruN base head >diff.patch) || true
