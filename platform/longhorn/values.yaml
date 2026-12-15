@@ -70,6 +70,8 @@ defaultBackupStore:
   backupTarget: s3://nb-hl-backups@us-east-005/longhorn/
   backupTargetCredentialSecret: longhorn-b2-backup
 csi:
+  # Talos keeps the default path. Setting it skips the kubelet detection pod.
+  kubeletRootDir: /var/lib/kubelet
   attacherReplicaCount: 2
   provisionerReplicaCount: 2
   resizerReplicaCount: 2
