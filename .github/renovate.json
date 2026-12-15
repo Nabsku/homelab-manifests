@@ -229,7 +229,7 @@
     },
     {
       "matchFileNames": ["platform/envoy-gateway/kustomization.yaml", "platform/envoy-gateway/values.yaml"],
-      "matchDepNames": ["gateway-helm", "envoyproxy/gateway"],
+      "matchDepNames": ["gateway-helm", "gateway-crds-helm", "envoyproxy/gateway"],
       "groupName": "Envoy Gateway",
       "automerge": false
     },
