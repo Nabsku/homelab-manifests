@@ -5,9 +5,8 @@ manager:
   resources:
     limits: null
     requests:
-      cpu: 10m
-      # Uses about 92Mi with 60 PromotionStrategies.
-      memory: 128Mi
+      cpu: 200m
+      memory: 320Mi
 metrics:
   kubeRbacProxy:
     image:
