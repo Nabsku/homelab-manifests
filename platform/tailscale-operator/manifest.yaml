@@ -7069,7 +7069,7 @@ spec:
             - name: CLIENT_SECRET_FILE
               value: /oauth/client_secret
             - name: PROXY_IMAGE
-              value: ghcr.io/tailscale/tailscale:v1.106.4@sha256:f35eb2bb8142b452a8f3bd04b163406200c3a28cb11437b539efdec9bad23a9c
+              value: ghcr.io/tailscale/tailscale:v1.106.6@sha256:b6f00ab1c0a8423591e587847c58ac21f64c043fc644a161a7f85791dbd94f45
             - name: PROXY_TAGS
               value: tag:k8s
             - name: APISERVER_PROXY
@@ -7086,7 +7086,7 @@ spec:
                   fieldPath: metadata.uid
             - name: OPERATOR_SHARED_ACME_ACCOUNT_KEY
               value: "false"
-          image: ghcr.io/tailscale/k8s-operator:v1.106.4@sha256:0851bb0029d3bdf9f94ce94f7f407ab12a5392630effb39a7158d1b63dfcf78a
+          image: ghcr.io/tailscale/k8s-operator:v1.106.6@sha256:b19cdc26d7e66fad97a70f1c79e332702bb116a835e473705a86a3f58b995580
           imagePullPolicy: IfNotPresent
           name: operator
           resources:

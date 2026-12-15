@@ -18,6 +18,8 @@ spec:
         - argocd
         - burrito-services
         - cert-manager
+        - chaski
+        - cloudflared
         - burrito-system
         - descheduler
         - github-runners
@@ -41,14 +43,15 @@ spec:
   provider:
     infisical:
       auth:
-        universalAuthCredentials:
-          clientId:
-            key: client-id
-            name: infisical-machine-identity
+        jwtAuthCredentials:
+          identityId:
+            key: id
+            name: infisical-jwt-identity
             namespace: external-secrets
-          clientSecret:
-            key: client-secret
-            name: infisical-machine-identity
+          serviceAccountRef:
+            audiences:
+              - infisical
+            name: infisical-jwt
             namespace: external-secrets
       hostAPI: https://app.infisical.com/api
       secretsScope:

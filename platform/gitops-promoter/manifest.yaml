@@ -10781,6 +10781,19 @@ spec:
   selector:
     control-plane: controller-manager
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gitops-promoter-webhook-receiver
+  namespace: promoter-system
+spec:
+  ports:
+    - port: 3333
+      protocol: TCP
+      targetPort: 3333
+  selector:
+    control-plane: controller-manager
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -11037,6 +11050,39 @@ spec:
     matchLabels:
       grafana.homeops.wahner.dev/instance: grafana
 ---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  name: controller-manager
+  namespace: promoter-system
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: chaski
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: chaski
+      ports:
+        - port: 3333
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - port: 8443
+  podSelector:
+    matchLabels:
+      control-plane: controller-manager
+  policyTypes:
+    - Ingress
+---
 apiVersion: promoter.argoproj.io/v1alpha1
 kind: ControllerConfiguration
 metadata:
@@ -11075,7 +11121,7 @@ spec:
               fastDelay: 1s
               maxFastAttempts: 3
               slowDelay: 5m
-      requeueDuration: 1m
+      requeueDuration: 5m
   changeTransferPolicyHistory:
     workQueue:
       maxConcurrentReconciles: 5
