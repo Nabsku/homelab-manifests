@@ -1,5 +1,5 @@
 # The community provider appends new policies and cannot set their index. Keep
-# DHCP, ICMP, DNS and Protect RTSPS ahead of the Talos -> Gateway catch-all block.
+# explicit allows ahead of the Talos -> Gateway catch-all block.
 # The pinned provider cannot configure individual ICMPv6 types. Restrict
 # control traffic to the gateway's link-local and NDP/RA multicast addresses,
 # not global destinations, other VLANs or the Internet.
@@ -43,6 +43,7 @@ resource "unifi_firewall_zone_policy_order" "talos_gateway_egress" {
     unifi_firewall_policy.talos_allow_icmp_to_gateway.id,
     unifi_firewall_policy.talos_allow_dns_to_gateway.id,
     unifi_firewall_policy.talos_allow_protect_rtsps.id,
+    unifi_firewall_policy.burrito_api["unifi"].id,
     unifi_firewall_policy.talos_block_other_gateway_access.id,
   ]
 

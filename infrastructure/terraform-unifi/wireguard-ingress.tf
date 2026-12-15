@@ -65,6 +65,7 @@ resource "unifi_firewall_zone_policy_order" "talos_internal_ingress" {
     unifi_firewall_policy.talos_allow_admin_tcp.id,
     unifi_firewall_policy.talos_allow_admin_icmp.id,
     unifi_firewall_policy.talos_allow_proxmox_node_exporter_replies.id,
+    unifi_firewall_policy.burrito_proxmox_replies.id,
     unifi_firewall_policy.talos_block_other_internal_ingress.id,
   ]
 
