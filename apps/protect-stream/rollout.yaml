@@ -1,0 +1,46 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: protect-stream
+  namespace: protect-stream
+spec:
+  replicas: 1
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: protect-stream
+    scaleDown: onsuccess
+  strategy:
+    canary:
+      stableService: protect-stream
+      canaryService: protect-stream-canary
+      trafficRouting:
+        plugins:
+          argoproj-labs/gatewayAPI:
+            namespace: envoy-gateway-system
+            httpRoutes:
+              - name: protect-stream
+      steps:
+        - setCanaryScale:
+            replicas: 1
+        - analysis:
+            templates:
+              - templateName: canary-health
+        - setWeight: 10
+        - analysis:
+            templates:
+              - templateName: canary-health
+              - templateName: canary-metrics
+            args:
+              - name: hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+        - setWeight: 50
+        - analysis:
+            templates:
+              - templateName: canary-health
+              - templateName: canary-metrics
+            args:
+              - name: hash
+                valueFrom:
+                  podTemplateHashValue: Latest

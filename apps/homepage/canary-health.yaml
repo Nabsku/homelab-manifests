@@ -1,0 +1,14 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: canary-health
+  namespace: homepage
+spec:
+  metrics:
+    - name: direct-health
+      count: 3
+      interval: 10s
+      successCondition: result == "up"
+      provider:
+        web:
+          url: http://homepage-canary.homepage.svc.cluster.local:3000/api/healthcheck

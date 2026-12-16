@@ -38,7 +38,7 @@ controllers:
           HOSTNAME: 0.0.0.0
           HOME: /tmp
           LOG_TARGETS: stdout
-          HOMEPAGE_ALLOWED_HOSTS: homepage.apps.homeops.wahner.dev
+          HOMEPAGE_ALLOWED_HOSTS: homepage.apps.homeops.wahner.dev,homepage-canary.homepage.svc.cluster.local:3000
           HOMEPAGE_AUTH_ENABLED: "true"
           HOMEPAGE_EXTERNAL_URL: https://homepage.apps.homeops.wahner.dev
           HOMEPAGE_OIDC_ISSUER: https://zitadel.apps.homeops.wahner.dev
@@ -603,6 +603,12 @@ networkpolicies:
     rules:
       ingress:
         - from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: argo-rollouts
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: argo-rollouts
             - namespaceSelector:
                 matchLabels:
                   kubernetes.io/metadata.name: envoy-gateway-system

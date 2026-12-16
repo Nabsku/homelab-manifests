@@ -1,0 +1,46 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: homepage
+  namespace: homepage
+spec:
+  replicas: 1
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: homepage
+    scaleDown: onsuccess
+  strategy:
+    canary:
+      stableService: homepage
+      canaryService: homepage-canary
+      trafficRouting:
+        plugins:
+          argoproj-labs/gatewayAPI:
+            namespace: envoy-gateway-system
+            httpRoutes:
+              - name: homepage
+      steps:
+        - setCanaryScale:
+            replicas: 1
+        - analysis:
+            templates:
+              - templateName: canary-health
+        - setWeight: 10
+        - analysis:
+            templates:
+              - templateName: canary-health
+              - templateName: canary-metrics
+            args:
+              - name: hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+        - setWeight: 50
+        - analysis:
+            templates:
+              - templateName: canary-health
+              - templateName: canary-metrics
+            args:
+              - name: hash
+                valueFrom:
+                  podTemplateHashValue: Latest

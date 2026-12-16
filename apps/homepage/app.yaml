@@ -1,3 +1,23 @@
 name: homepage
 # Canary for automatic promotion: stateless, and an outage only hides the dashboard.
 promotion: auto
+spec:
+  syncPolicy:
+    syncOptions:
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: homepage
+      jsonPointers:
+        - /spec/replicas
+    - group: ""
+      kind: Service
+      jqPathExpressions:
+        - .spec.selector."rollouts-pod-template-hash"
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: homepage
+      jsonPointers:
+        - /spec/rules/0/backendRefs/0/weight
+        - /spec/rules/0/backendRefs/1/weight
