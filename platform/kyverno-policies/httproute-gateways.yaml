@@ -32,12 +32,13 @@ spec:
           !has(r.filters) && size(r.?matches.orValue([])) == 1 && r.matches.all(m,
             m.?method.orValue('') == 'POST' && has(m.path) &&
             m.path.?type.orValue('') == 'Exact' && m.path.?value.orValue('') == '/hooks/github') &&
-          size(r.?backendRefs.orValue([])) == 1 && r.backendRefs.all(b,
+          r.?backendRefs.orValue([]).map(b, b.name) in [['chaski'], ['chaski', 'chaski-canary']] &&
+          r.backendRefs.all(b,
             !has(b.filters) && b.?group.orValue('') == '' && b.?kind.orValue('Service') == 'Service' &&
-            b.?namespace.orValue('chaski') == 'chaski' && b.name == 'chaski' && b.?port.orValue(0) == 8080)) :
+            b.?namespace.orValue('chaski') == 'chaski' && b.?port.orValue(0) == 8080)) :
         variables.scope == '' ? ('homelab' in variables.parents && 'homelab-tailscale' in variables.parents) :
         variables.scope == 'lan-only' ? 'homelab' in variables.parents :
         variables.scope == 'tailnet-only' ? 'homelab-tailscale' in variables.parents : false
       messageExpression: >-
-        'homelab-public' in variables.parents ? 'Only chaski/github may route POST /hooks/github on hooks.wahner.dev to the chaski Service.' :
+        'homelab-public' in variables.parents ? 'Only chaski/github may route POST /hooks/github on hooks.wahner.dev to the Chaski Services.' :
         'An HTTPRoute attaches to homelab and homelab-tailscale, or sets homelab.wahner.dev/route-scope to lan-only or tailnet-only. Scope: "' + variables.scope + '", parents: ' + variables.parents.join(', ')
