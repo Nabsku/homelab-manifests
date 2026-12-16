@@ -571,7 +571,9 @@ spec:
           namespace: protect-stream
           port: 8080
           weight: 100
-        - name: protect-stream-canary
+        - group: ""
+          kind: Service
+          name: protect-stream-canary
           namespace: protect-stream
           port: 8080
           weight: 0
