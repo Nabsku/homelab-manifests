@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "56c688d4c9ecb6c7d33d32c3f0480a1b75dc70a6",
+  "drySha": "247c6a447c15c71c4e6ee08ea699ad02912acb8f",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-11T22:19:48Z",
-  "subject": "feat(cnpg): switch over before updating the primary"
+  "date": "2026-12-16T10:25:12Z",
+  "subject": "chore(homepage): annotate the Deployment to exercise auto-promotion"
 }
