@@ -1,0 +1,7 @@
+{
+  "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
+  "drySha": "c42f840063409d81c3d01206f811e3d51cdaaa1e",
+  "commands": [
+    "kustomize build ./platform/chaski --enable-helm"
+  ]
+}
