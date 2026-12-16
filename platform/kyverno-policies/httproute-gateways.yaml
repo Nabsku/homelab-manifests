@@ -32,10 +32,12 @@ spec:
           !has(r.filters) && size(r.?matches.orValue([])) == 1 && r.matches.all(m,
             m.?method.orValue('') == 'POST' && has(m.path) &&
             m.path.?type.orValue('') == 'Exact' && m.path.?value.orValue('') == '/hooks/github') &&
-          r.?backendRefs.orValue([]).map(b, b.name) in [['chaski'], ['chaski', 'chaski-canary']] &&
+          size(r.?backendRefs.orValue([])) in [1, 2] &&
+          r.backendRefs[0].name == object.metadata.namespace &&
+          (size(r.backendRefs) == 1 || r.backendRefs[1].name == r.backendRefs[0].name + '-canary') &&
           r.backendRefs.all(b,
             !has(b.filters) && b.?group.orValue('') == '' && b.?kind.orValue('Service') == 'Service' &&
-            b.?namespace.orValue('chaski') == 'chaski' && b.?port.orValue(0) == 8080)) :
+            b.?namespace.orValue(object.metadata.namespace) == object.metadata.namespace && b.?port.orValue(0) == 8080)) :
         variables.scope == '' ? ('homelab' in variables.parents && 'homelab-tailscale' in variables.parents) :
         variables.scope == 'lan-only' ? 'homelab' in variables.parents :
         variables.scope == 'tailnet-only' ? 'homelab-tailscale' in variables.parents : false
