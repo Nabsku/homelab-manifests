@@ -331,7 +331,7 @@ spec:
     enabled: true
     version: 1.13.11
   remediationStrategy:
-    autoApply: true
+    autoApply: false
   repository:
     url: https://github.com/Nabsku/homelab-manifests.git
 ---
