@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "f490e92dcb5e82c6e0c56ed1a2c542ca6785790d",
+  "drySha": "a3e3a8977f6bf8552d26671d205ec24532a86017",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T14:35:29Z",
-  "subject": "test(protect-stream): exercise weighted rollout with a pod annotation"
+  "date": "2026-12-16T13:54:40Z",
+  "subject": "test(homepage): restore stable revision after abort verification"
 }
