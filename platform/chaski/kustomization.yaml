@@ -4,6 +4,8 @@ resources:
   - external-secret.yaml
   - cilium-network-policy.yaml
   - canary-service.yaml
+  - canary-health.yaml
+  - rollout.yaml
   - httproute.yaml
   - backend-traffic-policy.yaml
 helmCharts:
