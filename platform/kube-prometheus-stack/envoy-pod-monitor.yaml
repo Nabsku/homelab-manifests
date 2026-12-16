@@ -18,4 +18,4 @@ spec:
       metricRelabelings:
         - action: keep
           sourceLabels: [__name__, envoy_cluster_name]
-          regex: 'envoy_cluster_upstream_rq(_total|_time_(bucket|sum|count))?;httproute/.*'
+          regex: 'envoy_cluster_(upstream_rq(_total|_time_(bucket|sum|count))?;(http|grpc)route|upstream_cx_(active|total|connect_fail);(tcp|tls)route|udp_sess_(rx_datagrams_dropped|(rx|tx)_(datagrams|errors));udproute|upstream_cx_(rx|tx)_bytes_total;(tcp|tls|udp)route)/.*'
