@@ -118,6 +118,7 @@ spec:
     metadata:
       annotations:
         checksum/config: 3ce3dbd9ffabf865a7157d01c1bb416fdecaf4a02f60a054eefc9dd6b4bd8546
+        homelab.wahner.dev/rollout-check: weighted-canary
       labels:
         app.kubernetes.io/instance: chaski
         app.kubernetes.io/managed-by: Helm

@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e3cc04b0a0e3977c73dedeed7ac9e5525528ef4b",
+  "drySha": "c42f840063409d81c3d01206f811e3d51cdaaa1e",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T16:02:04Z",
-  "subject": "feat(chaski): adopt weighted rollouts for webhook deliveries"
+  "date": "2026-12-16T16:19:02Z",
+  "subject": "test(chaski): exercise weighted rollout with a pod annotation"
 }
