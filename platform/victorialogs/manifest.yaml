@@ -6,7 +6,7 @@ metadata:
     app.kubernetes.io/instance: victorialogs
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: victoria-logs-single
-    app.kubernetes.io/version: v1.55.0
+    app.kubernetes.io/version: v1.56.0
     helm.sh/chart: victoria-logs-single-0.13.15
   name: victorialogs
   namespace: victorialogs
@@ -47,7 +47,7 @@ metadata:
     app.kubernetes.io/instance: victorialogs
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: victoria-logs-single
-    app.kubernetes.io/version: v1.55.0
+    app.kubernetes.io/version: v1.56.0
     helm.sh/chart: victoria-logs-single-0.13.15
   name: victorialogs
   namespace: victorialogs
@@ -79,7 +79,7 @@ spec:
             - --loggerFormat=json
             - --retentionPeriod=15d
             - --storageDataPath=/storage
-          image: docker.io/victoriametrics/victoria-logs:v1.55.0@sha256:7bec543b83cbff641e4b568c6f28d8e9cd779e4eab3add9f8806c32af23ea1e1
+          image: docker.io/victoriametrics/victoria-logs:v1.56.0@sha256:66f069eca6c23ac2480e4344df62e70875834d90659d54897ab8ab46380ab673
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 10
@@ -199,7 +199,7 @@ metadata:
     app.kubernetes.io/instance: victorialogs
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: victoria-logs-single
-    app.kubernetes.io/version: v1.55.0
+    app.kubernetes.io/version: v1.56.0
     helm.sh/chart: victoria-logs-single-0.13.15
     release: kube-prometheus-stack
   name: victorialogs

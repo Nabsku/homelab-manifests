@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "2b163347e75792efc152b6759f55821a2af87270",
+  "drySha": "a3e3a8977f6bf8552d26671d205ec24532a86017",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T15:05:06Z",
-  "subject": "feat(kyverno): allow the Chaski canary Service on the GitHub route"
+  "date": "2026-12-16T13:54:40Z",
+  "subject": "test(homepage): restore stable revision after abort verification"
 }

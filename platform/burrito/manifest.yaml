@@ -4,7 +4,7 @@ metadata:
   labels:
     app.kubernetes.io/part-of: burrito
     pod-security.kubernetes.io/audit: restricted
-    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/warn: restricted
   name: burrito-services
 spec:
@@ -12142,6 +12142,30 @@ spec:
     name: burrito-datastore-s3
     template:
       type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: burrito-github-webhook
+  namespace: burrito-system
+spec:
+  data:
+    - remoteRef:
+        key: GITHUB_MANIFESTS_WEBHOOK_SECRET
+      secretKey: github
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    template:
+      data:
+        provider: github
+        url: https://github.com/Nabsku/homelab-manifests.git
+        webhookSecret: '{{ .github }}'
+      type: credentials.burrito.tf/repository
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
