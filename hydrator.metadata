@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "166dea0221bd3615de68ddce153a25fadfc54cc7",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T09:25:24Z",
-  "subject": "chore(surplus-repricer): remove the retired app"
+  "drySha": "84635a860d46a1379f3d22ecca4b56f122703240",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-15T21:01:09Z",
+  "subject": "Merge pull request #575 from Nabsku/fix/burrito-management-egress",
+  "body": "fix(burrito): restrict worker access to UniFi and Proxmox management APIs\n"
 }

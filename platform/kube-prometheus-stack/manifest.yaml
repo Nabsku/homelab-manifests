@@ -75069,10 +75069,10 @@ spec:
   resources:
     limits:
       cpu: "1"
-      memory: 2Gi
+      memory: 2560Mi
     requests:
       cpu: 250m
-      memory: 512Mi
+      memory: 1792Mi
   retention: 15d
   retentionSize: 40GB
   routePrefix: /
@@ -79227,6 +79227,30 @@ spec:
             service: kubiosity
             severity: warning
             team: kubiosity
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    release: kube-prometheus-stack
+  name: kyverno-health
+  namespace: monitoring
+spec:
+  groups:
+    - name: kyverno.health
+      rules:
+        - alert: KyvernoAdmissionDenialsRepeating
+          annotations:
+            description: Kyverno denied {{ $value | humanize }} {{ $labels.resource_kind }} {{ $labels.resource_request_operation }} requests in {{ $labels.resource_namespace }} over the last hour. Repeated denials usually mean a controller creates objects at runtime that a policy rejects. Find the rejected object and policy in the namespace events, then fix the workload's configuration or adjust the policy.
+            summary: Kyverno keeps denying {{ $labels.resource_kind }} {{ $labels.resource_request_operation }} requests in {{ $labels.resource_namespace }}
+          expr: |
+            sum by (resource_namespace, resource_kind, resource_request_operation) (
+              increase(kyverno_admission_requests_total{request_allowed="false"}[1h])
+            ) >= 3
+          for: 15m
+          labels:
+            component: kyverno
+            severity: warning
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
