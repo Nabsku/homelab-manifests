@@ -17,5 +17,13 @@ spec:
             type: Exact
             value: /hooks/github
       backendRefs:
-        - name: chaski
+        - group: ""
+          kind: Service
+          name: chaski
           port: 8080
+          weight: 100
+        - group: ""
+          kind: Service
+          name: chaski-canary
+          port: 8080
+          weight: 0

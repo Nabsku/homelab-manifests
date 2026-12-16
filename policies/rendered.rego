@@ -65,7 +65,10 @@ github_webhook(route) if {
     "hostnames": ["hooks.wahner.dev"],
     "rules": [{
       "matches": [{"method": "POST", "path": {"type": "Exact", "value": "/hooks/github"}}],
-      "backendRefs": [{"name": route.metadata.namespace, "port": 8080}],
+      "backendRefs": [
+        {"group": "", "kind": "Service", "name": route.metadata.namespace, "port": 8080, "weight": 100},
+        {"group": "", "kind": "Service", "name": sprintf("%s-canary", [route.metadata.namespace]), "port": 8080, "weight": 0},
+      ],
     }],
   }
 }
