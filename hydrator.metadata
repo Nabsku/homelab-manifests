@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d20359537a153275aa7ec9261f6106169a9d0f31",
+  "drySha": "39bf3985b5ead136e959996d780adde210cbbc0e",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T11:11:31Z",
-  "subject": "feat(argo-rollouts): route canary traffic through Gateway API HTTPRoutes"
+  "date": "2026-12-16T13:17:11Z",
+  "subject": "fix(burrito): restrict runner pod and container privileges"
 }
