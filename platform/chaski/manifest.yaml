@@ -78,6 +78,20 @@ spec:
     app.kubernetes.io/name: chaski
   type: ClusterIP
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: chaski-canary
+  namespace: chaski
+spec:
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+  selector:
+    app.kubernetes.io/instance: chaski
+    app.kubernetes.io/name: chaski
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -250,6 +264,18 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
+            k8s:app.kubernetes.io/name: argo-rollouts
+            k8s:io.kubernetes.pod.namespace: argo-rollouts
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: /readyz
+    - fromEndpoints:
+        - matchLabels:
             k8s:gateway.envoyproxy.io/owning-gateway-name: homelab-public
             k8s:gateway.envoyproxy.io/owning-gateway-namespace: cloudflared
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
@@ -314,8 +340,16 @@ spec:
       sectionName: http
   rules:
     - backendRefs:
-        - name: chaski
+        - group: ""
+          kind: Service
+          name: chaski
           port: 8080
+          weight: 100
+        - group: ""
+          kind: Service
+          name: chaski-canary
+          port: 8080
+          weight: 0
       matches:
         - method: POST
           path:
