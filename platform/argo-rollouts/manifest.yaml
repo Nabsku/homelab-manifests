@@ -18994,6 +18994,39 @@ spec:
             } offset 1m) or vector(0))
       successCondition: len(result) == 1 && result[0] == 0
 ---
+apiVersion: argoproj.io/v1alpha1
+kind: ClusterAnalysisTemplate
+metadata:
+  name: preview-health
+spec:
+  args:
+    - name: namespace
+    - name: rollout
+    - name: hash
+    - name: port
+    - name: path
+  metrics:
+    - count: 3
+      interval: 10s
+      name: preview-ready
+      provider:
+        web:
+          url: http://{{args.rollout}}-preview.{{args.namespace}}.svc.cluster.local:{{args.port}}{{args.path}}
+      successCondition: result == "OK"
+    - count: 3
+      initialDelay: 1m
+      interval: 30s
+      name: preview-restarts
+      provider:
+        prometheus:
+          address: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+          query: |
+            sum(kube_pod_container_status_restarts_total{
+              namespace="{{args.namespace}}",
+              pod=~"{{args.rollout}}-{{args.hash}}-.+"
+            })
+      successCondition: len(result) == 1 && result[0] == 0
+---
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
