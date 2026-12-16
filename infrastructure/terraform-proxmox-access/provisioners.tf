@@ -6,7 +6,7 @@ locals {
     }
     pve3 = {
       role_id    = "TerraformPve3Provisioner"
-      privileges = setunion(local.provisioner_base_privileges, ["VM.GuestAgent.Unrestricted"])
+      privileges = local.provisioner_base_privileges
     }
   }
 
