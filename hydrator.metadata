@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "dec6a53da4435a4bc822f52361287a8afce46eeb",
+  "drySha": "e94c785627dd87e359248f5e4fc8ca09f0a2c8f4",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T13:41:27Z",
-  "subject": "fix(rollouts): declare HTTPRoute canary Service defaults"
+  "date": "2026-12-16T15:54:45Z",
+  "subject": "feat(chaski): initialize weighted webhook backends and allow readiness probes"
 }
