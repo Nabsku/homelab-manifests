@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "233459b16d58711abbd6f0457894071bb50bbb96",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-14T09:08:59Z",
-  "subject": "ci(validate): derive the ClusterSecretStore schema from the rendered CRD",
-  "body": "The catalog requires a stored JWT. Use the rendered v1 schema so\nkubeconform follows the Infisical patch and rejects unknown fields\nwithout a separate schema copy.\n"
+  "drySha": "46f0be3fcda87b249bb91e9747219ab48824b797",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-15T22:06:55Z",
+  "subject": "chore(deps): Update Tailscale to v1.106.6"
 }
