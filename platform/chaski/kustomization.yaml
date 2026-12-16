@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - external-secret.yaml
   - cilium-network-policy.yaml
+  - canary-service.yaml
   - httproute.yaml
   - backend-traffic-policy.yaml
 helmCharts:

@@ -10,6 +10,17 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": argo-rollouts
+            "k8s:app.kubernetes.io/name": argo-rollouts
+      toPorts:
+        - ports:
+            - {port: "8080", protocol: TCP}
+          rules:
+            http:
+              - method: GET
+                path: /readyz
+    - fromEndpoints:
+        - matchLabels:
             "k8s:io.kubernetes.pod.namespace": envoy-gateway-system
             "k8s:gateway.envoyproxy.io/owning-gateway-namespace": cloudflared
             "k8s:gateway.envoyproxy.io/owning-gateway-name": homelab-public
