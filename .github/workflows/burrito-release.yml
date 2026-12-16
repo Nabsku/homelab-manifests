@@ -1,0 +1,50 @@
+name: Burrito TLS fix
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency: burrito-tls-release
+
+jobs:
+  check:
+    if: github.repository == 'Nabsku/homelab-manifests'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for a release containing the datastore TLS fix
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          upstream=repos/padok-team/burrito
+          repo="repos/$GITHUB_REPOSITORY"
+          merge=$(gh api "$upstream/pulls/1238" --jq 'select(.merged_at != null) | .merge_commit_sha')
+          if [[ -z "$merge" ]]; then
+            echo 'Burrito #1238 has not merged.'
+            exit 0
+          fi
+
+          tag=$(gh api "$upstream/releases/latest" --jq '.tag_name | @uri')
+          status=$(gh api "$upstream/compare/$merge...$tag" --jq .status)
+          echo "Release $tag relative to the fix: $status"
+          [[ "$status" == ahead || "$status" == identical ]] || exit 0
+
+          values=$(gh api "$repo/contents/platform/burrito/values.yaml" -H 'Accept: application/vnd.github.raw+json')
+          grep -Fq 'ghcr.io/nabsku/burrito' <<<"$values" || exit 0
+
+          # A closed reminder counts too, even if the override is still present.
+          existing=$(gh api --paginate "$repo/issues?state=all&creator=github-actions%5Bbot%5D" \
+            --jq '.[] | select(.body // "" | contains("<!-- burrito-tls-1238 -->")) | .number')
+          [[ -z "$existing" ]] || exit 0
+
+          gh issue create --repo "$GITHUB_REPOSITORY" --assignee "$GITHUB_REPOSITORY_OWNER" \
+            --title 'Remove the temporary Burrito datastore image' \
+            --body "<!-- burrito-tls-1238 -->
+          [Burrito $tag](https://github.com/padok-team/burrito/releases/tag/$tag) contains [the TLS fix](https://github.com/padok-team/burrito/pull/1238).
+
+          Upgrade to a chart that uses the fixed image, remove datastore.deployment.image from platform/burrito/values.yaml and retire this workflow. Verify HTTPS readiness and fresh plans after promotion."
