@@ -32,9 +32,13 @@ config:
         X-GitHub-Event: push
         X-GitHub-Delivery: '{{ index .headers "x-github-delivery" }}'
         X-Hub-Signature-256: '{{ index .headers "x-hub-signature-256" }}'
+        # Burrito 0.16 checks the legacy signature after Chaski verifies SHA-256.
+        X-Hub-Signature: '{{ index .headers "x-hub-signature" }}'
       target:
         - name: argocd
           whenExpr: payload.ref in ['refs/heads/main', 'refs/heads/environments/prod']
+        - name: burrito
+          whenExpr: payload.ref == 'refs/heads/main'
         # Only the per-app proposal branches have distinct previous SHAs.
         - name: promoter
           whenExpr: payload.ref.matches('^refs/heads/environments/prod-next/(apps|platform)/[^/]+$')
@@ -42,6 +46,9 @@ config:
     argocd:
       http:
         url: http://argocd-server.argocd.svc.cluster.local/api/webhook
+    burrito:
+      http:
+        url: http://burrito-server.burrito-system.svc.cluster.local/api/webhook
     promoter:
       http:
         url: http://gitops-promoter-webhook-receiver.promoter-system.svc.cluster.local:3333/
