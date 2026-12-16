@@ -33,8 +33,6 @@ spec:
               - templateName: canary-metrics
                 clusterScope: true
             args:
-              - name: expected
-                value: abort-check
               - name: namespace
                 valueFrom:
                   fieldRef:

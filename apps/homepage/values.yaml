@@ -14,7 +14,7 @@ controllers:
     strategy: RollingUpdate
     pod:
       annotations:
-        homelab.wahner.dev/rollout-check: abort-check
+        homelab.wahner.dev/rollout-check: weighted-canary
       automountServiceAccountToken: false
       enableServiceLinks: true
       securityContext:
