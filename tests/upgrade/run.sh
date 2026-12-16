@@ -49,6 +49,8 @@ kind create cluster --name "$name" --kubeconfig "$KUBECONFIG"
 kubectl create namespace argocd
 kubectl create namespace monitoring
 kubectl apply --server-side -f bootstrap.yaml
+# Fresh CRDs can still have null conditions, which kubectl wait treats as an error.
+kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout=3m
 kubectl wait --for=condition=Established crd/appprojects.argoproj.io crd/applications.argoproj.io
 # Discover the new APIs without reusing the pre-bootstrap discovery cache.
 kubectl --cache-dir="$work/discovery" apply -f cluster/projects/ -f application.yaml
