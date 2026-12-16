@@ -10206,7 +10206,7 @@ data:
           "id": 2,
           "type": "stat",
           "title": "Pending gate checks",
-          "description": "Commit statuses in the pending phase across all Applications. Soak time and cluster health also report pending when no promotion is open.",
+          "description": "Cluster health checks can be pending even when no promotion is open.",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -10723,7 +10723,7 @@ kind: ConfigMap
 metadata:
   labels:
     grafana_dashboard: "1"
-  name: grafana-dashboard-gitops-promoter-88ckdkbgtf
+  name: grafana-dashboard-gitops-promoter-bg29gm7g5t
   namespace: monitoring
 ---
 apiVersion: v1
@@ -10778,6 +10778,19 @@ spec:
       port: 8080
       protocol: TCP
       targetPort: https
+  selector:
+    control-plane: controller-manager
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gitops-promoter-webhook-receiver
+  namespace: promoter-system
+spec:
+  ports:
+    - port: 3333
+      protocol: TCP
+      targetPort: 3333
   selector:
     control-plane: controller-manager
 ---
@@ -10946,8 +10959,8 @@ spec:
             periodSeconds: 10
           resources:
             requests:
-              cpu: 10m
-              memory: 128Mi
+              cpu: 200m
+              memory: 320Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -11031,11 +11044,44 @@ metadata:
 spec:
   configMapRef:
     key: gitops-promoter.json
-    name: grafana-dashboard-gitops-promoter-88ckdkbgtf
+    name: grafana-dashboard-gitops-promoter-bg29gm7g5t
   folderRef: gitops
   instanceSelector:
     matchLabels:
       grafana.homeops.wahner.dev/instance: grafana
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  name: controller-manager
+  namespace: promoter-system
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: chaski
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: chaski
+      ports:
+        - port: 3333
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - port: 8443
+  podSelector:
+    matchLabels:
+      control-plane: controller-manager
+  policyTypes:
+    - Ingress
 ---
 apiVersion: promoter.argoproj.io/v1alpha1
 kind: ControllerConfiguration

@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "6b4f4262d567228b223ea5eb05df5d94a577b05d",
+  "drySha": "ed6bc496de5dc5f9001ad7fb742947fc26ff515c",
   "commands": [
     "kustomize build ./platform/backblaze-metrics --enable-helm"
   ]
