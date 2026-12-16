@@ -34,7 +34,6 @@ resources:
   - namespaces/prowlarr.yaml
   - namespaces/sabnzbd.yaml
   - namespaces/soci-image-repair.yaml
-  - namespaces/surplus-repricer.yaml
   - namespaces/system-upgrade.yaml
   - namespaces/tailscale-relay.yaml
   - namespaces/tailscale.yaml
@@ -96,7 +95,6 @@ resources:
   - projects/seerr.yaml
   - projects/soci-image-repair.yaml
   - projects/sonarr.yaml
-  - projects/surplus-repricer.yaml
   - projects/tailscale-config.yaml
   - projects/tailscale-operator.yaml
   - projects/tailscale-peer-relay.yaml
