@@ -57,6 +57,8 @@ patches:
       - op: add
         path: /spec/rules/0/backendRefs/-
         value:
+          group: ""
+          kind: Service
           name: protect-stream-canary
           namespace: protect-stream
           port: 8080
