@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9edbee701cf2d28f301d4ff274cce427167c9292",
+  "drySha": "a3e3a8977f6bf8552d26671d205ec24532a86017",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T15:07:08Z",
-  "subject": "fix(burrito): use the patched datastore image for mounted TLS certificates"
+  "date": "2026-12-16T13:54:40Z",
+  "subject": "test(homepage): restore stable revision after abort verification"
 }
