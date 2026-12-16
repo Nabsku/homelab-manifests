@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "a3e3a8977f6bf8552d26671d205ec24532a86017",
+  "drySha": "40d2d119c6dd225727675f50e9bee12144cf82b6",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T13:54:40Z",
-  "subject": "test(homepage): restore stable revision after abort verification"
+  "date": "2026-12-16T19:04:08Z",
+  "subject": "feat(rollouts): adopt blue-green delivery for Prometheus Auth, Burrito Server and Zitadel Login"
 }
