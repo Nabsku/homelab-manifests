@@ -1,4 +1,6 @@
 fullnameOverride: blackbox-exporter
+podAnnotations:
+  homelab.wahner.dev/replay: smoke
 image:
   registry: quay.io
   repository: prometheus/blackbox-exporter
