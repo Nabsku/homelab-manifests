@@ -11890,7 +11890,7 @@ spec:
                 name: burrito-datastore-s3
             - secretRef:
                 name: burrito-datastore-encryption
-          image: ghcr.io/padok-team/burrito:v0.16.0@sha256:bdb88d91221809f8cdf796c7cd8704ac14b2c63e829ca92ede1ffa604d8a94b1
+          image: ghcr.io/nabsku/burrito:v0.16.0-pr1238-4e3381b@sha256:23fd29af2160a2405e1ebfe1fb017e889c0cd3165db17bc6105a4729bec71dbd
           imagePullPolicy: IfNotPresent
           livenessProbe:
             httpGet:
@@ -12142,6 +12142,30 @@ spec:
     name: burrito-datastore-s3
     template:
       type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: burrito-github-webhook
+  namespace: burrito-system
+spec:
+  data:
+    - remoteRef:
+        key: GITHUB_MANIFESTS_WEBHOOK_SECRET
+      secretKey: github
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    template:
+      data:
+        provider: github
+        url: https://github.com/Nabsku/homelab-manifests.git
+        webhookSecret: '{{ .github }}'
+      type: credentials.burrito.tf/repository
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
