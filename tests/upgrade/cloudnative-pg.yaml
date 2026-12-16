@@ -1,0 +1,171 @@
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: cloudnative-pg-upgrade
+spec:
+  timeouts:
+    assert: 3m
+  steps:
+    - name: deploy-baseline
+      try:
+        - create:
+            resource:
+              apiVersion: v1
+              kind: Namespace
+              metadata:
+                name: cnpg-system
+        - create:
+            resource:
+              apiVersion: argoproj.io/v1alpha1
+              kind: Application
+              metadata: &app
+                name: cloudnative-pg
+                namespace: argocd
+              spec:
+                project: cloudnative-pg
+                source:
+                  repoURL: https://github.com/Nabsku/homelab-manifests.git
+                  targetRevision: ($values.baseline)
+                  path: platform/cloudnative-pg
+                  kustomize:
+                    # No Prometheus operator in kind.
+                    patches:
+                      - target:
+                          kind: PodMonitor
+                        patch: |-
+                          apiVersion: monitoring.coreos.com/v1
+                          kind: PodMonitor
+                          metadata:
+                            name: unused
+                          $patch: delete
+                destination:
+                  server: https://kubernetes.default.svc
+                  namespace: cnpg-system
+                syncPolicy:
+                  automated:
+                    selfHeal: true
+                  syncOptions: [ServerSideApply=true]
+        - assert:
+            resource:
+              apiVersion: argoproj.io/v1alpha1
+              kind: Application
+              metadata: *app
+              status:
+                sync:
+                  revision: ($values.baseline)
+                  status: Synced
+                health:
+                  status: Healthy
+        - assert:
+            resource:
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata: &operator
+                name: cloudnative-pg
+                namespace: cnpg-system
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: manager
+                        image: ($values.baselineImage)
+    - name: seed-database
+      try:
+        - create:
+            resource:
+              apiVersion: postgresql.cnpg.io/v1
+              kind: Cluster
+              metadata:
+                name: upgrade
+                namespace: default
+              spec:
+                instances: 1
+                storage:
+                  size: 1Gi
+        - assert:
+            resource: &primary
+              apiVersion: v1
+              kind: Pod
+              metadata: &pod
+                name: upgrade-1
+                namespace: default
+              status:
+                (conditions[?type == 'Ready'].status | [0]): "True"
+        - command:
+            entrypoint: kubectl
+            args:
+              - exec
+              - -n
+              - default
+              - upgrade-1
+              - -c
+              - postgres
+              - --
+              - psql
+              - -X
+              - -v
+              - ON_ERROR_STOP=1
+              - -c
+              - CREATE TABLE probe (value text); INSERT INTO probe VALUES ('before');
+    - name: upgrade-operator
+      try:
+        - patch:
+            resource:
+              apiVersion: argoproj.io/v1alpha1
+              kind: Application
+              metadata: *app
+              spec:
+                source:
+                  targetRevision: ($values.candidate)
+        - assert:
+            resource:
+              apiVersion: argoproj.io/v1alpha1
+              kind: Application
+              metadata: *app
+              status:
+                sync:
+                  revision: ($values.candidate)
+                  status: Synced
+                health:
+                  status: Healthy
+        - assert:
+            resource:
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata: *operator
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: manager
+                        image: ($values.candidateImage)
+    - name: verify-persistence-after-restart
+      try:
+        # Keep the PVC. Only the operator can bring the single primary back.
+        - delete:
+            ref:
+              apiVersion: v1
+              kind: Pod
+              name: upgrade-1
+              namespace: default
+        - assert:
+            resource: *primary
+        - command:
+            entrypoint: kubectl
+            args:
+              - exec
+              - -n
+              - default
+              - upgrade-1
+              - -c
+              - postgres
+              - --
+              - psql
+              - -XAt
+              - -v
+              - ON_ERROR_STOP=1
+              - -c
+              - UPDATE probe SET value = 'after' WHERE value = 'before' RETURNING value;
+            check:
+              ($error == null): true
+              (contains($stdout, 'after')): true
