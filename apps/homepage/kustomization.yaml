@@ -4,7 +4,6 @@ resources:
   - canary-service.yaml
   - rollout.yaml
   - canary-health.yaml
-  - canary-metrics.yaml
 helmCharts:
   - name: app-template
     repo: oci://ghcr.io/bjw-s-labs/helm

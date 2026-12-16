@@ -27,20 +27,24 @@ spec:
             templates:
               - templateName: canary-health
         - setWeight: 10
-        - analysis:
+        - analysis: &verify
             templates:
               - templateName: canary-health
               - templateName: canary-metrics
+                clusterScope: true
             args:
+              - name: namespace
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.namespace
+              - name: rollout
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.name
+              - name: envoy-cluster
+                value: httproute/envoy-gateway-system/protect-stream/rule/0
               - name: hash
                 valueFrom:
                   podTemplateHashValue: Latest
         - setWeight: 50
-        - analysis:
-            templates:
-              - templateName: canary-health
-              - templateName: canary-metrics
-            args:
-              - name: hash
-                valueFrom:
-                  podTemplateHashValue: Latest
+        - analysis: *verify
