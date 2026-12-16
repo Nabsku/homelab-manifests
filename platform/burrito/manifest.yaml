@@ -11974,6 +11974,7 @@ spec:
       annotations:
         checksum/burrito-config: 9a81e803e0c496aaf658c6890ef2266b0dc399c8d1815867b0b5ca5f9ffaa4db
         checksum/burrito-ssh-known-hosts: e1f77f57e7ef8b4667da4903a35969639d80f5dbe929a50ff070a769dcb3c372
+        homelab.wahner.dev/rollout-check: blue-green
         kubectl.kubernetes.io/default-container: burrito
       labels:
         app.kubernetes.io/component: server
