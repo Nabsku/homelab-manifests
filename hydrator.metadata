@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "ad10d390aad795723339aa4eb5732ebc15a7e051",
+  "drySha": "b0cedb06e381fe8bd9bc5c5ed4a6682573f4f02a",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T10:30:20Z",
-  "subject": "chore(homepage): remove the auto-promotion canary annotation"
+  "date": "2026-12-16T12:54:08Z",
+  "subject": "refactor(rollouts): reuse cluster metrics and weighted analysis steps"
 }
