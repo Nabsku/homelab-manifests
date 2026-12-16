@@ -1899,8 +1899,6 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  annotations:
-    homelab.wahner.dev/promotion-canary: "1"
   labels:
     app.kubernetes.io/controller: main
     app.kubernetes.io/instance: homepage
