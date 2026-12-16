@@ -43,6 +43,22 @@ spec:
               {{ $labels.name }} has reported health {{ $labels.health_status }}
               for 15 minutes. Open the Application in Argo CD and check the
               unhealthy resources.
+        - alert: ArgoCDAutoPromotedApplicationUnhealthy
+          # Critical, so the cluster-health promotion check also holds every further promotion.
+          expr: |
+            argocd_app_info{health_status!~"Healthy|Progressing"}
+            and on (name) argocd_app_labels{label_homelab_wahner_dev_promotion="auto"}
+          for: 10m
+          labels:
+            component: argocd
+            severity: critical
+          annotations:
+            summary: Auto-promoted Application {{ $labels.name }} is {{ $labels.health_status }}
+            description: >-
+              {{ $labels.name }} promotes without review and has reported health
+              {{ $labels.health_status }} for 10 minutes. Promotions are held until it
+              recovers. Revert the change on main and merge the resulting promotion, or
+              set freeze: true in cluster/promotions/values.yaml.
         - alert: ArgoCDApplicationProgressing
           expr: |
             argocd_app_info{health_status="Progressing"}

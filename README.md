@@ -21,6 +21,8 @@ Argo CD hydrates every Application except `homelab-root` and `argocd` from `main
 
 Each Application promotes independently, so a change that tightens a policy or removes an exception lands in its own pull request after the workloads it depends on are promoted.
 
+An Application with `promotion: auto` in its `app.yaml` merges its promotion pull request itself between 08:00 and 20:00 (Europe/Berlin) once no critical alert is firing; the rest wait for a manual merge. `freeze: true` in [`cluster/promotions/values.yaml`](cluster/promotions/values.yaml) holds every promotion.
+
 ## Validation
 
 ```sh

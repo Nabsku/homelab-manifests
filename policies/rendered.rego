@@ -10,12 +10,16 @@ deny contains message if {
   message := sprintf("Secret %s/%s: rendered Secrets carry no data; use an ExternalSecret or set homelab.wahner.dev/public-secret-reason", [object.get(input.metadata, "namespace", ""), input.metadata.name])
 }
 
-# GitOps Promoter merges promotion pull requests itself unless autoMerge is false.
+# GitOps Promoter merges promotion pull requests itself unless autoMerge is false, so a merge
+# without the owner needs the cluster-health and freeze checks.
 deny contains message if {
   input.kind == "PromotionStrategy"
   some environment in input.spec.environments
   object.get(environment, "autoMerge", true) != false
-  message := sprintf("PromotionStrategy %s: environment %s must set autoMerge: false; only the owner merges promotions", [input.metadata.name, environment.branch])
+  keys := {status.key | some status in object.get(environment, "proposedCommitStatuses", [])}
+  some required in {"cluster-health", "freeze"}
+  not required in keys
+  message := sprintf("PromotionStrategy %s: environment %s merges automatically without the %s check", [input.metadata.name, environment.branch, required])
 }
 
 # Every Application enables automated sync with selfHeal.
