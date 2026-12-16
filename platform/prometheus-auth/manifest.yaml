@@ -115,6 +115,8 @@ spec:
     type: RollingUpdate
   template:
     metadata:
+      annotations:
+        homelab.wahner.dev/rollout-check: blue-green
       labels:
         app.kubernetes.io/controller: main
         app.kubernetes.io/instance: prometheus-auth
