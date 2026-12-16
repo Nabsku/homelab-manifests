@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0e65305028fdba113416786b81127d5ca6baca90",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-16T08:48:20Z",
-  "subject": "chore(deps): Update ZITADEL to v4.22.1"
+  "drySha": "84635a860d46a1379f3d22ecca4b56f122703240",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-15T21:01:09Z",
+  "subject": "Merge pull request #575 from Nabsku/fix/burrito-management-egress",
+  "body": "fix(burrito): restrict worker access to UniFi and Proxmox management APIs\n"
 }
