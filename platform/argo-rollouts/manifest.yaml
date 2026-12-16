@@ -18939,6 +18939,61 @@ spec:
         - emptyDir: {}
           name: tmp
 ---
+apiVersion: argoproj.io/v1alpha1
+kind: ClusterAnalysisTemplate
+metadata:
+  name: canary-metrics
+spec:
+  args:
+    - name: namespace
+    - name: rollout
+    - name: hash
+    - name: envoy-cluster
+  metrics:
+    - count: 3
+      initialDelay: 1m
+      interval: 30s
+      name: canary-restarts
+      provider:
+        prometheus:
+          address: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+          query: |
+            sum(kube_pod_container_status_restarts_total{
+              namespace="{{args.namespace}}",
+              pod=~"{{args.rollout}}-{{args.hash}}-.+"
+            })
+      successCondition: len(result) == 1 && result[0] == 0
+    - count: 3
+      initialDelay: 1m
+      interval: 30s
+      name: route-telemetry
+      provider:
+        prometheus:
+          address: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+          query: |
+            envoy_cluster_upstream_rq_total{
+              envoy_cluster_name="{{args.envoy-cluster}}"
+            }
+      successCondition: len(result) > 0
+    - count: 3
+      initialDelay: 1m
+      interval: 30s
+      name: route-errors
+      provider:
+        prometheus:
+          address: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+          query: |
+            (sum(envoy_cluster_upstream_rq{
+              envoy_cluster_name="{{args.envoy-cluster}}",
+              envoy_response_code=~"5.."
+            }) or vector(0))
+            -
+            (sum(envoy_cluster_upstream_rq{
+              envoy_cluster_name="{{args.envoy-cluster}}",
+              envoy_response_code=~"5.."
+            } offset 1m) or vector(0))
+      successCondition: len(result) == 1 && result[0] == 0
+---
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
