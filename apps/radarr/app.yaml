@@ -1,4 +1,5 @@
 name: radarr
+promotion: auto
 spec:
   destination:
     namespace: sabnzbd

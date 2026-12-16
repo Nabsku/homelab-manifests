@@ -1,4 +1,5 @@
 name: jellyfin
+promotion: auto
 spec:
   destination:
     namespace: sabnzbd

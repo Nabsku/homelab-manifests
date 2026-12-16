@@ -1,4 +1,5 @@
 name: grafana
+promotion: auto
 spec:
   destination:
     namespace: monitoring

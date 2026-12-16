@@ -1,4 +1,5 @@
 name: blackbox-exporter
+promotion: auto
 spec:
   destination:
     namespace: monitoring

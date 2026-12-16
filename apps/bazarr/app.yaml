@@ -1,4 +1,5 @@
 name: bazarr
+promotion: auto
 spec:
   destination:
     namespace: sabnzbd

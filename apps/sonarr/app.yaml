@@ -1,4 +1,5 @@
 name: sonarr
+promotion: auto
 spec:
   destination:
     namespace: sabnzbd

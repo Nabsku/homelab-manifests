@@ -1,4 +1,5 @@
 name: kubiosity-ci-runners
+promotion: auto
 spec:
   destination:
     namespace: kubiosity-runners

@@ -1,4 +1,5 @@
 name: recyclarr
+promotion: auto
 spec:
   destination:
     namespace: sabnzbd

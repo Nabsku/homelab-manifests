@@ -1,4 +1,5 @@
 name: backblaze-metrics
+promotion: auto
 spec:
   destination:
     namespace: monitoring
