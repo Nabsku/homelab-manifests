@@ -137,7 +137,7 @@ shell = "bash -c"
 run = '''
 set -euo pipefail
 conftest verify
-files=(mise.toml)
+files=(mise.toml .github/renovate.json)
 while IFS= read -r file; do
   files+=("$file")
 done < <(find apps cluster platform -name '*.yaml' -type f ! -name 'values*.yaml' ! -path 'cluster/promotions/templates/*' | sort)

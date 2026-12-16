@@ -38,6 +38,14 @@ test_app_file_unknown_promotion_rejected if {
   count(deny) == 1 with input as [project, app_file("demo", {"name": "demo", "promotion": "always"})]
 }
 
+test_renovate_auto_rule_out_of_sync_rejected if {
+  count(deny) == 1 with input as [project, app_file("demo", {"name": "demo", "promotion": "auto"}), {"path": ".github/renovate.json", "contents": {"packageRules": [{"description": "Auto-promoted Applications: demo", "matchFileNames": ["apps/other/**"]}]}}]
+}
+
+test_renovate_auto_rule_in_sync_allowed if {
+  count(deny) == 0 with input as [project, app_file("demo", {"name": "demo", "promotion": "auto"}), {"path": ".github/renovate.json", "contents": {"packageRules": [{"description": "Auto-promoted Applications: demo", "matchFileNames": ["apps/demo/**"]}]}}]
+}
+
 test_app_file_project_rejected if {
   count(deny) == 1 with input as [project, app_file("demo", {"name": "demo", "spec": {"project": "default"}})]
 }
