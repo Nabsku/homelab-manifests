@@ -330,8 +330,18 @@ spec:
   opentofu:
     enabled: true
     version: 1.13.11
+  overrideRunnerSpec:
+    podSecurityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
   remediationStrategy:
-    autoApply: true
+    autoApply: false
   repository:
     url: https://github.com/Nabsku/homelab-manifests.git
 ---
