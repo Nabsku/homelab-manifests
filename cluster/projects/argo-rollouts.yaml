@@ -12,6 +12,9 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: argo-rollouts
   clusterResourceWhitelist:
+    - group: argoproj.io
+      kind: ClusterAnalysisTemplate
+      name: canary-metrics
     - group: apiextensions.k8s.io
       kind: CustomResourceDefinition
       name: analysisruns.argoproj.io
