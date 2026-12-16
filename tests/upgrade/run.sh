@@ -49,7 +49,9 @@ kind create cluster --name "$name" --kubeconfig "$KUBECONFIG"
 kubectl create namespace argocd
 kubectl create namespace monitoring
 kubectl apply --server-side -f bootstrap.yaml
-kubectl apply -f cluster/projects/ -f application.yaml
+kubectl wait --for=condition=Established crd/appprojects.argoproj.io crd/applications.argoproj.io
+# Discover the new APIs without reusing the pre-bootstrap discovery cache.
+kubectl --cache-dir="$work/discovery" apply -f cluster/projects/ -f application.yaml
 chainsaw test --test-dir . --namespace argocd --skip-delete \
   --set-string "baseline=$baseline,candidate=$candidate" \
   --set-string "baselineImage=$baseline_image,candidateImage=$candidate_image" \
