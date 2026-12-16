@@ -34,3 +34,23 @@ resource "proxmox_acl" "pool_token" {
   token_id  = "${proxmox_virtual_environment_user.terraform_provider.user_id}!${each.key}-apply"
   propagate = true
 }
+
+# Explicit grants override inherited Pool.Audit. The provider reads pool
+# membership when refreshing VMs, even when it created them in that pool.
+resource "proxmox_acl" "pool_audit_user" {
+  for_each = local.pool_roles
+
+  path      = "/pool/${proxmox_virtual_environment_pool.foundation[each.key].pool_id}"
+  role_id   = "PVEPoolUser"
+  user_id   = proxmox_virtual_environment_user.terraform_provider.user_id
+  propagate = false
+}
+
+resource "proxmox_acl" "pool_audit_token" {
+  for_each = local.pool_roles
+
+  path      = "/pool/${proxmox_virtual_environment_pool.foundation[each.key].pool_id}"
+  role_id   = "PVEPoolUser"
+  token_id  = "${proxmox_virtual_environment_user.terraform_provider.user_id}!${each.key}-apply"
+  propagate = false
+}
