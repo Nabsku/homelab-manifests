@@ -1930,6 +1930,8 @@ spec:
     type: RollingUpdate
   template:
     metadata:
+      annotations:
+        homelab.wahner.dev/rollout-check: weighted-canary
       labels:
         app.kubernetes.io/controller: main
         app.kubernetes.io/instance: homepage
