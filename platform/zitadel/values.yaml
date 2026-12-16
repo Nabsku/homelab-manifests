@@ -1,6 +1,6 @@
 image:
   repository: ghcr.io/zitadel/zitadel
-  tag: v4.22.0@sha256:03f2e7d52ca60eee277cc8938b2fe65c4d72c19fe86fa9bfc43710e92939d322
+  tag: v4.22.1@sha256:51439038cac3dfeaf866581875ef38152538cc9068f66eed8066581f303cb228
 imageRegistry: docker.io
 replicaCount: 2
 postgresql:
@@ -95,7 +95,7 @@ login:
       argocd.argoproj.io/sync-wave: "-1"
   image:
     repository: ghcr.io/zitadel/zitadel-login
-    tag: v4.22.0@sha256:15f547506223991daf840057ab5e220e528e53576a8ce01f7178902901250d8f
+    tag: v4.22.1@sha256:a2a4cf615afddd950d775678c3dcde034f627ffecbfe325f8c9659972703e209
   loginServiceKeySecretName: zitadel-login-service-key
   customConfigmapConfig: |
     ZITADEL_LOGINCLIENT_KEYFILE="/login-service-key/tls.key"
