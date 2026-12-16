@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "39bf3985b5ead136e959996d780adde210cbbc0e",
+  "drySha": "0f63e6acadb5714af3fac7acf7707c458cda5a06",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T13:17:11Z",
-  "subject": "fix(burrito): restrict runner pod and container privileges"
+  "date": "2026-12-16T12:47:09Z",
+  "subject": "feat(argo-rollouts): share Prometheus checks for Envoy HTTP canaries"
 }

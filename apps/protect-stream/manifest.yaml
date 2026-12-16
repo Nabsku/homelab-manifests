@@ -180,6 +180,19 @@ spec:
     app.kubernetes.io/name: protect-stream
   type: ClusterIP
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: protect-stream-canary
+  namespace: protect-stream
+spec:
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: protect-stream
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -379,6 +392,90 @@ spec:
         - emptyDir: {}
           name: tmp
 ---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: canary-health
+  namespace: protect-stream
+spec:
+  metrics:
+    - count: 3
+      interval: 10s
+      name: direct-health
+      provider:
+        web:
+          url: http://protect-stream-canary.protect-stream.svc.cluster.local:8080/ping
+      successCondition: result == "OK"
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: protect-stream
+  namespace: protect-stream
+spec:
+  replicas: 1
+  strategy:
+    canary:
+      canaryService: protect-stream-canary
+      stableService: protect-stream
+      steps:
+        - setCanaryScale:
+            replicas: 1
+        - analysis:
+            templates:
+              - templateName: canary-health
+        - setWeight: 10
+        - analysis:
+            args:
+              - name: namespace
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.namespace
+              - name: rollout
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.name
+              - name: envoy-cluster
+                value: httproute/envoy-gateway-system/protect-stream/rule/0
+              - name: hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+            templates:
+              - templateName: canary-health
+              - clusterScope: true
+                templateName: canary-metrics
+        - setWeight: 50
+        - analysis:
+            args:
+              - name: namespace
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.namespace
+              - name: rollout
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.name
+              - name: envoy-cluster
+                value: httproute/envoy-gateway-system/protect-stream/rule/0
+              - name: hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+            templates:
+              - templateName: canary-health
+              - clusterScope: true
+                templateName: canary-metrics
+      trafficRouting:
+        plugins:
+          argoproj-labs/gatewayAPI:
+            httpRoutes:
+              - name: protect-stream
+            namespace: envoy-gateway-system
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: protect-stream
+    scaleDown: onsuccess
+---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
@@ -473,7 +570,11 @@ spec:
           name: protect-stream
           namespace: protect-stream
           port: 8080
-          weight: 1
+          weight: 100
+        - name: protect-stream-canary
+          namespace: protect-stream
+          port: 8080
+          weight: 0
       filters:
         - requestHeaderModifier:
             set:
@@ -509,6 +610,9 @@ spec:
     - group: ""
       kind: Service
       name: protect-stream
+    - group: ""
+      kind: Service
+      name: protect-stream-canary
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -554,6 +658,12 @@ spec:
             cidr: 192.168.4.1/32
   ingress:
     - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: argo-rollouts
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: argo-rollouts
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: envoy-gateway-system
