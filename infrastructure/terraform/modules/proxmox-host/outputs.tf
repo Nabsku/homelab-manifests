@@ -9,13 +9,12 @@ output "image_download" {
 output "vms" {
   value = {
     for name, vm in proxmox_virtual_environment_vm.node : name => {
-      node_name      = vm.node_name
-      vm_id          = vm.vm_id
-      bridge         = vm.network_device[0].bridge
-      vlan_id        = vm.network_device[0].vlan_id
-      mtu            = vm.network_device[0].mtu
-      mac_address    = vm.network_device[0].mac_address
-      ipv4_addresses = vm.ipv4_addresses
+      node_name   = vm.node_name
+      vm_id       = vm.vm_id
+      bridge      = vm.network_device[0].bridge
+      vlan_id     = vm.network_device[0].vlan_id
+      mtu         = vm.network_device[0].mtu
+      mac_address = vm.network_device[0].mac_address
     }
   }
 }
