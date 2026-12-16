@@ -19,10 +19,13 @@ data:
         headers:
           X-GitHub-Delivery: '{{ index .headers "x-github-delivery" }}'
           X-GitHub-Event: push
+          X-Hub-Signature: '{{ index .headers "x-hub-signature" }}'
           X-Hub-Signature-256: '{{ index .headers "x-hub-signature-256" }}'
         target:
         - name: argocd
           whenExpr: payload.ref in ['refs/heads/main', 'refs/heads/environments/prod']
+        - name: burrito
+          whenExpr: payload.ref == 'refs/heads/main'
         - name: promoter
           whenExpr: payload.ref.matches('^refs/heads/environments/prod-next/(apps|platform)/[^/]+$')
         verify:
@@ -35,6 +38,9 @@ data:
       argocd:
         http:
           url: http://argocd-server.argocd.svc.cluster.local/api/webhook
+      burrito:
+        http:
+          url: http://burrito-server.burrito-system.svc.cluster.local/api/webhook
       promoter:
         http:
           url: http://gitops-promoter-webhook-receiver.promoter-system.svc.cluster.local:3333/
@@ -97,7 +103,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 41b9adce0cd75eed0f62cf1d12ce592a9fcc9dc542f83fe3c0a2c5177993d050
+        checksum/config: 3ce3dbd9ffabf865a7157d01c1bb416fdecaf4a02f60a054eefc9dd6b4bd8546
       labels:
         app.kubernetes.io/instance: chaski
         app.kubernetes.io/managed-by: Helm
@@ -208,6 +214,18 @@ spec:
         - matchLabels:
             k8s:app.kubernetes.io/name: argocd-server
             k8s:io.kubernetes.pod.namespace: argocd
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: POST
+                path: /api/webhook
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: burrito-server
+            k8s:io.kubernetes.pod.namespace: burrito-system
       toPorts:
         - ports:
             - port: "8080"
