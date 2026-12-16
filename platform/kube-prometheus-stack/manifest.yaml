@@ -75569,6 +75569,17 @@ spec:
           labels:
             component: argocd
             severity: warning
+        - alert: ArgoCDAutoPromotedApplicationUnhealthy
+          annotations:
+            description: '{{ $labels.name }} promotes without review and has reported health {{ $labels.health_status }} for 10 minutes. Promotions are held until it recovers. Revert the change on main and merge the resulting promotion, or set freeze: true in cluster/promotions/values.yaml.'
+            summary: Auto-promoted Application {{ $labels.name }} is {{ $labels.health_status }}
+          expr: |
+            argocd_app_info{health_status!~"Healthy|Progressing"}
+            and on (name) argocd_app_labels{label_homelab_wahner_dev_promotion="auto"}
+          for: 10m
+          labels:
+            component: argocd
+            severity: critical
         - alert: ArgoCDApplicationProgressing
           annotations:
             description: '{{ $labels.name }} has reported health Progressing for 2 hours. A rollout, upgrade or retry loop is not finishing; open the Application in Argo CD and check which resources are progressing.'
