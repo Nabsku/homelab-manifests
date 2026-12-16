@@ -70,6 +70,10 @@ datastore:
     certManager:
       use: true
   deployment:
+    # Remove this override once the chart ships padok-team/burrito#1238.
+    image:
+      repository: ghcr.io/nabsku/burrito
+      tag: "v0.16.0-pr1238-4e3381b@sha256:23fd29af2160a2405e1ebfe1fb017e889c0cd3165db17bc6105a4729bec71dbd"
     envFrom:
       - configMapRef:
           name: burrito-datastore-s3
