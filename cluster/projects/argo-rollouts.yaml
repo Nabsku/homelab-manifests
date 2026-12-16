@@ -1,0 +1,55 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: argo-rollouts
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  sourceRepos:
+    - https://github.com/Nabsku/homelab-manifests.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: argo-rollouts
+  clusterResourceWhitelist:
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: analysisruns.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: analysistemplates.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: clusteranalysistemplates.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: experiments.argoproj.io
+    - group: apiextensions.k8s.io
+      kind: CustomResourceDefinition
+      name: rollouts.argoproj.io
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: argo-rollouts
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: argo-rollouts-aggregate-to-admin
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: argo-rollouts-aggregate-to-edit
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: argo-rollouts-aggregate-to-view
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: argo-rollouts
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ServiceAccount
+    - group: "apps"
+      kind: Deployment
+    - group: "monitoring.coreos.com"
+      kind: ServiceMonitor
