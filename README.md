@@ -36,6 +36,12 @@ scans the Git history for secrets. CI runs the same task on every pull request.
 Pull requests that change the rendered manifests get a comment listing the changed
 objects; `mise run render-diff` produces the same diff locally.
 
+For an existing Deployment, [add `replay.yaml`](tests/upgrade/README.md)
+beside `app.yaml` to opt in. Once merged, affected source PRs get an advisory
+check per app. Each check uses the base branch's enrollment and tools to replay
+the proposed merge in a fresh kind cluster. The workflow saves the Chainsaw
+report as a run artifact. Rendered promotion PRs are excluded.
+
 `mise generate git-pre-commit --write --task=pre-commit` installs a pre-commit
 hook that runs the checks that need no rendering: one YAML document per file,
 the repository Conftest policies, zizmor, and gitleaks on staged changes. It
