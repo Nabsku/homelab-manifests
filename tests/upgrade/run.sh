@@ -55,12 +55,20 @@ git archive "$bootstrap" platform/argocd cluster/{applications,projects}/argocd.
   "cluster/projects/$component.yaml" | tar -x -C "$work"
 cp tests/upgrade/overlay.yaml "$work/"
 cp "tests/upgrade/$component.yaml" "$work/chainsaw-test.yaml"
+project_revision=$candidate
 if $rendered; then
+  # Rendered branches contain no AppProjects.
+  project_revision=$bootstrap
   printf 'base=%s\ncandidate=%s\nbootstrap=%s\n' "$baseline" "$candidate" "$bootstrap" > "$report/revisions.txt"
   git show "$baseline:platform/kube-prometheus-stack/manifest.yaml" |
     yq -e --from-file tests/upgrade/podmonitor.yq - > "$work/podmonitor.yaml"
   yq -i '(.spec.steps[].try[] | select(.create.resource.kind == "Application") | .create.resource.spec.source) |=
     (del(.kustomize) | .directory.include = "manifest.yaml")' "$work/chainsaw-test.yaml"
+fi
+git show "$project_revision:cluster/projects/$component.yaml" > "$work/candidate-project.yaml"
+url=
+if [[ $component == argocd ]]; then
+  url=$(git show "$candidate:platform/argocd/values.yaml" | yq -er '.configs.cm.url')
 fi
 cd "$work"
 # Neither External Secrets nor the Grafana operator is installed in kind.
@@ -83,5 +91,6 @@ kubectl wait --for=condition=Established crd/appprojects.argoproj.io crd/applica
 kubectl --cache-dir="$work/discovery" apply -f cluster/projects/ -f application.yaml
 chainsaw test --test-dir . --namespace argocd --skip-delete \
   --set-string "baseline=$baseline,candidate=$candidate" \
+  --set-string "candidateURL=$url" \
   --set-string "baselineImage=$baseline_image,candidateImage=$candidate_image" \
   --report-format JUNIT-STEP --report-path "$report"
