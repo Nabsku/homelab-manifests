@@ -14,6 +14,8 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: envoy-gateway-system
   namespaceResourceWhitelist:
+    - group: argoproj.io
+      kind: Rollout
     - group: ""
       kind: ConfigMap
     - group: ""

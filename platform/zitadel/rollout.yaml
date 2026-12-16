@@ -1,0 +1,38 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: zitadel-login
+  namespace: zitadel
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  replicas: 2
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: zitadel-login
+    scaleDown: onsuccess
+  strategy:
+    blueGreen:
+      activeService: zitadel-login
+      previewService: zitadel-login-preview
+      prePromotionAnalysis:
+        templates:
+          - templateName: preview-health
+            clusterScope: true
+        args:
+          - name: namespace
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          - name: rollout
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: hash
+            valueFrom:
+              podTemplateHashValue: Latest
+          - name: port
+            value: "3000"
+          - name: path
+            value: /ui/v2/login/ready

@@ -9,6 +9,8 @@ helmCharts:
     valuesFile: values.yaml
     skipTests: true
 resources:
+  - preview-service.yaml
+  - rollout.yaml
   - external-secret.yaml
   - httproute.yaml
   - network-policy.yaml
