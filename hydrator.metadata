@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d3c88d96afc98ac1e6e395d3e905d5fff0e0798f",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-16T19:03:54Z",
-  "subject": "chore(deps): Update ghcr.io/hotio/bazarr:release-1.6.3 Docker digest to ba58ac6"
+  "drySha": "c42f840063409d81c3d01206f811e3d51cdaaa1e",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-16T16:19:02Z",
+  "subject": "test(chaski): exercise weighted rollout with a pod annotation"
 }
