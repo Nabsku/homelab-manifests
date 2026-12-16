@@ -1,0 +1,17 @@
+patches:
+  - target:
+      kind: ExternalSecret
+    patch: |-
+      apiVersion: external-secrets.io/v1
+      kind: ExternalSecret
+      metadata:
+        name: unused
+      $patch: delete
+  - target:
+      kind: GrafanaDashboard
+    patch: |-
+      apiVersion: grafana.integreatly.org/v1beta1
+      kind: GrafanaDashboard
+      metadata:
+        name: unused
+      $patch: delete

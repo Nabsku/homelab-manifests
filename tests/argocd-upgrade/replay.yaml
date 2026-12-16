@@ -1,0 +1,139 @@
+apiVersion: chainsaw.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: argocd-self-upgrade
+spec:
+  # Cold image pulls alone exceeded the default 30s assertion window.
+  timeouts:
+    assert: 3m
+  steps:
+    - name: baseline
+      try:
+        - assert:
+            resource:
+              apiVersion: argoproj.io/v1alpha1
+              kind: Application
+              metadata: &app
+                name: argocd
+                namespace: argocd
+              status:
+                sync:
+                  revision: ($values.baseline)
+                  status: Synced
+                health:
+                  status: Healthy
+        - assert:
+            resource:
+              apiVersion: v1
+              kind: Pod
+              metadata: &pod
+                name: argocd-application-controller-0
+                namespace: argocd
+              spec:
+                containers:
+                  - name: application-controller
+                    image: quay.io/argoproj/argocd:v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+              status: &ready
+                (conditions[?type == 'Ready'].status | [0]): "True"
+    - name: reject-unrenderable-candidate
+      try:
+        - patch:
+            resource:
+              apiVersion: argoproj.io/v1alpha1
+              kind: Application
+              metadata: *app
+              spec:
+                source:
+                  targetRevision: &upgrade a6171ff7e05c17c060701a1c3f920a1d17fb2f40
+                  path: platform/nonexistent
+        - assert:
+            resource:
+              apiVersion: argoproj.io/v1alpha1
+              kind: Application
+              metadata: *app
+              status:
+                sync:
+                  status: Unknown
+                conditions:
+                  - type: ComparisonError
+                    (contains(message, 'platform/nonexistent')): true
+    - name: self-upgrade
+      try:
+        - patch:
+            resource:
+              apiVersion: argoproj.io/v1alpha1
+              kind: Application
+              metadata: *app
+              spec:
+                source:
+                  path: platform/argocd
+        - assert:
+            resource:
+              apiVersion: argoproj.io/v1alpha1
+              kind: Application
+              metadata: *app
+              status:
+                sync:
+                  revision: *upgrade
+                  status: Synced
+                health:
+                  status: Healthy
+        - assert:
+            resource:
+              apiVersion: v1
+              kind: Pod
+              metadata: *pod
+              spec:
+                containers:
+                  - name: application-controller
+                    image: quay.io/argoproj/argocd:v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
+              status: *ready
+    - name: reconcile-metrics-change
+      try:
+        - patch:
+            resource:
+              apiVersion: argoproj.io/v1alpha1
+              kind: Application
+              metadata: *app
+              spec:
+                source:
+                  targetRevision: &metrics e12891d84ebc6e78fa66d6a12454cf9b8f4bbbe7
+        - assert:
+            resource:
+              apiVersion: argoproj.io/v1alpha1
+              kind: Application
+              metadata: *app
+              status:
+                sync:
+                  revision: *metrics
+                  status: Synced
+                health:
+                  status: Healthy
+        - assert:
+            resource:
+              apiVersion: v1
+              kind: Pod
+              metadata: *pod
+              spec:
+                containers:
+                  - name: application-controller
+                    (contains(args, 'homelab.wahner.dev/promotion')): true
+              status: *ready
+    - name: repair-drift
+      try:
+        - patch:
+            resource:
+              apiVersion: v1
+              kind: ConfigMap
+              metadata: &config
+                name: argocd-cm
+                namespace: argocd
+              data:
+                url: https://drift.invalid
+        - assert:
+            resource:
+              apiVersion: v1
+              kind: ConfigMap
+              metadata: *config
+              data:
+                url: https://argocd.apps.homeops.wahner.dev
