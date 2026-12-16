@@ -32,7 +32,7 @@ spec:
               spec:
                 containers:
                   - name: application-controller
-                    image: quay.io/argoproj/argocd:v3.6.6@sha256:f9e5538c04b2939ba54b4b880af4eeefd5cd8a87b4c64c8eb7bafb2e7fa057dc
+                    image: ($values.baselineImage)
               status: &ready
                 (conditions[?type == 'Ready'].status | [0]): "True"
     - name: reject-unrenderable-candidate
@@ -44,7 +44,7 @@ spec:
               metadata: *app
               spec:
                 source:
-                  targetRevision: &upgrade a6171ff7e05c17c060701a1c3f920a1d17fb2f40
+                  targetRevision: ($values.candidate)
                   path: platform/nonexistent
         - assert:
             resource:
@@ -74,7 +74,7 @@ spec:
               metadata: *app
               status:
                 sync:
-                  revision: *upgrade
+                  revision: ($values.candidate)
                   status: Synced
                 health:
                   status: Healthy
@@ -86,39 +86,50 @@ spec:
               spec:
                 containers:
                   - name: application-controller
-                    image: quay.io/argoproj/argocd:v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
+                    image: ($values.candidateImage)
               status: *ready
-    - name: reconcile-metrics-change
+    - name: reconcile-new-application
       try:
-        - patch:
+        # Sync just the namespace, not Homepage or any of its dependencies.
+        - create:
             resource:
               apiVersion: argoproj.io/v1alpha1
               kind: Application
-              metadata: *app
+              metadata: &probe
+                name: namespace-probe
+                namespace: argocd
               spec:
+                project: default
                 source:
-                  targetRevision: &metrics e12891d84ebc6e78fa66d6a12454cf9b8f4bbbe7
+                  repoURL: https://github.com/Nabsku/homelab-manifests.git
+                  targetRevision: ($values.candidate)
+                  path: cluster/namespaces
+                  directory:
+                    include: homepage.yaml
+                destination:
+                  server: https://kubernetes.default.svc
+                  namespace: default
+                syncPolicy:
+                  automated: {}
         - assert:
             resource:
               apiVersion: argoproj.io/v1alpha1
               kind: Application
-              metadata: *app
+              metadata: *probe
               status:
                 sync:
-                  revision: *metrics
+                  revision: ($values.candidate)
                   status: Synced
                 health:
                   status: Healthy
         - assert:
             resource:
               apiVersion: v1
-              kind: Pod
-              metadata: *pod
-              spec:
-                containers:
-                  - name: application-controller
-                    (contains(args, 'homelab.wahner.dev/promotion')): true
-              status: *ready
+              kind: Namespace
+              metadata:
+                name: homepage
+              status:
+                phase: Active
     - name: repair-drift
       try:
         - patch:
