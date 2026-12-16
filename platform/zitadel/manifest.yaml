@@ -400,6 +400,7 @@ spec:
     metadata:
       annotations:
         checksum/configmap: 2bdcc0f77dfc73f68f80a6efba77c4f38ae95d3465d48fd60495934128ba772a
+        homelab.wahner.dev/rollout-check: blue-green
       labels:
         app.kubernetes.io/component: login
         app.kubernetes.io/instance: zitadel
