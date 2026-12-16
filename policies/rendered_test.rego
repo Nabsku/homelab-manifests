@@ -19,11 +19,19 @@ test_annotated_secret_allowed if {
 strategy(environment) := {"apiVersion": "promoter.argoproj.io/v1alpha1", "kind": "PromotionStrategy", "metadata": {"name": "demo"}, "spec": {"environments": [environment]}}
 
 test_promotion_without_auto_merge_rejected if {
-  count(deny) == 1 with input as strategy({"branch": "environments/prod"})
+  count(deny) == 2 with input as strategy({"branch": "environments/prod"})
 }
 
-test_promotion_with_auto_merge_rejected if {
-  count(deny) == 1 with input as strategy({"branch": "environments/prod", "autoMerge": true})
+test_auto_merge_without_checks_rejected if {
+  count(deny) == 2 with input as strategy({"branch": "environments/prod", "autoMerge": true})
+}
+
+test_implicit_auto_merge_without_freeze_rejected if {
+  count(deny) == 1 with input as strategy({"branch": "environments/prod", "proposedCommitStatuses": [{"key": "cluster-health"}]})
+}
+
+test_auto_merge_with_checks_allowed if {
+  count(deny) == 0 with input as strategy({"branch": "environments/prod", "autoMerge": true, "proposedCommitStatuses": [{"key": "cluster-health"}, {"key": "freeze"}]})
 }
 
 test_manual_promotion_allowed if {

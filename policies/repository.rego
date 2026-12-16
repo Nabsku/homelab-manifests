@@ -56,8 +56,15 @@ deny contains message if {
 deny contains message if {
   some document in app_files
   some key in object.keys(document.contents)
-  not key in {"name", "metadata", "spec"}
-  message := sprintf("%s: unknown field %q; app.yaml holds name, metadata and spec", [document.path, key])
+  not key in {"name", "promotion", "metadata", "spec"}
+  message := sprintf("%s: unknown field %q; app.yaml holds name, promotion, metadata and spec", [document.path, key])
+}
+
+deny contains message if {
+  some document in app_files
+  promotion := document.contents.promotion
+  not promotion in {"auto", "manual"}
+  message := sprintf("%s: promotion must be auto or manual, not %v", [document.path, promotion])
 }
 
 # The ApplicationSet controller ignores a patched project.

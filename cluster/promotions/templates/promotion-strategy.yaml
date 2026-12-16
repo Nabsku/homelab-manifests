@@ -22,9 +22,9 @@ spec:
     kind: DependentsSuccessfulCommitStatus
     name: {{ $app.name }}
   environments:
-    # Only the owner merges promotion pull requests.
+    # Apps with promotion: auto merge once every check passes; the rest wait for the owner.
     - branch: environments/prod
-      autoMerge: false
+      autoMerge: {{ eq (default "manual" $app.promotion) "auto" }}
       proposedCommitStatuses:
         - key: cluster-health
         - key: freeze

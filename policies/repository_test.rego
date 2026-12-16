@@ -30,6 +30,14 @@ test_app_file_unknown_field_rejected if {
   count(deny) == 1 with input as [project, app_file("demo", {"name": "demo", "namespace": "other"})]
 }
 
+test_app_file_promotion_allowed if {
+  count(deny) == 0 with input as [project, app_file("demo", {"name": "demo", "promotion": "auto"})]
+}
+
+test_app_file_unknown_promotion_rejected if {
+  count(deny) == 1 with input as [project, app_file("demo", {"name": "demo", "promotion": "always"})]
+}
+
 test_app_file_project_rejected if {
   count(deny) == 1 with input as [project, app_file("demo", {"name": "demo", "spec": {"project": "default"}})]
 }

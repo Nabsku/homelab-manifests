@@ -1,8 +1,9 @@
 {{- range $file, $_ := .Files.Glob "{apps,platform}/*/app.yaml" }}
 {{- $app := $.Files.Get $file | fromYaml }}
 ---
-# Each environment needs a window: an always-open allow window, or with freeze: true in
-# values.yaml an always-active exclusion window.
+# Each environment needs a window: with freeze: true in values.yaml an always-active exclusion
+# window; otherwise 08:00-20:00 for auto-promoted apps, so they merge only while the owner is
+# around, and an always-open window for the rest.
 apiVersion: promoter.argoproj.io/v1alpha1
 kind: ScheduledCommitStatus
 metadata:
@@ -21,9 +22,16 @@ spec:
           duration: 25h
           description: Promotions are frozen in cluster/promotions/values.yaml
       {{- else }}
+      {{- if eq (default "manual" $app.promotion) "auto" }}
+      allow:
+        - cron: "0 8 * * *"
+          duration: 12h
+          description: Auto promotion runs 08:00-20:00
+      {{- else }}
       allow:
         - cron: "0 0 * * *"
           duration: 25h
           description: Promotions are not frozen
+      {{- end }}
       {{- end }}
 {{- end }}
