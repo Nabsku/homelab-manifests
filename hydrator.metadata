@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "7a58825e4317290f77acfe8f8b76a6f9f906df64",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-16T15:14:31Z",
-  "subject": "chore(deps): Update ghcr.io/actions/actions-runner Docker tag to v2.339.1"
+  "drySha": "a3e3a8977f6bf8552d26671d205ec24532a86017",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-16T13:54:40Z",
+  "subject": "test(homepage): restore stable revision after abort verification"
 }
