@@ -74875,6 +74875,30 @@ kind: PodMonitor
 metadata:
   labels:
     release: kube-prometheus-stack
+  name: envoy
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - envoy-gateway-system
+  podMetricsEndpoints:
+    - metricRelabelings:
+        - action: keep
+          regex: envoy_cluster_(upstream_rq(_total|_time_(bucket|sum|count))?;(http|grpc)route|upstream_cx_(active|total|connect_fail);(tcp|tls)route|udp_sess_(rx_datagrams_dropped|(rx|tx)_(datagrams|errors));udproute|upstream_cx_(rx|tx)_bytes_total;(tcp|tls|udp)route)/.*
+          sourceLabels:
+            - __name__
+            - envoy_cluster_name
+      path: /stats/prometheus
+      port: metrics
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: envoy
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  labels:
+    release: kube-prometheus-stack
   name: kubiosity-arc-listener
   namespace: monitoring
 spec:
