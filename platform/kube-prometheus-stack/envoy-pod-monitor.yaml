@@ -12,12 +12,6 @@ spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: envoy
-    matchExpressions:
-      - key: gateway.envoyproxy.io/owning-gateway-name
-        operator: In
-        values:
-          - homelab
-          - homelab-tailscale
   podMetricsEndpoints:
     - port: metrics
       path: /stats/prometheus
