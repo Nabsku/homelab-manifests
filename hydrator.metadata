@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "886af5f69efb65abf21b3fd5948fb5bec81869dc",
+  "drySha": "a3e3a8977f6bf8552d26671d205ec24532a86017",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T13:49:02Z",
-  "subject": "test(homepage): exercise automatic abort during weighted analysis"
+  "date": "2026-12-16T13:54:40Z",
+  "subject": "test(homepage): restore stable revision after abort verification"
 }
