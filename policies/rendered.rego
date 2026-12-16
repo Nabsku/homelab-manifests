@@ -65,7 +65,7 @@ github_webhook(route) if {
     "hostnames": ["hooks.wahner.dev"],
     "rules": [{
       "matches": [{"method": "POST", "path": {"type": "Exact", "value": "/hooks/github"}}],
-      "backendRefs": [{"name": "chaski", "port": 8080}],
+      "backendRefs": [{"name": route.metadata.namespace, "port": 8080}],
     }],
   }
 }
