@@ -15,6 +15,10 @@ spec:
       namespace: envoy-gateway-system
   clusterResourceWhitelist: []
   namespaceResourceWhitelist:
+    - group: argoproj.io
+      kind: Rollout
+    - group: argoproj.io
+      kind: AnalysisTemplate
     - group: ""
       kind: ConfigMap
     - group: ""

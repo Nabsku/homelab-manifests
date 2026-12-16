@@ -1,0 +1,14 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: canary-health
+  namespace: protect-stream
+spec:
+  metrics:
+    - name: direct-health
+      count: 3
+      interval: 10s
+      successCondition: result == "OK"
+      provider:
+        web:
+          url: http://protect-stream-canary.protect-stream.svc.cluster.local:8080/ping
