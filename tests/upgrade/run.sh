@@ -5,11 +5,28 @@ set -euo pipefail
 baseline=$(git rev-parse --verify --end-of-options "${1:?missing base revision}^{commit}")
 candidate=$(git rev-parse --verify --end-of-options "${2:?missing candidate revision}^{commit}")
 component=${3:?missing component}
+bootstrap=$baseline
+rendered=false
 case "$component" in
   argocd|cloudnative-pg) ;;
+  cloudnative-pg-promotion)
+    component=cloudnative-pg
+    rendered=true
+    bootstrap=$(git rev-parse HEAD)
+    manifest="platform/$component/manifest.yaml"
+    if [[ $(git rev-parse --verify "$baseline:$manifest") == "$(git rev-parse --verify "$candidate:$manifest")" ]]; then
+      echo "No rendered change in $manifest" >&2
+      exit 1
+    fi
+    ;;
   *) echo "Unsupported component: $component" >&2; exit 1 ;;
 esac
 controller_image() {
+  if $rendered; then
+    git show "$1:$manifest" | yq -er -N 'select(.kind == "Deployment" and .metadata.name == "cloudnative-pg") |
+      .spec.template.spec.containers[] | select(.name == "manager") | .image' -
+    return
+  fi
   git show "$1:platform/$component/values.yaml" | yq -e '(.controller.image // .image) | .repository + ":" + .tag'
 }
 baseline_image=$(controller_image "$baseline")
@@ -34,13 +51,20 @@ cleanup() {
 }
 trap cleanup EXIT
 
-git archive "$baseline" platform/argocd cluster/{applications,projects}/argocd.yaml \
+git archive "$bootstrap" platform/argocd cluster/{applications,projects}/argocd.yaml \
   "cluster/projects/$component.yaml" | tar -x -C "$work"
 cp tests/upgrade/overlay.yaml "$work/"
 cp "tests/upgrade/$component.yaml" "$work/chainsaw-test.yaml"
+if $rendered; then
+  printf 'base=%s\ncandidate=%s\nbootstrap=%s\n' "$baseline" "$candidate" "$bootstrap" > "$report/revisions.txt"
+  git show "$baseline:platform/kube-prometheus-stack/manifest.yaml" |
+    yq -e 'select(.kind == "CustomResourceDefinition" and .metadata.name == "podmonitors.monitoring.coreos.com")' - > "$work/podmonitor.yaml"
+  yq -i '(.spec.steps[].try[] | select(.create.resource.kind == "Application") | .create.resource.spec.source) |=
+    (del(.kustomize) | .directory.include = "manifest.yaml")' "$work/chainsaw-test.yaml"
+fi
 cd "$work"
 # Neither External Secrets nor the Grafana operator is installed in kind.
-BASELINE="$baseline" yq '.spec.source.targetRevision = strenv(BASELINE) |
+BASELINE="$bootstrap" yq '.spec.source.targetRevision = strenv(BASELINE) |
     .spec.source.kustomize = load("overlay.yaml")' cluster/applications/argocd.yaml > application.yaml
 cat overlay.yaml >> platform/argocd/kustomization.yaml
 kustomize build --enable-helm platform/argocd > bootstrap.yaml
@@ -48,6 +72,9 @@ kustomize build --enable-helm platform/argocd > bootstrap.yaml
 kind create cluster --name "$name" --kubeconfig "$KUBECONFIG"
 kubectl create namespace argocd
 kubectl create namespace monitoring
+if $rendered; then
+  kubectl apply --server-side -f podmonitor.yaml
+fi
 kubectl apply --server-side -f bootstrap.yaml
 # Fresh CRDs can still have null conditions, which kubectl wait treats as an error.
 kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout=3m
