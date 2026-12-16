@@ -1,5 +1,5 @@
 locals {
-  pve1_provisioner_privileges = toset([
+  provisioner_base_privileges = toset([
     "Datastore.AllocateSpace",
     "Datastore.AllocateTemplate",
     "Datastore.Audit",
@@ -62,7 +62,7 @@ locals {
 
 resource "proxmox_virtual_environment_role" "pve1_provisioner" {
   role_id    = "TerraformPve1Provisioner"
-  privileges = local.pve1_provisioner_privileges
+  privileges = local.provisioner_base_privileges
 
   lifecycle {
     prevent_destroy = true
@@ -156,7 +156,7 @@ moved {
 
 check "pve1_provisioner_privilege_safety" {
   assert {
-    condition     = length(local.pve1_provisioner_privileges) == 19
+    condition     = length(local.provisioner_base_privileges) == 19
     error_message = "The pve1 Terraform role must keep its reviewed privilege boundary."
   }
 }
