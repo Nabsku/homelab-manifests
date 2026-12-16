@@ -1,5 +1,13 @@
 tests:
   - healthStatus:
+      status: Unknown
+      message: Repository sync status is incomplete
+    inputPath: testdata/incomplete.yaml
+  - healthStatus:
+      status: Progressing
+      message: 'Last sync for main was more than 5m0s ago'
+    inputPath: testdata/stale.yaml
+  - healthStatus:
       status: Healthy
       message: Last sync succeeded for all branches
     inputPath: testdata/synced.yaml

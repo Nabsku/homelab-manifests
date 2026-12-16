@@ -1,0 +1,12 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  name: example
+spec:
+  remediationStrategy:
+    autoApply: false
+status:
+  state: ApplyNeeded
+  lastRun:
+    action: plan
+  lastResult: 'Plan: 0 to create, 1 to update, 0 to delete'

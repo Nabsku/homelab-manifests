@@ -1,0 +1,13 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRepository
+metadata:
+  name: example
+status:
+  conditions:
+    - type: HasLastSyncFailed
+      status: "False"
+      reason: SyncSucceeded
+    - type: IsLastSyncTooOld
+      status: "True"
+      reason: SyncTooOld
+      message: Last sync for main was more than 5m0s ago
