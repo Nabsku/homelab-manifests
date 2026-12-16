@@ -12,7 +12,7 @@ sidecar:
   image:
     registry: quay.io
     repository: kiwigrid/k8s-sidecar
-    tag: 2.14.4@sha256:25cdbbea3caf844cba92eada7dfedd11b92acaa7e1aa06f33c1502b2c07dc2b3
+    tag: 2.14.7@sha256:2118cbf17b7d50ee948b66e0f38b3ccb867ea6293fa7142bf654cdf06faddd53
   dashboards:
     enabled: false
   datasources:
