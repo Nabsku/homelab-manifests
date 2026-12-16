@@ -4,11 +4,14 @@ metadata:
   name: canary-health
   namespace: homepage
 spec:
+  args:
+    - name: expected
+      value: up
   metrics:
     - name: direct-health
       count: 3
       interval: 10s
-      successCondition: result == "up"
+      successCondition: result == "{{args.expected}}"
       provider:
         web:
           url: http://homepage-canary.homepage.svc.cluster.local:3000/api/healthcheck
