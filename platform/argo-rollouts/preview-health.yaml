@@ -1,0 +1,32 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ClusterAnalysisTemplate
+metadata:
+  name: preview-health
+spec:
+  args:
+    - name: namespace
+    - name: rollout
+    - name: hash
+    - name: port
+    - name: path
+  metrics:
+    - name: preview-ready
+      count: 3
+      interval: 10s
+      successCondition: result == "OK"
+      provider:
+        web:
+          url: http://{{args.rollout}}-preview.{{args.namespace}}.svc.cluster.local:{{args.port}}{{args.path}}
+    - name: preview-restarts
+      initialDelay: 1m
+      count: 3
+      interval: 30s
+      successCondition: len(result) == 1 && result[0] == 0
+      provider:
+        prometheus:
+          address: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+          query: |
+            sum(kube_pod_container_status_restarts_total{
+              namespace="{{args.namespace}}",
+              pod=~"{{args.rollout}}-{{args.hash}}-.+"
+            })
