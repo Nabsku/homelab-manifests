@@ -9,6 +9,8 @@ controllers:
     revisionHistoryLimit: 10
     strategy: RollingUpdate
     pod:
+      annotations:
+        homelab.wahner.dev/rollout-check: weighted-canary
       automountServiceAccountToken: false
       dnsConfig:
         options:
