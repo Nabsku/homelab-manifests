@@ -15,6 +15,9 @@ spec:
     - group: argoproj.io
       kind: ClusterAnalysisTemplate
       name: canary-metrics
+    - group: argoproj.io
+      kind: ClusterAnalysisTemplate
+      name: preview-health
     - group: apiextensions.k8s.io
       kind: CustomResourceDefinition
       name: analysisruns.argoproj.io
