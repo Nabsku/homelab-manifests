@@ -67,6 +67,22 @@ deny contains message if {
   message := sprintf("%s: promotion must be auto or manual, not %v", [document.path, promotion])
 }
 
+# Renovate rules for auto-promoted Applications list exactly the app.yaml directories with promotion: auto.
+auto_promoted_directories contains regex.replace(document.path, `/app\.yaml$`, "") if {
+  some document in app_files
+  document.contents.promotion == "auto"
+}
+
+deny contains message if {
+  some document in input
+  document.path == ".github/renovate.json"
+  some rule in document.contents.packageRules
+  regex.match(`[Aa]uto-promoted Application`, object.get(rule, "description", ""))
+  listed := {trim_suffix(pattern, "/**") | some pattern in rule.matchFileNames}
+  listed != auto_promoted_directories
+  message := sprintf(".github/renovate.json: rule %q must match exactly the promotion: auto directories; missing %v, extra %v", [rule.description, auto_promoted_directories - listed, listed - auto_promoted_directories])
+}
+
 # The ApplicationSet controller ignores a patched project.
 deny contains message if {
   some document in app_files
