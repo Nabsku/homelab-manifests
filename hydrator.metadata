@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "84635a860d46a1379f3d22ecca4b56f122703240",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-15T21:01:09Z",
-  "subject": "Merge pull request #575 from Nabsku/fix/burrito-management-egress",
-  "body": "fix(burrito): restrict worker access to UniFi and Proxmox management APIs\n"
+  "drySha": "2502650d9bbb170dd440db8293b041a3c35bc6b5",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-16T12:21:38Z",
+  "subject": "feat(kube-prometheus-stack): collect Envoy metrics for all Gateway API route types"
 }
