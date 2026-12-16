@@ -1931,7 +1931,7 @@ spec:
   template:
     metadata:
       annotations:
-        homelab.wahner.dev/rollout-check: weighted-canary
+        homelab.wahner.dev/rollout-check: abort-check
       labels:
         app.kubernetes.io/controller: main
         app.kubernetes.io/instance: homepage
@@ -2061,6 +2061,9 @@ metadata:
   name: canary-health
   namespace: homepage
 spec:
+  args:
+    - name: expected
+      value: up
   metrics:
     - count: 3
       interval: 10s
@@ -2068,7 +2071,7 @@ spec:
       provider:
         web:
           url: http://homepage-canary.homepage.svc.cluster.local:3000/api/healthcheck
-      successCondition: result == "up"
+      successCondition: result == "{{args.expected}}"
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Rollout
@@ -2090,6 +2093,8 @@ spec:
         - setWeight: 10
         - analysis:
             args:
+              - name: expected
+                value: abort-check
               - name: namespace
                 valueFrom:
                   fieldRef:
@@ -2110,6 +2115,8 @@ spec:
         - setWeight: 50
         - analysis:
             args:
+              - name: expected
+                value: abort-check
               - name: namespace
                 valueFrom:
                   fieldRef:

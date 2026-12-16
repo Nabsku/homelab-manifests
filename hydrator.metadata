@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "dec6a53da4435a4bc822f52361287a8afce46eeb",
+  "drySha": "886af5f69efb65abf21b3fd5948fb5bec81869dc",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T13:41:27Z",
-  "subject": "fix(rollouts): declare HTTPRoute canary Service defaults"
+  "date": "2026-12-16T13:49:02Z",
+  "subject": "test(homepage): exercise automatic abort during weighted analysis"
 }
