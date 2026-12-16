@@ -88,13 +88,6 @@ spec:
         app.kubernetes.io/instance: radarr
         app.kubernetes.io/name: radarr
     spec:
-      affinity:
-        podAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchLabels:
-                  app.kubernetes.io/name: sabnzbd
-              topologyKey: kubernetes.io/hostname
       automountServiceAccountToken: false
       containers:
         - args:
@@ -171,8 +164,6 @@ spec:
           volumeMounts:
             - mountPath: /config
               name: config
-            - mountPath: /downloads
-              name: downloads
             - mountPath: /media
               name: media
             - mountPath: /tmp
@@ -221,9 +212,6 @@ spec:
         - name: config
           persistentVolumeClaim:
             claimName: radarr-config-v2
-        - name: downloads
-          persistentVolumeClaim:
-            claimName: sabnzbd-downloads-v2
         - name: media
           persistentVolumeClaim:
             claimName: media-library-v2
