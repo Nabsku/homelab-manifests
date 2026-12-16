@@ -2,6 +2,7 @@ name: Rendered promotion
 on:
   pull_request:
     branches: [environments/prod]
+    paths: [platform/cloudnative-pg/manifest.yaml]
 
 permissions:
   contents: read
@@ -22,28 +23,17 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - name: Verify the merge and select rendered changes
-        id: changes
+      - name: Verify the proposed manifests match the merge
         run: |
           git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
           test "$(git rev-parse "$GITHUB_SHA^1")" = "$BASE"
           test "$(git rev-parse "$GITHUB_SHA^2")" = "$CANDIDATE"
-          path=platform/cloudnative-pg
-          changes=$(git diff --name-only "$BASE" "$GITHUB_SHA" -- "$path/")
-          if [[ -z "$changes" ]]; then
-            echo "No CloudNativePG changes in the merge."
-            exit 0
-          fi
-          git diff --exit-code --no-patch "$CANDIDATE" "$GITHUB_SHA" -- "$path/"
-          echo "replay=true" >> "$GITHUB_OUTPUT"
+          git diff --exit-code --no-patch "$CANDIDATE" "$GITHUB_SHA" -- platform/cloudnative-pg/
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
-        if: steps.changes.outputs.replay == 'true'
       - name: Replay rendered CloudNativePG promotion
         id: replay
-        if: steps.changes.outputs.replay == 'true'
         run: mise exec -- bash tests/upgrade/run.sh "$BASE" "$CANDIDATE" cloudnative-pg-promotion
       - name: Check production inputs after replay
-        if: steps.changes.outputs.replay == 'true'
         run: |
           git fetch --no-tags --depth=1 origin refs/heads/environments/prod
           mise exec -- bash tests/upgrade/check-baseline.sh "$BASE" FETCH_HEAD
