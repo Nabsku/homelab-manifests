@@ -1,0 +1,15 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: canary-health
+  namespace: chaski
+spec:
+  metrics:
+    - name: direct-health
+      count: 3
+      interval: 10s
+      successCondition: result == "ok"
+      provider:
+        web:
+          url: http://chaski-canary.chaski.svc.cluster.local:8080/readyz
+          jsonPath: "{$.status}"
