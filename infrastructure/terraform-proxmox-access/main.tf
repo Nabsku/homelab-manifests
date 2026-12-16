@@ -53,11 +53,6 @@ locals {
       propagate = false
     }
   }
-
-  pve1_vm_paths = {
-    controlplane = "/vms/111"
-    worker       = "/vms/112"
-  }
 }
 
 resource "proxmox_virtual_environment_role" "pve1_provisioner" {
@@ -114,44 +109,6 @@ resource "proxmox_acl" "pve1_user" {
   lifecycle {
     prevent_destroy = true
   }
-}
-
-# The provider replaces ACLs when their path changes. Only VM grants are
-# revocable; create the narrow grants before removing the old /vms grants.
-resource "proxmox_acl" "pve1_vm_token" {
-  for_each = local.pve1_vm_paths
-
-  path      = each.value
-  role_id   = proxmox_virtual_environment_role.pve1_provisioner.role_id
-  token_id  = proxmox_user_token.pve1_apply.id
-  propagate = false
-
-  lifecycle {
-    create_before_destroy = true
-  }
-}
-
-resource "proxmox_acl" "pve1_vm_user" {
-  for_each = local.pve1_vm_paths
-
-  path      = each.value
-  role_id   = proxmox_virtual_environment_role.pve1_provisioner.role_id
-  user_id   = "terraform-prov@pve"
-  propagate = false
-
-  lifecycle {
-    create_before_destroy = true
-  }
-}
-
-moved {
-  from = proxmox_acl.pve1_apply["vms"]
-  to   = proxmox_acl.pve1_vm_token["controlplane"]
-}
-
-moved {
-  from = proxmox_acl.pve1_user["vms"]
-  to   = proxmox_acl.pve1_vm_user["controlplane"]
 }
 
 check "pve1_provisioner_privilege_safety" {

@@ -15,6 +15,7 @@ resource "proxmox_virtual_environment_vm" "tailscale_api_router" {
   provider            = proxmox.pve3
   node_name           = local.physical_hosts.pve3.proxmox_node
   vm_id               = 135
+  pool_id             = "terraform-${local.physical_hosts.pve3.proxmox_node}"
   name                = "tailscale-api-router"
   description         = "Dedicated router for the native Kubernetes API; managed by Terraform"
   tags                = ["managed-by-terraform", "tailscale-api-router"]

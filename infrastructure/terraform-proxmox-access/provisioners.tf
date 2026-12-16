@@ -10,7 +10,6 @@ locals {
     }
   }
 
-  # The existing /vms grants cover all VMs, not just those on the named node.
   provisioner_grants = merge([
     for node, role in local.provisioners : {
       for name, path in {
@@ -18,7 +17,6 @@ locals {
         iso_storage = "/storage/local"
         vm_storage  = "/storage/local-lvm"
         talos_vlan  = "/sdn/zones/localnetwork/vmbr0/110"
-        vms         = "/vms"
         } : "${node}_${name}" => {
         node      = node
         path      = path
