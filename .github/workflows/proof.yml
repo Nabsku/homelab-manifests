@@ -1,0 +1,21 @@
+name: Promotion proof
+on:
+  pull_request:
+    branches: [test/promotion-proof-base]
+permissions:
+  contents: read
+jobs:
+  probe:
+    name: Promotion proof
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check synthetic candidate
+        run: |
+          case "$(cat candidate)" in
+            pass) exit 0 ;;
+            wait) sleep 300; exit 1 ;;
+            *) exit 1 ;;
+          esac
