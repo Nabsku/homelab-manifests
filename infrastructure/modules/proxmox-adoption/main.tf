@@ -16,40 +16,27 @@ resource "proxmox_network_linux_bridge" "pve2_vmbr0" {
   }
 }
 
-resource "proxmox_virtual_environment_user" "terraform_provider" {
-  provider = proxmox.pve2
-
-  user_id = "terraform-prov@pve"
-  comment = "Passwordless Terraform read-only provider account for pve2"
-  enabled = true
+# The Proxmox access root imports these cluster-wide identities and grants.
+removed {
+  from = proxmox_virtual_environment_user.terraform_provider
 
   lifecycle {
-    prevent_destroy = true
+    destroy = false
   }
 }
 
-resource "proxmox_acl" "terraform_provider_auditor" {
-  provider = proxmox.pve2
-
-  path      = "/"
-  role_id   = "PVEAuditor"
-  user_id   = proxmox_virtual_environment_user.terraform_provider.user_id
-  propagate = true
+removed {
+  from = proxmox_acl.terraform_provider_auditor
 
   lifecycle {
-    prevent_destroy = true
+    destroy = false
   }
 }
 
-resource "proxmox_acl" "terraform_probe_auditor" {
-  provider = proxmox.pve2
-
-  path      = "/"
-  role_id   = "PVEAuditor"
-  token_id  = "terraform-prov@pve!probe"
-  propagate = true
+removed {
+  from = proxmox_acl.terraform_probe_auditor
 
   lifecycle {
-    prevent_destroy = true
+    destroy = false
   }
 }
