@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "a047fa3bcb83e12d5b49592ab7836c22772766e9",
+  "drySha": "dc05a412a2ba143e3eb60c6e9a4570c3e646f51e",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T13:27:10Z",
-  "subject": "test(homepage): exercise weighted rollout with a pod annotation"
+  "date": "2026-12-16T13:41:57Z",
+  "subject": "feat(burrito): refresh main on signed GitHub pushes"
 }
