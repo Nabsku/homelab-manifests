@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9faddb30723b1f9cb83686b196f93847d4168583",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-11T11:18:56Z",
-  "subject": "chore(monitoring): lower Kubiosity alerts to warning"
+  "drySha": "7a58825e4317290f77acfe8f8b76a6f9f906df64",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-16T15:14:31Z",
+  "subject": "chore(deps): Update ghcr.io/actions/actions-runner Docker tag to v2.339.1"
 }
