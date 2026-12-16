@@ -1,2 +1,3 @@
 name: homepage
+# Canary for automatic promotion: stateless, and an outage only hides the dashboard.
 promotion: auto
