@@ -29,12 +29,6 @@ locals {
   ]...)
 }
 
-import {
-  for_each = local.provisioners
-  to       = proxmox_virtual_environment_role.provisioner[each.key]
-  id       = each.value.role_id
-}
-
 resource "proxmox_virtual_environment_role" "provisioner" {
   for_each = local.provisioners
 
@@ -44,12 +38,6 @@ resource "proxmox_virtual_environment_role" "provisioner" {
   lifecycle {
     prevent_destroy = true
   }
-}
-
-import {
-  for_each = local.provisioner_grants
-  to       = proxmox_acl.provisioner_user[each.key]
-  id       = "${each.value.path}?terraform-prov@pve?${each.value.role_id}"
 }
 
 resource "proxmox_acl" "provisioner_user" {
@@ -65,12 +53,6 @@ resource "proxmox_acl" "provisioner_user" {
   }
 }
 
-import {
-  for_each = local.provisioner_grants
-  to       = proxmox_acl.provisioner_token[each.key]
-  id       = "${each.value.path}?terraform-prov@pve!${each.value.node}-apply?${each.value.role_id}"
-}
-
 resource "proxmox_acl" "provisioner_token" {
   for_each = local.provisioner_grants
 
@@ -82,12 +64,6 @@ resource "proxmox_acl" "provisioner_token" {
   lifecycle {
     prevent_destroy = true
   }
-}
-
-import {
-  for_each = local.provisioners
-  to       = proxmox_acl.provisioner_token_auditor[each.key]
-  id       = "/?terraform-prov@pve!${each.key}-apply?PVEAuditor"
 }
 
 resource "proxmox_acl" "provisioner_token_auditor" {
