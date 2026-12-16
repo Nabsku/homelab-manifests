@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "2f5241d9a6e91be9df2b858972065c2ca53344b8",
+  "drySha": "e3cc04b0a0e3977c73dedeed7ac9e5525528ef4b",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T15:17:40Z",
-  "subject": "refactor(kyverno): derive webhook Service names from the route namespace"
+  "date": "2026-12-16T16:02:04Z",
+  "subject": "feat(chaski): adopt weighted rollouts for webhook deliveries"
 }

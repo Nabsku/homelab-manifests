@@ -207,6 +207,91 @@ spec:
             name: chaski
           name: config
 ---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: canary-health
+  namespace: chaski
+spec:
+  metrics:
+    - count: 3
+      interval: 10s
+      name: direct-health
+      provider:
+        web:
+          jsonPath: '{$.status}'
+          url: http://chaski-canary.chaski.svc.cluster.local:8080/readyz
+      successCondition: result == "ok"
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: chaski
+  namespace: chaski
+spec:
+  replicas: 1
+  strategy:
+    canary:
+      canaryService: chaski-canary
+      stableService: chaski
+      steps:
+        - setCanaryScale:
+            replicas: 1
+        - analysis:
+            templates:
+              - templateName: canary-health
+        - setWeight: 10
+        - analysis:
+            args:
+              - name: namespace
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.namespace
+              - name: rollout
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.name
+              - name: envoy-cluster
+                value: httproute/chaski/github/rule/0
+              - name: hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+            templates:
+              - templateName: canary-health
+              - clusterScope: true
+                templateName: canary-metrics
+        - setWeight: 50
+        - analysis:
+            args:
+              - name: namespace
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.namespace
+              - name: rollout
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.name
+              - name: envoy-cluster
+                value: httproute/chaski/github/rule/0
+              - name: hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+            templates:
+              - templateName: canary-health
+              - clusterScope: true
+                templateName: canary-metrics
+      trafficRouting:
+        plugins:
+          argoproj-labs/gatewayAPI:
+            httpRoutes:
+              - name: github
+            namespace: chaski
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: chaski
+    scaleDown: onsuccess
+---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
