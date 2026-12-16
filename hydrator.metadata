@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "88f639da8700c018a4626a86fd367869ccf4c527",
+  "drySha": "251c461ca659d47395bfae50199bc26d1323c74b",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-15T11:53:29Z",
-  "subject": "chore(zitadel): remove completed organization import"
+  "date": "2026-12-15T22:15:08Z",
+  "subject": "fix(envoy-gateway): install CRDs from the release chart"
 }
