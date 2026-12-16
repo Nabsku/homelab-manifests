@@ -1,4 +1,5 @@
 name: grafana-operator
+promotion: auto
 spec:
   syncPolicy:
     syncOptions:

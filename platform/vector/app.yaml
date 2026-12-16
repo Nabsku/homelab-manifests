@@ -1,4 +1,5 @@
 name: vector
+promotion: auto
 spec:
   destination:
     namespace: vector-logs

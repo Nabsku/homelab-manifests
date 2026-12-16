@@ -1,4 +1,5 @@
 name: bookshelf
+promotion: auto
 spec:
   destination:
     namespace: sabnzbd

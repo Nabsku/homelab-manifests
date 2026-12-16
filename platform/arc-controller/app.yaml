@@ -1,4 +1,5 @@
 name: arc-controller
+promotion: auto
 spec:
   destination:
     namespace: arc-systems

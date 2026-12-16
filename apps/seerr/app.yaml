@@ -1,4 +1,5 @@
 name: seerr
+promotion: auto
 spec:
   destination:
     namespace: sabnzbd

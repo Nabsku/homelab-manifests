@@ -1,4 +1,5 @@
 name: kube-prometheus-stack
+promotion: auto
 spec:
   destination:
     namespace: monitoring
