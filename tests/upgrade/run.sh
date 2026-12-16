@@ -7,8 +7,20 @@ candidate=$(git rev-parse --verify --end-of-options "${2:?missing candidate revi
 component=${3:?missing component}
 bootstrap=$baseline
 rendered=false
+app_path=
 case "$component" in
   argocd|cloudnative-pg) ;;
+  apps/*|platform/*)
+    app_path=$component
+    app=$(bash tests/upgrade/select.sh "$baseline" "$candidate" |
+      jq -ce --arg path "$app_path" '.[] | select(.path == $path)') || {
+      echo "No supported replay selected for $app_path" >&2
+      exit 1
+    }
+    component=$(jq -er .name <<<"$app")
+    namespace=$(jq -er .namespace <<<"$app")
+    bootstrap=$(git rev-parse HEAD)
+    ;;
   cloudnative-pg-promotion)
     component=cloudnative-pg
     rendered=true
@@ -29,15 +41,29 @@ controller_image() {
   fi
   git show "$1:platform/$component/values.yaml" | yq -e '(.controller.image // .image) | .repository + ":" + .tag'
 }
-baseline_image=$(controller_image "$baseline")
-candidate_image=$(controller_image "$candidate")
-echo "$component: $baseline ($baseline_image) -> $candidate ($candidate_image)"
 
 report=$(mktemp -d)
 echo "Report directory: $report"
 if [[ -n ${GITHUB_OUTPUT:-} ]]; then
   echo "report=$report" >> "$GITHUB_OUTPUT"
 fi
+if [[ -n $app_path ]] || $rendered; then
+  printf 'base=%s\ncandidate=%s\nbootstrap=%s\n' "$baseline" "$candidate" "$bootstrap" > "$report/revisions.txt"
+fi
+if [[ -n $app_path ]]; then
+  echo "$app_path: $baseline -> $candidate"
+  echo "path=$app_path" >> "$report/revisions.txt"
+  cp "$app_path"/{app,replay}.yaml "$report/"
+  test_file=replay
+  args=(--values "$report/app.yaml" --values "$report/replay.yaml" --set-string "path=$app_path,namespace=$namespace")
+else
+  baseline_image=$(controller_image "$baseline")
+  candidate_image=$(controller_image "$candidate")
+  echo "$component: $baseline ($baseline_image) -> $candidate ($candidate_image)"
+  test_file=$component
+  args=(--set-string "baselineImage=$baseline_image,candidateImage=$candidate_image")
+fi
+
 work=$(mktemp -d)
 export KUBECONFIG="$work/config"
 name=argo-upgrade-$(basename "$work" | tr '[:upper:].' '[:lower:]-')
@@ -51,24 +77,25 @@ cleanup() {
 }
 trap cleanup EXIT
 
-git archive "$bootstrap" platform/argocd cluster/{applications,projects}/argocd.yaml \
-  "cluster/projects/$component.yaml" | tar -x -C "$work"
+git archive "$bootstrap" platform/argocd cluster/{applications,projects}/argocd.yaml | tar -x -C "$work"
 cp tests/upgrade/overlay.yaml "$work/"
-cp "tests/upgrade/$component.yaml" "$work/chainsaw-test.yaml"
-project_revision=$candidate
+cp "tests/upgrade/$test_file.yaml" "$work/chainsaw-test.yaml"
+project="cluster/projects/$component.yaml"
 if $rendered; then
   # Rendered branches contain no AppProjects.
-  project_revision=$bootstrap
-  printf 'base=%s\ncandidate=%s\nbootstrap=%s\n' "$baseline" "$candidate" "$bootstrap" > "$report/revisions.txt"
+  git show "$bootstrap:$project" > "$work/$project"
+  cp "$work/$project" "$work/candidate-project.yaml"
   git show "$baseline:platform/kube-prometheus-stack/manifest.yaml" |
     yq -e --from-file tests/upgrade/podmonitor.yq - > "$work/podmonitor.yaml"
   yq -i '(.spec.steps[].try[] | select(.create.resource.kind == "Application") | .create.resource.spec.source) |=
     (del(.kustomize) | .directory.include = "manifest.yaml")' "$work/chainsaw-test.yaml"
+else
+  git show "$baseline:$project" > "$work/$project"
+  git show "$candidate:$project" > "$work/candidate-project.yaml"
 fi
-git show "$project_revision:cluster/projects/$component.yaml" > "$work/candidate-project.yaml"
-url=
 if [[ $component == argocd ]]; then
   url=$(git show "$candidate:platform/argocd/values.yaml" | yq -er '.configs.cm.url')
+  args+=(--set-string "candidateURL=$url")
 fi
 cd "$work"
 # Neither External Secrets nor the Grafana operator is installed in kind.
@@ -80,6 +107,9 @@ kustomize build --enable-helm platform/argocd > bootstrap.yaml
 kind create cluster --name "$name" --kubeconfig "$KUBECONFIG"
 kubectl create namespace argocd
 kubectl create namespace monitoring
+if [[ -n $app_path && $namespace != monitoring && $namespace != argocd ]]; then
+  kubectl create namespace "$namespace"
+fi
 if $rendered; then
   kubectl apply --server-side -f podmonitor.yaml
 fi
@@ -91,6 +121,5 @@ kubectl wait --for=condition=Established crd/appprojects.argoproj.io crd/applica
 kubectl --cache-dir="$work/discovery" apply -f cluster/projects/ -f application.yaml
 chainsaw test --test-dir . --namespace argocd --skip-delete \
   --set-string "baseline=$baseline,candidate=$candidate" \
-  --set-string "candidateURL=$url" \
-  --set-string "baselineImage=$baseline_image,candidateImage=$candidate_image" \
+  "${args[@]}" \
   --report-format JUNIT-STEP --report-path "$report"
