@@ -79,6 +79,8 @@ resources:
     memory: 1Gi
 login:
   enabled: true
+  podAnnotations:
+    homelab.wahner.dev/rollout-check: blue-green
   annotations:
     argocd.argoproj.io/sync-wave: "3"
   configMap:

@@ -57,6 +57,8 @@ controllers:
         memory: 128Mi
 server:
   deployment:
+    podAnnotations:
+      homelab.wahner.dev/rollout-check: blue-green
     envFrom:
       - secretRef:
           name: burrito-oidc
