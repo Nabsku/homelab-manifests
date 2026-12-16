@@ -129,6 +129,9 @@ resource "talos_machine" "cp_pve2" {
   endpoint                        = local.talos_endpoints["cp-pve2"]
   node                            = local.talos_endpoints["cp-pve2"]
   ignore_kubernetes_upgrade_drift = true
+
+  # Start the ordered configuration chain only after the VMs exist.
+  depends_on = [module.proxmox_pve1, module.proxmox_pve2, module.proxmox_pve3]
 }
 
 resource "talos_machine" "cp_pve3" {

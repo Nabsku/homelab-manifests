@@ -138,23 +138,14 @@ locals {
   # topology instead of passing a host selector through a wrapper.
   bootstrap_node_name = "cp-pve3"
 
-  # Reach the Talos API on the guest's current node-subnet address, falling
-  # back to the declared address before the guest agent reports one.
   vm_state = merge(
     module.proxmox_pve1.vms,
     module.proxmox_pve2.vms,
     module.proxmox_pve3.vms,
   )
 
-  talos_endpoints = {
-    for name, node in local.nodes : name => try(
-      [
-        for address in flatten(local.vm_state[name].ipv4_addresses) : address
-        if address != "127.0.0.1" && can(regex("^10\\.10\\.10\\.", address))
-      ][0],
-      node.address,
-    )
-  }
+  # The guest agent can also report the floating API VIP on a control plane.
+  talos_endpoints = { for name, node in local.nodes : name => node.address }
 
   nodes_by_host = {
     for host_name in keys(local.physical_hosts) : host_name => {
