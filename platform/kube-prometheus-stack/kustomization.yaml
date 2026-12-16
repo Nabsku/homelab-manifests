@@ -6,6 +6,7 @@ resources:
   - kubiosity-arc-listener-pod-monitor.yaml
   - kubiosity-ci-arc-listener-pod-monitor.yaml
   - argocd-pod-monitor.yaml
+  - envoy-pod-monitor.yaml
   - gitops-promoter-service-monitor.yaml
   - gitops-promoter-metrics-reader.yaml
   - arc-health.yaml

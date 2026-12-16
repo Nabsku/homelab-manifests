@@ -1,0 +1,27 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: envoy
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames:
+      - envoy-gateway-system
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: envoy
+    matchExpressions:
+      - key: gateway.envoyproxy.io/owning-gateway-name
+        operator: In
+        values:
+          - homelab
+          - homelab-tailscale
+  podMetricsEndpoints:
+    - port: metrics
+      path: /stats/prometheus
+      metricRelabelings:
+        - action: keep
+          sourceLabels: [__name__, envoy_cluster_name]
+          regex: 'envoy_cluster_upstream_rq(_total|_time_(bucket|sum|count))?;httproute/.*'
