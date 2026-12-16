@@ -1,0 +1,16 @@
+kustomize:
+  # kind has no Cilium and may run on ARM.
+  patches:
+    - target:
+        kind: CiliumNetworkPolicy
+      patch: |-
+        apiVersion: cilium.io/v2
+        kind: CiliumNetworkPolicy
+        metadata:
+          name: unused
+        $patch: delete
+    - target:
+        kind: Deployment
+      patch: |-
+        - op: remove
+          path: /spec/template/spec/nodeSelector/kubernetes.io~1arch
