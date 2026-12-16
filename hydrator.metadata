@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0f63e6acadb5714af3fac7acf7707c458cda5a06",
+  "drySha": "a047fa3bcb83e12d5b49592ab7836c22772766e9",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T12:47:09Z",
-  "subject": "feat(argo-rollouts): share Prometheus checks for Envoy HTTP canaries"
+  "date": "2026-12-16T13:27:10Z",
+  "subject": "test(homepage): exercise weighted rollout with a pod annotation"
 }
