@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: zitadel-login-preview
+  namespace: zitadel
+spec:
+  selector:
+    app.kubernetes.io/component: login
+    app.kubernetes.io/instance: zitadel
+    app.kubernetes.io/name: zitadel-login
+  ports:
+    - name: http-server
+      port: 3000
+      targetPort: 3000
+      appProtocol: kubernetes.io/http

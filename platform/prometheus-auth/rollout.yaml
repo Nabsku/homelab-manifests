@@ -1,0 +1,36 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: prometheus-auth
+  namespace: monitoring
+spec:
+  replicas: 1
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: prometheus-auth
+    scaleDown: onsuccess
+  strategy:
+    blueGreen:
+      activeService: prometheus-auth
+      previewService: prometheus-auth-preview
+      prePromotionAnalysis:
+        templates:
+          - templateName: preview-health
+            clusterScope: true
+        args:
+          - name: namespace
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          - name: rollout
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: hash
+            valueFrom:
+              podTemplateHashValue: Latest
+          - name: port
+            value: "4180"
+          - name: path
+            value: /ready

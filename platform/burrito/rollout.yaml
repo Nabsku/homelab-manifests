@@ -1,0 +1,36 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: burrito-server
+  namespace: burrito-system
+spec:
+  replicas: 1
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: burrito-server
+    scaleDown: onsuccess
+  strategy:
+    blueGreen:
+      activeService: burrito-server
+      previewService: burrito-server-preview
+      prePromotionAnalysis:
+        templates:
+          - templateName: preview-health
+            clusterScope: true
+        args:
+          - name: namespace
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          - name: rollout
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: hash
+            valueFrom:
+              podTemplateHashValue: Latest
+          - name: port
+            value: "80"
+          - name: path
+            value: /healthz

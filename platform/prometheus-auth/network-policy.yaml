@@ -16,6 +16,12 @@ spec:
     - from:
         - namespaceSelector:
             matchLabels:
+              kubernetes.io/metadata.name: argo-rollouts
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: argo-rollouts
+        - namespaceSelector:
+            matchLabels:
               kubernetes.io/metadata.name: envoy-gateway-system
           podSelector:
             matchLabels:

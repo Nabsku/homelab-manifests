@@ -6,3 +6,20 @@ spec:
   syncPolicy:
     syncOptions:
       - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: zitadel-login
+      jsonPointers:
+        - /spec/replicas
+    - group: ""
+      kind: Service
+      name: zitadel-login
+      jsonPointers:
+        - /spec/selector/rollouts-pod-template-hash
+    - group: ""
+      kind: Service
+      name: zitadel-login-preview
+      jsonPointers:
+        - /spec/selector/rollouts-pod-template-hash

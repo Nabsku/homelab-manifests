@@ -5,3 +5,20 @@ spec:
   syncPolicy:
     syncOptions:
       - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: burrito-server
+      jsonPointers:
+        - /spec/replicas
+    - group: ""
+      kind: Service
+      name: burrito-server
+      jsonPointers:
+        - /spec/selector/rollouts-pod-template-hash
+    - group: ""
+      kind: Service
+      name: burrito-server-preview
+      jsonPointers:
+        - /spec/selector/rollouts-pod-template-hash
