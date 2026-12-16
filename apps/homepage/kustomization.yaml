@@ -66,6 +66,8 @@ patches:
       - op: add
         path: /spec/rules/0/backendRefs/-
         value:
+          group: ""
+          kind: Service
           name: homepage-canary
           namespace: homepage
           port: 3000
