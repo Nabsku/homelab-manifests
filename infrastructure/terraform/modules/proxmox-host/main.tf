@@ -21,6 +21,7 @@ resource "proxmox_virtual_environment_vm" "node" {
 
   node_name           = var.host.proxmox_node
   vm_id               = each.value.vm_id
+  pool_id             = "terraform-${var.host.proxmox_node}"
   name                = each.key
   description         = "Talos ${each.value.role} ${each.value.address}; managed by Terraform"
   tags                = ["managed-by-terraform", "talos", each.value.role]
