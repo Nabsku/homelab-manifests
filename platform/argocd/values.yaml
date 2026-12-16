@@ -161,32 +161,46 @@ configs:
       if obj.status.state == "ApplyNeeded" then
         hs.status = "Healthy"
         hs.message = "Apply needed"
+        local strategy = obj.spec and obj.spec.remediationStrategy
+        if strategy and strategy.autoApply == false then
+          hs.message = "Manual review pending"
+        end
+        -- Resource counts do not include output-only changes.
+        local result = obj.status.lastResult
+        if obj.status.lastRun and obj.status.lastRun.action == "plan" and result and result ~= "" then
+          hs.message = hs.message .. ". " .. result
+        end
+        return hs
+      end
+      if obj.status.state ~= "Idle" then
+        hs.status = "Unknown"
+        hs.message = "Unrecognized Burrito layer state: " .. obj.status.state
         return hs
       end
       hs.status = "Healthy"
       hs.message = "Up to date"
       return hs
     resource.customizations.health.config.terraform.padok.cloud_TerraformRepository: |
-      hs = {}
-      if obj.status ~= nil and obj.status.conditions ~= nil then
-        for _, c in ipairs(obj.status.conditions) do
-          if c.type == "HasLastSyncFailed" then
-            if c.status == "True" then
-              hs.status = "Degraded"
-              hs.message = "Syncing the repository failed: " .. (c.message or c.reason or "no message")
-              return hs
-            end
-            if c.status == "False" and c.reason ~= "NoSyncYet" then
-              hs.status = "Healthy"
-              hs.message = c.message or ""
-              return hs
-            end
-          end
-        end
+      local conditions = {}
+      for _, c in ipairs((obj.status and obj.status.conditions) or {}) do
+        conditions[c.type] = c
       end
-      hs.status = "Progressing"
-      hs.message = "Waiting for the first repository sync"
-      return hs
+      local failed = conditions.HasLastSyncFailed
+      local stale = conditions.IsLastSyncTooOld
+      if failed and failed.status == "True" then
+        return {status = "Degraded", message = "Syncing the repository failed: " .. (failed.message or failed.reason or "no message")}
+      end
+      if not failed or failed.reason == "NoSyncYet" then
+        return {status = "Progressing", message = "Waiting for the first repository sync"}
+      end
+      -- Burrito records freshness before refreshing the branches.
+      if stale and stale.status == "True" then
+        return {status = "Progressing", message = stale.message or "Repository sync pending"}
+      end
+      if failed.status == "False" and stale and stale.status == "False" then
+        return {status = "Healthy", message = failed.message or ""}
+      end
+      return {status = "Unknown", message = "Repository sync status is incomplete"}
     resource.customizations.health.tuppr.home-operations.com_TalosUpgrade: |
       -- tuppr upgrades: Failed needs intervention; active phases, including retries, are Progressing.
       hs = {}

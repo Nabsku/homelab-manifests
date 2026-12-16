@@ -6,10 +6,10 @@ metadata:
   generation: 1
 status:
   conditions:
-    - message: Last sync for all branches was less than 5m0s ago
+    - message: Last sync for main was more than 5m0s ago
       observedGeneration: 1
-      reason: SyncRecent
-      status: "False"
+      reason: SyncTooOld
+      status: "True"
       type: IsLastSyncTooOld
     - message: Last sync failed for branch main
       observedGeneration: 1

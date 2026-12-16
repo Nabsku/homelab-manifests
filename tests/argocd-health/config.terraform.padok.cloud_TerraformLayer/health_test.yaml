@@ -1,5 +1,17 @@
 tests:
   - healthStatus:
+      status: Healthy
+      message: 'Manual review pending. Plan: 0 to create, 0 to update, 0 to delete'
+    inputPath: testdata/manual-zero.yaml
+  - healthStatus:
+      status: Healthy
+      message: 'Manual review pending. Plan: 0 to create, 1 to update, 0 to delete'
+    inputPath: testdata/manual-changes.yaml
+  - healthStatus:
+      status: Unknown
+      message: 'Unrecognized Burrito layer state: Unexpected'
+    inputPath: testdata/unknown.yaml
+  - healthStatus:
       status: Degraded
       message: The last plan run has reached the retry limit (0); needs manual intervention
     inputPath: testdata/retry-limit-reached.yaml
