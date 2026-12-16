@@ -410,6 +410,11 @@
       "matchFileNames": ["apps/bazarr/**", "apps/bookshelf/**", "apps/digarr/**", "apps/grafana/**", "apps/homepage/**", "apps/jellyfin/**", "apps/protect-stream/**", "apps/prowlarr/**", "apps/radarr/**", "apps/recyclarr/**", "apps/sabnzbd/**", "apps/seerr/**", "apps/sonarr/**", "apps/wanderer/**", "platform/arc-controller/**", "platform/backblaze-metrics/**", "platform/blackbox-exporter/**", "platform/control-plane-metrics/**", "platform/descheduler/**", "platform/github-runners/**", "platform/grafana-operator/**", "platform/kube-prometheus-stack/**", "platform/kubiosity-ci-runners/**", "platform/kubiosity-ci-store/**", "platform/kubiosity-runners/**", "platform/metrics-server/**", "platform/node-exporter/**", "platform/node-feature-discovery/**", "platform/soci-image-repair/**", "platform/vaapi-device-plugin/**", "platform/vector/**", "platform/victorialogs/**"],
       "matchUpdateTypes": ["minor"],
       "schedule": ["* 0-5 * * 1"]
+    },
+    {
+      "matchDepNames": ["argoproj-labs/rollouts-plugin-trafficrouter-gatewayapi"],
+      "automerge": false,
+      "prBodyNotes": ["The release publishes no checksum file: set `sha256` in `platform/argo-rollouts/values.yaml` to the SHA-256 of the new `gatewayapi-plugin-linux-amd64` asset before merging."]
     }
   ],
   "customManagers": [
@@ -585,6 +590,16 @@
       "versioningTemplate": "docker",
       "depTypeTemplate": "container",
       "autoReplaceStringTemplate": "{{{indentation}}}repository: {{{depName}}}\n{{{indentation}}}tag: {{{newValue}}}\n{{{indentation}}}digest: {{{newDigest}}}"
+    },
+    {
+      "description": "Update the Argo Rollouts Gateway API traffic router plugin release",
+      "customType": "regex",
+      "managerFilePatterns": ["/^platform\\/argo-rollouts\\/values\\.yaml$/"],
+      "matchStrings": ["rollouts-plugin-trafficrouter-gatewayapi/releases/download/v(?<currentValue>\\d+\\.\\d+\\.\\d+)/"],
+      "depNameTemplate": "argoproj-labs/rollouts-plugin-trafficrouter-gatewayapi",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$",
+      "versioningTemplate": "semver"
     }
   ]
 }

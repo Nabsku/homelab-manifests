@@ -15,6 +15,20 @@ controller:
       enabled: true
       additionalLabels:
         release: kube-prometheus-stack
-# Canaries shift traffic by replica count; no traffic router is used.
+  # Envoy Gateway HTTPRoutes split canary traffic by weight.
+  trafficRouterPlugins:
+    - name: argoproj-labs/gatewayAPI
+      location: https://github.com/argoproj-labs/rollouts-plugin-trafficrouter-gatewayapi/releases/download/v0.18.0/gatewayapi-plugin-linux-amd64
+      sha256: b18ffefd53416f3c630d655e938fdf5b5b38bbf724326e20a124556bb134720d
 providerRBAC:
-  enabled: false
+  providers:
+    istio: false
+    smi: false
+    ambassador: false
+    awsLoadBalancerController: false
+    awsAppMesh: false
+    traefik: false
+    apisix: false
+    contour: false
+    glooPlatform: false
+    gatewayAPI: true
