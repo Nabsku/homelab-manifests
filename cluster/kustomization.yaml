@@ -8,6 +8,7 @@ resources:
   - worker-role-labeler/cluster-role-binding.yaml
   - worker-role-labeler/cron-job.yaml
   - namespaces/arc-systems.yaml
+  - namespaces/argo-rollouts.yaml
   - namespaces/argocd.yaml
   - namespaces/burrito-system.yaml
   - namespaces/cert-manager.yaml
@@ -44,6 +45,7 @@ resources:
   - namespaces/wanderer.yaml
   - namespaces/zitadel.yaml
   - projects/arc-controller.yaml
+  - projects/argo-rollouts.yaml
   - projects/argocd.yaml
   - projects/backblaze-metrics.yaml
   - projects/bazarr.yaml
