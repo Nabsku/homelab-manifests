@@ -4,6 +4,7 @@ resources:
   - configmap.yaml
   - external-secret-externalsecret-burrito-datastore-s3.yaml
   - external-secret-externalsecret-burrito-datastore-encryption.yaml
+  - external-secret-externalsecret-burrito-github-webhook.yaml
   - external-secret-externalsecret-burrito-oidc.yaml
 helmCharts:
   - name: burrito
