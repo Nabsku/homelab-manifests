@@ -86,7 +86,7 @@ spec:
             resource: &primary
               apiVersion: v1
               kind: Pod
-              metadata: &pod
+              metadata:
                 name: upgrade-1
                 namespace: default
               status:
@@ -141,13 +141,11 @@ spec:
                         image: ($values.candidateImage)
     - name: verify-persistence-after-restart
       try:
-        # Keep the PVC. Only the operator can bring the single primary back.
-        - delete:
-            ref:
-              apiVersion: v1
-              kind: Pod
-              name: upgrade-1
-              namespace: default
+        # kubectl waits for the old UID, even if CNPG immediately reuses the pod name.
+        - command:
+            entrypoint: kubectl
+            args: [delete, pod, upgrade-1, -n, default, --wait=true]
+            timeout: 3m
         - assert:
             resource: *primary
         - command:
