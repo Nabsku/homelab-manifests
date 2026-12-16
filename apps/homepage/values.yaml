@@ -9,8 +9,6 @@ global:
 controllers:
   main:
     type: deployment
-    annotations:
-      homelab.wahner.dev/promotion-canary: "1"
     replicas: 1
     revisionHistoryLimit: 10
     strategy: RollingUpdate
