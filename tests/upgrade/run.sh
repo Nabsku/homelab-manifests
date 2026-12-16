@@ -58,7 +58,7 @@ cp "tests/upgrade/$component.yaml" "$work/chainsaw-test.yaml"
 if $rendered; then
   printf 'base=%s\ncandidate=%s\nbootstrap=%s\n' "$baseline" "$candidate" "$bootstrap" > "$report/revisions.txt"
   git show "$baseline:platform/kube-prometheus-stack/manifest.yaml" |
-    yq -e 'select(.kind == "CustomResourceDefinition" and .metadata.name == "podmonitors.monitoring.coreos.com")' - > "$work/podmonitor.yaml"
+    yq -e --from-file tests/upgrade/podmonitor.yq - > "$work/podmonitor.yaml"
   yq -i '(.spec.steps[].try[] | select(.create.resource.kind == "Application") | .create.resource.spec.source) |=
     (del(.kustomize) | .directory.include = "manifest.yaml")' "$work/chainsaw-test.yaml"
 fi

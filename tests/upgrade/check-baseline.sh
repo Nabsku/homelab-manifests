@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# From the repository root: mise exec -- bash tests/upgrade/check-baseline.sh TESTED_BASE CURRENT_PROD
+set -euo pipefail
+
+tested=$(git rev-parse --verify --end-of-options "${1:?missing tested base}^{commit}")
+current=$(git rev-parse --verify --end-of-options "${2:?missing current production revision}^{commit}")
+
+podmonitor() {
+  git show "$1:platform/kube-prometheus-stack/manifest.yaml" |
+    yq -e --from-file tests/upgrade/podmonitor.yq - | git hash-object --stdin
+}
+
+stale() {
+  echo "$1 changed between $tested and $current. Update the proposal branch and replay the upgrade." >&2
+  exit 1
+}
+
+manifest=platform/cloudnative-pg/manifest.yaml
+before=$(git rev-parse --verify "$tested:$manifest")
+after=$(git rev-parse --verify "$current:$manifest")
+[[ $before == "$after" ]] || stale "$manifest"
+before=$(podmonitor "$tested")
+after=$(podmonitor "$current")
+[[ $before == "$after" ]] || stale "PodMonitor CRD"
+echo "CloudNativePG replay inputs unchanged: $tested -> $current"
