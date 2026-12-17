@@ -89,6 +89,8 @@ if [[ $app_path == apps/paperless ]]; then
   else
     git archive "$bootstrap" platform/cloudnative-pg | tar -x -C "$work"
     kustomize build --enable-helm "$work/platform/cloudnative-pg" > "$work/cnpg.yaml"
+    # The downloaded chart bundles Chainsaw tests that delete cnpg-system.
+    rm -rf "$work/platform/cloudnative-pg"
   fi
 fi
 if [[ -n $app_path && -f tests/upgrade/checks/$component.sh ]]; then
