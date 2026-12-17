@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-while IFS=$'\t' read -r namespace name; do
+namespace=$(jq -er .namespace "$ROLLOUTS_JSON")
+ns=(kubectl -n "$namespace")
+jq -er '.rollouts[]' "$ROLLOUTS_JSON" | while read -r name; do
   echo "Checking Rollout $namespace/$name ($1)"
-  ns=(kubectl -n "$namespace")
   rollout=$("${ns[@]}" get rollout "$name" --ignore-not-found -o json)
   # Only the rendered baseline may still be a plain Deployment during adoption.
   if [[ -z $rollout && $1 == seed && -d replay ]]; then
@@ -22,4 +23,4 @@ while IFS=$'\t' read -r namespace name; do
     # The initial stable revision does not run pre-promotion analysis.
     jq -e '.status.blueGreen.prePromotionAnalysisRunStatus.status == "Successful"' <<<"$rollout"
   fi
-done < rollouts.tsv
+done
