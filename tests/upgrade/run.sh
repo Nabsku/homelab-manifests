@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
-# From the repository root: mise exec -- bash tests/upgrade/run.sh BASE HEAD COMPONENT
+# From the repository root: mise exec -- bash tests/upgrade/run.sh BASE HEAD COMPONENT [rendered]
 set -euo pipefail
 
 baseline=$(git rev-parse --verify --end-of-options "${1:?missing base revision}^{commit}")
 candidate=$(git rev-parse --verify --end-of-options "${2:?missing candidate revision}^{commit}")
 component=${3:?missing component}
 bootstrap=$baseline
-rendered=false
 app_path=
+mode=source
 case "$component" in
   argocd|cloudnative-pg) ;;
   apps/*|platform/*)
     app_path=$component
-    app=$(bash tests/upgrade/select.sh "$baseline" "$candidate" |
+    mode=${4:-source}
+    app=$(bash tests/upgrade/select.sh "$baseline" "$candidate" "$mode" |
       jq -ce --arg path "$app_path" '.[] | select(.path == $path)') || {
       echo "No supported replay selected for $app_path" >&2
       exit 1
@@ -23,7 +24,7 @@ case "$component" in
     ;;
   cloudnative-pg-promotion)
     component=cloudnative-pg
-    rendered=true
+    mode=rendered
     bootstrap=$(git rev-parse HEAD)
     manifest="platform/$component/manifest.yaml"
     if [[ $(git rev-parse --verify "$baseline:$manifest") == "$(git rev-parse --verify "$candidate:$manifest")" ]]; then
@@ -34,7 +35,7 @@ case "$component" in
   *) echo "Unsupported component: $component" >&2; exit 1 ;;
 esac
 controller_image() {
-  if $rendered; then
+  if [[ $mode == rendered ]]; then
     git show "$1:$manifest" | yq -er -N 'select(.kind == "Deployment" and .metadata.name == "cloudnative-pg") |
       .spec.template.spec.containers[] | select(.name == "manager") | .image' -
     return
@@ -47,7 +48,7 @@ echo "Report directory: $report"
 if [[ -n ${GITHUB_OUTPUT:-} ]]; then
   echo "report=$report" >> "$GITHUB_OUTPUT"
 fi
-if [[ -n $app_path ]] || $rendered; then
+if [[ -n $app_path || $mode == rendered ]]; then
   printf 'base=%s\ncandidate=%s\nbootstrap=%s\n' "$baseline" "$candidate" "$bootstrap" > "$report/revisions.txt"
 fi
 if [[ -n $app_path ]]; then
@@ -81,17 +82,39 @@ git archive "$bootstrap" platform/argocd cluster/{applications,projects}/argocd.
 cp tests/upgrade/overlay.yaml "$work/"
 cp "tests/upgrade/$test_file.yaml" "$work/chainsaw-test.yaml"
 project="cluster/projects/$component.yaml"
-if $rendered; then
+if [[ $mode == rendered ]]; then
   # Rendered branches contain no AppProjects.
   git show "$bootstrap:$project" > "$work/$project"
+  if [[ -n $app_path ]]; then
+    # Give Argo CD a Kustomization for the same kind patches as the source replay.
+    repo="$work/replay"
+    manifest="$app_path/manifest.yaml"
+    git init -q "$repo"
+    mkdir -p "$repo/$app_path"
+    echo 'resources: [manifest.yaml]' > "$repo/$app_path/kustomization.yaml"
+    for rev in "$baseline" "$candidate"; do
+      git cat-file blob "$rev:$manifest" > "$repo/$manifest"
+      git -C "$repo" add "$app_path"
+      git -C "$repo" -c user.name=replay -c user.email=replay@example.invalid commit --no-gpg-sign -qm "$rev"
+      blob=$(git rev-parse "$rev:$manifest")
+      test "$(git -C "$repo" rev-parse "HEAD:$manifest")" = "$blob"
+      printf 'original=%s blob=%s replay=%s\n' "$rev" "$blob" "$(git -C "$repo" rev-parse HEAD)" >> "$report/revisions.txt"
+    done
+    baseline=$(git -C "$repo" rev-parse HEAD^)
+    candidate=$(git -C "$repo" rev-parse HEAD)
+    yq -i '(.spec.sourceRepos[] | select(. == "https://github.com/Nabsku/homelab-manifests.git")) = "file:///tmp/replay.git"' "$work/$project"
+    args+=(--set-string repoURL=file:///tmp/replay.git)
+  fi
   cp "$work/$project" "$work/candidate-project.yaml"
+else
+  git show "$baseline:$project" > "$work/$project"
+  git show "$candidate:$project" > "$work/candidate-project.yaml"
+fi
+if [[ $mode == rendered && -z $app_path ]]; then
   git show "$baseline:platform/kube-prometheus-stack/manifest.yaml" |
     yq -e --from-file tests/upgrade/podmonitor.yq - > "$work/podmonitor.yaml"
   yq -i '(.spec.steps[].try[] | select(.create.resource.kind == "Application") | .create.resource.spec.source) |=
     (del(.kustomize) | .directory.include = "manifest.yaml")' "$work/chainsaw-test.yaml"
-else
-  git show "$baseline:$project" > "$work/$project"
-  git show "$candidate:$project" > "$work/candidate-project.yaml"
 fi
 if [[ $component == argocd ]]; then
   url=$(git show "$candidate:platform/argocd/values.yaml" | yq -er '.configs.cm.url')
@@ -110,13 +133,19 @@ kubectl create namespace monitoring
 if [[ -n $app_path && $namespace != monitoring && $namespace != argocd ]]; then
   kubectl create namespace "$namespace"
 fi
-if $rendered; then
+if [[ $mode == rendered && -z $app_path ]]; then
   kubectl apply --server-side -f podmonitor.yaml
 fi
 kubectl apply --server-side -f bootstrap.yaml
 # Fresh CRDs can still have null conditions, which kubectl wait treats as an error.
 kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout=3m
 kubectl wait --for=condition=Established crd/appprojects.argoproj.io crd/applications.argoproj.io
+if [[ $mode == rendered && -n $app_path ]]; then
+  kubectl -n argocd rollout status deployment/argocd-repo-server --timeout=3m
+  git -C "$repo" bundle create - --all |
+    kubectl -n argocd exec -i deploy/argocd-repo-server -c repo-server -- \
+      sh -ec 'cat > /tmp/replay.bundle; git clone --bare /tmp/replay.bundle /tmp/replay.git'
+fi
 # Discover the new APIs without reusing the pre-bootstrap discovery cache.
 kubectl --cache-dir="$work/discovery" apply -f cluster/projects/ -f application.yaml
 chainsaw test --test-dir . --namespace argocd --skip-delete \

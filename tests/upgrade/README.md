@@ -1,4 +1,4 @@
-# Replay a Deployment locally
+# Replay a Deployment
 
 Add `replay.yaml` beside the application's `app.yaml`:
 
@@ -27,4 +27,24 @@ The runner applies each revision's project in turn. Both revisions must have a
 successful Argo CD sync operation, Healthy status and a synced Deployment.
 A project-only change can select an app without causing a new sync; that
 doesn't count as an upgrade. Inspect the printed report directory for the
-inputs and Chainsaw results. This checks source revisions, not rendered promotions.
+inputs and Chainsaw results.
+
+## Rendered promotions
+
+The same enrollment covers changes to `<path>/manifest.yaml`. From a trusted
+source checkout, use the production base and proposed **rendered** commits:
+
+```sh
+mise exec -- bash tests/upgrade/run.sh "$BASE" "$CANDIDATE" platform/blackbox-exporter rendered
+mise exec -- bash tests/upgrade/check-baseline.sh "$BASE" origin/environments/prod platform/blackbox-exporter
+```
+
+Fetch the current production ref before checking the baseline. The advisory
+workflow selects changes against the PR merge, checks that the proposed app
+matches that merge, and rechecks production and the trusted inputs after replay.
+
+Rendered branches have no AppProjects or Kustomizations. The replay uses the
+trusted checkout's AppProject and gives Argo CD a temporary Git repository
+inside kind. Each commit contains the original manifest and a Kustomization
+that loads it so the same kind patches apply. `revisions.txt` maps each
+original commit and manifest blob to the commit Argo CD synced.
