@@ -1,0 +1,7 @@
+{
+  "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
+  "drySha": "974f6d98caeb5055eb0e6c6babb672a3c03f29ac",
+  "commands": [
+    "kustomize build ./platform/agent-sandbox --enable-helm"
+  ]
+}
