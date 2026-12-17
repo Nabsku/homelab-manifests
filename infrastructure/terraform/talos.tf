@@ -49,7 +49,7 @@ data "talos_machine_configuration" "node" {
         # Do not disable loopback, Cilium interfaces, or Pod namespaces globally.
         sysctls = merge({
           "net.ipv6.conf.ens18.disable_ipv6" = "1"
-          }, try(each.value.longhorn, false) ? {
+          }, contains(local.longhorn_clients, each.key) ? {
           "vm.nr_hugepages" = "1024"
         } : {})
         network = {
@@ -81,7 +81,7 @@ data "talos_machine_configuration" "node" {
           extraArgs = {
             rotate-server-certificates = true
           }
-          extraMounts = each.key == local.kata_worker_name ? [] : [{
+          extraMounts = [{
             destination = "/var/lib/longhorn"
             source      = "/var/lib/longhorn"
             type        = "bind"
@@ -93,7 +93,7 @@ data "talos_machine_configuration" "node" {
             imageServiceEndpoint = "unix:///var/run/soci-snapshotter/soci-snapshotter-grpc.sock"
           }
         } : {})
-        }, try(each.value.longhorn, false) ? {
+        }, contains(local.longhorn_clients, each.key) ? {
         kernel = {
           modules = [
             { name = "nvme_tcp" },
@@ -101,7 +101,10 @@ data "talos_machine_configuration" "node" {
             { name = "uio_pci_generic" },
           ]
         }
-        } : {}, each.key == local.kata_worker_name ? {
+        } : {}, try(each.value.kata, false) ? {
+        nodeLabels = {
+          "homelab.wahner.dev/runtime" = "kata"
+        }
         nodeTaints = {
           "homelab.wahner.dev/runtime" = "kata:NoSchedule"
         }

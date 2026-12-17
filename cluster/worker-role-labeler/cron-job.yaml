@@ -31,6 +31,7 @@ spec:
                 - --overwrite
                 - --cache-dir=/tmp/kubectl-cache
                 - node
+                - worker-kata-pve1
                 - worker-kata-pve3
                 - worker-pve1
                 - worker-pve2

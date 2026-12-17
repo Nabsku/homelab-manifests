@@ -8,6 +8,7 @@ rules:
     verbs: [get, patch]
     # Keep this authorization list in step with worker names in topology.tf.
     resourceNames:
+      - worker-kata-pve1
       - worker-kata-pve3
       - worker-pve1
       - worker-pve2
