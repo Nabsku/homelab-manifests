@@ -123,11 +123,22 @@ spec:
           readinessProbe:
             exec:
               command:
-                - curl
-                - -fsS
-                - -o
-                - /dev/null
-                - http://127.0.0.1:8000/
+                - /bin/sh
+                - -ec
+                - |
+                  curl -fsS -o /dev/null http://127.0.0.1:8000/
+                  # Only in the disposable replay, after startup migrations finish.
+                  [ "$PAPERLESS_URL" = http://localhost:8000 ] || exit 0
+                  file=/usr/src/paperless/src/documents/migrations/0032_replay_only.py
+                  [ ! -f "$file" ] || exit 0
+                  cat > "$file.tmp" <<'PY'
+                  from django.db import migrations
+
+                  class Migration(migrations.Migration):
+                      dependencies = [("documents", "0031_ocrtemplate_ocrtemplatezone")]
+                      operations = []
+                  PY
+                  mv "$file.tmp" "$file"
           resources:
             requests:
               cpu: 250m
