@@ -35,7 +35,6 @@ spec:
         - protect-stream
         - prowlarr
         - sabnzbd
-        - surplus-repricer
         - tailscale
         - vaultsmith
         - wanderer
