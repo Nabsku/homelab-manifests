@@ -1,6 +1,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  - kube-state-metrics-rollout.yaml
+  - kube-state-metrics-preview-service.yaml
+  - kube-state-metrics-analysis.yaml
   - arc-controller-pod-monitor.yaml
   - arc-listener-pod-monitor.yaml
   - kubiosity-arc-listener-pod-monitor.yaml
