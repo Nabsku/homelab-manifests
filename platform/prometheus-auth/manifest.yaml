@@ -116,7 +116,7 @@ spec:
   template:
     metadata:
       annotations:
-        homelab.wahner.dev/rollout-check: blue-green
+        homelab.wahner.dev/rollout-check: preview-abort
       labels:
         app.kubernetes.io/controller: main
         app.kubernetes.io/instance: prometheus-auth
@@ -231,7 +231,7 @@ spec:
           - name: port
             value: "4180"
           - name: path
-            value: /ready
+            value: /oauth2/auth
         templates:
           - clusterScope: true
             templateName: preview-health
