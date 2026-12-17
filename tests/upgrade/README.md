@@ -21,15 +21,17 @@ mise exec -- bash tests/upgrade/run.sh 4cf2824^ 4cf2824 platform/cert-manager
 Selection checks the application directory, its AppProject and the Argo CD
 bootstrap. Runner changes alone do not trigger installs. The checkout supplies
 the enrollment, application name and destination namespace (defaults to the
-name). Descriptor changes are rejected except for the exact Blackbox Exporter
-transition in [blackbox-rollout.yaml](blackbox-rollout.yaml). ApplicationSet
-changes, metadata overrides and other spec overrides are unsupported.
+name). ApplicationSet changes, metadata overrides and unrelated descriptor
+changes are unsupported.
 
-Blackbox replays with those overrides install the trusted Argo Rollouts chart
-without the Gateway plugin or Prometheus integration. The check verifies the
-stable revision, ready active endpoints and a loopback HTTP probe. A change
-between two Rollout pod hashes also requires successful pre-promotion analysis.
-The first adoption has no previous Rollout revision to compare.
+The runner detects blue-green Rollouts in the candidate render. Each Deployment
+workloadRef and its active and preview Services determine the exact replica and
+selector fields allowed in `ignoreDifferences` with `RespectIgnoreDifferences=true`.
+No separate Rollout enrollment is needed. The replay installs the trusted
+Rollouts chart without the Gateway plugin or Prometheus integration and checks
+each stable hash and its ready active endpoints. Changes between two Rollout
+pod hashes also require successful pre-promotion analysis. The initial adoption
+has no previous Rollout revision to compare.
 
 Source PRs install only the proposed merge and its AppProject in an empty
 cluster. Every install and upgrade must show a successful Argo CD sync for

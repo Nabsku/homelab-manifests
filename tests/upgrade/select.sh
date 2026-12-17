@@ -10,11 +10,10 @@ case "$mode" in
 esac
 
 shopt -s nullglob
-rollout=$(yq -o=json tests/upgrade/blackbox-rollout.yaml)
 selected=()
 for config in apps/*/replay.yaml platform/*/replay.yaml; do
   path=${config%/*}
-  app=$(yq -o=json "$path/app.yaml" "$config" | jq -cse --arg path "$path" --argjson rollout "$rollout" '
+  app=$(yq -o=json "$path/app.yaml" "$config" | jq -cse --arg path "$path" '
     .[0] as $app | .[1] as $config |
     ($app.spec.destination.namespace // $app.name) as $ns |
     if length != 2 or ($config | keys) != ["kustomize"] or
@@ -22,8 +21,11 @@ for config in apps/*/replay.yaml platform/*/replay.yaml; do
        ($config.kustomize | keys - ["patches"]) != [] or
        ($app | keys - ["name", "promotion", "spec"]) != [] or
        ($app.name | type) != "string" or ($ns | type) != "string" or
-       (($app | has("spec")) and $app.spec != {destination: {namespace: $ns}} and
-        ($path != "platform/blackbox-exporter" or $app.spec != ({destination: {namespace: "monitoring"}} + $rollout)))
+       (($app.spec.syncPolicy // {}) as $policy |
+        $policy != {} and $policy != {syncOptions:["RespectIgnoreDifferences=true"]} and
+        $policy != {syncOptions:["ServerSideApply=true","RespectIgnoreDifferences=true"]}) or
+       (($app.spec // {} | del(.ignoreDifferences, .syncPolicy)) as $spec |
+        $spec != {} and $spec != {destination: {namespace: $ns}})
     then error("Unsupported replay configuration or Application override in " + $path)
     else {path: $path, name: $app.name, namespace: $ns} end')
   name=$(jq -er .name <<<"$app")
@@ -31,7 +33,7 @@ for config in apps/*/replay.yaml platform/*/replay.yaml; do
     inputs=("$path/manifest.yaml")
   else
     inputs=("$path/" "cluster/projects/$name.yaml" platform/argocd/ "cluster/applicationsets/${path%%/*}.yaml")
-    if [[ $path == platform/blackbox-exporter ]]; then
+    if [[ $(yq '.spec.ignoreDifferences | length' "$path/app.yaml") -gt 0 ]]; then
       inputs+=(platform/argo-rollouts/)
     fi
   fi
@@ -53,11 +55,14 @@ for config in apps/*/replay.yaml platform/*/replay.yaml; do
     echo "$path: changed Application template is unsupported" >&2
     exit 1
   elif ! git diff --quiet "$base" "$head" -- "$path/app.yaml"; then
-    # Allow exactly the transition from Deployment to workloadRef, not arbitrary candidate overrides.
-    if [[ $path != platform/blackbox-exporter ]] ||
-       ! git show "$head:$path/app.yaml" | yq -o=json | jq -se --argjson rollout "$rollout" \
-         --argjson trusted "$(yq -o=json "$path/app.yaml")" \
-         'length == 1 and .[0] == ($trusted | .spec += $rollout)' >/dev/null; then
+    # run.sh checks the exact override list against the rendered Rollouts before syncing.
+    if ! git show "$head:$path/app.yaml" | yq -o=json | jq -se \
+      --argjson trusted "$(yq -o=json "$path/app.yaml")" '
+        ($trusted.spec.syncPolicy.syncOptions // ["RespectIgnoreDifferences=true"]) as $options |
+        length == 1 and (.[0] | del(.spec.ignoreDifferences)) ==
+          ($trusted | del(.spec.ignoreDifferences) | .spec.syncPolicy = {syncOptions:$options}) and
+        (.[0].spec.ignoreDifferences | type == "array" and length > 0 and
+          all(.[]; .jsonPointers == ["/spec/replicas"] or .jsonPointers == ["/spec/selector/rollouts-pod-template-hash"]))' >/dev/null; then
       echo "$path: changed Application descriptor is unsupported" >&2
       exit 1
     fi
