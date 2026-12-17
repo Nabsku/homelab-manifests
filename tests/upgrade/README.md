@@ -24,14 +24,17 @@ the enrollment, application name and destination namespace (defaults to the
 name). ApplicationSet changes, metadata overrides and unrelated descriptor
 changes are unsupported.
 
-The runner detects blue-green Rollouts in the candidate render. Each Deployment
+Source installs without descriptor overrides render only in Argo CD. For apps
+with overrides and for rendered promotions, the runner detects blue-green
+Rollouts in the candidate manifests. Each Deployment
 workloadRef and its active and preview Services determine the exact replica and
 selector fields allowed in `ignoreDifferences` with `RespectIgnoreDifferences=true`.
 No separate Rollout enrollment is needed. The replay installs the trusted
 Rollouts chart without the Gateway plugin or Prometheus integration and checks
 each stable hash and its ready active endpoints. Changes between two Rollout
 pod hashes also require successful pre-promotion analysis. The initial adoption
-has no previous Rollout revision to compare.
+has no previous Rollout revision to compare. The controller comes from the
+trusted checkout, so this does not test controller upgrades.
 
 Source PRs install only the proposed merge and its AppProject in an empty
 cluster. Every install and upgrade must show a successful Argo CD sync for

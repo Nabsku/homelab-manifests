@@ -24,7 +24,8 @@ def named:
     {group:"", kind:"Service", name:(.active, .preview), jsonPointers:["/spec/selector/rollouts-pod-template-hash"]}
   ]
 } end) as $overrides |
-def normalize: if has("ignoreDifferences") then .ignoreDifferences |= sort else . end;
+def normalize:
+  if has("ignoreDifferences") then .ignoreDifferences |= sort | .syncPolicy.syncOptions |= sort else . end;
 if ($app.spec // {} | del(.destination) | normalize) != ($overrides | normalize)
 then error("Application overrides must match the rendered Rollout workloadRefs and Services")
 else {rollouts: $rollouts, overrides: $overrides} end

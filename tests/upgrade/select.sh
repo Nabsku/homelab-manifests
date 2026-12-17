@@ -21,9 +21,6 @@ for config in apps/*/replay.yaml platform/*/replay.yaml; do
        ($config.kustomize | keys - ["patches"]) != [] or
        ($app | keys - ["name", "promotion", "spec"]) != [] or
        ($app.name | type) != "string" or ($ns | type) != "string" or
-       (($app.spec.syncPolicy // {}) as $policy |
-        $policy != {} and $policy != {syncOptions:["RespectIgnoreDifferences=true"]} and
-        $policy != {syncOptions:["ServerSideApply=true","RespectIgnoreDifferences=true"]}) or
        (($app.spec // {} | del(.ignoreDifferences, .syncPolicy)) as $spec |
         $spec != {} and $spec != {destination: {namespace: $ns}})
     then error("Unsupported replay configuration or Application override in " + $path)
@@ -33,9 +30,6 @@ for config in apps/*/replay.yaml platform/*/replay.yaml; do
     inputs=("$path/manifest.yaml")
   else
     inputs=("$path/" "cluster/projects/$name.yaml" platform/argocd/ "cluster/applicationsets/${path%%/*}.yaml")
-    if [[ $(yq '.spec.ignoreDifferences | length' "$path/app.yaml") -gt 0 ]]; then
-      inputs+=(platform/argo-rollouts/)
-    fi
   fi
   changes=$(git diff --name-only --no-renames "$base" "$head" -- "${inputs[@]}")
   if [[ -z $changes ]]; then
@@ -55,14 +49,13 @@ for config in apps/*/replay.yaml platform/*/replay.yaml; do
     echo "$path: changed Application template is unsupported" >&2
     exit 1
   elif ! git diff --quiet "$base" "$head" -- "$path/app.yaml"; then
-    # run.sh checks the exact override list against the rendered Rollouts before syncing.
+    # Keep identity, destination and apply mode trusted. rollouts.jq validates the overrides.
     if ! git show "$head:$path/app.yaml" | yq -o=json | jq -se \
       --argjson trusted "$(yq -o=json "$path/app.yaml")" '
-        ($trusted.spec.syncPolicy.syncOptions // ["RespectIgnoreDifferences=true"]) as $options |
-        length == 1 and (.[0] | del(.spec.ignoreDifferences)) ==
-          ($trusted | del(.spec.ignoreDifferences) | .spec.syncPolicy = {syncOptions:$options}) and
-        (.[0].spec.ignoreDifferences | type == "array" and length > 0 and
-          all(.[]; .jsonPointers == ["/spec/replicas"] or .jsonPointers == ["/spec/selector/rollouts-pod-template-hash"]))' >/dev/null; then
+        def identity: del(.spec.ignoreDifferences, .spec.syncPolicy) | if .spec == {} then del(.spec) else . end;
+        def ssa: any(.spec.syncPolicy.syncOptions[]?; . == "ServerSideApply=true");
+        length == 1 and (.[0] | identity) == ($trusted | identity) and
+        (.[0] | ssa) == ($trusted | ssa) and (.[0].spec.ignoreDifferences | length > 0)' >/dev/null; then
       echo "$path: changed Application descriptor is unsupported" >&2
       exit 1
     fi
