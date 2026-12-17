@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0b4e271e2a872578d04ad2ad7a39f0e3d1a25756",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-15T13:41:06Z",
-  "subject": "chore(sabnzbd): retire the unused downloads claim"
+  "drySha": "9e3b1955ceeee1ebc630ab69098482ebabb1f5bd",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-17T10:37:00Z",
+  "subject": "chore(deps): Update ghcr.io/paperless-ngx/paperless-ngx Docker tag to v3.6.2"
 }
