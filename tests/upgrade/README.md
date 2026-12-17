@@ -18,10 +18,11 @@ mise exec -- bash tests/upgrade/select.sh 4cf2824^ 4cf2824
 mise exec -- bash tests/upgrade/run.sh 4cf2824^ 4cf2824 platform/cert-manager
 ```
 
-Selection checks the application directory, its AppProject, the Argo CD bootstrap
-and shared tests. The checkout supplies the enrollment, application name and
-destination namespace (defaults to the name). Changes to the descriptor or
-ApplicationSet, metadata overrides and other spec overrides are unsupported.
+Selection checks the application directory, its AppProject and the Argo CD
+bootstrap. Runner changes alone do not trigger upgrades. The checkout supplies
+the enrollment, application name and destination namespace (defaults to the
+name). Changes to the descriptor or ApplicationSet, metadata overrides and
+other spec overrides are unsupported.
 
 The runner applies each revision's project in turn. Both revisions must have a
 successful Argo CD sync operation, Healthy status and a synced Deployment.

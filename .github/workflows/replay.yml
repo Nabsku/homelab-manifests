@@ -28,6 +28,12 @@ jobs:
           install_args: yq
       - id: select
         run: |
+          # Runner-only changes cannot cause a new sync with the base branch's tools.
+          if git diff --quiet --no-renames HEAD "$GITHUB_SHA" -- apps/ platform/ cluster/; then
+            echo "No application inputs changed."
+            echo 'apps=[]' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           apps=$(bash tests/upgrade/select.sh HEAD "$GITHUB_SHA")
           echo "apps=$apps" >> "$GITHUB_OUTPUT"
 

@@ -28,7 +28,7 @@ for config in apps/*/replay.yaml platform/*/replay.yaml; do
   if [[ $mode == rendered ]]; then
     inputs=("$path/manifest.yaml")
   else
-    inputs=("$path/" "cluster/projects/$name.yaml" platform/argocd/ tests/upgrade/ "cluster/applicationsets/${path%%/*}.yaml")
+    inputs=("$path/" "cluster/projects/$name.yaml" platform/argocd/ "cluster/applicationsets/${path%%/*}.yaml")
   fi
   changes=$(git diff --name-only --no-renames "$base" "$head" -- "${inputs[@]}")
   if [[ -z $changes ]]; then
