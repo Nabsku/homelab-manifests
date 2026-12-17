@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "579dc0634707dec19f8a81f0f7d8372ba6d1248a",
+  "drySha": "f087bbb2d09df3fc9254a194823b6af3f9cb100b",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T13:33:35Z",
-  "subject": "fix(hindsight): isolate initial recall from maintenance and exports",
-  "body": "Disabling the worker does not stop API maintenance. Turn off all scheduling intervals during recovery and expose only the authenticated recall endpoint rather than entire route prefixes.\n"
+  "date": "2026-12-17T13:15:44Z",
+  "subject": "feat(hindsight): provision a dedicated CloudNativePG database",
+  "body": "Mount the PostgreSQL 18 extension images and let CloudNativePG install the SQL dependencies for DiskANN and BM25. Keep the API out of this change so it cannot initialize the database before restore.\n"
 }

@@ -1930,8 +1930,6 @@ spec:
     type: RollingUpdate
   template:
     metadata:
-      annotations:
-        homelab.wahner.dev/rollout-check: weighted-canary
       labels:
         app.kubernetes.io/controller: main
         app.kubernetes.io/instance: homepage
@@ -2245,7 +2243,9 @@ spec:
           namespace: homepage
           port: 3000
           weight: 100
-        - name: homepage-canary
+        - group: ""
+          kind: Service
+          name: homepage-canary
           namespace: homepage
           port: 3000
           weight: 0
