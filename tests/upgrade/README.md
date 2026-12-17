@@ -52,7 +52,11 @@ cluster context after each sync:
 
 Exit nonzero on failure. Stateless apps can run the same functional probe
 in both phases. For example, [Blackbox Exporter](checks/blackbox-exporter.sh)
-probes a local endpoint. [Paperless](checks/paperless.sh) checks PostgreSQL
+probes a local endpoint. [Grafana](checks/grafana.sh) checks database health
+and reads a dashboard created only during seed. It keeps the Recreate strategy
+and a persistent volume, but uses local storage and an isolated configuration
+without SSO, plugin downloads or operator-managed resources.
+[Paperless](checks/paperless.sh) checks PostgreSQL
 over TLS, checks for pending Django migrations and reads back a synthetic tag.
 It uses the application's PostgreSQL image and Redis sidecar with one
 CloudNativePG instance on disposable storage. The operator comes from the
