@@ -3,9 +3,25 @@ kind: Deployment
 metadata:
   name: agent-sandbox-controller
   namespace: agent-sandbox-system
+  annotations:
+    homelab.wahner.dev/replicas-reason: Keep a leader and a standby on separate workers during a single worker outage or rollout.
 spec:
+  replicas: 3
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # Free one hostname before scheduling its replacement.
+      maxSurge: 0
+      maxUnavailable: 1
   template:
     spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app: agent-sandbox-controller
       securityContext:
         runAsNonRoot: true
         seccompProfile:

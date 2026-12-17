@@ -43,3 +43,5 @@ spec:
       kind: ServiceAccount
     - group: apps
       kind: Deployment
+    - group: policy
+      kind: PodDisruptionBudget
