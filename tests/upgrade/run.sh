@@ -55,6 +55,11 @@ if [[ -n $app_path ]]; then
   echo "$app_path ($mode): $candidate"
   echo "path=$app_path" >> "$report/revisions.txt"
   cp "$app_path"/{app,replay}.yaml "$report/"
+  # Historical installs can predate app.yaml. Only a validated transition replaces it.
+  if [[ $mode == source ]] && ! git diff --quiet "$baseline" "$candidate" -- "$app_path/app.yaml"; then
+    git show "$candidate:$app_path/app.yaml" > "$report/app.yaml"
+  fi
+  overrides=$(yq '.spec.ignoreDifferences != null or .spec.syncPolicy != null' "$report/app.yaml")
   test_file=replay
   args=(--values "$report/app.yaml" --values "$report/replay.yaml" --set-string "path=$app_path,namespace=$namespace")
 else
@@ -96,19 +101,16 @@ fi
 if [[ -n $app_path && -f tests/upgrade/checks/$component.sh ]]; then
   cp "tests/upgrade/checks/$component.sh" "$work/check.sh"
 fi
-if [[ -n $app_path ]]; then
-  if [[ $mode == source ]]; then
-    # Historical revisions may predate app.yaml. Only a validated transition replaces it.
-    if ! git diff --quiet "$baseline" "$candidate" -- "$app_path/app.yaml"; then
-      git show "$candidate:$app_path/app.yaml" > "$report/app.yaml"
-    fi
+# Plain source installs need only Argo CD's render.
+if [[ -n $app_path && ( $mode == rendered || $overrides == true ) ]]; then
+  if [[ $mode == rendered ]]; then
+    git show "$candidate:$app_path/manifest.yaml" > "$work/rendered.yaml"
+  else
     # Remove downloaded charts before Chainsaw discovers bundled tests.
     mkdir "$work/source"
     git archive "$candidate" "$app_path" | tar -x -C "$work/source"
     kustomize build --enable-helm "$work/source/$app_path" > "$work/rendered.yaml"
     rm -rf "$work/source"
-  else
-    git show "$candidate:$app_path/manifest.yaml" > "$work/rendered.yaml"
   fi
   yq -o=json -N 'select(.kind == "Rollout")' "$work/rendered.yaml" |
     jq -se --arg namespace "$namespace" --argjson app "$(yq -o=json "$report/app.yaml")" \

@@ -23,7 +23,10 @@ zizmor = "1.33.1"
 
 [tasks.validate]
 description = "Run every validation check"
-depends = ["one-document", "no-plan-archives", "commit-messages", "renovate-coverage", "kubeconform", "conftest", "kyverno", "argocd-health", "opentofu", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
+depends = ["one-document", "no-plan-archives", "commit-messages", "renovate-coverage", "kubeconform", "conftest", "kyverno", "argocd-health", "replay-rollouts", "opentofu", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
+
+[tasks.replay-rollouts]
+run = "bash tests/upgrade/rollouts-test.sh"
 
 [tasks.renovate-coverage]
 description = "Fail when an image, chart, action or tool pin is missing from Renovate's extracted dependencies"
