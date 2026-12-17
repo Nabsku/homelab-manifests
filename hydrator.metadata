@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c09ddbd13d96716652ef476ac1e8c78ab825fd1b",
+  "drySha": "e9ef60144c325c029959b16613f87ce97b00139d",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T13:19:45Z",
-  "subject": "feat(blackbox-exporter): verify preview probes before switching traffic"
+  "date": "2026-12-17T12:55:03Z",
+  "subject": "refactor(kube-prometheus-stack): check preview HTTP health before promotion"
 }
