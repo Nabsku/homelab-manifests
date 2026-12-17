@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: hindsight-reranker
+  namespace: hindsight
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app.kubernetes.io/name: hindsight-reranker}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: hindsight-reranker}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        - name: model
+          image: ghcr.io/vectorize-io/hindsight-api:1.3.2@sha256:d0b69080da1ac67179a7646803ffa5a35b6d88a160c4b01cb33104fe4a1de35a
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              cd /home/hindsight/.cache/huggingface/hub/models--hindsight-ai--hs-rerank-1/snapshots/6bc7caf42bfcd5873ed76309cd0785cb1f550f51
+              cp -L config.json tokenizer.json model.safetensors /model/
+              cd /model
+              echo '4a3b0d9a505dd9fe810bfa411e23a45c33d6c6d5801e1b680f390edea7db2782  model.safetensors' | sha256sum -c -
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources: &copy
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          volumeMounts:
+            - {name: model, mountPath: /model}
+        - name: runtime
+          image: ghcr.io/nabsku/hindsight-rocm-runtime:0.1.0@sha256:22073e847181e4deec335b58c16eb82690f094788c9e77c7ea09439fa5fe6eee
+          securityContext: *locked
+          resources: *copy
+          volumeMounts:
+            - {name: work, mountPath: /work}
+      containers:
+        - name: reranker
+          image: docker.io/rocm/pytorch:rocm10.2.0_ubuntu24.04_py3.12_pytorch_release_2.13.0@sha256:642b42c05e341cacbc118232407fbc3f7455f56e0e5d6954344d09912aef5470
+          command: ["python3", "-Bu", "/work/server.py"]
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: HF_HUB_OFFLINE, value: "1"}
+            - {name: OMP_NUM_THREADS, value: "1"}
+            - {name: TOKENIZERS_PARALLELISM, value: "false"}
+          ports:
+            - {name: http, containerPort: 8080}
+          securityContext: *locked
+          resources:
+            requests: {cpu: 500m, memory: 2Gi}
+            limits: {cpu: "2", memory: 4Gi, devic.es/rocm: "1"}
+          startupProbe:
+            httpGet: {path: /info, port: http}
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /info, port: http}
+            timeoutSeconds: 5
+          volumeMounts:
+            - {name: work, mountPath: /work, readOnly: true}
+            - {name: model, mountPath: /model, readOnly: true}
+            - {name: scratch, mountPath: /tmp}
+      volumes:
+        - name: work
+          emptyDir: {}
+        - name: model
+          emptyDir: {}
+        - name: scratch
+          emptyDir: {}

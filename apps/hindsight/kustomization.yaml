@@ -18,6 +18,9 @@ resources:
   - codex-pvc.yaml
   - external-secret.yaml
   - network-policy.yaml
+  - reranker.yaml
+  - reranker-service.yaml
+  - reranker-network-policy.yaml
   - cilium-network-policy.yaml
   - http-route.yaml
   - reference-grant.yaml
