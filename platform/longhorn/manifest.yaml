@@ -6383,6 +6383,8 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: spec.serviceAccountName
+            - name: KUBELET_ROOT_DIR
+              value: /var/lib/kubelet
             - name: CSI_ATTACHER_IMAGE
               value: docker.io/longhornio/csi-attacher:v4.13.1@sha256:dc5ec19c6fe06ce01d3ac91bc5e8cf097a359973c75034687c94a59e08448838
             - name: CSI_PROVISIONER_IMAGE
