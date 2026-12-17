@@ -1,0 +1,56 @@
+kustomize:
+  patches:
+    # No external routing, credentials or operators in kind.
+    - target:
+        kind: HTTPRoute|ValidatingAdmissionPolicy|ValidatingAdmissionPolicyBinding|ExternalSecret|ServiceMonitor|Grafana|GrafanaDatasource|GrafanaFolder
+      patch: |-
+        apiVersion: gateway.networking.k8s.io/v1
+        kind: HTTPRoute
+        metadata:
+          name: unused
+        $patch: delete
+    - target:
+        kind: PersistentVolumeClaim
+        name: grafana-config-v2
+      patch: |-
+        - op: replace
+          path: /spec/storageClassName
+          value: standard
+    - target:
+        kind: Deployment
+        name: kube-prometheus-stack-grafana
+      patch: |-
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: kube-prometheus-stack-grafana
+        spec:
+          template:
+            spec:
+              containers:
+                - name: grafana
+                  envFrom: null
+                  env:
+                    - name: GF_SECURITY_ADMIN_USER
+                      $patch: delete
+                    - name: GF_SECURITY_ADMIN_PASSWORD
+                      $patch: delete
+    # Allow dashboard writes inside the disposable cluster without SSO or plugin downloads.
+    - target:
+        kind: ConfigMap
+        name: kube-prometheus-stack-grafana
+      patch: |-
+        - op: replace
+          path: /data/grafana.ini
+          value: |
+            [auth.anonymous]
+            enabled = true
+            org_role = Editor
+            [security]
+            disable_initial_admin_creation = true
+            [analytics]
+            reporting_enabled = false
+            check_for_updates = false
+            check_for_plugin_updates = false
+            [plugins]
+            preinstall_disabled = true
