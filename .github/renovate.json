@@ -21,7 +21,7 @@
     "pinDigests": true
   },
   "kubernetes": {
-    "managerFilePatterns": ["/^platform\\/cilium\\/bootstrap\\/[^/]+\\.yaml$/", "/^platform\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/(?:daemonset|rocm)\\.yaml$/", "/^apps\\/hindsight\\/reranker\\.yaml$/", "/^platform\\/soci-image-repair\\/daemonset\\.yaml$/", "/^platform\\/control-plane-metrics\\/daemonset\\.yaml$/", "/^platform\\/(?:cloudflared|envoy-gateway)\\/envoy-proxy(?:-tailscale)?\\.yaml$/", "/^platform\\/tailscale(?:-peer-relay)?\\/[^/]+\\.yaml$/", "/^platform\\/kubiosity-ci-store\\/bootstrap\\.yaml$/", "/^platform\\/backblaze-metrics\\/deployment\\.yaml$/", "/^cluster\\/worker-role-labeler\\/cron-job\\.yaml$/"],
+    "managerFilePatterns": ["/^platform\\/cilium\\/bootstrap\\/[^/]+\\.yaml$/", "/^platform\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/(?:daemonset|rocm)\\.yaml$/", "/^apps\\/hermes-default\\/sandbox\\.yaml$/", "/^apps\\/hindsight\\/reranker\\.yaml$/", "/^platform\\/soci-image-repair\\/daemonset\\.yaml$/", "/^platform\\/control-plane-metrics\\/daemonset\\.yaml$/", "/^platform\\/(?:cloudflared|envoy-gateway)\\/envoy-proxy(?:-tailscale)?\\.yaml$/", "/^platform\\/tailscale(?:-peer-relay)?\\/[^/]+\\.yaml$/", "/^platform\\/kubiosity-ci-store\\/bootstrap\\.yaml$/", "/^platform\\/backblaze-metrics\\/deployment\\.yaml$/", "/^cluster\\/worker-role-labeler\\/cron-job\\.yaml$/"],
     "pinDigests": true
   },
   "dependencyDashboard": {
