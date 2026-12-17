@@ -10,12 +10,14 @@ import sys
 import tomllib
 
 DIGEST = re.compile(r"sha256:[a-f0-9]{64}")
+GIT_REF = re.compile(r"[?&]ref=([a-f0-9]{40})\b")
 ACTION = re.compile(r"uses: [^@\s]+@([0-9a-f]{40})")
 # Dashboards and lock files carry digests that are not image pins.
 NOT_PINS = re.compile(r"(\.json$|\.lock\.hcl$)")
 
 report = json.load(open(sys.argv[1]))
 digests, actions, charts, tools = set(), set(), set(), set()
+git_refs = set()
 for repository in report["repositories"].values():
     for manager, package_files in repository["packageFiles"].items():
         for package_file in package_files:
@@ -23,6 +25,9 @@ for repository in report["repositories"].values():
                 for key in ("currentDigest", "currentValue", "replaceString"):
                     if isinstance(dep.get(key), str):
                         digests.update(DIGEST.findall(dep[key]))
+                # A bare commit in currentValue does not identify a release to follow.
+                if dep.get("currentDigest") and dep.get("currentValue"):
+                    git_refs.add((package_file["packageFile"], dep["currentDigest"]))
                 if manager == "github-actions" and dep.get("currentDigest"):
                     actions.add(dep["currentDigest"])
                 if dep.get("depType") == "HelmChart":
@@ -44,6 +49,9 @@ for path in files:
     if path.startswith(".github/workflows/"):
         missing += [f"{path}: action {s}" for s in sorted(set(ACTION.findall(text)) - actions)]
     if path.endswith("kustomization.yaml"):
+        for ref in GIT_REF.findall(text):
+            if (path, ref) not in git_refs:
+                missing.append(f"{path}: Git ref {ref} needs a tracked release tag and commit")
         helm_charts = json.loads(subprocess.run(["yq", "-o", "json", ".helmCharts // []", path],
                                                 check=True, capture_output=True, text=True).stdout)
         for chart in helm_charts:
