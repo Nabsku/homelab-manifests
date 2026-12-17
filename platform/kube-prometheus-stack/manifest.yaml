@@ -74875,6 +74875,49 @@ kind: PodMonitor
 metadata:
   labels:
     release: kube-prometheus-stack
+  name: burrito
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - burrito-system
+  podMetricsEndpoints:
+    - interval: 30s
+      path: /metrics
+      port: metrics
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: burrito-controllers
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  labels:
+    release: kube-prometheus-stack
+  name: envoy
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - envoy-gateway-system
+  podMetricsEndpoints:
+    - metricRelabelings:
+        - action: keep
+          regex: envoy_cluster_(upstream_rq(_total|_time_(bucket|sum|count))?;(http|grpc)route|upstream_cx_(active|total|connect_fail);(tcp|tls)route|udp_sess_(rx_datagrams_dropped|(rx|tx)_(datagrams|errors));udproute|upstream_cx_(rx|tx)_bytes_total;(tcp|tls|udp)route)/.*
+          sourceLabels:
+            - __name__
+            - envoy_cluster_name
+      path: /stats/prometheus
+      port: metrics
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: envoy
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  labels:
+    release: kube-prometheus-stack
   name: kubiosity-arc-listener
   namespace: monitoring
 spec:
@@ -75538,6 +75581,66 @@ kind: PrometheusRule
 metadata:
   labels:
     release: kube-prometheus-stack
+  name: burrito-health
+  namespace: monitoring
+spec:
+  groups:
+    - name: burrito.health
+      rules:
+        - alert: BurritoMetricsUnavailable
+          annotations:
+            description: Check the controller pod and the burrito PodMonitor. Run and sync alerts require a working scrape.
+            summary: Burrito controller metrics are unavailable
+          expr: absent(up{job="monitoring/burrito"} == 1)
+          for: 10m
+          labels:
+            component: burrito
+            severity: warning
+        - alert: BurritoRunFailed
+          annotations:
+            description: Inspect failed TerraformRuns and runner logs in {{ $labels.exported_namespace }}. This notification clears after five minutes, not on recovery.
+            summary: Burrito {{ $labels.action }} failed in {{ $labels.exported_namespace }}
+          expr: |
+            max by (exported_namespace, action) (
+              (increase(burrito_runs_failed_total{job="monitoring/burrito"}[5m]) > 0)
+              or (
+                (burrito_runs_failed_total{job="monitoring/burrito"} > 0)
+                and on (job, instance) (up{job="monitoring/burrito"} offset 5m == 1)
+                unless burrito_runs_failed_total{job="monitoring/burrito"} offset 5m
+              )
+            )
+          labels:
+            component: burrito
+            severity: warning
+        - alert: BurritoRepositorySyncStalled
+          annotations:
+            description: Check the TerraformRepository conditions in {{ $labels.exported_namespace }} and controller logs for branch sync errors.
+            summary: Burrito repository {{ $labels.repository_name }} has not synced for 10 minutes
+          expr: |
+            max by (exported_namespace, repository_name) (
+              burrito_terraform_repository_status{job="monitoring/burrito",status="SyncNeeded"}
+            ) == 1
+          for: 10m
+          labels:
+            component: burrito
+            severity: warning
+        - alert: BurritoDatastoreUnavailable
+          annotations:
+            description: Check the datastore Deployment, HTTPS readiness probe and certificate mount before starting another run.
+            summary: Burrito datastore has no available replicas
+          expr: |
+            absent(kube_deployment_status_replicas_available{job="kube-state-metrics",namespace="burrito-system",deployment="burrito-datastore"} > 0)
+            and on () (up{job="kube-state-metrics"} == 1)
+          for: 1m
+          labels:
+            component: burrito
+            severity: warning
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    release: kube-prometheus-stack
   name: gitops-health
   namespace: monitoring
 spec:
@@ -75569,6 +75672,17 @@ spec:
           labels:
             component: argocd
             severity: warning
+        - alert: ArgoCDAutoPromotedApplicationUnhealthy
+          annotations:
+            description: '{{ $labels.name }} promotes without review and has reported health {{ $labels.health_status }} for 10 minutes. Promotions are held until it recovers. Revert the change on main and merge the resulting promotion, or set freeze: true in cluster/promotions/values.yaml.'
+            summary: Auto-promoted Application {{ $labels.name }} is {{ $labels.health_status }}
+          expr: |
+            argocd_app_info{health_status!~"Healthy|Progressing"}
+            and on (name) argocd_app_labels{label_homelab_wahner_dev_promotion="auto"}
+          for: 10m
+          labels:
+            component: argocd
+            severity: critical
         - alert: ArgoCDApplicationProgressing
           annotations:
             description: '{{ $labels.name }} has reported health Progressing for 2 hours. A rollout, upgrade or retry loop is not finishing; open the Application in Argo CD and check which resources are progressing.'
@@ -79233,6 +79347,30 @@ kind: PrometheusRule
 metadata:
   labels:
     release: kube-prometheus-stack
+  name: kyverno-health
+  namespace: monitoring
+spec:
+  groups:
+    - name: kyverno.health
+      rules:
+        - alert: KyvernoAdmissionDenialsRepeating
+          annotations:
+            description: Kyverno denied {{ $value | humanize }} {{ $labels.resource_kind }} {{ $labels.resource_request_operation }} requests in {{ $labels.resource_namespace }} over the last hour. Repeated denials usually mean a controller creates objects at runtime that a policy rejects. Find the rejected object and policy in the namespace events, then fix the workload's configuration or adjust the policy.
+            summary: Kyverno keeps denying {{ $labels.resource_kind }} {{ $labels.resource_request_operation }} requests in {{ $labels.resource_namespace }}
+          expr: |
+            sum by (resource_namespace, resource_kind, resource_request_operation) (
+              increase(kyverno_admission_requests_total{request_allowed="false"}[1h])
+            ) >= 3
+          for: 15m
+          labels:
+            component: kyverno
+            severity: warning
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    release: kube-prometheus-stack
   name: longhorn-health
   namespace: monitoring
 spec:
@@ -79466,6 +79604,56 @@ spec:
           labels:
             component: proxmox-host
             namespace: monitoring
+            severity: warning
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    release: kube-prometheus-stack
+  name: rollout-health
+  namespace: monitoring
+spec:
+  groups:
+    - name: rollouts.health
+      rules:
+        - alert: RolloutAborted
+          annotations:
+            description: Check the Rollout events and latest AnalysisRun before retrying or reverting the revision.
+            summary: Rollout {{ $labels.exported_namespace }}/{{ $labels.name }} aborted
+          expr: rollout_info{job="argo-rollouts-metrics",phase="Abort"} == 1
+          labels:
+            component: argo-rollouts
+            severity: warning
+        - alert: RolloutStalled
+          annotations:
+            description: Check pod readiness, Service selectors and analysis results for the pending revision.
+            summary: Rollout {{ $labels.exported_namespace }}/{{ $labels.name }} is stuck in {{ $labels.phase }}
+          expr: rollout_info{job="argo-rollouts-metrics",phase=~"Progressing|Timeout|Error|InvalidSpec"} == 1
+          for: 15m
+          labels:
+            component: argo-rollouts
+            severity: warning
+        - alert: RolloutAnalysisFailed
+          annotations:
+            description: Inspect the failed measurements in the AnalysisRun. This notification clears after five minutes, not on recovery.
+            summary: AnalysisRun {{ $labels.exported_namespace }}/{{ $labels.name }} ended in {{ $labels.phase }}
+          expr: |
+            analysis_run_info{job="argo-rollouts-metrics",phase=~"Failed|Error"} == 1
+            and on () (up{job="argo-rollouts-metrics"} offset 5m == 1)
+            unless on (exported_namespace, name)
+            analysis_run_info{job="argo-rollouts-metrics",phase=~"Failed|Error"} offset 5m
+          labels:
+            component: argo-rollouts
+            severity: warning
+        - alert: RolloutsControllerUnavailable
+          annotations:
+            description: Check the controller pod and ServiceMonitor. Prometheus cannot evaluate rollout health without these metrics.
+            summary: No Argo Rollouts controller metrics endpoint is reachable
+          expr: absent(up{job="argo-rollouts-metrics"} == 1)
+          for: 5m
+          labels:
+            component: argo-rollouts
             severity: warning
 ---
 apiVersion: monitoring.coreos.com/v1
