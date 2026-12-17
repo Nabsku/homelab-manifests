@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "730f6f1a82063def42d173d4db7f56b4a5bc0ebe",
+  "drySha": "bd4f21da5d93f8fb68cc2843c2d8ab063ea13f39",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T09:29:42Z",
-  "subject": "test(prometheus-auth): exercise blue-green abort and rollout alerts"
+  "date": "2026-12-17T09:35:38Z",
+  "subject": "test(prometheus-auth): restore stable revision and readiness analysis"
 }
