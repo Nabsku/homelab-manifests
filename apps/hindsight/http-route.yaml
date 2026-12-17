@@ -5,9 +5,11 @@ metadata:
   namespace: envoy-gateway-system
   annotations:
     homelab.wahner.dev/no-homepage-reason: Authenticated memory API without a web UI.
-    homelab.wahner.dev/route-scope: tailnet-only
 spec:
   parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+      sectionName: https
     - name: homelab-tailscale
       namespace: envoy-gateway-system
       sectionName: https

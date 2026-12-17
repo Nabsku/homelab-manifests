@@ -22,7 +22,10 @@ spec:
             matchLabels:
               app.kubernetes.io/name: envoy
               app.kubernetes.io/component: proxy
-              gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
+            matchExpressions:
+              - key: gateway.envoyproxy.io/owning-gateway-name
+                operator: In
+                values: [homelab, homelab-tailscale]
       ports:
         - protocol: TCP
           port: 8888
