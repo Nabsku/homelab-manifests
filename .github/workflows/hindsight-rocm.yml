@@ -1,0 +1,92 @@
+name: Hindsight ROCm runtime
+
+on:
+  pull_request:
+    paths:
+      - apps/hindsight/rocm/**
+      - .github/workflows/hindsight-rocm.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/hindsight/rocm/**
+      - .github/workflows/hindsight-rocm.yml
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/nabsku/hindsight-rocm-runtime
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      image_id: ${{ steps.build.outputs.image_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and test the init image
+        id: build
+        working-directory: apps/hindsight/rocm
+        run: |
+          docker build --platform linux/amd64 --provenance=false \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" -t runtime:tested .
+          docker run --rm -i --network none --read-only --tmpfs /work:exec,mode=1777 \
+            --entrypoint sh runtime:tested -ec 'cp -R /payload/. /work/; cd /work; python -B -' < test_http.py
+          echo "image_id=$(docker image inspect --format '{{.Id}}' runtime:tested)" >> "$GITHUB_OUTPUT"
+      - name: Export the tested image
+        if: github.event_name == 'push'
+        run: docker save runtime:tested -o runtime.tar
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: runtime-${{ github.run_id }}
+          path: runtime.tar
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Nabsku/homelab-manifests'
+    needs: check
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      packages: write
+    steps:
+      - name: Load the tested image from this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_ID: ${{ needs.check.outputs.image_id }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "runtime-$GITHUB_RUN_ID"
+          docker load -i runtime.tar
+          test "$(docker image inspect --format '{{.Id}}' runtime:tested)" = "$EXPECTED_ID"
+          test "$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' runtime:tested)" = "$GITHUB_SHA"
+      - name: Push a new version and verify anonymous access
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="0.$GITHUB_RUN_NUMBER.$GITHUB_RUN_ATTEMPT"
+          ref="$IMAGE:$tag"
+          docker tag runtime:tested "$ref"
+          export DOCKER_CONFIG="$RUNNER_TEMP/registry"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          trap 'docker logout ghcr.io' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$ref" | tee push.log
+          digest=$(awk '$2 == "digest:" {print $3}' push.log)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          mkdir -m 700 "$RUNNER_TEMP/anonymous"
+          for delay in 0 2 5 10 20; do
+            sleep "$delay"
+            if docker --config "$RUNNER_TEMP/anonymous" buildx imagetools inspect "$ref" --raw > manifest.json &&
+               test "sha256:$(sha256sum manifest.json | cut -d' ' -f1)" = "$digest"; then
+              echo "$ref@$digest" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "::error::Anonymous lookup of $ref did not return $digest. Check GHCR visibility and tag ownership."
+          exit 1
