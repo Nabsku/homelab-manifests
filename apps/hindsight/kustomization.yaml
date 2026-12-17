@@ -1,5 +1,13 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+helmCharts:
+  - name: hindsight
+    repo: oci://images.hindsight.ai/charts
+    version: 1.3.2
+    releaseName: hindsight
+    namespace: hindsight
+    valuesFile: values.yaml
+    skipTests: true
 resources:
   - database-network-policy.yaml
   - db-b2-external-secret.yaml
@@ -7,3 +15,34 @@ resources:
   - database.yaml
   - extensions.yaml
   - scheduled-backup.yaml
+  - codex-pvc.yaml
+  - external-secret.yaml
+  - network-policy.yaml
+  - cilium-network-policy.yaml
+  - http-route.yaml
+  - reference-grant.yaml
+patches:
+  # The upstream chart assumes an external password and builds a connection URL.
+  # Use CloudNativePG's encoded URI instead, without a second password secret.
+  - target:
+      kind: Deployment
+      name: hindsight-api
+    patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: hindsight-api
+      spec:
+        template:
+          spec:
+            containers:
+              - name: api
+                env:
+                  - name: POSTGRES_PASSWORD
+                    $patch: delete
+                  - name: HINDSIGHT_API_DATABASE_URL
+                    value: null
+                    valueFrom:
+                      secretKeyRef:
+                        name: hindsight-db-app
+                        key: uri
