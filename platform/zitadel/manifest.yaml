@@ -7,7 +7,7 @@ metadata:
     app.kubernetes.io/instance: zitadel
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: zitadel
-    app.kubernetes.io/version: v4.22.0
+    app.kubernetes.io/version: v4.22.1
     helm.sh/chart: zitadel-10.5.0
   name: zitadel
   namespace: zitadel
@@ -22,7 +22,7 @@ metadata:
     app.kubernetes.io/instance: zitadel
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: zitadel-login
-    app.kubernetes.io/version: v4.22.0
+    app.kubernetes.io/version: v4.22.1
     helm.sh/chart: zitadel-10.5.0
   name: zitadel-login
   namespace: zitadel
@@ -36,7 +36,7 @@ metadata:
     app.kubernetes.io/instance: zitadel
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: zitadel
-    app.kubernetes.io/version: v4.22.0
+    app.kubernetes.io/version: v4.22.1
     helm.sh/chart: zitadel-10.5.0
   name: zitadel
   namespace: zitadel
@@ -67,7 +67,7 @@ metadata:
     app.kubernetes.io/instance: zitadel
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: zitadel
-    app.kubernetes.io/version: v4.22.0
+    app.kubernetes.io/version: v4.22.1
     helm.sh/chart: zitadel-10.5.0
   name: zitadel
   namespace: zitadel
@@ -120,7 +120,7 @@ metadata:
     app.kubernetes.io/instance: zitadel
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: zitadel
-    app.kubernetes.io/version: v4.22.0
+    app.kubernetes.io/version: v4.22.1
     helm.sh/chart: zitadel-10.5.0
   name: zitadel-config-yaml
   namespace: zitadel
@@ -142,7 +142,7 @@ metadata:
     app.kubernetes.io/instance: zitadel
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: zitadel-login
-    app.kubernetes.io/version: v4.22.0
+    app.kubernetes.io/version: v4.22.1
     helm.sh/chart: zitadel-10.5.0
   name: zitadel-login-config-dotenv
   namespace: zitadel
@@ -156,7 +156,7 @@ metadata:
     app.kubernetes.io/instance: zitadel
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: zitadel
-    app.kubernetes.io/version: v4.22.0
+    app.kubernetes.io/version: v4.22.1
     helm.sh/chart: zitadel-10.5.0
   name: zitadel
   namespace: zitadel
@@ -181,7 +181,7 @@ metadata:
     app.kubernetes.io/instance: zitadel
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: zitadel-login
-    app.kubernetes.io/version: v4.22.0
+    app.kubernetes.io/version: v4.22.1
     helm.sh/chart: zitadel-10.5.0
   name: zitadel-login
   namespace: zitadel
@@ -198,6 +198,22 @@ spec:
     app.kubernetes.io/name: zitadel-login
   type: ClusterIP
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: zitadel-login-preview
+  namespace: zitadel
+spec:
+  ports:
+    - appProtocol: kubernetes.io/http
+      name: http-server
+      port: 3000
+      targetPort: 3000
+  selector:
+    app.kubernetes.io/component: login
+    app.kubernetes.io/instance: zitadel
+    app.kubernetes.io/name: zitadel-login
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -208,7 +224,7 @@ metadata:
     app.kubernetes.io/instance: zitadel
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: zitadel
-    app.kubernetes.io/version: v4.22.0
+    app.kubernetes.io/version: v4.22.1
     helm.sh/chart: zitadel-10.5.0
   name: zitadel
   namespace: zitadel
@@ -223,7 +239,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/configmap: da9ebb1d191ee8009a5c6d2a0418b686e14333343d49526223ef84b98597d6f4
+        checksum/configmap: 4992d7a2aa1b91accbea22e46c4caf1b591450a1a114d010b0d193e9096e94e4
         checksum/secret-db-ssl-ca-crt: 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b
         checksum/secret-zitadel-secrets: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
       labels:
@@ -231,7 +247,7 @@ spec:
         app.kubernetes.io/instance: zitadel
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: zitadel
-        app.kubernetes.io/version: v4.22.0
+        app.kubernetes.io/version: v4.22.1
         helm.sh/chart: zitadel-10.5.0
     spec:
       containers:
@@ -265,7 +281,7 @@ spec:
                 secretKeyRef:
                   key: password
                   name: zitadel-firstinstance
-          image: ghcr.io/zitadel/zitadel:v4.22.0@sha256:03f2e7d52ca60eee277cc8938b2fe65c4d72c19fe86fa9bfc43710e92939d322
+          image: ghcr.io/zitadel/zitadel:v4.22.1@sha256:51439038cac3dfeaf866581875ef38152538cc9068f66eed8066581f303cb228
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 3
@@ -368,7 +384,7 @@ metadata:
     app.kubernetes.io/instance: zitadel
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: zitadel-login
-    app.kubernetes.io/version: v4.22.0
+    app.kubernetes.io/version: v4.22.1
     helm.sh/chart: zitadel-10.5.0
   name: zitadel-login
   namespace: zitadel
@@ -383,13 +399,13 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/configmap: ae35230d71bc8f2a58cec89a1a3a2df0c8a9aec1966996dd27e89ce4f67790c9
+        checksum/configmap: 2bdcc0f77dfc73f68f80a6efba77c4f38ae95d3465d48fd60495934128ba772a
       labels:
         app.kubernetes.io/component: login
         app.kubernetes.io/instance: zitadel
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: zitadel-login
-        app.kubernetes.io/version: v4.22.0
+        app.kubernetes.io/version: v4.22.1
         helm.sh/chart: zitadel-10.5.0
     spec:
       containers:
@@ -398,7 +414,7 @@ spec:
               value: /ui/v2/login
             - name: ZITADEL_EXTERNALDOMAIN
               value: zitadel.apps.homeops.wahner.dev
-          image: ghcr.io/zitadel/zitadel-login:v4.22.0@sha256:15f547506223991daf840057ab5e220e528e53576a8ce01f7178902901250d8f
+          image: ghcr.io/zitadel/zitadel-login:v4.22.1@sha256:a2a4cf615afddd950d775678c3dcde034f627ffecbfe325f8c9659972703e209
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 3
@@ -505,7 +521,7 @@ metadata:
     app.kubernetes.io/instance: zitadel
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: zitadel
-    app.kubernetes.io/version: v4.22.0
+    app.kubernetes.io/version: v4.22.1
     helm.sh/chart: zitadel-10.5.0
   name: zitadel
   namespace: zitadel
@@ -525,7 +541,7 @@ metadata:
     app.kubernetes.io/instance: zitadel
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: zitadel-login
-    app.kubernetes.io/version: v4.22.0
+    app.kubernetes.io/version: v4.22.1
     helm.sh/chart: zitadel-10.5.0
   name: zitadel-login
   namespace: zitadel
@@ -536,6 +552,45 @@ spec:
       app.kubernetes.io/component: login
       app.kubernetes.io/instance: zitadel
       app.kubernetes.io/name: zitadel-login
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: zitadel-login
+  namespace: zitadel
+spec:
+  replicas: 2
+  strategy:
+    blueGreen:
+      activeService: zitadel-login
+      prePromotionAnalysis:
+        args:
+          - name: namespace
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          - name: rollout
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: hash
+            valueFrom:
+              podTemplateHashValue: Latest
+          - name: port
+            value: "3000"
+          - name: path
+            value: /ui/v2/login/ready
+        templates:
+          - clusterScope: true
+            templateName: preview-health
+      previewService: zitadel-login-preview
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: zitadel-login
+    scaleDown: onsuccess
 ---
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
@@ -581,7 +636,7 @@ metadata:
     app.kubernetes.io/instance: zitadel
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: zitadel
-    app.kubernetes.io/version: v4.22.0
+    app.kubernetes.io/version: v4.22.1
     helm.sh/chart: zitadel-10.5.0
   name: zitadel-cleanup
   namespace: zitadel
@@ -595,7 +650,7 @@ spec:
         app.kubernetes.io/instance: zitadel
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: zitadel
-        app.kubernetes.io/version: v4.22.0
+        app.kubernetes.io/version: v4.22.1
         helm.sh/chart: zitadel-10.5.0
     spec:
       containers:
@@ -646,7 +701,7 @@ metadata:
     app.kubernetes.io/instance: zitadel
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: zitadel
-    app.kubernetes.io/version: v4.22.0
+    app.kubernetes.io/version: v4.22.1
     helm.sh/chart: zitadel-10.5.0
   name: zitadel-init
   namespace: zitadel
@@ -660,7 +715,7 @@ spec:
         app.kubernetes.io/instance: zitadel
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: zitadel
-        app.kubernetes.io/version: v4.22.0
+        app.kubernetes.io/version: v4.22.1
         helm.sh/chart: zitadel-10.5.0
     spec:
       containers:
@@ -691,7 +746,7 @@ spec:
                 secretKeyRef:
                   key: password
                   name: zitadel-firstinstance
-          image: ghcr.io/zitadel/zitadel:v4.22.0@sha256:03f2e7d52ca60eee277cc8938b2fe65c4d72c19fe86fa9bfc43710e92939d322
+          image: ghcr.io/zitadel/zitadel:v4.22.1@sha256:51439038cac3dfeaf866581875ef38152538cc9068f66eed8066581f303cb228
           imagePullPolicy: IfNotPresent
           name: zitadel-init
           resources:
@@ -745,7 +800,7 @@ metadata:
     app.kubernetes.io/instance: zitadel
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: zitadel
-    app.kubernetes.io/version: v4.22.0
+    app.kubernetes.io/version: v4.22.1
     helm.sh/chart: zitadel-10.5.0
   name: zitadel-setup
   namespace: zitadel
@@ -759,7 +814,7 @@ spec:
         app.kubernetes.io/instance: zitadel
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: zitadel
-        app.kubernetes.io/version: v4.22.0
+        app.kubernetes.io/version: v4.22.1
         helm.sh/chart: zitadel-10.5.0
     spec:
       containers:
@@ -800,7 +855,7 @@ spec:
                 secretKeyRef:
                   key: password
                   name: zitadel-firstinstance
-          image: ghcr.io/zitadel/zitadel:v4.22.0@sha256:03f2e7d52ca60eee277cc8938b2fe65c4d72c19fe86fa9bfc43710e92939d322
+          image: ghcr.io/zitadel/zitadel:v4.22.1@sha256:51439038cac3dfeaf866581875ef38152538cc9068f66eed8066581f303cb228
           imagePullPolicy: IfNotPresent
           name: zitadel-setup
           resources:
