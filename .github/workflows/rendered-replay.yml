@@ -71,6 +71,8 @@ jobs:
       - id: replay
         run: mise exec -- bash tests/upgrade/run.sh "$BASE" "$CANDIDATE" "$APP_PATH" rendered
       - name: Check that the replay inputs are still current
+        env:
+          USED_ROLLOUTS: ${{ steps.replay.outputs.rollouts }}
         run: |
           git fetch --no-tags --depth=1 origin refs/heads/environments/prod
           mise exec -- bash tests/upgrade/check-baseline.sh "$BASE" FETCH_HEAD "$APP_PATH"
@@ -78,7 +80,7 @@ jobs:
           git diff --exit-code --name-only HEAD FETCH_HEAD -- "$APP_PATH/app.yaml" "$APP_PATH/replay.yaml" \
             "cluster/projects/$APP_NAME.yaml" platform/argocd/ cluster/projects/argocd.yaml \
             cluster/applications/argocd.yaml tests/upgrade/ mise.toml
-          if [[ $APP_PATH == platform/blackbox-exporter ]]; then
+          if [[ $USED_ROLLOUTS == true ]]; then
             git diff --exit-code --name-only HEAD FETCH_HEAD -- platform/argo-rollouts/
           fi
       - name: Save revisions, patches and Chainsaw results
