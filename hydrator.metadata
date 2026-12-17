@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "f087bbb2d09df3fc9254a194823b6af3f9cb100b",
+  "drySha": "e9ef60144c325c029959b16613f87ce97b00139d",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T13:15:44Z",
-  "subject": "feat(hindsight): provision a dedicated CloudNativePG database",
-  "body": "Mount the PostgreSQL 18 extension images and let CloudNativePG install the SQL dependencies for DiskANN and BM25. Keep the API out of this change so it cannot initialize the database before restore.\n"
+  "date": "2026-12-17T12:55:03Z",
+  "subject": "refactor(kube-prometheus-stack): check preview HTTP health before promotion"
 }
