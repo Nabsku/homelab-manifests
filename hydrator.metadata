@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d20359537a153275aa7ec9261f6106169a9d0f31",
+  "drySha": "3346855850f99a971920200e09d9903311c03000",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T11:11:31Z",
-  "subject": "feat(argo-rollouts): route canary traffic through Gateway API HTTPRoutes"
+  "date": "2026-12-17T09:07:29Z",
+  "subject": "feat(kube-prometheus-stack): alert on rollout failures and controller outages"
 }
