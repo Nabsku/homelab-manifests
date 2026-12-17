@@ -6,7 +6,7 @@
   ],
   "enabledManagers": [
     "dockerfile",
-    "pip_requirements",
+    "pep621",
     "github-actions",
     "kustomize",
     "helm-values",
@@ -387,17 +387,35 @@
       "automerge": false
     },
     {
+      "description": "Keep the inference interpreter compatible with the payload wheels",
+      "matchFileNames": ["apps/hindsight/reranker.yaml"],
+      "matchPackageNames": ["docker.io/rocm/pytorch"],
+      "allowedVersions": "/_py3\\.12_/"
+    },
+    {
+      "description": "Match the Python ABI in the ROCm inference image",
+      "matchFileNames": ["apps/hindsight/rocm/Dockerfile"],
+      "matchPackageNames": ["docker.io/library/python", "python"],
+      "allowedVersions": "/^3\\.12(?:-|$)/"
+    },
+    {
+      "description": "Update CPU torch and the Python ABI only with the ROCm image",
+      "matchFileNames": ["apps/hindsight/rocm/pyproject.toml"],
+      "matchPackageNames": ["torch", "python"],
+      "enabled": false
+    },
+    {
       "description": "Batch routine Hindsight reranker build inputs without changing the deployed image",
-      "matchFileNames": ["apps/hindsight/rocm/requirements.txt", "apps/hindsight/rocm/Dockerfile"],
-      "matchManagers": ["pip_requirements", "dockerfile"],
+      "matchFileNames": ["apps/hindsight/rocm/pyproject.toml", "apps/hindsight/rocm/Dockerfile"],
+      "matchManagers": ["pep621", "dockerfile"],
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "groupName": "Hindsight ROCm build dependencies",
       "automerge": false
     },
     {
       "description": "Review major reranker build upgrades on the Dependency Dashboard first",
-      "matchFileNames": ["apps/hindsight/rocm/requirements.txt", "apps/hindsight/rocm/Dockerfile"],
-      "matchManagers": ["pip_requirements", "dockerfile"],
+      "matchFileNames": ["apps/hindsight/rocm/pyproject.toml", "apps/hindsight/rocm/Dockerfile"],
+      "matchManagers": ["pep621", "dockerfile"],
       "matchUpdateTypes": ["major"],
       "dependencyDashboardApproval": true
     },

@@ -9,12 +9,11 @@ import subprocess
 import sys
 import tomllib
 
-# pip's --hash pins a wheel, not an OCI image.
-DIGEST = re.compile(r"(?<!--hash=)sha256:[a-f0-9]{64}")
+DIGEST = re.compile(r"sha256:[a-f0-9]{64}")
 GIT_REF = re.compile(r"[?&]ref=([a-f0-9]{40})\b")
 ACTION = re.compile(r"uses: [^@\s]+@([0-9a-f]{40})")
 # Dashboards and lock files carry digests that are not image pins.
-NOT_PINS = re.compile(r"(\.json$|\.lock\.hcl$)")
+NOT_PINS = re.compile(r"(\.json$|\.lock\.hcl$|/uv\.lock$)")
 
 report = json.load(open(sys.argv[1]))
 digests, actions, charts, tools = set(), set(), set(), set()

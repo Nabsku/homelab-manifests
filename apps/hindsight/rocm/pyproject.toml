@@ -1,0 +1,23 @@
+[project]
+name = "hindsight-rocm-runtime"
+version = "0.0.0"
+requires-python = "==3.12.*"
+dependencies = [
+    "transformers==5.27.1",
+    "waitress==3.0.2",
+]
+
+# Production supplies torch from the ROCm image. Never ship CPU torch in /payload.
+[dependency-groups]
+inference-test = ["torch==2.13.0+cpu"]
+
+[tool.uv]
+environments = ["sys_platform == 'linux' and platform_machine == 'x86_64'"]
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
