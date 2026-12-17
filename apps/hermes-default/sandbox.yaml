@@ -20,7 +20,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: workspace
-          image: docker.io/library/python:3.13-bookworm@sha256:24350ce1cdf71fde4eb3d42047cb2e822b461d9ec32308138e0fec7d450c4135
+          image: docker.io/library/python:3.15-bookworm@sha256:685b99956d784f6237ddf974377fde9aca9c8ebbc2a294fcc204c5e5d3b8db6c
           command: ["sleep", "infinity"]
           workingDir: /workspace
           env:
