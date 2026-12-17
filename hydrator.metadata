@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0b4e271e2a872578d04ad2ad7a39f0e3d1a25756",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-15T13:41:06Z",
-  "subject": "chore(sabnzbd): retire the unused downloads claim"
+  "drySha": "749c4ab1b339eb243a3037985d63de261ea1dcb2",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-16T04:16:39Z",
+  "subject": "chore(deps): Update Helm release longhorn to v1.13.1"
 }
