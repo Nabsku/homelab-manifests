@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "67fe55385f7f0b7ff17754fd1ac48fd572e45480",
+  "drySha": "074f4007d14e2159b4108811594c50e677d5ca97",
   "commands": [
     "kustomize build ./apps/radarr --enable-helm"
   ]
