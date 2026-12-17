@@ -36,6 +36,10 @@ api:
     HINDSIGHT_API_ACCESS_LOG: "false"
     HINDSIGHT_API_VECTOR_EXTENSION: pgvectorscale
     HINDSIGHT_API_TEXT_SEARCH_EXTENSION: pg_textsearch
+    # One local rerank uses nearly both cores. Group similar lengths to reduce padding.
+    HINDSIGHT_API_RERANKER_MAX_CANDIDATES_MID: "150"
+    HINDSIGHT_API_RERANKER_LOCAL_MAX_CONCURRENT: "1"
+    HINDSIGHT_API_RERANKER_LOCAL_BUCKET_BATCHING: "true"
     # The embedded worker and database migration run independently of the chart's worker.
     HINDSIGHT_API_WORKER_ENABLED: "false"
     HINDSIGHT_API_RUN_MIGRATIONS_ON_STARTUP: "false"

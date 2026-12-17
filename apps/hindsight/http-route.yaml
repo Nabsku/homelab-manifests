@@ -22,6 +22,9 @@ spec:
           path:
             type: Exact
             value: /v1/default/banks/hermes/memories/recall
+      # Three queued recalls at ~11s each, plus one lookup of headroom.
+      timeouts:
+        request: 45s
       backendRefs:
         - name: hindsight-api
           namespace: hindsight
