@@ -29,13 +29,13 @@ spec:
         - monitoring
         - homepage
         - digarr
+        - hindsight
         - jellystat
         - paperless
         - promoter-system
         - protect-stream
         - prowlarr
         - sabnzbd
-        - surplus-repricer
         - tailscale
         - vaultsmith
         - wanderer

@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout 88f639da8700c018a4626a86fd367869ccf4c527
+git checkout 39bf3985b5ead136e959996d780adde210cbbc0e
 kustomize build ./platform/burrito-services --enable-helm
 ```

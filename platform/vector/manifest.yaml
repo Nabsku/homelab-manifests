@@ -113,7 +113,7 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: spec.nodeName
-          image: docker.io/timberio/vector:0.63.0-debian@sha256:2539fba41503cb254d07478067d3f2d5fef14c131169ead5ab6ce575bb1e3a64
+          image: docker.io/timberio/vector:0.64.0-debian@sha256:505ae9239405e3ce0b0016671cc6dd5b488a69c18addc98339f352903942992c
           name: vector
           resources:
             requests:
