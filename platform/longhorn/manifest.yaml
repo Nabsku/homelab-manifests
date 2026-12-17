@@ -6209,6 +6209,7 @@ metadata:
 apiVersion: v1
 data:
   default-setting.yaml: |-
+    create-default-disk-labeled-nodes: true
     default-data-path: "/var/lib/longhorn/"
     replica-soft-anti-affinity: false
     replica-auto-balance: "least-effort"
