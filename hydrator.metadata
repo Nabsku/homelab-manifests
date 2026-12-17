@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "3346855850f99a971920200e09d9903311c03000",
+  "drySha": "446b21f8036fd7b722f64e14e2d39f69b08b80fa",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T09:07:29Z",
-  "subject": "feat(kube-prometheus-stack): alert on rollout failures and controller outages"
+  "date": "2026-12-16T19:23:48Z",
+  "subject": "test(rollouts): exercise blue-green promotion with pod annotations"
 }
