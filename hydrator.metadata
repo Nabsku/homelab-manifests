@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "4a04a0a23768595881f4496141794ed9494f11fa",
+  "drySha": "4bbaeb3ed1394adb9101b845e6c4754a80408bd5",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-15T20:39:20Z",
-  "subject": "fix(burrito): preserve datastore trust when mounting the Proxmox CA"
+  "date": "2026-12-17T19:05:48Z",
+  "subject": "feat(talos): add a second Kata worker on PVE1",
+  "body": "Prepare both Kata workers to attach Longhorn V2 volumes without adding replica disks. Extend the worker labels, certificate allowlist and Cilium L2 exclusions to the new node.\n"
 }
