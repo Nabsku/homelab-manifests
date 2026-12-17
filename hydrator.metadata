@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "579dc0634707dec19f8a81f0f7d8372ba6d1248a",
+  "drySha": "c3bd8aae477794118d8a64c8bc352ffde08f350e",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T13:33:35Z",
-  "subject": "fix(hindsight): isolate initial recall from maintenance and exports",
-  "body": "Disabling the worker does not stop API maintenance. Turn off all scheduling intervals during recovery and expose only the authenticated recall endpoint rather than entire route prefixes.\n"
+  "date": "2026-12-17T17:14:07Z",
+  "subject": "feat(agent-sandbox): add the controller and extensions",
+  "body": "Use the upstream Kustomize base to install one controller for all four APIs. Keep the restricted namespace under cluster ownership and track the source commit and image digest together.\n"
 }
