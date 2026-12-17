@@ -11703,6 +11703,21 @@ metadata:
 apiVersion: v1
 kind: Service
 metadata:
+  name: burrito-server-preview
+  namespace: burrito-system
+spec:
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+  selector:
+    app.kubernetes.io/component: server
+    app.kubernetes.io/name: burrito-server
+    app.kubernetes.io/part-of: burrito
+---
+apiVersion: v1
+kind: Service
+metadata:
   labels:
     app.kubernetes.io/component: datastore
     app.kubernetes.io/name: burrito-datastore
@@ -11959,6 +11974,7 @@ spec:
       annotations:
         checksum/burrito-config: 9a81e803e0c496aaf658c6890ef2266b0dc399c8d1815867b0b5ca5f9ffaa4db
         checksum/burrito-ssh-known-hosts: e1f77f57e7ef8b4667da4903a35969639d80f5dbe929a50ff070a769dcb3c372
+        homelab.wahner.dev/rollout-check: blue-green
         kubectl.kubernetes.io/default-container: burrito
       labels:
         app.kubernetes.io/component: server
@@ -12035,6 +12051,43 @@ spec:
               - key: ca.crt
                 path: burrito-ca.crt
             secretName: burrito-datastore-tls
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: burrito-server
+  namespace: burrito-system
+spec:
+  replicas: 1
+  strategy:
+    blueGreen:
+      activeService: burrito-server
+      prePromotionAnalysis:
+        args:
+          - name: namespace
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          - name: rollout
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: hash
+            valueFrom:
+              podTemplateHashValue: Latest
+          - name: port
+            value: "80"
+          - name: path
+            value: /healthz
+        templates:
+          - clusterScope: true
+            templateName: preview-health
+      previewService: burrito-server-preview
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: burrito-server
+    scaleDown: onsuccess
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate
