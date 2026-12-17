@@ -3,6 +3,18 @@ kind: Kustomization
 resources:
   - canary-metrics.yaml
   - preview-health.yaml
+  - grafana-dashboard.yaml
+# Argo Rollouts v1.11.0 examples/dashboard.json uses namespace; Prometheus stores it as exported_namespace.
+configurations:
+  - kustomizeconfig.yaml
+configMapGenerator:
+  - name: grafana-dashboard-argo-rollouts
+    namespace: monitoring
+    options:
+      labels:
+        grafana_dashboard: "1"
+    files:
+      - argo-rollouts.json=dashboard.json
 helmCharts:
   - name: argo-rollouts
     repo: https://argoproj.github.io/argo-helm

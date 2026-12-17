@@ -11,6 +11,8 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: argo-rollouts
+    - server: https://kubernetes.default.svc
+      namespace: monitoring
   clusterResourceWhitelist:
     - group: argoproj.io
       kind: ClusterAnalysisTemplate
@@ -49,6 +51,8 @@ spec:
       kind: ClusterRoleBinding
       name: argo-rollouts
   namespaceResourceWhitelist:
+    - group: grafana.integreatly.org
+      kind: GrafanaDashboard
     - group: ""
       kind: ConfigMap
     - group: ""
