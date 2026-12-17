@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "054c57ef84432c7fef6513c7933864e569d72e94",
+  "drySha": "bd4f21da5d93f8fb68cc2843c2d8ab063ea13f39",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T09:48:50Z",
-  "subject": "chore(rollouts): remove temporary rollout check annotations"
+  "date": "2026-12-17T09:35:38Z",
+  "subject": "test(prometheus-auth): restore stable revision and readiness analysis"
 }

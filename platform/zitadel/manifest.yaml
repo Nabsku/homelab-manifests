@@ -198,6 +198,22 @@ spec:
     app.kubernetes.io/name: zitadel-login
   type: ClusterIP
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: zitadel-login-preview
+  namespace: zitadel
+spec:
+  ports:
+    - appProtocol: kubernetes.io/http
+      name: http-server
+      port: 3000
+      targetPort: 3000
+  selector:
+    app.kubernetes.io/component: login
+    app.kubernetes.io/instance: zitadel
+    app.kubernetes.io/name: zitadel-login
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -384,6 +400,7 @@ spec:
     metadata:
       annotations:
         checksum/configmap: 2bdcc0f77dfc73f68f80a6efba77c4f38ae95d3465d48fd60495934128ba772a
+        homelab.wahner.dev/rollout-check: blue-green
       labels:
         app.kubernetes.io/component: login
         app.kubernetes.io/instance: zitadel
@@ -536,6 +553,45 @@ spec:
       app.kubernetes.io/component: login
       app.kubernetes.io/instance: zitadel
       app.kubernetes.io/name: zitadel-login
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: zitadel-login
+  namespace: zitadel
+spec:
+  replicas: 2
+  strategy:
+    blueGreen:
+      activeService: zitadel-login
+      prePromotionAnalysis:
+        args:
+          - name: namespace
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          - name: rollout
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: hash
+            valueFrom:
+              podTemplateHashValue: Latest
+          - name: port
+            value: "3000"
+          - name: path
+            value: /ui/v2/login/ready
+        templates:
+          - clusterScope: true
+            templateName: preview-health
+      previewService: zitadel-login-preview
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: zitadel-login
+    scaleDown: onsuccess
 ---
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
