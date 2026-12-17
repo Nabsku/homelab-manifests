@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "079f1dda91fac49870ee3ab6979282d925e8b82f",
+  "drySha": "c09ddbd13d96716652ef476ac1e8c78ab825fd1b",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T16:39:55Z",
-  "subject": "feat(homepage): serve the background image locally",
-  "body": "Mount the background as a WebP from a ConfigMap at /app/public/images\ninstead of loading it from Wikimedia on every page view.\n"
+  "date": "2026-12-17T13:19:45Z",
+  "subject": "feat(blackbox-exporter): verify preview probes before switching traffic"
 }
