@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "778a4a41b55608873660e7f9fffd8c58f8b494b8",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-17T20:26:22Z",
-  "subject": "chore(deps): Update docker.io/cloudflare/cloudflared Docker tag to v2026.12.1"
+  "drySha": "b5ed095fdc629fe42b58a3c32d32f586e2aa8331",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-17T20:28:06Z",
+  "subject": "ci(hindsight): publish the tested ROCm runtime",
+  "body": "Test the packaged HTTP adapter without registry access. On main, pass the tested image to a separate publisher and verify the anonymous manifest digest before reporting success.\n"
 }
