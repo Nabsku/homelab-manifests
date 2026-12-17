@@ -41,7 +41,7 @@
   "packageRules": [
     {
       "description": "Group each auto-promoted Application's updates by directory; named groups below take precedence",
-      "matchFileNames": ["apps/bazarr/**", "apps/bookshelf/**", "apps/digarr/**", "apps/grafana/**", "apps/homepage/**", "apps/jellyfin/**", "apps/protect-stream/**", "apps/prowlarr/**", "apps/radarr/**", "apps/recyclarr/**", "apps/sabnzbd/**", "apps/seerr/**", "apps/sonarr/**", "apps/wanderer/**", "platform/arc-controller/**", "platform/backblaze-metrics/**", "platform/blackbox-exporter/**", "platform/control-plane-metrics/**", "platform/descheduler/**", "platform/github-runners/**", "platform/grafana-operator/**", "platform/kube-prometheus-stack/**", "platform/kubiosity-ci-runners/**", "platform/kubiosity-ci-store/**", "platform/kubiosity-runners/**", "platform/metrics-server/**", "platform/node-exporter/**", "platform/node-feature-discovery/**", "platform/soci-image-repair/**", "platform/vaapi-device-plugin/**", "platform/vector/**", "platform/victorialogs/**"],
+      "matchFileNames": ["apps/bazarr/**", "apps/bookshelf/**", "apps/digarr/**", "apps/grafana/**", "apps/homepage/**", "apps/jellyfin/**", "apps/protect-stream/**", "apps/prowlarr/**", "apps/radarr/**", "apps/recyclarr/**", "apps/sabnzbd/**", "apps/seerr/**", "apps/sonarr/**", "apps/wanderer/**", "platform/arc-controller/**", "platform/backblaze-metrics/**", "platform/blackbox-exporter/**", "platform/control-plane-metrics/**", "platform/descheduler/**", "platform/github-runners/**", "platform/grafana-operator/**", "platform/kube-prometheus-stack/**", "platform/kubiosity-ci-store/**", "platform/metrics-server/**", "platform/node-exporter/**", "platform/node-feature-discovery/**", "platform/vaapi-device-plugin/**", "platform/vector/**", "platform/victorialogs/**"],
       "groupName": "{{parentDir}}"
     },
     {
@@ -392,13 +392,13 @@
     },
     {
       "description": "Auto-promoted Applications: patch and minor updates get separate pull requests, after 3 days",
-      "matchFileNames": ["apps/bazarr/**", "apps/bookshelf/**", "apps/digarr/**", "apps/grafana/**", "apps/homepage/**", "apps/jellyfin/**", "apps/protect-stream/**", "apps/prowlarr/**", "apps/radarr/**", "apps/recyclarr/**", "apps/sabnzbd/**", "apps/seerr/**", "apps/sonarr/**", "apps/wanderer/**", "platform/arc-controller/**", "platform/backblaze-metrics/**", "platform/blackbox-exporter/**", "platform/control-plane-metrics/**", "platform/descheduler/**", "platform/github-runners/**", "platform/grafana-operator/**", "platform/kube-prometheus-stack/**", "platform/kubiosity-ci-runners/**", "platform/kubiosity-ci-store/**", "platform/kubiosity-runners/**", "platform/metrics-server/**", "platform/node-exporter/**", "platform/node-feature-discovery/**", "platform/soci-image-repair/**", "platform/vaapi-device-plugin/**", "platform/vector/**", "platform/victorialogs/**"],
+      "matchFileNames": ["apps/bazarr/**", "apps/bookshelf/**", "apps/digarr/**", "apps/grafana/**", "apps/homepage/**", "apps/jellyfin/**", "apps/protect-stream/**", "apps/prowlarr/**", "apps/radarr/**", "apps/recyclarr/**", "apps/sabnzbd/**", "apps/seerr/**", "apps/sonarr/**", "apps/wanderer/**", "platform/arc-controller/**", "platform/backblaze-metrics/**", "platform/blackbox-exporter/**", "platform/control-plane-metrics/**", "platform/descheduler/**", "platform/github-runners/**", "platform/grafana-operator/**", "platform/kube-prometheus-stack/**", "platform/kubiosity-ci-store/**", "platform/metrics-server/**", "platform/node-exporter/**", "platform/node-feature-discovery/**", "platform/vaapi-device-plugin/**", "platform/vector/**", "platform/victorialogs/**"],
       "separateMinorPatch": true,
       "minimumReleaseAge": "3 days"
     },
     {
       "description": "Auto-promoted Applications: Renovate merges digest and patch updates once checks pass",
-      "matchFileNames": ["apps/bazarr/**", "apps/bookshelf/**", "apps/digarr/**", "apps/grafana/**", "apps/homepage/**", "apps/jellyfin/**", "apps/protect-stream/**", "apps/prowlarr/**", "apps/radarr/**", "apps/recyclarr/**", "apps/sabnzbd/**", "apps/seerr/**", "apps/sonarr/**", "apps/wanderer/**", "platform/arc-controller/**", "platform/backblaze-metrics/**", "platform/blackbox-exporter/**", "platform/control-plane-metrics/**", "platform/descheduler/**", "platform/github-runners/**", "platform/grafana-operator/**", "platform/kube-prometheus-stack/**", "platform/kubiosity-ci-runners/**", "platform/kubiosity-ci-store/**", "platform/kubiosity-runners/**", "platform/metrics-server/**", "platform/node-exporter/**", "platform/node-feature-discovery/**", "platform/soci-image-repair/**", "platform/vaapi-device-plugin/**", "platform/vector/**", "platform/victorialogs/**"],
+      "matchFileNames": ["apps/bazarr/**", "apps/bookshelf/**", "apps/digarr/**", "apps/grafana/**", "apps/homepage/**", "apps/jellyfin/**", "apps/protect-stream/**", "apps/prowlarr/**", "apps/radarr/**", "apps/recyclarr/**", "apps/sabnzbd/**", "apps/seerr/**", "apps/sonarr/**", "apps/wanderer/**", "platform/arc-controller/**", "platform/backblaze-metrics/**", "platform/blackbox-exporter/**", "platform/control-plane-metrics/**", "platform/descheduler/**", "platform/github-runners/**", "platform/grafana-operator/**", "platform/kube-prometheus-stack/**", "platform/kubiosity-ci-store/**", "platform/metrics-server/**", "platform/node-exporter/**", "platform/node-feature-discovery/**", "platform/vaapi-device-plugin/**", "platform/vector/**", "platform/victorialogs/**"],
       "matchUpdateTypes": ["digest", "patch"],
       "automerge": true,
       "automergeType": "pr",
@@ -407,9 +407,15 @@
     },
     {
       "description": "Auto-promoted Applications: minor updates arrive weekly, Monday before 06:00",
-      "matchFileNames": ["apps/bazarr/**", "apps/bookshelf/**", "apps/digarr/**", "apps/grafana/**", "apps/homepage/**", "apps/jellyfin/**", "apps/protect-stream/**", "apps/prowlarr/**", "apps/radarr/**", "apps/recyclarr/**", "apps/sabnzbd/**", "apps/seerr/**", "apps/sonarr/**", "apps/wanderer/**", "platform/arc-controller/**", "platform/backblaze-metrics/**", "platform/blackbox-exporter/**", "platform/control-plane-metrics/**", "platform/descheduler/**", "platform/github-runners/**", "platform/grafana-operator/**", "platform/kube-prometheus-stack/**", "platform/kubiosity-ci-runners/**", "platform/kubiosity-ci-store/**", "platform/kubiosity-runners/**", "platform/metrics-server/**", "platform/node-exporter/**", "platform/node-feature-discovery/**", "platform/soci-image-repair/**", "platform/vaapi-device-plugin/**", "platform/vector/**", "platform/victorialogs/**"],
+      "matchFileNames": ["apps/bazarr/**", "apps/bookshelf/**", "apps/digarr/**", "apps/grafana/**", "apps/homepage/**", "apps/jellyfin/**", "apps/protect-stream/**", "apps/prowlarr/**", "apps/radarr/**", "apps/recyclarr/**", "apps/sabnzbd/**", "apps/seerr/**", "apps/sonarr/**", "apps/wanderer/**", "platform/arc-controller/**", "platform/backblaze-metrics/**", "platform/blackbox-exporter/**", "platform/control-plane-metrics/**", "platform/descheduler/**", "platform/github-runners/**", "platform/grafana-operator/**", "platform/kube-prometheus-stack/**", "platform/kubiosity-ci-store/**", "platform/metrics-server/**", "platform/node-exporter/**", "platform/node-feature-discovery/**", "platform/vaapi-device-plugin/**", "platform/vector/**", "platform/victorialogs/**"],
       "matchUpdateTypes": ["minor"],
       "schedule": ["* 0-5 * * 1"]
+    },
+    {
+      "description": "Review database migration and rollback before upgrading Wanderer search",
+      "matchFileNames": ["apps/wanderer/**"],
+      "matchDepNames": ["docker.io/getmeili/meilisearch"],
+      "automerge": false
     },
     {
       "matchDepNames": ["argoproj-labs/rollouts-plugin-trafficrouter-gatewayapi"],
