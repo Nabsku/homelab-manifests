@@ -1,0 +1,7 @@
+name: agent-sandbox
+spec:
+  destination:
+    namespace: agent-sandbox-system
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true

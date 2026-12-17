@@ -7,6 +7,7 @@ resources:
   - worker-role-labeler/cluster-role.yaml
   - worker-role-labeler/cluster-role-binding.yaml
   - worker-role-labeler/cron-job.yaml
+  - namespaces/agent-sandbox-system.yaml
   - namespaces/arc-systems.yaml
   - namespaces/argo-rollouts.yaml
   - namespaces/argocd.yaml
@@ -45,6 +46,7 @@ resources:
   - namespaces/victorialogs.yaml
   - namespaces/wanderer.yaml
   - namespaces/zitadel.yaml
+  - projects/agent-sandbox.yaml
   - projects/arc-controller.yaml
   - projects/argo-rollouts.yaml
   - projects/argocd.yaml
