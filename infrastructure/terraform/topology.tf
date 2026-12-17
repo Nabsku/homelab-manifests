@@ -48,8 +48,6 @@ locals {
     }
   }
 
-  kata_worker_name = "worker-kata-pve3"
-
   nodes = {
     cp-pve1 = {
       host         = "pve1"
@@ -117,7 +115,19 @@ locals {
       pci_rom_file = "pve3-radeon-780m-6ddbbfc0.rom"
       longhorn     = true
     }
-    (local.kata_worker_name) = {
+    worker-kata-pve1 = {
+      kata         = true
+      host         = "pve1"
+      role         = "worker"
+      vm_id        = 114
+      address      = "10.10.10.205"
+      mac_address  = "02:00:00:00:01:14"
+      cpu_cores    = 6
+      memory_mb    = 16384
+      disk_size_gb = 100
+    }
+    worker-kata-pve3 = {
+      kata           = true
       host           = "pve3"
       role           = "worker"
       vm_id          = 134
@@ -129,6 +139,9 @@ locals {
       disk_boot_only = true
     }
   }
+
+  # The longhorn flag provisions replica disks. Kata workers only attach volumes.
+  longhorn_clients = toset([for name, node in local.nodes : name if try(node.longhorn, false) || try(node.kata, false)])
 
   control_plane_nodes = {
     for name, node in local.nodes : name => node if node.role == "controlplane"

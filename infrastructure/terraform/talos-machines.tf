@@ -93,9 +93,9 @@ resource "talos_image_factory_schematic" "worker_kata_pve3" {
 resource "talos_image_factory_schematic" "worker_kata_pve3_serial" {
   schematic = yamlencode({
     customization = {
-      extraKernelArgs = concat(local.talos_kata_boot_args, local.talos_serial_boot_args)
+      extraKernelArgs = concat(local.talos_kata_boot_args, local.talos_longhorn_boot_args, local.talos_serial_boot_args)
       systemExtensions = {
-        officialExtensions = local.talos_kata_extensions
+        officialExtensions = concat(local.talos_base_extensions, ["siderolabs/kata-containers"])
       }
     }
   })
@@ -111,13 +111,14 @@ data "talos_image_factory_urls" "worker_kata_pve3_serial" {
 # The installer each node runs, so in-place upgrades keep its extensions.
 locals {
   talos_installer_images = {
-    "cp-pve1"                = data.talos_image_factory_urls.os.urls.installer
-    "cp-pve2"                = data.talos_image_factory_urls.os.urls.installer
-    "cp-pve3"                = data.talos_image_factory_urls.os.urls.installer
-    "worker-pve1"            = data.talos_image_factory_urls.worker_pve1_i915.urls.installer
-    "worker-pve2"            = data.talos_image_factory_urls.worker_pve2_soci.urls.installer
-    "worker-pve3"            = data.talos_image_factory_urls.worker_pve3_amdgpu.urls.installer
-    (local.kata_worker_name) = data.talos_image_factory_urls.worker_kata_pve3_serial.urls.installer
+    "cp-pve1"          = data.talos_image_factory_urls.os.urls.installer
+    "cp-pve2"          = data.talos_image_factory_urls.os.urls.installer
+    "cp-pve3"          = data.talos_image_factory_urls.os.urls.installer
+    "worker-pve1"      = data.talos_image_factory_urls.worker_pve1_i915.urls.installer
+    "worker-pve2"      = data.talos_image_factory_urls.worker_pve2_soci.urls.installer
+    "worker-pve3"      = data.talos_image_factory_urls.worker_pve3_amdgpu.urls.installer
+    "worker-kata-pve1" = data.talos_image_factory_urls.worker_kata_pve3_serial.urls.installer
+    "worker-kata-pve3" = data.talos_image_factory_urls.worker_kata_pve3_serial.urls.installer
   }
 }
 
@@ -186,9 +187,18 @@ resource "talos_machine" "worker_pve1" {
 
 resource "talos_machine" "worker_kata_pve3" {
   client_configuration  = talos_machine_secrets.cluster.client_configuration
-  machine_configuration = data.talos_machine_configuration.node[local.kata_worker_name].machine_configuration
+  machine_configuration = data.talos_machine_configuration.node["worker-kata-pve3"].machine_configuration
   # The control-plane API authenticates and proxies requests to the worker.
   endpoint                        = local.control_plane_nodes[local.bootstrap_node_name].address
-  node                            = local.nodes[local.kata_worker_name].address
+  node                            = local.nodes["worker-kata-pve3"].address
+  ignore_kubernetes_upgrade_drift = true
+}
+# First install uses the verified maintenance IP, not the final static address.
+resource "talos_machine" "worker_kata_pve1" {
+  client_configuration  = talos_machine_secrets.cluster.client_configuration
+  machine_configuration = data.talos_machine_configuration.node["worker-kata-pve1"].machine_configuration
+  # The control-plane API authenticates and proxies requests to the worker.
+  endpoint                        = local.control_plane_nodes[local.bootstrap_node_name].address
+  node                            = local.nodes["worker-kata-pve1"].address
   ignore_kubernetes_upgrade_drift = true
 }
