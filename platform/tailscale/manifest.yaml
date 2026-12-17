@@ -57,7 +57,7 @@ data:
         errors
         cache 30
         template IN ANY {
-            match ^(argocd|grafana|prometheus|zitadel|vaultsmith|wanderer|wanderer-pb|burrito|sabnzbd|prowlarr|sonarr|radarr|jellyfin|jellystat|bazarr|seerr|bookshelf|calibre|paperless|homepage|protect-stream)\.apps\.homeops\.wahner\.dev\.$
+            match ^(argocd|grafana|prometheus|zitadel|vaultsmith|wanderer|wanderer-pb|burrito|sabnzbd|prowlarr|sonarr|radarr|jellyfin|jellystat|bazarr|seerr|bookshelf|calibre|paperless|hindsight|homepage|protect-stream)\.apps\.homeops\.wahner\.dev\.$
             answer "{{ .Name }} 30 IN CNAME gateway-tailscale.tail883a8b.ts.net."
             fallthrough
         }
@@ -480,7 +480,7 @@ spec:
       nodeSelector:
         kubernetes.io/os: linux
       tailscaleContainer:
-        image: tailscale/k8s-proxy:v1.106.5@sha256:3e2caedf9d53785bb469783708b1f2beb48ffba64b3323f17cea342c27398065
+        image: tailscale/k8s-proxy:v1.106.6@sha256:12e5f5974a094953091e5d188d433fef940060ecdc3a573dc1cffd216bd44197
         imagePullPolicy: IfNotPresent
         resources:
           limits:
