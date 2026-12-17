@@ -82,6 +82,17 @@ git archive "$bootstrap" platform/argocd cluster/{applications,projects}/argocd.
 cp tests/upgrade/overlay.yaml "$work/"
 cp "tests/upgrade/$test_file.yaml" "$work/chainsaw-test.yaml"
 project="cluster/projects/$component.yaml"
+if [[ $app_path == apps/paperless ]]; then
+  # Production replays use the deployed operator, not the proposal branch's copy.
+  if [[ $mode == rendered ]]; then
+    git show "$baseline:platform/cloudnative-pg/manifest.yaml" > "$work/cnpg.yaml"
+  else
+    git archive "$bootstrap" platform/cloudnative-pg | tar -x -C "$work"
+    kustomize build --enable-helm "$work/platform/cloudnative-pg" > "$work/cnpg.yaml"
+    # The downloaded chart bundles Chainsaw tests that delete cnpg-system.
+    rm -rf "$work/platform/cloudnative-pg"
+  fi
+fi
 if [[ -n $app_path && -f tests/upgrade/checks/$component.sh ]]; then
   cp "tests/upgrade/checks/$component.sh" "$work/check.sh"
 fi
@@ -166,6 +177,12 @@ if [[ $mode == rendered && -z $app_path ]]; then
   kubectl apply --server-side -f podmonitor.yaml
 fi
 kubectl apply --server-side -f bootstrap.yaml
+if [[ -f cnpg.yaml ]]; then
+  kubectl create namespace cnpg-system
+  # kind has no Prometheus operator.
+  yq 'select(.kind != "PodMonitor")' cnpg.yaml | kubectl -n cnpg-system apply --server-side -f -
+  kubectl -n cnpg-system rollout status deployment/cloudnative-pg --timeout=3m
+fi
 # Fresh CRDs can still have null conditions, which kubectl wait treats as an error.
 kubectl -n argocd rollout status statefulset/argocd-application-controller --timeout=3m
 kubectl wait --for=condition=Established crd/appprojects.argoproj.io crd/applications.argoproj.io
