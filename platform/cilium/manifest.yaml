@@ -1448,7 +1448,7 @@ spec:
               value: localhost
             - name: KUBERNETES_SERVICE_PORT
               value: "7445"
-          image: quay.io/cilium/cilium-envoy:v1.40.2-1795609771-5e051cda96b19825796c95997bea02dbb51b9fc6@sha256:618393c3220fdd8279ff8b35a1eb1bc52b00f81fbdad99f0f9cd16bf0c6a28d4
+          image: quay.io/cilium/cilium-envoy:v1.40.2-1797293076-949a91b781d89a6ace5f1df22190d86e4f80364d@sha256:2fe547beb6e3c4d606018d76896545167b6329cf9efb5892d3de5caa442c74db
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 10
