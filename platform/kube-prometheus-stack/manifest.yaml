@@ -74875,6 +74875,30 @@ kind: PodMonitor
 metadata:
   labels:
     release: kube-prometheus-stack
+  name: envoy
+  namespace: monitoring
+spec:
+  namespaceSelector:
+    matchNames:
+      - envoy-gateway-system
+  podMetricsEndpoints:
+    - metricRelabelings:
+        - action: keep
+          regex: envoy_cluster_(upstream_rq(_total|_time_(bucket|sum|count))?;(http|grpc)route|upstream_cx_(active|total|connect_fail);(tcp|tls)route|udp_sess_(rx_datagrams_dropped|(rx|tx)_(datagrams|errors));udproute|upstream_cx_(rx|tx)_bytes_total;(tcp|tls|udp)route)/.*
+          sourceLabels:
+            - __name__
+            - envoy_cluster_name
+      path: /stats/prometheus
+      port: metrics
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: envoy
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  labels:
+    release: kube-prometheus-stack
   name: kubiosity-arc-listener
   namespace: monitoring
 spec:
@@ -75069,10 +75093,10 @@ spec:
   resources:
     limits:
       cpu: "1"
-      memory: 2Gi
+      memory: 2560Mi
     requests:
       cpu: 250m
-      memory: 512Mi
+      memory: 1792Mi
   retention: 15d
   retentionSize: 40GB
   routePrefix: /
@@ -75569,6 +75593,17 @@ spec:
           labels:
             component: argocd
             severity: warning
+        - alert: ArgoCDAutoPromotedApplicationUnhealthy
+          annotations:
+            description: '{{ $labels.name }} promotes without review and has reported health {{ $labels.health_status }} for 10 minutes. Promotions are held until it recovers. Revert the change on main and merge the resulting promotion, or set freeze: true in cluster/promotions/values.yaml.'
+            summary: Auto-promoted Application {{ $labels.name }} is {{ $labels.health_status }}
+          expr: |
+            argocd_app_info{health_status!~"Healthy|Progressing"}
+            and on (name) argocd_app_labels{label_homelab_wahner_dev_promotion="auto"}
+          for: 10m
+          labels:
+            component: argocd
+            severity: critical
         - alert: ArgoCDApplicationProgressing
           annotations:
             description: '{{ $labels.name }} has reported health Progressing for 2 hours. A rollout, upgrade or retry loop is not finishing; open the Application in Argo CD and check which resources are progressing.'
@@ -79227,6 +79262,30 @@ spec:
             service: kubiosity
             severity: warning
             team: kubiosity
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    release: kube-prometheus-stack
+  name: kyverno-health
+  namespace: monitoring
+spec:
+  groups:
+    - name: kyverno.health
+      rules:
+        - alert: KyvernoAdmissionDenialsRepeating
+          annotations:
+            description: Kyverno denied {{ $value | humanize }} {{ $labels.resource_kind }} {{ $labels.resource_request_operation }} requests in {{ $labels.resource_namespace }} over the last hour. Repeated denials usually mean a controller creates objects at runtime that a policy rejects. Find the rejected object and policy in the namespace events, then fix the workload's configuration or adjust the policy.
+            summary: Kyverno keeps denying {{ $labels.resource_kind }} {{ $labels.resource_request_operation }} requests in {{ $labels.resource_namespace }}
+          expr: |
+            sum by (resource_namespace, resource_kind, resource_request_operation) (
+              increase(kyverno_admission_requests_total{request_allowed="false"}[1h])
+            ) >= 3
+          for: 15m
+          labels:
+            component: kyverno
+            severity: warning
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
