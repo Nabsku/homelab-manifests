@@ -17,6 +17,8 @@ app='{"name":"demo","spec":{"syncPolicy":{"syncOptions":["RespectIgnoreDifferenc
   ]}}'
 
 check '{"name":"demo"}' </dev/null | jq -e '.rollouts == [] and .overrides == {}'
+ssa='{"name":"demo","spec":{"syncPolicy":{"syncOptions":["ServerSideApply=true"]}}}'
+check "$ssa" </dev/null | jq -e --argjson app "$ssa" '.rollouts == [] and .overrides == $app.spec'
 check "$app" <<<"$rollout" | jq -e --argjson app "$app" '
   .namespace == "demo" and .rollouts == ["api"] and .overrides == $app.spec'
 for change in '.spec.ignoreDifferences[0].name="other"' '.spec.ignoreDifferences[2].jsonPointers=["/spec"]' '.spec.syncPolicy.automated.prune=true'; do
