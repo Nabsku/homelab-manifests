@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c42f840063409d81c3d01206f811e3d51cdaaa1e",
+  "drySha": "054c57ef84432c7fef6513c7933864e569d72e94",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T16:19:02Z",
-  "subject": "test(chaski): exercise weighted rollout with a pod annotation"
+  "date": "2026-12-17T09:48:50Z",
+  "subject": "chore(rollouts): remove temporary rollout check annotations"
 }
