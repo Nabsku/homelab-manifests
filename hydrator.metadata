@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "f949b16d920e07ba3b015d170c38d198532a7e21",
+  "drySha": "974f6d98caeb5055eb0e6c6babb672a3c03f29ac",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T18:01:16Z",
-  "subject": "feat(hindsight): allow authenticated recall over LAN and Tailscale",
-  "body": "Attach the exact recall route to both private HTTPS listeners. Match their Envoy proxies explicitly so the public gateway cannot reach the API.\n"
+  "date": "2026-12-17T17:48:52Z",
+  "subject": "feat(agent-sandbox): spread controller replicas across workers",
+  "body": "Keep two controller pods available during a single worker outage or\nrolling update. Use the existing leader election and allow one eviction\nat a time. Replace pods without a surge so the rollout does not need a\nfourth hostname.\n"
 }
