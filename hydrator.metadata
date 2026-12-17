@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "974f6d98caeb5055eb0e6c6babb672a3c03f29ac",
+  "drySha": "ad6b804b8d02e0af4e4d6fc807ce2277ad1f0e74",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T17:48:52Z",
-  "subject": "feat(agent-sandbox): spread controller replicas across workers",
-  "body": "Keep two controller pods available during a single worker outage or\nrolling update. Use the existing leader election and allow one eviction\nat a time. Replace pods without a surge so the rollout does not need a\nfourth hostname.\n"
+  "date": "2026-12-17T18:33:00Z",
+  "subject": "fix(agent-sandbox): update the manifest base to v1.0.15",
+  "body": "Track commit-pinned Kustomize sources in the Renovate coverage check.\nRequire a version and digest for the source, without coupling it to the\ncontroller image release cadence.\n"
 }
