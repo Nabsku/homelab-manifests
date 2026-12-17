@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "af28fc144282bfe511fa85d8354d56082ae74136",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T21:41:37Z",
-  "subject": "perf(gitops-promoter): limit concurrent policy reconciles"
+  "drySha": "6cdca25db1d351199d712744531c766c52688205",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-17T21:32:44Z",
+  "subject": "Merge pull request #798 from Nabsku/feat/hermes-default-sandbox"
 }
