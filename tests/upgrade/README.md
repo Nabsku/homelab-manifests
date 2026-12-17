@@ -40,9 +40,15 @@ mise exec -- bash tests/upgrade/run.sh "$BASE" "$CANDIDATE" platform/blackbox-ex
 mise exec -- bash tests/upgrade/check-baseline.sh "$BASE" origin/environments/prod platform/blackbox-exporter
 ```
 
-Fetch the current production ref before checking the baseline. The advisory
-workflow selects changes against the PR merge, checks that the proposed app
-matches that merge, and rechecks production and the trusted inputs after replay.
+Fetch the current production ref before checking the baseline. Every PR to
+`environments/prod` must pass `Production replay` before a manual or automatic
+merge. The workflow compares the proposed merge with its production parent.
+It replays changed enrolled manifests and runs the dedicated CloudNativePG
+test if its manifest changes. If neither applies, successful selection is enough.
+
+The workflow checks that each proposed app matches the merge and rechecks
+production inputs after replay. If the baseline changed, update the proposal
+against current production and run the replay again.
 
 Rendered branches have no AppProjects or Kustomizations. The replay uses the
 trusted checkout's AppProject and gives Argo CD a temporary Git repository
