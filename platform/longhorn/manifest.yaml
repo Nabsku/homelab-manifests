@@ -6218,6 +6218,7 @@ data:
     storage-reserved-percentage-for-default-disk: "30"
     default-replica-count: "2"
     default-data-locality: "best-effort"
+    taint-toleration: "homelab.wahner.dev/runtime=kata:NoSchedule"
     priority-class: "longhorn-critical"
     auto-salvage: true
     auto-delete-pod-when-volume-detached-unexpectedly: true
@@ -6733,6 +6734,11 @@ spec:
               memory: 16Mi
       priorityClassName: longhorn-critical
       serviceAccountName: longhorn-service-account
+      tolerations:
+        - effect: NoSchedule
+          key: homelab.wahner.dev/runtime
+          operator: Equal
+          value: kata
       volumes:
         - hostPath:
             path: /boot/
@@ -6755,7 +6761,7 @@ spec:
             secretName: longhorn-grpc-tls
   updateStrategy:
     rollingUpdate:
-      maxUnavailable: 100%
+      maxUnavailable: 1
 ---
 apiVersion: batch/v1
 kind: Job
@@ -6803,6 +6809,11 @@ spec:
       priorityClassName: longhorn-critical
       restartPolicy: OnFailure
       serviceAccountName: longhorn-service-account
+      tolerations:
+        - effect: NoSchedule
+          key: homelab.wahner.dev/runtime
+          operator: Equal
+          value: kata
 ---
 apiVersion: batch/v1
 kind: Job
@@ -6851,6 +6862,11 @@ spec:
       priorityClassName: longhorn-critical
       restartPolicy: Never
       serviceAccountName: longhorn-service-account
+      tolerations:
+        - effect: NoSchedule
+          key: homelab.wahner.dev/runtime
+          operator: Equal
+          value: kata
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
