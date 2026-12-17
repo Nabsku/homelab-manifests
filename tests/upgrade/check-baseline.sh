@@ -15,12 +15,18 @@ stale() {
   exit 1
 }
 
+check_manifest() {
+  local manifest=$1/manifest.yaml before after
+  before=$(git rev-parse --verify "$tested:$manifest")
+  after=$(git rev-parse --verify "$current:$manifest")
+  [[ $before == "$after" ]] || stale "$manifest"
+}
+
 path=${3:-platform/cloudnative-pg}
-manifest=$path/manifest.yaml
-before=$(git rev-parse --verify "$tested:$manifest")
-after=$(git rev-parse --verify "$current:$manifest")
-[[ $before == "$after" ]] || stale "$manifest"
-if [[ $path == platform/cloudnative-pg ]]; then
+check_manifest "$path"
+if [[ $path == apps/paperless ]]; then
+  check_manifest platform/cloudnative-pg
+elif [[ $path == platform/cloudnative-pg ]]; then
   before=$(podmonitor "$tested")
   after=$(podmonitor "$current")
   [[ $before == "$after" ]] || stale "PodMonitor CRD"

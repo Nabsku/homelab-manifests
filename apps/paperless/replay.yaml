@@ -1,15 +1,26 @@
 kustomize:
   patches:
-    # Keep Redis and the application probes, but use kind storage and Paperless's
-    # built-in SQLite database instead of the production PostgreSQL cluster.
+    # Keep the database, generated credentials and CA, without external backups.
     - target:
-        kind: Cluster|ScheduledBackup|ObjectStore|ExternalSecret|HTTPRoute|ReferenceGrant
+        kind: ScheduledBackup|ObjectStore|ExternalSecret|HTTPRoute|ReferenceGrant
       patch: |-
         apiVersion: postgresql.cnpg.io/v1
-        kind: Cluster
+        kind: ScheduledBackup
         metadata:
           name: unused
         $patch: delete
+    - target:
+        kind: Cluster
+        name: paperless-db
+      patch: |-
+        - op: replace
+          path: /spec/instances
+          value: 1
+        - op: replace
+          path: /spec/storage/storageClass
+          value: standard
+        - op: remove
+          path: /spec/plugins
     - target:
         kind: PersistentVolumeClaim
         name: paperless-data
@@ -28,25 +39,9 @@ kustomize:
         spec:
           template:
             spec:
-              volumes:
-                - name: database-ca
-                  $patch: delete
               containers:
                 - name: paperless
-                  volumeMounts:
-                    - mountPath: /etc/paperless-db-ca
-                      $patch: delete
                   env:
-                    - name: PAPERLESS_DBHOST
-                      $patch: delete
-                    - name: PAPERLESS_DB_OPTIONS
-                      $patch: delete
-                    - name: PAPERLESS_DBNAME
-                      $patch: delete
-                    - name: PAPERLESS_DBUSER
-                      $patch: delete
-                    - name: PAPERLESS_DBPASS
-                      $patch: delete
                     - name: PAPERLESS_SECRET_KEY
                       valueFrom: null
                       value: disposable-paperless-replay-only
