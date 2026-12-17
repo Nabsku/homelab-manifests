@@ -6,3 +6,20 @@ spec:
   syncPolicy:
     syncOptions:
       - ServerSideApply=true
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: kube-prometheus-stack-kube-state-metrics
+      jsonPointers:
+        - /spec/replicas
+    - group: ""
+      kind: Service
+      name: kube-prometheus-stack-kube-state-metrics
+      jsonPointers:
+        - /spec/selector/rollouts-pod-template-hash
+    - group: ""
+      kind: Service
+      name: kube-prometheus-stack-kube-state-metrics-preview
+      jsonPointers:
+        - /spec/selector/rollouts-pod-template-hash

@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: kube-prometheus-stack-kube-state-metrics
+  namespace: monitoring
+spec:
+  replicas: 1
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: kube-prometheus-stack-kube-state-metrics
+    scaleDown: onsuccess
+  strategy:
+    blueGreen:
+      activeService: kube-prometheus-stack-kube-state-metrics
+      previewService: kube-prometheus-stack-kube-state-metrics-preview
+      prePromotionAnalysis:
+        templates:
+          - templateName: kube-state-metrics-preview
