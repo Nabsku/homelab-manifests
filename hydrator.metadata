@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "b84525f8e381a39032c6f63a3ce8e5fa4121c879",
+  "drySha": "ad6b804b8d02e0af4e4d6fc807ce2277ad1f0e74",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T19:12:01Z",
-  "subject": "perf(hindsight): limit CPU contention during recall",
-  "body": "A single rerank used most of the two-core quota. Three overlapping requests timed out. Score up to 150 candidates for mid-budget recall, group similar lengths and run one local rerank at a time. Allow 45 seconds for queued requests on the recall route.\n"
+  "date": "2026-12-17T18:33:00Z",
+  "subject": "fix(agent-sandbox): update the manifest base to v1.0.15",
+  "body": "Track commit-pinned Kustomize sources in the Renovate coverage check.\nRequire a version and digest for the source, without coupling it to the\ncontroller image release cadence.\n"
 }
