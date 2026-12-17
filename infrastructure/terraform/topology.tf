@@ -116,15 +116,16 @@ locals {
       longhorn     = true
     }
     worker-kata-pve1 = {
-      kata         = true
-      host         = "pve1"
-      role         = "worker"
-      vm_id        = 114
-      address      = "10.10.10.205"
-      mac_address  = "02:00:00:00:01:14"
-      cpu_cores    = 6
-      memory_mb    = 16384
-      disk_size_gb = 100
+      kata           = true
+      host           = "pve1"
+      role           = "worker"
+      vm_id          = 114
+      address        = "10.10.10.205"
+      mac_address    = "02:00:00:00:01:14"
+      cpu_cores      = 6
+      memory_mb      = 16384
+      disk_size_gb   = 100
+      disk_boot_only = true
     }
     worker-kata-pve3 = {
       kata           = true
