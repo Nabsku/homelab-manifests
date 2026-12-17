@@ -116,12 +116,12 @@ if [[ -n $app_path && ( $mode == rendered || $overrides == true ) ]]; then
   yq -o=json -N 'select(.kind == "Rollout")' "$work/rendered.yaml" |
     jq -se --arg namespace "$namespace" --argjson app "$(yq -o=json "$report/app.yaml")" \
       -f tests/upgrade/rollouts.jq > "$ROLLOUTS_JSON"
+  yq -i '.spec.steps[0].try[0].apply.resource.spec *= load(strenv(ROLLOUTS_JSON)).overrides' "$work/chainsaw-test.yaml"
   if jq -e '.rollouts | length > 0' "$ROLLOUTS_JSON" >/dev/null; then
     if [[ -n ${GITHUB_OUTPUT:-} ]]; then
       echo "rollouts=true" >> "$GITHUB_OUTPUT"
     fi
     cp tests/upgrade/check-rollouts.sh "$work/"
-    yq -i '.spec.steps[0].try[0].apply.resource.spec *= load(strenv(ROLLOUTS_JSON)).overrides' "$work/chainsaw-test.yaml"
     git archive "$bootstrap" platform/argo-rollouts | tar -x -C "$work"
     # Blue-green needs neither Prometheus nor the amd64-only Gateway plugin.
     chart="$work/platform/argo-rollouts"

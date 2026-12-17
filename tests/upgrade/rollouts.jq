@@ -15,10 +15,11 @@ def named:
     preview: (.spec.strategy.blueGreen.previewService | named)
   } end
 ] as $rollouts |
-(if $rollouts == [] then {} else {
-  # Selection allows only the trusted sync options plus RespectIgnoreDifferences.
-  syncPolicy: {syncOptions: ([ $app.spec.syncPolicy.syncOptions[]? | select(. == "ServerSideApply=true") ] +
-    ["RespectIgnoreDifferences=true"])},
+[ $app.spec.syncPolicy.syncOptions[]? | select(. == "ServerSideApply=true") ] as $ssa |
+(if $rollouts == [] then
+  if $ssa == [] then {} else {syncPolicy: {syncOptions: $ssa}} end
+else {
+  syncPolicy: {syncOptions: ($ssa + ["RespectIgnoreDifferences=true"])},
   ignoreDifferences: [$rollouts[] |
     {group:"apps", kind:"Deployment", name:.deployment, jsonPointers:["/spec/replicas"]},
     {group:"", kind:"Service", name:(.active, .preview), jsonPointers:["/spec/selector/rollouts-pod-template-hash"]}
