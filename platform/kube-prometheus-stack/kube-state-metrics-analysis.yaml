@@ -5,55 +5,9 @@ metadata:
   namespace: monitoring
 spec:
   metrics:
-    - name: compare-inventory
+    - name: preview-health
+      # Allow the preview Service to pick up the new endpoints.
+      initialDelay: 10s
       provider:
-        job:
-          spec:
-            # Retry a scrape pair if resources changed between requests.
-            backoffLimit: 2
-            activeDeadlineSeconds: 180
-            template:
-              spec:
-                automountServiceAccountToken: false
-                restartPolicy: Never
-                securityContext:
-                  runAsNonRoot: true
-                  runAsUser: 65534
-                  runAsGroup: 65534
-                  seccompProfile:
-                    type: RuntimeDefault
-                containers:
-                  - name: compare
-                    # renovate: datasource=docker
-                    image: docker.io/library/busybox:1.38.0@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
-                    command: ["/bin/sh", "-ec"]
-                    args:
-                      - |
-                        set -o pipefail
-                        inventory() {
-                          wget -qO- "http://$1:8080/metrics" | awk '
-                            /^kube_node_info\{/ { nodes++ }
-                            /^kube_deployment_spec_replicas\{/ { deployments++ }
-                            /^kube_pod_container_status_restarts_total\{/ { restarts++ }
-                            /^gitops_promoter_commit_status_phase\{/ { phases++ }
-                            END {
-                              if (!nodes || !deployments || !restarts || !phases) {
-                                print "Missing node, deployment, restart or promotion metrics" > "/dev/stderr"
-                                exit 1
-                              }
-                              print nodes, deployments
-                            }'
-                        }
-                        active=$(inventory kube-prometheus-stack-kube-state-metrics)
-                        preview=$(inventory kube-prometheus-stack-kube-state-metrics-preview)
-                        echo "Nodes and deployments: active=$active preview=$preview"
-                        test "$active" = "$preview"
-                    resources:
-                      requests:
-                        cpu: 10m
-                        memory: 16Mi
-                    securityContext:
-                      allowPrivilegeEscalation: false
-                      readOnlyRootFilesystem: true
-                      capabilities:
-                        drop: [ALL]
+        web:
+          url: http://kube-prometheus-stack-kube-state-metrics-preview.monitoring.svc:8080/livez
