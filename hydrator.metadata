@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "a047fa3bcb83e12d5b49592ab7836c22772766e9",
+  "drySha": "579dc0634707dec19f8a81f0f7d8372ba6d1248a",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T13:27:10Z",
-  "subject": "test(homepage): exercise weighted rollout with a pod annotation"
+  "date": "2026-12-17T13:33:35Z",
+  "subject": "fix(hindsight): isolate initial recall from maintenance and exports",
+  "body": "Disabling the worker does not stop API maintenance. Turn off all scheduling intervals during recovery and expose only the authenticated recall endpoint rather than entire route prefixes.\n"
 }
