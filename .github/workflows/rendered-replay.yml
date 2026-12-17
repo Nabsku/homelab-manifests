@@ -78,6 +78,9 @@ jobs:
           git diff --exit-code --name-only HEAD FETCH_HEAD -- "$APP_PATH/app.yaml" "$APP_PATH/replay.yaml" \
             "cluster/projects/$APP_NAME.yaml" platform/argocd/ cluster/projects/argocd.yaml \
             cluster/applications/argocd.yaml tests/upgrade/ mise.toml
+          if [[ $APP_PATH == platform/blackbox-exporter ]]; then
+            git diff --exit-code --name-only HEAD FETCH_HEAD -- platform/argo-rollouts/
+          fi
       - name: Save revisions, patches and Chainsaw results
         if: always() && steps.replay.outputs.report != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
