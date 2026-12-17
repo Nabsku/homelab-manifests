@@ -97,6 +97,8 @@ metrics:
     interval: 30s
     scrapeTimeout: 10s
 defaultSettings:
+  # Replica disks are declared in longhorn-config. Keep new clients diskless.
+  createDefaultDiskLabeledNodes: true
   v1DataEngine: false
   v2DataEngine: true
   dataEngineInterruptModeEnabled: '{"v2":"true"}'
