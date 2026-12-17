@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9c7577a5f610ce2b4dadccee46aa4faa187073c6",
+  "drySha": "054c57ef84432c7fef6513c7933864e569d72e94",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T10:17:38Z",
-  "subject": "feat(monitoring): scrape Burrito and alert on run and sync failures"
+  "date": "2026-12-17T09:48:50Z",
+  "subject": "chore(rollouts): remove temporary rollout check annotations"
 }
