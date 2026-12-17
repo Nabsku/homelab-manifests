@@ -96,19 +96,34 @@ fi
 if [[ -n $app_path && -f tests/upgrade/checks/$component.sh ]]; then
   cp "tests/upgrade/checks/$component.sh" "$work/check.sh"
 fi
-if [[ $app_path == platform/blackbox-exporter ]]; then
-  # Selection validates the exact descriptor transition. Apply only the trusted fields.
+if [[ -n $app_path ]]; then
   if [[ $mode == source ]]; then
     git show "$candidate:$app_path/app.yaml" > "$report/app.yaml"
+    # Remove downloaded charts before Chainsaw discovers bundled tests.
+    mkdir "$work/source"
+    git archive "$candidate" "$app_path" | tar -x -C "$work/source"
+    kustomize build --enable-helm "$work/source/$app_path" > "$work/rendered.yaml"
+    rm -rf "$work/source"
+  else
+    git show "$candidate:$app_path/manifest.yaml" > "$work/rendered.yaml"
   fi
-  if yq -e '.spec.ignoreDifferences' "$report/app.yaml" >/dev/null; then
-    yq -i '.spec.steps[0].try[0].apply.resource.spec *= load("tests/upgrade/blackbox-rollout.yaml")' "$work/chainsaw-test.yaml"
+  yq -o=json -N 'select(.kind == "Rollout")' "$work/rendered.yaml" |
+    jq -se --arg namespace "$namespace" --argjson app "$(yq -o=json "$report/app.yaml")" \
+      -f tests/upgrade/rollouts.jq > "$report/rollouts.json"
+  if jq -e '.rollouts | length > 0' "$report/rollouts.json" >/dev/null; then
+    if [[ -n ${GITHUB_OUTPUT:-} ]]; then
+      echo "rollouts=true" >> "$GITHUB_OUTPUT"
+    fi
+    jq -r --arg ns "$namespace" '.rollouts[] | [$ns, .name] | @tsv' "$report/rollouts.json" > "$work/rollouts.tsv"
+    cp tests/upgrade/check-rollouts.sh "$work/"
+    CONFIG="$report/rollouts.json" yq -i '.spec.steps[0].try[0].apply.resource.spec *= load(strenv(CONFIG)).overrides' "$work/chainsaw-test.yaml"
     git archive "$bootstrap" platform/argo-rollouts | tar -x -C "$work"
     # Blue-green needs neither Prometheus nor the amd64-only Gateway plugin.
     chart="$work/platform/argo-rollouts"
     yq -i 'del(.controller.trafficRouterPlugins, .controller.metrics)' "$chart/values.yaml"
     yq -i 'del(.resources, .configurations, .configMapGenerator)' "$chart/kustomization.yaml"
     kustomize build --enable-helm "$chart" > "$work/rollouts.yaml"
+    rm -rf "$chart"
   fi
 fi
 if [[ $mode == rendered ]]; then

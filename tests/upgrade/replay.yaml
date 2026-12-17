@@ -49,7 +49,10 @@ spec:
                 (resources[?kind == 'Deployment' && status == 'Synced'] | [0].kind): Deployment
         - script:
             timeout: 3m
-            content: if [ -f check.sh ]; then bash check.sh seed; fi
+            content: |
+              set -e
+              if [ -f check-rollouts.sh ]; then bash check-rollouts.sh seed; fi
+              if [ -f check.sh ]; then bash check.sh seed; fi
     - name: upgrade
       bindings:
         - name: revision
@@ -66,4 +69,7 @@ spec:
         - assert: *ready
         - script:
             timeout: 3m
-            content: if [ -f check.sh ]; then bash check.sh verify; fi
+            content: |
+              set -e
+              if [ -f check-rollouts.sh ]; then bash check-rollouts.sh verify; fi
+              if [ -f check.sh ]; then bash check.sh verify; fi
