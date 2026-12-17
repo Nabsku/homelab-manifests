@@ -1,0 +1,30 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: blackbox-probe
+  namespace: monitoring
+spec:
+  metrics:
+    - name: preview-http-probe
+      # Allow one probe interval for the preview Service to pick up its new endpoints.
+      initialDelay: 10s
+      count: 3
+      interval: 10s
+      # /probe also returns HTTP 200 for failed probes.
+      successCondition: 'result matches "(?m)^probe_success 1$"'
+      provider:
+        web:
+          url: http://blackbox-exporter-preview.monitoring.svc:9115/probe?module=http_2xx&target=http://127.0.0.1:9115/-/healthy
+    # Both production modules must reach the same endpoint but reject plaintext HTTP.
+    - name: homelab-requires-https
+      initialDelay: 10s
+      successCondition: &rejectHttp 'result matches "(?m)^probe_http_status_code 200$" && result matches "(?m)^probe_success 0$"'
+      provider:
+        web:
+          url: http://blackbox-exporter-preview.monitoring.svc:9115/probe?module=homelab_https&target=http://127.0.0.1:9115/-/healthy
+    - name: kubiosity-requires-https
+      initialDelay: 10s
+      successCondition: *rejectHttp
+      provider:
+        web:
+          url: http://blackbox-exporter-preview.monitoring.svc:9115/probe?module=kubiosity_health&target=http://127.0.0.1:9115/-/healthy

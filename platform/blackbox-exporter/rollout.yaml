@@ -1,0 +1,19 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: blackbox-exporter
+  namespace: monitoring
+spec:
+  replicas: 1
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: blackbox-exporter
+    scaleDown: onsuccess
+  strategy:
+    blueGreen:
+      activeService: blackbox-exporter
+      previewService: blackbox-exporter-preview
+      prePromotionAnalysis:
+        templates:
+          - templateName: blackbox-probe
