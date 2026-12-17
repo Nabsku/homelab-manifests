@@ -1,0 +1,61 @@
+existingSecret: hindsight-api
+serviceAccount:
+  create: false
+postgresql:
+  enabled: false
+controlPlane:
+  enabled: false
+worker:
+  enabled: false
+podSecurityContext:
+  seccompProfile:
+    type: RuntimeDefault
+api:
+  # Codex refresh tokens rotate. Never run two writers against the same profile.
+  replicaCount: 1
+  strategy:
+    type: Recreate
+  automountServiceAccountToken: false
+  image:
+    repository: ghcr.io/vectorize-io/hindsight-api
+    tag: 1.3.2@sha256:d0b69080da1ac67179a7646803ffa5a35b6d88a160c4b01cb33104fe4a1de35a
+  startupProbe:
+    httpGet:
+      path: /health/live
+      port: 8888
+    periodSeconds: 10
+    failureThreshold: 60
+  env:
+    HINDSIGHT_API_LLM_PROVIDER: openai-codex
+    HINDSIGHT_API_LLM_MODEL: gpt-5.6-luna
+    HINDSIGHT_API_LLM_CODEX_HOME: /var/lib/hindsight/codex
+    HINDSIGHT_API_LLM_TRACE_ENABLED: "false"
+    HINDSIGHT_API_TENANT_EXTENSION: hindsight_api.extensions.builtin.tenant:ApiKeyTenantExtension
+    HINDSIGHT_API_ENABLE_BANK_CONFIG_API: "false"
+    HINDSIGHT_API_MCP_ENABLED: "false"
+    HINDSIGHT_API_ACCESS_LOG: "false"
+    HINDSIGHT_API_VECTOR_EXTENSION: pgvectorscale
+    HINDSIGHT_API_TEXT_SEARCH_EXTENSION: pg_textsearch
+    # The embedded worker and database migration run independently of the chart's worker.
+    HINDSIGHT_API_WORKER_ENABLED: "false"
+    HINDSIGHT_API_RUN_MIGRATIONS_ON_STARTUP: "false"
+    HINDSIGHT_API_RETENTION_SWEEP_INTERVAL_SECONDS: "0"
+    PGSSLMODE: verify-full
+    PGSSLROOTCERT: /var/run/hindsight-db/ca.crt
+    HF_HUB_OFFLINE: "1"
+  extraVolumes:
+    - name: codex
+      persistentVolumeClaim:
+        claimName: hindsight-codex
+    - name: database-ca
+      secret:
+        secretName: hindsight-db-ca
+        items:
+          - key: ca.crt
+            path: ca.crt
+  extraVolumeMounts:
+    - name: codex
+      mountPath: /var/lib/hindsight/codex
+    - name: database-ca
+      mountPath: /var/run/hindsight-db
+      readOnly: true

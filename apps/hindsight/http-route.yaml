@@ -1,0 +1,38 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hindsight
+  namespace: envoy-gateway-system
+  annotations:
+    homelab.wahner.dev/no-homepage-reason: Authenticated memory API without a web UI.
+    homelab.wahner.dev/route-scope: tailnet-only
+spec:
+  parentRefs:
+    - name: homelab-tailscale
+      namespace: envoy-gateway-system
+      sectionName: https
+  hostnames:
+    - hindsight.apps.homeops.wahner.dev
+  rules:
+    # Expose retrieval only. Do not accept queued writes or bank administration.
+    - matches:
+        - method: GET
+          path:
+            type: Exact
+            value: /v1/version
+        - method: POST
+          path:
+            type: Exact
+            value: /v1/default/banks/hermes/memories/recall
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /v1/default/banks/hermes/pages
+        - method: GET
+          path:
+            type: PathPrefix
+            value: /v1/default/banks/hermes/mental-models
+      backendRefs:
+        - name: hindsight-api
+          namespace: hindsight
+          port: 8888
