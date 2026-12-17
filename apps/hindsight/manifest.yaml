@@ -296,13 +296,15 @@ kind: HTTPRoute
 metadata:
   annotations:
     homelab.wahner.dev/no-homepage-reason: Authenticated memory API without a web UI.
-    homelab.wahner.dev/route-scope: tailnet-only
   name: hindsight
   namespace: envoy-gateway-system
 spec:
   hostnames:
     - hindsight.apps.homeops.wahner.dev
   parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+      sectionName: https
     - name: homelab-tailscale
       namespace: envoy-gateway-system
       sectionName: https
@@ -354,10 +356,15 @@ spec:
             matchLabels:
               kubernetes.io/metadata.name: envoy-gateway-system
           podSelector:
+            matchExpressions:
+              - key: gateway.envoyproxy.io/owning-gateway-name
+                operator: In
+                values:
+                  - homelab
+                  - homelab-tailscale
             matchLabels:
               app.kubernetes.io/component: proxy
               app.kubernetes.io/name: envoy
-              gateway.envoyproxy.io/owning-gateway-name: homelab-tailscale
       ports:
         - port: 8888
           protocol: TCP

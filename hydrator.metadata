@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c3bd8aae477794118d8a64c8bc352ffde08f350e",
+  "drySha": "f949b16d920e07ba3b015d170c38d198532a7e21",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T17:14:07Z",
-  "subject": "feat(agent-sandbox): add the controller and extensions",
-  "body": "Use the upstream Kustomize base to install one controller for all four APIs. Keep the restricted namespace under cluster ownership and track the source commit and image digest together.\n"
+  "date": "2026-12-17T18:01:16Z",
+  "subject": "feat(hindsight): allow authenticated recall over LAN and Tailscale",
+  "body": "Attach the exact recall route to both private HTTPS listeners. Match their Envoy proxies explicitly so the public gateway cannot reach the API.\n"
 }
