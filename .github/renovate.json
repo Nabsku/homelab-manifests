@@ -45,6 +45,18 @@
       "groupName": "{{parentDir}}"
     },
     {
+      "description": "Update the Agent Sandbox manifests and controller together",
+      "matchFileNames": ["platform/agent-sandbox/**"],
+      "groupName": "Agent Sandbox"
+    },
+    {
+      "description": "The custom manager tracks the release tag and commit, not the bare SHA",
+      "matchManagers": ["kustomize"],
+      "matchFileNames": ["platform/agent-sandbox/kustomization.yaml"],
+      "matchDatasources": ["github-tags"],
+      "enabled": false
+    },
+    {
       "description": "The mise argocd CLI tests health checks and must match the server version",
       "matchFileNames": ["platform/argocd/kustomization.yaml", "platform/argocd/values.yaml", "mise.toml"],
       "matchDepNames": ["argo-cd", "quay.io/argoproj/argocd", "aqua:argoproj/argo-cd", "argoproj/argo-cd"],
@@ -424,6 +436,16 @@
     }
   ],
   "customManagers": [
+    {
+      "description": "Track the Agent Sandbox Kustomize base by release tag and commit",
+      "customType": "regex",
+      "managerFilePatterns": ["/^platform\\/agent-sandbox\\/kustomization\\.yaml$/"],
+      "matchStrings": [
+        "github\\.com/kubernetes-sigs/agent-sandbox//k8s\\?ref=(?<currentDigest>[a-f0-9]{40})&submodules=false # (?<currentValue>v\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "kubernetes-sigs/agent-sandbox",
+      "datasourceTemplate": "github-tags"
+    },
     {
       "description": "Update the GitOps Promoter Argo CD UI extension release",
       "customType": "regex",
