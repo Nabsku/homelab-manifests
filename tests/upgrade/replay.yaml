@@ -6,10 +6,10 @@ spec:
   timeouts:
     assert: 3m
   steps:
-    - name: baseline
+    - name: install
       bindings:
         - name: revision
-          value: ($values.baseline)
+          value: ($values.initial)
       try:
         - apply:
             resource:
@@ -47,14 +47,14 @@ spec:
                   syncResult:
                     revision: ($revision)
                 (resources[?kind == 'Deployment' && status == 'Synced'] | [0].kind): Deployment
+        - script:
+            timeout: 3m
+            content: if [ -f check.sh ]; then bash check.sh seed; fi
     - name: upgrade
       bindings:
         - name: revision
           value: ($values.candidate)
       try:
-        - command:
-            entrypoint: kubectl
-            args: [apply, -f, candidate-project.yaml]
         - patch:
             resource:
               apiVersion: argoproj.io/v1alpha1
@@ -64,3 +64,6 @@ spec:
                 source:
                   targetRevision: ($revision)
         - assert: *ready
+        - script:
+            timeout: 3m
+            content: if [ -f check.sh ]; then bash check.sh verify; fi
