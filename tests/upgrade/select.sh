@@ -3,6 +3,11 @@
 set -euo pipefail
 base=$(git rev-parse --verify --end-of-options "${1:?missing base}^{commit}")
 head=$(git rev-parse --verify --end-of-options "${2:?missing candidate}^{commit}")
+mode=${3:-source}
+case "$mode" in
+  source|rendered) ;;
+  *) echo "Unsupported replay mode: $mode" >&2; exit 1 ;;
+esac
 
 shopt -s nullglob
 selected=()
@@ -20,14 +25,26 @@ for config in apps/*/replay.yaml platform/*/replay.yaml; do
     then error("Unsupported replay configuration or Application override in " + $path)
     else {path: $path, name: $app.name, namespace: $ns} end')
   name=$(jq -er .name <<<"$app")
-  changes=$(git diff --name-only --no-renames "$base" "$head" -- "$path/" \
-    "cluster/projects/$name.yaml" platform/argocd/ tests/upgrade/ "cluster/applicationsets/${path%%/*}.yaml")
+  if [[ $mode == rendered ]]; then
+    inputs=("$path/manifest.yaml")
+  else
+    inputs=("$path/" "cluster/projects/$name.yaml" platform/argocd/ tests/upgrade/ "cluster/applicationsets/${path%%/*}.yaml")
+  fi
+  changes=$(git diff --name-only --no-renames "$base" "$head" -- "${inputs[@]}")
   if [[ -z $changes ]]; then
     echo "$path: no relevant changes" >&2
     continue
   fi
-  # The same Application template is used on both sides.
-  if ! git diff --quiet "$base" "$head" -- "$path/app.yaml" "cluster/applicationsets/${path%%/*}.yaml"; then
+  if [[ $mode == rendered ]]; then
+    # Never claim coverage for a directory with other deployable inputs.
+    for rev in "$base" "$head"; do
+      files=$(git ls-tree --name-only "$rev:$path" | sed '/^README\.md$/d; /^hydrator\.metadata$/d')
+      if [[ $files != manifest.yaml ]]; then
+        echo "$rev:$path: expected only manifest.yaml besides hydration metadata, found: $files" >&2
+        exit 1
+      fi
+    done
+  elif ! git diff --quiet "$base" "$head" -- "$path/app.yaml" "cluster/applicationsets/${path%%/*}.yaml"; then
     echo "$path: changed Application template or descriptor is unsupported" >&2
     exit 1
   fi

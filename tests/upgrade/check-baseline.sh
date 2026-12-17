@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# From the repository root: mise exec -- bash tests/upgrade/check-baseline.sh TESTED_BASE CURRENT_PROD
+# From the repository root: mise exec -- bash tests/upgrade/check-baseline.sh TESTED_BASE CURRENT_PROD [APP_PATH]
 set -euo pipefail
 
 tested=$(git rev-parse --verify --end-of-options "${1:?missing tested base}^{commit}")
@@ -15,11 +15,14 @@ stale() {
   exit 1
 }
 
-manifest=platform/cloudnative-pg/manifest.yaml
+path=${3:-platform/cloudnative-pg}
+manifest=$path/manifest.yaml
 before=$(git rev-parse --verify "$tested:$manifest")
 after=$(git rev-parse --verify "$current:$manifest")
 [[ $before == "$after" ]] || stale "$manifest"
-before=$(podmonitor "$tested")
-after=$(podmonitor "$current")
-[[ $before == "$after" ]] || stale "PodMonitor CRD"
-echo "CloudNativePG replay inputs unchanged: $tested -> $current"
+if [[ $path == platform/cloudnative-pg ]]; then
+  before=$(podmonitor "$tested")
+  after=$(podmonitor "$current")
+  [[ $before == "$after" ]] || stale "PodMonitor CRD"
+fi
+echo "$path replay inputs unchanged: $tested -> $current"

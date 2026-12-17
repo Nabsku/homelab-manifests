@@ -21,7 +21,7 @@ spec:
               spec:
                 project: ($values.name)
                 source:
-                  repoURL: https://github.com/Nabsku/homelab-manifests.git
+                  repoURL: ($values.repoURL || 'https://github.com/Nabsku/homelab-manifests.git')
                   path: ($values.path)
                   targetRevision: ($revision)
                   kustomize: ($values.kustomize)
