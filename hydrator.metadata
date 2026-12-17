@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c2635bee54de0f172fd131eb521bec902f466175",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-17T10:59:32Z",
-  "subject": "chore(deps): Update ARC runners"
+  "drySha": "974f6d98caeb5055eb0e6c6babb672a3c03f29ac",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-17T17:48:52Z",
+  "subject": "feat(agent-sandbox): spread controller replicas across workers",
+  "body": "Keep two controller pods available during a single worker outage or\nrolling update. Use the existing leader election and allow one eviction\nat a time. Replace pods without a surge so the rollout does not need a\nfourth hostname.\n"
 }
