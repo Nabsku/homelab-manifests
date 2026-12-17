@@ -1,0 +1,63 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: burrito-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: burrito.health
+      rules:
+        - alert: BurritoMetricsUnavailable
+          expr: absent(up{job="monitoring/burrito"} == 1)
+          for: 10m
+          labels:
+            component: burrito
+            severity: warning
+          annotations:
+            summary: Burrito controller metrics are unavailable
+            description: Check the controller pod and the burrito PodMonitor. Run and sync alerts require a working scrape.
+        - alert: BurritoRunFailed
+          # The counter only appears on the first failure for each action.
+          # Require a prior scrape of the same target before treating a new series as a failure.
+          expr: |
+            max by (exported_namespace, action) (
+              (increase(burrito_runs_failed_total{job="monitoring/burrito"}[5m]) > 0)
+              or (
+                (burrito_runs_failed_total{job="monitoring/burrito"} > 0)
+                and on (job, instance) (up{job="monitoring/burrito"} offset 5m == 1)
+                unless burrito_runs_failed_total{job="monitoring/burrito"} offset 5m
+              )
+            )
+          labels:
+            component: burrito
+            severity: warning
+          annotations:
+            summary: Burrito {{ $labels.action }} failed in {{ $labels.exported_namespace }}
+            description: Inspect failed TerraformRuns and runner logs in {{ $labels.exported_namespace }}. This notification clears after five minutes, not on recovery.
+        - alert: BurritoRepositorySyncStalled
+          # Allow two normal five-minute repository sync intervals.
+          expr: |
+            max by (exported_namespace, repository_name) (
+              burrito_terraform_repository_status{job="monitoring/burrito",status="SyncNeeded"}
+            ) == 1
+          for: 10m
+          labels:
+            component: burrito
+            severity: warning
+          annotations:
+            summary: Burrito repository {{ $labels.repository_name }} has not synced for 10 minutes
+            description: Check the TerraformRepository conditions in {{ $labels.exported_namespace }} and controller logs for branch sync errors.
+        - alert: BurritoDatastoreUnavailable
+          # Allow the readiness probe's three 20-second attempts before warning.
+          expr: |
+            absent(kube_deployment_status_replicas_available{job="kube-state-metrics",namespace="burrito-system",deployment="burrito-datastore"} > 0)
+            and on () (up{job="kube-state-metrics"} == 1)
+          for: 1m
+          labels:
+            component: burrito
+            severity: warning
+          annotations:
+            summary: Burrito datastore has no available replicas
+            description: Check the datastore Deployment, HTTPS readiness probe and certificate mount before starting another run.
