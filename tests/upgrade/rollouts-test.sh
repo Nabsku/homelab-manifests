@@ -17,7 +17,8 @@ app='{"name":"demo","spec":{"syncPolicy":{"syncOptions":["RespectIgnoreDifferenc
   ]}}'
 
 check '{"name":"demo"}' </dev/null | jq -e '.rollouts == [] and .overrides == {}'
-check "$app" <<<"$rollout" | jq -e '.rollouts == [{name:"api",deployment:"worker",active:"live",preview:"preview"}]'
+check "$app" <<<"$rollout" | jq -e --argjson app "$app" '
+  .namespace == "demo" and .rollouts == ["api"] and .overrides == $app.spec'
 for change in '.spec.ignoreDifferences[0].name="other"' '.spec.ignoreDifferences[2].jsonPointers=["/spec"]' '.spec.syncPolicy.automated.prune=true'; do
   if check "$(jq "$change" <<<"$app")" <<<"$rollout" >/dev/null 2>&1; then
     echo "Unexpectedly accepted $change" >&2

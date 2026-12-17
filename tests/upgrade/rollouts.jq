@@ -23,9 +23,10 @@ def named:
     {group:"apps", kind:"Deployment", name:.deployment, jsonPointers:["/spec/replicas"]},
     {group:"", kind:"Service", name:(.active, .preview), jsonPointers:["/spec/selector/rollouts-pod-template-hash"]}
   ]
-} end) as $overrides |
+} end) as $expected |
 def normalize:
   if has("ignoreDifferences") then .ignoreDifferences |= sort | .syncPolicy.syncOptions |= sort else . end;
-if ($app.spec // {} | del(.destination) | normalize) != ($overrides | normalize)
+($app.spec // {} | del(.destination)) as $overrides |
+if ($overrides | normalize) != ($expected | normalize)
 then error("Application overrides must match the rendered Rollout workloadRefs and Services")
-else {rollouts: $rollouts, overrides: $overrides} end
+else {$namespace, rollouts: [$rollouts[].name], $overrides} end
