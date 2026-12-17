@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "079f1dda91fac49870ee3ab6979282d925e8b82f",
+  "drySha": "4bbaeb3ed1394adb9101b845e6c4754a80408bd5",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T16:39:55Z",
-  "subject": "feat(homepage): serve the background image locally",
-  "body": "Mount the background as a WebP from a ConfigMap at /app/public/images\ninstead of loading it from Wikimedia on every page view.\n"
+  "date": "2026-12-17T19:05:48Z",
+  "subject": "feat(talos): add a second Kata worker on PVE1",
+  "body": "Prepare both Kata workers to attach Longhorn V2 volumes without adding replica disks. Extend the worker labels, certificate allowlist and Cilium L2 exclusions to the new node.\n"
 }
