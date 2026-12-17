@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "84635a860d46a1379f3d22ecca4b56f122703240",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-15T21:01:09Z",
-  "subject": "Merge pull request #575 from Nabsku/fix/burrito-management-egress",
-  "body": "fix(burrito): restrict worker access to UniFi and Proxmox management APIs\n"
+  "drySha": "7520201b9472749ecc3d72b3ef3fd4490bd794c4",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-17T18:35:41Z",
+  "subject": "chore(deps): Update ghcr.io/home-operations/sabnzbd:5.2.0 Docker digest to ad31f86"
 }
