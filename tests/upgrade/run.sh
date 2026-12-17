@@ -98,7 +98,10 @@ if [[ -n $app_path && -f tests/upgrade/checks/$component.sh ]]; then
 fi
 if [[ -n $app_path ]]; then
   if [[ $mode == source ]]; then
-    git show "$candidate:$app_path/app.yaml" > "$report/app.yaml"
+    # Historical revisions may predate app.yaml. Only a validated transition replaces it.
+    if ! git diff --quiet "$baseline" "$candidate" -- "$app_path/app.yaml"; then
+      git show "$candidate:$app_path/app.yaml" > "$report/app.yaml"
+    fi
     # Remove downloaded charts before Chainsaw discovers bundled tests.
     mkdir "$work/source"
     git archive "$candidate" "$app_path" | tar -x -C "$work/source"
