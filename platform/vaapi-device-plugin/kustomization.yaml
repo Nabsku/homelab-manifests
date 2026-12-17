@@ -3,4 +3,5 @@ kind: Kustomization
 namespace: vaapi-device-plugin
 resources:
   - daemonset.yaml
+  - rocm.yaml
   - network-policy.yaml

@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: hindsight-reranker
+  namespace: hindsight
+spec:
+  selector: {app.kubernetes.io/name: hindsight-reranker}
+  ports:
+    - {name: http, port: 8080, targetPort: http}
