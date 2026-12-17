@@ -9015,20 +9015,34 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  annotations:
+    homelab.wahner.dev/replicas-reason: Keep a leader and a standby on separate workers during a single worker outage or rollout.
   labels:
     app: agent-sandbox-controller
   name: agent-sandbox-controller
   namespace: agent-sandbox-system
 spec:
-  replicas: 1
+  replicas: 3
   selector:
     matchLabels:
       app: agent-sandbox-controller
+  strategy:
+    rollingUpdate:
+      maxSurge: 0
+      maxUnavailable: 1
+    type: RollingUpdate
   template:
     metadata:
       labels:
         app: agent-sandbox-controller
     spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: agent-sandbox-controller
+              topologyKey: kubernetes.io/hostname
       containers:
         - args:
             - --leader-elect=true
@@ -9078,3 +9092,15 @@ spec:
             name: agent-sandbox-config
             optional: true
           name: config-volume
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: agent-sandbox-controller
+  namespace: agent-sandbox-system
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app: agent-sandbox-controller
+  unhealthyPodEvictionPolicy: AlwaysAllow
