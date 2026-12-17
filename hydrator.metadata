@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0b4e271e2a872578d04ad2ad7a39f0e3d1a25756",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-15T13:41:06Z",
-  "subject": "chore(sabnzbd): retire the unused downloads claim"
+  "drySha": "2105331f069854552be2913f2bf92e1445b2aa50",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-16T07:52:31Z",
+  "subject": "chore(deps): Update CI storage"
 }
