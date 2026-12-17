@@ -9,7 +9,7 @@ controllers:
     strategy: RollingUpdate
     pod:
       annotations:
-        homelab.wahner.dev/rollout-check: preview-abort
+        homelab.wahner.dev/rollout-check: blue-green
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:
