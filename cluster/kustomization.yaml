@@ -19,6 +19,7 @@ resources:
   - namespaces/digarr.yaml
   - namespaces/github-runners.yaml
   - namespaces/grafana-operator.yaml
+  - namespaces/hindsight.yaml
   - namespaces/homepage.yaml
   - namespaces/jellystat.yaml
   - namespaces/kubiosity-ci-store.yaml
@@ -70,6 +71,7 @@ resources:
   - projects/gitops-promoter.yaml
   - projects/grafana-operator.yaml
   - projects/grafana.yaml
+  - projects/hindsight.yaml
   - projects/homelab-etcd-backup.yaml
   - projects/homepage.yaml
   - projects/jellyfin.yaml
