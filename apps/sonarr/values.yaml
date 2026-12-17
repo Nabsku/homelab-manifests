@@ -33,7 +33,7 @@ controllers:
       library-directory:
         image:
           repository: ghcr.io/hotio/sonarr
-          tag: release-4.0.20.3014@sha256:5109c2f0b9d085980443c38c636b649e461d5a732cbf954097591d4bf2f8206d
+          tag: release-4.0.20.3014@sha256:c7e3d467a848e275676de676897a3bf2776633e553c599e8b89be24dacc8cc4a
         resources:
           requests:
             cpu: 5m
@@ -47,7 +47,7 @@ controllers:
       sonarr:
         image:
           repository: ghcr.io/hotio/sonarr
-          tag: release-4.0.20.3014@sha256:5109c2f0b9d085980443c38c636b649e461d5a732cbf954097591d4bf2f8206d
+          tag: release-4.0.20.3014@sha256:c7e3d467a848e275676de676897a3bf2776633e553c599e8b89be24dacc8cc4a
         resources:
           requests:
             cpu: 20m
