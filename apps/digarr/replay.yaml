@@ -1,0 +1,68 @@
+kustomize:
+  patches:
+    # kind supplies local storage, not Longhorn, Gateway API, Cilium or External Secrets.
+    - target:
+        kind: StorageClass|HTTPRoute|ReferenceGrant|CiliumNetworkPolicy|ExternalSecret
+      patch: |-
+        apiVersion: storage.k8s.io/v1
+        kind: StorageClass
+        metadata:
+          name: unused
+        $patch: delete
+    - target:
+        kind: PersistentVolumeClaim
+        name: digarr-data-v2
+      patch: |-
+        - op: replace
+          path: /spec/storageClassName
+          value: standard
+    # Keep the same synthetic identity and encryption key across both revisions.
+    # Start the proxy without contacting the production identity provider.
+    - target:
+        kind: Deployment
+        name: digarr
+      patch: |-
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: digarr
+        spec:
+          template:
+            spec:
+              containers:
+                - name: digarr
+                  env:
+                    - name: AI_API_KEY
+                      $patch: delete
+                    - name: ALLOWED_ORIGIN
+                      value: http://localhost:4180
+                    - name: DIGARR_INITIAL_USERNAME
+                      valueFrom: null
+                      value: replay-admin
+                    - name: DIGARR_INITIAL_PASSWORD
+                      valueFrom: null
+                      value: replay-only-not-a-real-password
+                    - name: DIGARR_ENCRYPTION_KEY
+                      valueFrom: null
+                      value: "0000000000000000000000000000000000000000000000000000000000000000"
+                - name: oidc-proxy
+                  args:
+                    - --http-address=0.0.0.0:4180
+                    - --provider=oidc
+                    - --oidc-issuer-url=https://issuer.invalid
+                    - --skip-oidc-discovery=true
+                    - --login-url=https://issuer.invalid/authorize
+                    - --redeem-url=https://issuer.invalid/token
+                    - --oidc-jwks-url=https://issuer.invalid/keys
+                    - --email-domain=*
+                    - --upstream=http://127.0.0.1:3000/
+                  env:
+                    - name: OAUTH2_PROXY_CLIENT_ID
+                      valueFrom: null
+                      value: replay
+                    - name: OAUTH2_PROXY_CLIENT_SECRET
+                      valueFrom: null
+                      value: replay-only
+                    - name: OAUTH2_PROXY_COOKIE_SECRET
+                      valueFrom: null
+                      value: "00000000000000000000000000000000"
