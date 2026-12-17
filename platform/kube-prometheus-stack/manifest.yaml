@@ -73944,6 +73944,20 @@ spec:
 apiVersion: v1
 kind: Service
 metadata:
+  name: kube-prometheus-stack-kube-state-metrics-preview
+  namespace: monitoring
+spec:
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+  selector:
+    app.kubernetes.io/instance: kube-prometheus-stack
+    app.kubernetes.io/name: kube-state-metrics
+---
+apiVersion: v1
+kind: Service
+metadata:
   labels:
     app: kube-prometheus-stack-operator
     app.kubernetes.io/component: prometheus-operator
@@ -74228,6 +74242,39 @@ spec:
           secret:
             defaultMode: 420
             secretName: kube-prometheus-stack-admission
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: kube-state-metrics-preview
+  namespace: monitoring
+spec:
+  metrics:
+    - initialDelay: 10s
+      name: preview-health
+      provider:
+        web:
+          url: http://kube-prometheus-stack-kube-state-metrics-preview.monitoring.svc:8080/livez
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: kube-prometheus-stack-kube-state-metrics
+  namespace: monitoring
+spec:
+  replicas: 1
+  strategy:
+    blueGreen:
+      activeService: kube-prometheus-stack-kube-state-metrics
+      prePromotionAnalysis:
+        templates:
+          - templateName: kube-state-metrics-preview
+      previewService: kube-prometheus-stack-kube-state-metrics-preview
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: kube-prometheus-stack-kube-state-metrics
+    scaleDown: onsuccess
 ---
 apiVersion: batch/v1
 kind: Job
