@@ -36,6 +36,23 @@ jobs:
           docker run --rm -i --network none --read-only --tmpfs /work:exec,mode=1777 \
             --entrypoint sh runtime:tested -ec 'cp -R /payload/. /work/; cd /work; python -B -' < test_http.py
           echo "image_id=$(docker image inspect --format '{{.Id}}' runtime:tested)" >> "$GITHUB_OUTPUT"
+      - name: Load the pinned Hindsight model and test offline inference
+        working-directory: apps/hindsight/rocm
+        run: |
+          docker build --platform linux/amd64 --target inference-test -t runtime:inference .
+          model="$RUNNER_TEMP/hs-rerank-1"
+          mkdir -p "$model"
+          revision=6bc7caf42bfcd5873ed76309cd0785cb1f550f51
+          for file in config.json tokenizer.json model.safetensors; do
+            curl -fsSL --retry 3 "https://huggingface.co/hindsight-ai/hs-rerank-1/resolve/$revision/$file" -o "$model/$file"
+          done
+          (cd "$model" && sha256sum -c -) <<'HASHES'
+          e251098b9dd6498b2086bb1c21934a755cb41459001b80ffc19b9a6d9c030747  config.json
+          609d8f4c067cd3950f88594c5a802616cea245823836ef5848ee4fc40aab5b6f  tokenizer.json
+          4a3b0d9a505dd9fe810bfa411e23a45c33d6c6d5801e1b680f390edea7db2782  model.safetensors
+          HASHES
+          docker run --rm -i --network none --read-only --tmpfs /tmp \
+            -e HOME=/tmp -v "$model:/model:ro" runtime:inference < test_inference.py
       - name: Export the tested image
         if: github.event_name == 'push'
         run: docker save runtime:tested -o runtime.tar

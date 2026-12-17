@@ -11,19 +11,25 @@ MAX_PAIRS = 150
 
 def load():
     import torch
-    from transformers import AutoModelForSequenceClassification, PreTrainedTokenizerFast
 
     if not torch.version.hip or not torch.cuda.is_available():
         raise RuntimeError('ROCm unavailable; leave reranking to the CPU member')
+    return load_model('cuda', torch.float16)
+
+
+def load_model(device, dtype):
+    import torch
+    from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
     path = Path(os.environ.get('MODEL_PATH', '/model'))
-    tokenizer = PreTrainedTokenizerFast(
-        tokenizer_file=str(path / 'tokenizer.json'), pad_token='<pad>',
-        model_input_names=['input_ids', 'attention_mask'],
-    )
+    # The model volume contains tokenizer.json but not tokenizer_config.json.
+    tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True, pad_token='<pad>')
+    if tokenizer.pad_token_id != 0:
+        raise ValueError('Unexpected padding token for hs-rerank-1')
     model = AutoModelForSequenceClassification.from_pretrained(
         path, local_files_only=True, use_safetensors=True,
-        attn_implementation='sdpa', reference_compile=False,
-    ).eval().to('cuda', dtype=torch.float16)
+        attn_implementation='sdpa',
+    ).eval().to(device, dtype=dtype)
 
     @torch.inference_mode()
     def score(query, texts):
@@ -42,7 +48,7 @@ def load():
             batch, order = order[:size], order[size:]
             inputs = tokenizer.pad([
                 {key: values[i] for key, values in tokens.items()} for i in batch
-            ], padding=True, return_tensors='pt').to('cuda')
+            ], padding=True, return_tensors='pt').to(device)
             logits = model(**inputs).logits.flatten().float().cpu()
             if not torch.isfinite(logits).all():
                 raise ArithmeticError('non-finite scores')
