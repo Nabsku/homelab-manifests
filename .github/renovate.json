@@ -575,7 +575,7 @@
       "customType": "regex",
       "managerFilePatterns": [
         "/^(?:apps\\/jellystat\\/config|platform\\/zitadel)\\/database-v2\\.yaml$/",
-        "/^apps\\/paperless\\/database\\.yaml$/"
+        "/^apps\\/(?:hindsight|paperless)\\/database\\.yaml$/"
       ],
       "matchStrings": [
         "(?<indentation>(?:^|\\r?\\n)[ \\t]+)imageName:[ \\t]*(?<depName>ghcr\\.io/cloudnative-pg/postgresql):(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
@@ -584,6 +584,17 @@
       "versioningTemplate": "docker",
       "depTypeTemplate": "container",
       "autoReplaceStringTemplate": "{{{indentation}}}imageName: {{{depName}}}:{{{newValue}}}{{#if newDigest}}@{{{newDigest}}}{{/if}}"
+    },
+    {
+      "description": "Track CloudNativePG extension images mounted by Hindsight",
+      "customType": "regex",
+      "managerFilePatterns": ["/^apps\\/hindsight\\/database\\.yaml$/"],
+      "matchStrings": [
+        "reference: (?<depName>ghcr\\.io/[a-z0-9._/-]+):(?<currentValue>[A-Za-z0-9_.-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker",
+      "depTypeTemplate": "container"
     },
     {
       "description": "Update Wanderer image tags with their separate digests",
