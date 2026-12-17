@@ -40,7 +40,7 @@ spec:
           volumeMounts:
             - {name: model, mountPath: /model}
         - name: runtime
-          image: ghcr.io/nabsku/hindsight-rocm-runtime:0.1.0@sha256:22073e847181e4deec335b58c16eb82690f094788c9e77c7ea09439fa5fe6eee
+          image: ghcr.io/nabsku/hindsight-rocm-runtime:0.16.1@sha256:c5606058377e5ba380c20f52736976652e51dd42f024eb755dc50b6c4d54dad1
           securityContext: *locked
           resources: *copy
           volumeMounts:
