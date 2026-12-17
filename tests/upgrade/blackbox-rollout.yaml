@@ -1,0 +1,20 @@
+# Only these controller-owned fields may be ignored during Blackbox adoption.
+syncPolicy:
+  syncOptions:
+    - RespectIgnoreDifferences=true
+ignoreDifferences:
+  - group: apps
+    kind: Deployment
+    name: blackbox-exporter
+    jsonPointers:
+      - /spec/replicas
+  - group: ""
+    kind: Service
+    name: blackbox-exporter
+    jsonPointers:
+      - /spec/selector/rollouts-pod-template-hash
+  - group: ""
+    kind: Service
+    name: blackbox-exporter-preview
+    jsonPointers:
+      - /spec/selector/rollouts-pod-template-hash

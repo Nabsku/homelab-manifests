@@ -96,6 +96,21 @@ fi
 if [[ -n $app_path && -f tests/upgrade/checks/$component.sh ]]; then
   cp "tests/upgrade/checks/$component.sh" "$work/check.sh"
 fi
+if [[ $app_path == platform/blackbox-exporter ]]; then
+  # Selection validates the exact descriptor transition. Apply only the trusted fields.
+  if [[ $mode == source ]]; then
+    git show "$candidate:$app_path/app.yaml" > "$report/app.yaml"
+  fi
+  if yq -e '.spec.ignoreDifferences' "$report/app.yaml" >/dev/null; then
+    yq -i '.spec.steps[0].try[0].apply.resource.spec *= load("tests/upgrade/blackbox-rollout.yaml")' "$work/chainsaw-test.yaml"
+    git archive "$bootstrap" platform/argo-rollouts | tar -x -C "$work"
+    # Blue-green needs neither Prometheus nor the amd64-only Gateway plugin.
+    chart="$work/platform/argo-rollouts"
+    yq -i 'del(.controller.trafficRouterPlugins, .controller.metrics)' "$chart/values.yaml"
+    yq -i 'del(.resources, .configurations, .configMapGenerator)' "$chart/kustomization.yaml"
+    kustomize build --enable-helm "$chart" > "$work/rollouts.yaml"
+  fi
+fi
 if [[ $mode == rendered ]]; then
   # Rendered branches contain no AppProjects.
   git show "$bootstrap:$project" > "$work/$project"
@@ -150,6 +165,11 @@ kustomize build --enable-helm platform/argocd > bootstrap.yaml
 kind create cluster --name "$name" --kubeconfig "$KUBECONFIG"
 kubectl create namespace argocd
 kubectl create namespace monitoring
+if [[ -f rollouts.yaml ]]; then
+  kubectl create namespace argo-rollouts
+  kubectl apply --server-side -f rollouts.yaml
+  kubectl -n argo-rollouts rollout status deployment/argo-rollouts --timeout=3m
+fi
 if [[ -n $app_path && $namespace != monitoring && $namespace != argocd ]]; then
   kubectl create namespace "$namespace"
 fi

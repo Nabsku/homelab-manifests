@@ -10,10 +10,11 @@ case "$mode" in
 esac
 
 shopt -s nullglob
+rollout=$(yq -o=json tests/upgrade/blackbox-rollout.yaml)
 selected=()
 for config in apps/*/replay.yaml platform/*/replay.yaml; do
   path=${config%/*}
-  app=$(yq -o=json "$path/app.yaml" "$config" | jq -cse --arg path "$path" '
+  app=$(yq -o=json "$path/app.yaml" "$config" | jq -cse --arg path "$path" --argjson rollout "$rollout" '
     .[0] as $app | .[1] as $config |
     ($app.spec.destination.namespace // $app.name) as $ns |
     if length != 2 or ($config | keys) != ["kustomize"] or
@@ -21,7 +22,8 @@ for config in apps/*/replay.yaml platform/*/replay.yaml; do
        ($config.kustomize | keys - ["patches"]) != [] or
        ($app | keys - ["name", "promotion", "spec"]) != [] or
        ($app.name | type) != "string" or ($ns | type) != "string" or
-       (($app | has("spec")) and $app.spec != {destination: {namespace: $ns}})
+       (($app | has("spec")) and $app.spec != {destination: {namespace: $ns}} and
+        ($path != "platform/blackbox-exporter" or $app.spec != ({destination: {namespace: "monitoring"}} + $rollout)))
     then error("Unsupported replay configuration or Application override in " + $path)
     else {path: $path, name: $app.name, namespace: $ns} end')
   name=$(jq -er .name <<<"$app")
@@ -29,6 +31,9 @@ for config in apps/*/replay.yaml platform/*/replay.yaml; do
     inputs=("$path/manifest.yaml")
   else
     inputs=("$path/" "cluster/projects/$name.yaml" platform/argocd/ "cluster/applicationsets/${path%%/*}.yaml")
+    if [[ $path == platform/blackbox-exporter ]]; then
+      inputs+=(platform/argo-rollouts/)
+    fi
   fi
   changes=$(git diff --name-only --no-renames "$base" "$head" -- "${inputs[@]}")
   if [[ -z $changes ]]; then
@@ -44,9 +49,18 @@ for config in apps/*/replay.yaml platform/*/replay.yaml; do
         exit 1
       fi
     done
-  elif ! git diff --quiet "$base" "$head" -- "$path/app.yaml" "cluster/applicationsets/${path%%/*}.yaml"; then
-    echo "$path: changed Application template or descriptor is unsupported" >&2
+  elif ! git diff --quiet "$base" "$head" -- "cluster/applicationsets/${path%%/*}.yaml"; then
+    echo "$path: changed Application template is unsupported" >&2
     exit 1
+  elif ! git diff --quiet "$base" "$head" -- "$path/app.yaml"; then
+    # Allow exactly the transition from Deployment to workloadRef, not arbitrary candidate overrides.
+    if [[ $path != platform/blackbox-exporter ]] ||
+       ! git show "$head:$path/app.yaml" | yq -o=json | jq -se --argjson rollout "$rollout" \
+         --argjson trusted "$(yq -o=json "$path/app.yaml")" \
+         'length == 1 and .[0] == ($trusted | .spec += $rollout)' >/dev/null; then
+      echo "$path: changed Application descriptor is unsupported" >&2
+      exit 1
+    fi
   fi
   echo "$path: selected by $changes" >&2
   selected+=("$app")
