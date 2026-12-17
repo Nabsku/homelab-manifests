@@ -23,6 +23,9 @@ apiserver:
       cpu: 10m
       memory: 64Mi
 controllerConfiguration:
+  changeTransferPolicy:
+    workQueue:
+      maxConcurrentReconciles: 3
   pullRequest:
     template:
       # The per-path hydrator.metadata has no commit subject (argoproj/argo-cd#31683).
