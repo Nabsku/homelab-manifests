@@ -39,6 +39,11 @@ api:
     # The embedded worker and database migration run independently of the chart's worker.
     HINDSIGHT_API_WORKER_ENABLED: "false"
     HINDSIGHT_API_RUN_MIGRATIONS_ON_STARTUP: "false"
+    # The API maintenance loop runs even without a worker. Preserve restored state.
+    HINDSIGHT_API_CONSOLIDATION_RECONCILE_INTERVAL_SECONDS: "0"
+    HINDSIGHT_API_MENTAL_MODEL_REFRESH_TICK_SECONDS: "0"
+    HINDSIGHT_API_ATTACHMENT_SWEEP_INTERVAL_SECONDS: "0"
+    HINDSIGHT_API_OPERATION_CLEANUP_INTERVAL_SECONDS: "0"
     HINDSIGHT_API_RETENTION_SWEEP_INTERVAL_SECONDS: "0"
     PGSSLMODE: verify-full
     PGSSLROOTCERT: /var/run/hindsight-db/ca.crt

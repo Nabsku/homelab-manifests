@@ -14,24 +14,12 @@ spec:
   hostnames:
     - hindsight.apps.homeops.wahner.dev
   rules:
-    # Expose retrieval only. Do not accept queued writes or bank administration.
+    # Limit the first recovery check to recall. Prefixes also expose bulk exports.
     - matches:
-        - method: GET
-          path:
-            type: Exact
-            value: /v1/version
         - method: POST
           path:
             type: Exact
             value: /v1/default/banks/hermes/memories/recall
-        - method: GET
-          path:
-            type: PathPrefix
-            value: /v1/default/banks/hermes/pages
-        - method: GET
-          path:
-            type: PathPrefix
-            value: /v1/default/banks/hermes/mental-models
       backendRefs:
         - name: hindsight-api
           namespace: hindsight
