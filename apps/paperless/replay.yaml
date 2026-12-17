@@ -1,0 +1,64 @@
+kustomize:
+  patches:
+    # Keep Redis and the application probes, but use kind storage and Paperless's
+    # built-in SQLite database instead of the production PostgreSQL cluster.
+    - target:
+        kind: Cluster|ScheduledBackup|ObjectStore|ExternalSecret|HTTPRoute|ReferenceGrant
+      patch: |-
+        apiVersion: postgresql.cnpg.io/v1
+        kind: Cluster
+        metadata:
+          name: unused
+        $patch: delete
+    - target:
+        kind: PersistentVolumeClaim
+        name: paperless-data
+      patch: |-
+        - op: replace
+          path: /spec/storageClassName
+          value: standard
+    - target:
+        kind: Deployment
+        name: paperless
+      patch: |-
+        apiVersion: apps/v1
+        kind: Deployment
+        metadata:
+          name: paperless
+        spec:
+          template:
+            spec:
+              volumes:
+                - name: database-ca
+                  $patch: delete
+              containers:
+                - name: paperless
+                  volumeMounts:
+                    - mountPath: /etc/paperless-db-ca
+                      $patch: delete
+                  env:
+                    - name: PAPERLESS_DBHOST
+                      $patch: delete
+                    - name: PAPERLESS_DB_OPTIONS
+                      $patch: delete
+                    - name: PAPERLESS_DBNAME
+                      $patch: delete
+                    - name: PAPERLESS_DBUSER
+                      $patch: delete
+                    - name: PAPERLESS_DBPASS
+                      $patch: delete
+                    - name: PAPERLESS_SECRET_KEY
+                      valueFrom: null
+                      value: disposable-paperless-replay-only
+                    - name: PAPERLESS_URL
+                      value: http://localhost:8000
+                    - name: PAPERLESS_APPS
+                      $patch: delete
+                    - name: PAPERLESS_SOCIALACCOUNT_PROVIDERS
+                      $patch: delete
+                    - name: PAPERLESS_DISABLE_REGULAR_LOGIN
+                      $patch: delete
+                    - name: PAPERLESS_REDIRECT_LOGIN_TO_SSO
+                      $patch: delete
+                    - name: PAPERLESS_SOCIAL_AUTO_SIGNUP
+                      $patch: delete
