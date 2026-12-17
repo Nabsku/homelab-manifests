@@ -107,6 +107,7 @@ spec:
   template:
     metadata:
       annotations:
+        homelab.wahner.dev/replay: required-check
         checksum/config: fb64092724d80b83b7834389aa28a430d98630b81109155bd8f6a0cae7097c64
       labels:
         app.kubernetes.io/instance: blackbox-exporter
