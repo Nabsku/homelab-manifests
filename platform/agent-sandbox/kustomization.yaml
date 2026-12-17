@@ -1,7 +1,7 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - https://github.com/kubernetes-sigs/agent-sandbox//k8s?ref=1f2d5c53f9a2b70500358ca7b178ac7684625a88&submodules=false # v1.0.14
+  - https://github.com/kubernetes-sigs/agent-sandbox//k8s?ref=ad761ce1c5272ec8c3f5074fce2d3374b9ef6dc3&submodules=false # v1.0.15
   - pdb.yaml
 images:
   - name: ko://sigs.k8s.io/agent-sandbox/cmd/agent-sandbox-controller
