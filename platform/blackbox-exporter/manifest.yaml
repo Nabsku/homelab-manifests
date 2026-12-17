@@ -108,6 +108,7 @@ spec:
     metadata:
       annotations:
         checksum/config: fb64092724d80b83b7834389aa28a430d98630b81109155bd8f6a0cae7097c64
+        homelab.wahner.dev/replay: smoke
       labels:
         app.kubernetes.io/instance: blackbox-exporter
         app.kubernetes.io/managed-by: Helm
