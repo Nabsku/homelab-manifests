@@ -3,8 +3,6 @@ image:
   # The chart's digest field omits the tag required by admission.
   digest: ""
   tag: 0.5.5@sha256:b8be163339db52bac7ecc8e0714bd9d677d1aad0441add2b28c9e48f9a67266b
-podAnnotations:
-  homelab.wahner.dev/rollout-check: weighted-canary
 resources:
   requests:
     cpu: 10m

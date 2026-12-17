@@ -8,8 +8,6 @@ controllers:
     replicas: 1
     strategy: RollingUpdate
     pod:
-      annotations:
-        homelab.wahner.dev/rollout-check: blue-green
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:
