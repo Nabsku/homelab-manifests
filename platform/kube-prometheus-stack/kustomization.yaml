@@ -16,6 +16,7 @@ resources:
   - kubiosity-health.yaml
   - kyverno-health.yaml
   - longhorn-health.yaml
+  - rollout-health.yaml
   - homelab-argocd-health-probe.yaml
   - homelab-grafana-health-probe.yaml
   - homelab-zitadel-health-probe.yaml

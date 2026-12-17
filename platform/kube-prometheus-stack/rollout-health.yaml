@@ -1,0 +1,49 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: rollout-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: rollouts.health
+      rules:
+        - alert: RolloutAborted
+          expr: rollout_info{job="argo-rollouts-metrics",phase="Abort"} == 1
+          labels:
+            component: argo-rollouts
+            severity: warning
+          annotations:
+            summary: Rollout {{ $labels.exported_namespace }}/{{ $labels.name }} aborted
+            description: Check the Rollout events and latest AnalysisRun before retrying or reverting the revision.
+        - alert: RolloutStalled
+          expr: rollout_info{job="argo-rollouts-metrics",phase=~"Progressing|Timeout|Error|InvalidSpec"} == 1
+          for: 15m
+          labels:
+            component: argo-rollouts
+            severity: warning
+          annotations:
+            summary: Rollout {{ $labels.exported_namespace }}/{{ $labels.name }} is stuck in {{ $labels.phase }}
+            description: Check pod readiness, Service selectors and analysis results for the pending revision.
+        - alert: RolloutAnalysisFailed
+          expr: |
+            analysis_run_info{job="argo-rollouts-metrics",phase=~"Failed|Error"} == 1
+            and on () (up{job="argo-rollouts-metrics"} offset 5m == 1)
+            unless on (exported_namespace, name)
+            analysis_run_info{job="argo-rollouts-metrics",phase=~"Failed|Error"} offset 5m
+          labels:
+            component: argo-rollouts
+            severity: warning
+          annotations:
+            summary: AnalysisRun {{ $labels.exported_namespace }}/{{ $labels.name }} ended in {{ $labels.phase }}
+            description: Inspect the failed measurements in the AnalysisRun. This notification clears after five minutes, not on recovery.
+        - alert: RolloutsControllerUnavailable
+          expr: absent(up{job="argo-rollouts-metrics"} == 1)
+          for: 5m
+          labels:
+            component: argo-rollouts
+            severity: warning
+          annotations:
+            summary: No Argo Rollouts controller metrics endpoint is reachable
+            description: Check the controller pod and ServiceMonitor. Prometheus cannot evaluate rollout health without these metrics.
