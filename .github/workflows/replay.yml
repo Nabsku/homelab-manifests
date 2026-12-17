@@ -1,4 +1,4 @@
-name: Application replays
+name: Application installs
 
 on:
   pull_request:
@@ -28,7 +28,7 @@ jobs:
           install_args: yq
       - id: select
         run: |
-          # Runner-only changes cannot cause a new sync with the base branch's tools.
+          # Runner-only changes don't change the application under test.
           if git diff --quiet --no-renames HEAD "$GITHUB_SHA" -- apps/ platform/ cluster/; then
             echo "No application inputs changed."
             echo 'apps=[]' >> "$GITHUB_OUTPUT"
@@ -40,7 +40,7 @@ jobs:
   replay:
     needs: select
     if: needs.select.outputs.apps != '[]'
-    name: Replay ${{ matrix.app.name }}
+    name: Fresh install ${{ matrix.app.name }}
     strategy:
       fail-fast: false
       matrix:

@@ -52,7 +52,7 @@ if [[ -n $app_path || $mode == rendered ]]; then
   printf 'base=%s\ncandidate=%s\nbootstrap=%s\n' "$baseline" "$candidate" "$bootstrap" > "$report/revisions.txt"
 fi
 if [[ -n $app_path ]]; then
-  echo "$app_path: $baseline -> $candidate"
+  echo "$app_path ($mode): $candidate"
   echo "path=$app_path" >> "$report/revisions.txt"
   cp "$app_path"/{app,replay}.yaml "$report/"
   test_file=replay
@@ -82,6 +82,9 @@ git archive "$bootstrap" platform/argocd cluster/{applications,projects}/argocd.
 cp tests/upgrade/overlay.yaml "$work/"
 cp "tests/upgrade/$test_file.yaml" "$work/chainsaw-test.yaml"
 project="cluster/projects/$component.yaml"
+if [[ -n $app_path && -f tests/upgrade/checks/$component.sh ]]; then
+  cp "tests/upgrade/checks/$component.sh" "$work/check.sh"
+fi
 if [[ $mode == rendered ]]; then
   # Rendered branches contain no AppProjects.
   git show "$bootstrap:$project" > "$work/$project"
@@ -103,9 +106,15 @@ if [[ $mode == rendered ]]; then
     baseline=$(git -C "$repo" rev-parse HEAD^)
     candidate=$(git -C "$repo" rev-parse HEAD)
     yq -i '(.spec.sourceRepos[] | select(. == "https://github.com/Nabsku/homelab-manifests.git")) = "file:///tmp/replay.git"' "$work/$project"
-    args+=(--set-string repoURL=file:///tmp/replay.git)
+    args+=(--set-string "repoURL=file:///tmp/replay.git,initial=$baseline")
+  else
+    cp "$work/$project" "$work/candidate-project.yaml"
   fi
-  cp "$work/$project" "$work/candidate-project.yaml"
+elif [[ -n $app_path ]]; then
+  # Source PRs install the candidate from scratch, including its AppProject.
+  git show "$candidate:$project" > "$work/$project"
+  args+=(--set-string "initial=$candidate")
+  yq -i 'del(.spec.steps[] | select(.name == "upgrade"))' "$work/chainsaw-test.yaml"
 else
   git show "$baseline:$project" > "$work/$project"
   git show "$candidate:$project" > "$work/candidate-project.yaml"

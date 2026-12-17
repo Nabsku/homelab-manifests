@@ -38,9 +38,10 @@ objects; `mise run render-diff` produces the same diff locally.
 
 For an existing Deployment, [add `replay.yaml`](tests/upgrade/README.md)
 beside `app.yaml` to opt in. Once merged, affected source PRs get an advisory
-check per app. Each check uses the base branch's enrollment and tools to replay
-the proposed merge in a fresh kind cluster. The workflow saves the Chainsaw
-report as a run artifact. Production PRs must also pass the separate
+check per app. Each check uses the base branch's enrollment and tools to install
+the proposed merge in a fresh kind cluster and run the app's smoke test.
+The workflow saves the Chainsaw report as a run artifact. Production PRs
+test the upgrade from the deployed revision in the required
 [`Production replay` check](tests/upgrade/README.md#rendered-promotions).
 
 `mise generate git-pre-commit --write --task=pre-commit` installs a pre-commit

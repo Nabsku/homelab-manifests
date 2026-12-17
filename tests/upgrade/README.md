@@ -11,7 +11,7 @@ if kind needs patches. Review both revisions and patches before running: kind
 can reach external services. Use synthetic data and no production credentials.
 
 Use a trusted checkout. Argo CD fetches the checkout's HEAD for its own
-bootstrap and both source commits from GitHub:
+bootstrap and the candidate source commit from GitHub:
 
 ```sh
 mise exec -- bash tests/upgrade/select.sh 4cf2824^ 4cf2824
@@ -19,20 +19,35 @@ mise exec -- bash tests/upgrade/run.sh 4cf2824^ 4cf2824 platform/cert-manager
 ```
 
 Selection checks the application directory, its AppProject and the Argo CD
-bootstrap. Runner changes alone do not trigger upgrades. The checkout supplies
+bootstrap. Runner changes alone do not trigger installs. The checkout supplies
 the enrollment, application name and destination namespace (defaults to the
 name). Changes to the descriptor or ApplicationSet, metadata overrides and
 other spec overrides are unsupported.
 
-The runner applies each revision's project in turn. Both revisions must have a
-successful Argo CD sync operation, Healthy status and a synced Deployment.
-A project-only change can select an app without causing a new sync; that
-doesn't count as an upgrade. Inspect the printed report directory for the
-inputs and Chainsaw results.
+Source PRs install only the proposed merge and its AppProject in an empty
+cluster. Every install and upgrade must show a successful Argo CD sync for
+the expected revision, Healthy status and a synced Deployment. The printed
+report directory contains the inputs and Chainsaw results.
+
+## Application checks
+
+For checks beyond readiness, add `tests/upgrade/checks/<app name>.sh` in the
+trusted checkout. The runner calls the same Bash script in the disposable
+cluster context after each sync:
+
+- `seed` creates and reads synthetic data on a fresh install.
+- `verify` checks the existing data after an upgrade without recreating it.
+
+Exit nonzero on failure. Stateless apps can run the same functional probe
+in both phases. For example, [Blackbox Exporter](checks/blackbox-exporter.sh)
+probes a local endpoint. [Paperless](checks/paperless.sh) saves a tag in
+SQLite; this does not exercise production PostgreSQL migrations.
 
 ## Rendered promotions
 
-The same enrollment covers changes to `<path>/manifest.yaml`. From a trusted
+For changes to `<path>/manifest.yaml`, the runner installs and seeds the
+production revision, then syncs the candidate in the same cluster and checks
+that the data survived. Both revisions use the trusted AppProject. From a trusted
 source checkout, use the production base and proposed **rendered** commits:
 
 ```sh
