@@ -1,7 +1,7 @@
 {{- range $file, $_ := .Files.Glob "{apps,platform}/*/app.yaml" }}
 {{- $app := $.Files.Get $file | fromYaml }}
 ---
-# Passes while no critical alert fires in the cluster.
+# Watchdog distinguishes a quiet cluster from missing alert data.
 apiVersion: promoter.argoproj.io/v1alpha1
 kind: WebRequestCommitStatus
 metadata:
@@ -12,12 +12,12 @@ spec:
   promotionStrategyRef:
     name: {{ $app.name }}
   reportOn: proposed
-  descriptionTemplate: {{`'{{ if eq .Phase "success" }}No critical alerts firing{{ else if index .SuccessVariables "ok" }}{{ index .SuccessVariables "firing" }} critical alerts firing{{ else }}Could not query Prometheus{{ end }}'`}}
+  descriptionTemplate: {{`'{{ if eq .Phase "success" }}No critical alerts firing{{ else if not (index .SuccessVariables "ok") }}Could not query Prometheus{{ else if index .SuccessVariables "watchdog" }}{{ index .SuccessVariables "firing" }} critical alerts firing{{ else }}Watchdog not firing{{ end }}'`}}
   urlTemplate: https://grafana.apps.homeops.wahner.dev/alerting/list
   httpRequest:
     httpRequestVariables:
       expression: |
-        { query: urlValuesEncode({ query: 'count(ALERTS{alertstate="firing",severity="critical"})' }) }
+        { query: urlValuesEncode({ query: '(count(ALERTS{alertstate="firing",severity="critical"}) or vector(0)) and on() ALERTS{alertname="Watchdog",alertstate="firing"}' }) }
     urlTemplate: {{`'http://kube-prometheus-stack-prometheus.monitoring.svc:9090/api/v1/query?{{ index .HTTPRequestVariables "query" }}'`}}
     methodTemplate: GET
     timeout: 10s
@@ -33,6 +33,6 @@ spec:
         expression: |
           let ok = Response != nil && Response.StatusCode == 200 && Response.Body.status == "success";
           let result = ok ? Response.Body.data.result : [];
-          { ok: ok, firing: len(result) == 0 ? 0 : int(float(result[0].value[1])) }
-      expression: Variables.ok && Variables.firing == 0
+          { ok: ok, watchdog: len(result) > 0, firing: len(result) == 0 ? nil : int(float(result[0].value[1])) }
+      expression: Variables.ok && Variables.watchdog && Variables.firing == 0
 {{- end }}
