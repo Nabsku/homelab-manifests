@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "f087bbb2d09df3fc9254a194823b6af3f9cb100b",
+  "drySha": "c3bd8aae477794118d8a64c8bc352ffde08f350e",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T13:15:44Z",
-  "subject": "feat(hindsight): provision a dedicated CloudNativePG database",
-  "body": "Mount the PostgreSQL 18 extension images and let CloudNativePG install the SQL dependencies for DiskANN and BM25. Keep the API out of this change so it cannot initialize the database before restore.\n"
+  "date": "2026-12-17T17:14:07Z",
+  "subject": "feat(agent-sandbox): add the controller and extensions",
+  "body": "Use the upstream Kustomize base to install one controller for all four APIs. Keep the restricted namespace under cluster ownership and track the source commit and image digest together.\n"
 }
