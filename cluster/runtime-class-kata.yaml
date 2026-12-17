@@ -9,7 +9,7 @@ overhead:
     memory: 130Mi
 scheduling:
   nodeSelector:
-    kubernetes.io/hostname: worker-kata-pve3
+    homelab.wahner.dev/runtime: kata
   tolerations:
     - key: homelab.wahner.dev/runtime
       operator: Equal
