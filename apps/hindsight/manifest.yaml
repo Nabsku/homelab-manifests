@@ -95,6 +95,12 @@ spec:
               value: "0"
             - name: HINDSIGHT_API_OPERATION_CLEANUP_INTERVAL_SECONDS
               value: "0"
+            - name: HINDSIGHT_API_RERANKER_LOCAL_BUCKET_BATCHING
+              value: "true"
+            - name: HINDSIGHT_API_RERANKER_LOCAL_MAX_CONCURRENT
+              value: "1"
+            - name: HINDSIGHT_API_RERANKER_MAX_CANDIDATES_MID
+              value: "150"
             - name: HINDSIGHT_API_RETENTION_SWEEP_INTERVAL_SECONDS
               value: "0"
             - name: HINDSIGHT_API_RUN_MIGRATIONS_ON_STARTUP
@@ -318,6 +324,8 @@ spec:
           path:
             type: Exact
             value: /v1/default/banks/hermes/memories/recall
+      timeouts:
+        request: 45s
 ---
 apiVersion: gateway.networking.k8s.io/v1beta1
 kind: ReferenceGrant

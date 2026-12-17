@@ -1,8 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "974f6d98caeb5055eb0e6c6babb672a3c03f29ac",
+  "drySha": "b84525f8e381a39032c6f63a3ce8e5fa4121c879",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T17:48:52Z",
-  "subject": "feat(agent-sandbox): spread controller replicas across workers",
-  "body": "Keep two controller pods available during a single worker outage or\nrolling update. Use the existing leader election and allow one eviction\nat a time. Replace pods without a surge so the rollout does not need a\nfourth hostname.\n"
+  "date": "2026-12-17T19:12:01Z",
+  "subject": "perf(hindsight): limit CPU contention during recall",
+  "body": "A single rerank used most of the two-core quota. Three overlapping requests timed out. Score up to 150 candidates for mid-budget recall, group similar lengths and run one local rerank at a time. Allow 45 seconds for queued requests on the recall route.\n"
 }
