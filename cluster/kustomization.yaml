@@ -20,6 +20,7 @@ resources:
   - namespaces/digarr.yaml
   - namespaces/github-runners.yaml
   - namespaces/grafana-operator.yaml
+  - namespaces/hermes-default.yaml
   - namespaces/hindsight.yaml
   - namespaces/homepage.yaml
   - namespaces/jellystat.yaml
@@ -73,6 +74,7 @@ resources:
   - projects/gitops-promoter.yaml
   - projects/grafana-operator.yaml
   - projects/grafana.yaml
+  - projects/hermes-default.yaml
   - projects/hindsight.yaml
   - projects/homelab-etcd-backup.yaml
   - projects/homepage.yaml
