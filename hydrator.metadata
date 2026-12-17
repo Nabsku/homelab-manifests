@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "054c57ef84432c7fef6513c7933864e569d72e94",
+  "drySha": "e9ef60144c325c029959b16613f87ce97b00139d",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T09:48:50Z",
-  "subject": "chore(rollouts): remove temporary rollout check annotations"
+  "date": "2026-12-17T12:55:03Z",
+  "subject": "refactor(kube-prometheus-stack): check preview HTTP health before promotion"
 }
