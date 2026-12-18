@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "ac9d888b01892ba2b2ac8bd850e0378eff70797b",
+  "drySha": "9b8a00f99c9973a1fa0a1c3e4437da19c36bad27",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T19:41:39Z",
-  "subject": "feat(iron-proxy): broker Firecrawl and Hindsight credentials"
+  "date": "2026-12-18T20:38:41Z",
+  "subject": "feat(iron-proxy): broker Paperless invoice uploads and task checks"
 }
