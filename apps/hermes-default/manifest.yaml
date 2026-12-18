@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+  name: workspace
+  namespace: hermes-default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: longhorn-v2
+---
+apiVersion: agents.x-k8s.io/v1beta1
+kind: Sandbox
+metadata:
+  name: hermes-default
+  namespace: hermes-default
+spec:
+  failedPodPolicy: Recreate
+  operatingMode: Running
+  podTemplate:
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - sleep
+            - infinity
+          env:
+            - name: HOME
+              value: /workspace
+          image: docker.io/library/python:3.13-bookworm@sha256:24350ce1cdf71fde4eb3d42047cb2e822b461d9ec32308138e0fec7d450c4135
+          name: workspace
+          resources:
+            limits:
+              memory: 8Gi
+            requests:
+              cpu: "1"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /workspace
+              name: workspace
+            - mountPath: /tmp
+              name: tmp
+          workingDir: /workspace
+      enableServiceLinks: false
+      runtimeClassName: kata
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - name: workspace
+          persistentVolumeClaim:
+            claimName: workspace
+        - emptyDir: {}
+          name: tmp
+  service: false
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  name: deny-all
+  namespace: hermes-default
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
