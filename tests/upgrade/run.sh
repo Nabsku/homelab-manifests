@@ -70,15 +70,23 @@ else
   args=(--set-string "baselineImage=$baseline_image,candidateImage=$candidate_image")
 fi
 
+offsite=${5:-}
+if [[ -n $offsite ]]; then
+  [[ $app_path == apps/paperless && $mode == rendered && $offsite == /* && -s $offsite ]] ||
+    { echo "Expected a disposable Paperless replay kubeconfig" >&2; exit 1; }
+  export REPLAY_REPORT="$report"
+fi
 work=$(mktemp -d)
-export KUBECONFIG="$work/config"
+export KUBECONFIG="${offsite:-$work/config}"
 name=argo-upgrade-$(basename "$work" | tr '[:upper:].' '[:lower:]-')
 cleanup() {
   if [[ $? -ne 0 && -s $KUBECONFIG ]]; then
     kubectl get pods,applications -A -o wide > "$report/status.txt" || true
     kubectl get events -A --sort-by=.metadata.creationTimestamp > "$report/events.txt" || true
   fi
-  kind delete cluster --name "$name" --kubeconfig "$KUBECONFIG" || return 1
+  if [[ -z $offsite ]]; then
+    kind delete cluster --name "$name" --kubeconfig "$KUBECONFIG" || return 1
+  fi
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -100,6 +108,9 @@ if [[ $app_path == apps/paperless ]]; then
 fi
 if [[ -n $app_path && -f tests/upgrade/checks/$component.sh ]]; then
   cp "tests/upgrade/checks/$component.sh" "$work/check.sh"
+  if [[ -n $offsite ]]; then
+    cat tests/upgrade/offsite/document.sh >> "$work/check.sh"
+  fi
 fi
 # Plain source installs need only Argo CD's render.
 if [[ -n $app_path && ( $mode == rendered || $overrides == true ) ]]; then
@@ -182,7 +193,9 @@ BASELINE="$bootstrap" yq '.spec.source.targetRevision = strenv(BASELINE) |
 cat overlay.yaml >> platform/argocd/kustomization.yaml
 kustomize build --enable-helm platform/argocd > bootstrap.yaml
 
-kind create cluster --name "$name" --kubeconfig "$KUBECONFIG"
+if [[ -z $offsite ]]; then
+  kind create cluster --name "$name" --kubeconfig "$KUBECONFIG"
+fi
 kubectl create namespace argocd
 kubectl create namespace monitoring
 if [[ -f rollouts.yaml ]]; then

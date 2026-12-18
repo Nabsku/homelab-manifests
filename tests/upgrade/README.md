@@ -90,3 +90,23 @@ trusted checkout's AppProject and gives Argo CD a temporary Git repository
 inside kind. Each commit contains the original manifest and a Kustomization
 that loads it so the same kind patches apply. `revisions.txt` maps each
 original commit and manifest blob to the commit Argo CD synced.
+
+## Advisory Paperless replay
+
+The offsite check selects same-repository Paperless image promotions. It
+compares the merge with its production parent, checks that the proposed
+Paperless tree matches the merge, and accepts only an image change plus
+hydration metadata or README changes. The runner and tool definitions
+come from the selected main commit, never from the proposal.
+
+The disposable Talos node runs Cilium and the same rendered replay with
+local volumes. The check compares both image references, the replacement
+pod, volume identities and a synthetic document before and after upgrade.
+The report records the commits and document checksum. This check is
+independent of the required `Production replay` result.
+
+The workflow requires the `PAPERLESS_OFFSITE` repository variable set to
+`true` and a protected `paperless-offsite` environment with reviewer approval
+and a dedicated staging `HCLOUD_TOKEN`. The job allows 45 minutes for setup, provisioning,
+replay and cleanup. Inspect the failed step and verify teardown before
+retrying or changing the workflow timeout.

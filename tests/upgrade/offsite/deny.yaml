@@ -1,0 +1,11 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: staging-proof
+spec:
+  endpointSelector:
+    matchLabels:
+      app: staging-proof
+  egressDeny:
+    - toEntities:
+        - all

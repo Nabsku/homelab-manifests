@@ -1,0 +1,5 @@
+[tools]
+clusterctl = "1.13.9"
+hcloud = "1.72.1"
+kubectl = "1.37.4"
+talosctl = "1.14.8"
