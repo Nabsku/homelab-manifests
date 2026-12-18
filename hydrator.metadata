@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "2b76d883f65c87e29d3aa2f8ee109bc9cd7ae1a6",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-18T20:43:54Z",
-  "subject": "chore(deps): Update ghcr.io/jkroepke/kube-webhook-certgen Docker tag to v1.11.3"
+  "drySha": "9b8a00f99c9973a1fa0a1c3e4437da19c36bad27",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-18T20:38:41Z",
+  "subject": "feat(iron-proxy): broker Paperless invoice uploads and task checks"
 }
