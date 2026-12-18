@@ -1,4 +1,4 @@
-name: Offsite Paperless replay
+name: Offsite replay
 
 on:
   pull_request:
@@ -15,14 +15,15 @@ env:
 jobs:
   select:
     if: >-
-      vars.PAPERLESS_OFFSITE == 'true' &&
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      github.head_ref == 'environments/prod-next/apps/paperless'
+      ((github.head_ref == 'environments/prod-next/apps/paperless' && vars.PAPERLESS_OFFSITE == 'true') ||
+       (github.head_ref == 'environments/prod-next/platform/cert-manager' && vars.CERT_MANAGER_OFFSITE == 'true'))
     runs-on: ubuntu-latest
     outputs:
       runner: ${{ steps.select.outputs.runner }}
       eligible: ${{ steps.select.outputs.eligible }}
+      app: ${{ steps.select.outputs.app }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -35,7 +36,7 @@ jobs:
           python3 tests/upgrade/offsite/promotion.py >> "$GITHUB_OUTPUT"
 
   replay:
-    name: Paperless on Talos (advisory)
+    name: ${{ needs.select.outputs.app }} on Talos (advisory)
     needs: select
     if: needs.select.outputs.eligible == 'true'
     environment: paperless-offsite
@@ -79,7 +80,7 @@ jobs:
         if: always() && steps.drill.outputs.report != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: paperless-offsite
+          name: ${{ needs.select.outputs.app }}-offsite
           path: |
             ${{ steps.drill.outputs.report }}/revisions.txt
             ${{ steps.drill.outputs.report }}/chainsaw-report.xml
