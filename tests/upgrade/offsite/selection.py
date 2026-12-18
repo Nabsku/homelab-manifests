@@ -5,7 +5,7 @@ import json
 import subprocess
 from enum import StrEnum
 from pathlib import Path
-from typing import TypedDict
+from typing import NamedTuple, TypedDict
 
 
 class Replay(StrEnum):
@@ -88,15 +88,22 @@ def supported_change(trusted: dict[str, object], proposed: dict[str, object]) ->
     return isinstance(spec, dict) and bool(spec.get("ignoreDifferences")) and identity(trusted) == identity(proposed)
 
 
-def applications(revs: Revisions, *, rendered: bool) -> list[Application]:
+class Selection(NamedTuple):
+    app: Application
+    raw: bytes
+    values: dict[str, object]
+
+
+def selections(revs: Revisions, *, rendered: bool) -> list[Selection]:
     descriptors = sorted(p for root in ("apps", "platform") for p in Path(root).glob("*/app.yaml"))
     enrolled = subprocess.check_output(["yq", "-N", 'select(has("replay")) | filename', *descriptors], text=True)
-    selected: list[Application] = []
+    selected = []
     for descriptor in enrolled.splitlines():
         file = Path(descriptor)
         path = str(file.parent)
-        trusted = document(file.read_bytes())
-        app = application(path, trusted)
+        raw = file.read_bytes()
+        values = document(raw)
+        app = application(path, values)
         if rendered:
             if f"{path}/manifest.yaml" not in revs.changed:
                 continue
@@ -113,11 +120,17 @@ def applications(revs: Revisions, *, rendered: bool) -> list[Application]:
             ):
                 continue
             if descriptor in revs.changed:
-                proposed = document(git("show", f"{revs.head}:{descriptor}"))
-                if not supported_change(trusted, proposed):
+                raw = git("show", f"{revs.head}:{descriptor}")
+                proposed = document(raw)
+                if not supported_change(values, proposed):
                     raise ValueError(f"{path}: changed Application descriptor is unsupported")
-        selected.append(app)
+                values = proposed
+        selected.append(Selection(app, raw, values))
     return selected
+
+
+def applications(revs: Revisions, *, rendered: bool) -> list[Application]:
+    return [item.app for item in selections(revs, rendered=rendered)]
 
 
 if __name__ == "__main__":

@@ -10,18 +10,12 @@ import tempfile
 from pathlib import Path
 
 from baseline import CNPG, blob, podmonitor
-from offsite.selection import Application, Replay, Revisions, applications, commit, git
+from offsite.commands import read as output
+from offsite.commands import run
+from offsite.selection import Replay, Revisions, Selection, commit, git, selections
 
 HERE = Path(__file__).parent
 LOCAL = "file:///tmp/replay.git"
-
-
-def run(*args: str | Path, data: bytes | None = None, cwd: Path | None = None) -> None:
-    subprocess.run(args, input=data, cwd=cwd, check=True)
-
-
-def output(*args: str | Path, data: bytes | None = None) -> bytes:
-    return subprocess.check_output(args, input=data)
 
 
 def archive(dest: Path, rev: str, *paths: str) -> None:
@@ -65,74 +59,55 @@ def rendered_pair(work: Path, report: Path, path: str, revs: Revisions) -> tuple
             output("yq", '.kustomize | .resources = ["manifest.yaml"]', patches)
         )
 
-    patched = []
-    commits = []
-    for rev in (revs.base, revs.head):
+    identity = ["-c", "user.name=replay", "-c", "user.email=replay@example.invalid"]
+
+    def snapshot(rev: str) -> tuple[str, bytes | None]:
+        patched = None
         data = git("cat-file", "blob", f"{rev}:{manifest}")
         (repo / manifest).write_bytes(data)
         if patches.exists():
             (compare / "manifest.yaml").write_bytes(data)
-            patched.append(output("kustomize", "build", compare))
+            patched = output("kustomize", "build", compare)
         run("git", "add", path, cwd=repo)
-        run(
-            "git",
-            "-c",
-            "user.name=replay",
-            "-c",
-            "user.email=replay@example.invalid",
-            "commit",
-            "--no-gpg-sign",
-            "-qm",
-            rev,
-            cwd=repo,
-        )
+        run("git", *identity, "commit", "--no-gpg-sign", "-qm", rev, cwd=repo)
         original = blob(rev, manifest)
         if output("git", "-C", repo, "rev-parse", f"HEAD:{manifest}").decode().strip() != original:
             raise ValueError(f"{rev}:{manifest}: replay blob mismatch")
         sha = output("git", "-C", repo, "rev-parse", "HEAD").decode().strip()
         record(report, f"original={rev} blob={original} replay={sha}")
-        commits.append(sha)
-    if patched and patched[0] == patched[1]:
-        output("yq", "-e", 'select(.kind == "Deployment") | .metadata.name', "-", data=patched[0])
+        return sha, patched
+
+    base, before = snapshot(revs.base)
+    head, after = snapshot(revs.head)
+    if before is not None and before == after:
+        output("yq", "-e", 'select(.kind == "Deployment") | .metadata.name', "-", data=before)
         message = f"{path}: no testable changes after replay patches; upgrade skipped"
         record(report, message)
         print(message)
         raise SystemExit(0)
-    return commits[0], commits[1]
+    return base, head
 
 
-def overrides(work: Path, report: Path, app: Application, head: str, bootstrap: str, rendered: bool) -> None:
-    descriptor = report / "app.yaml"
+def overrides(work: Path, report: Path, selected: Selection, head: str, bootstrap: str, rendered: bool) -> None:
+    app, _, values = selected
     path = app["path"]
     if rendered:
         manifest = git("show", f"{head}:{path}/manifest.yaml")
     else:
-        if output("yq", ".spec.ignoreDifferences != null or .spec.syncPolicy != null", descriptor).strip() == b"false":
+        spec = values.get("spec")
+        if not isinstance(spec, dict) or not any(
+            spec.get(key) is not None for key in ("ignoreDifferences", "syncPolicy")
+        ):
             return
         manifest = build_source(head, path)
     rollouts = output("yq", "-o=json", "-N", 'select(.kind == "Rollout")', "-", data=manifest)
-    config = output(
-        "jq",
-        "-se",
-        "--arg",
-        "namespace",
-        app["namespace"],
-        "--argjson",
-        "app",
-        output("yq", "-o=json", descriptor).decode(),
-        "-f",
-        HERE / "rollouts.jq",
-        data=rollouts,
-    )
+    inputs = ["--arg", "namespace", app["namespace"], "--argjson", "app", json.dumps(values)]
+    config = output("jq", "-se", *inputs, "-f", HERE / "rollouts.jq", data=rollouts)
     file = report / "rollouts.json"
     file.write_bytes(config)
     os.environ["ROLLOUTS_JSON"] = str(file)
-    run(
-        "yq",
-        "-i",
-        ".spec.steps[0].try[0].apply.resource.spec *= load(strenv(ROLLOUTS_JSON)).overrides",
-        work / "chainsaw-test.yaml",
-    )
+    patch = ".spec.steps[0].try[0].apply.resource.spec *= load(strenv(ROLLOUTS_JSON)).overrides"
+    run("yq", "-i", patch, work / "chainsaw-test.yaml")
     if json.loads(config)["rollouts"]:
         emit("rollouts=true")
         shutil.copy(HERE / "check-rollouts.sh", work)
@@ -179,30 +154,11 @@ def install(work: Path, namespace: str, bundle: bool) -> None:
     run("kubectl", "wait", "--for=condition=Established", "crd/appprojects.argoproj.io", "crd/applications.argoproj.io")
     if bundle:
         ready("argocd", "deployment/argocd-repo-server")
-        run(
-            "kubectl",
-            "-n",
-            "argocd",
-            "exec",
-            "-i",
-            "deploy/argocd-repo-server",
-            "-c",
-            "repo-server",
-            "--",
-            "sh",
-            "-ec",
-            "cat > /tmp/replay.bundle; git clone --bare /tmp/replay.bundle /tmp/replay.git",
-            data=output("git", "-C", work / "replay", "bundle", "create", "-", "--all"),
-        )
-    run(
-        "kubectl",
-        f"--cache-dir={work}/discovery",
-        "apply",
-        "-f",
-        work / "cluster/projects",
-        "-f",
-        work / "application.yaml",
-    )
+        data = output("git", "-C", work / "replay", "bundle", "create", "-", "--all")
+        clone = "cat > /tmp/replay.bundle; git clone --bare /tmp/replay.bundle /tmp/replay.git"
+        target = ["-n", "argocd", "exec", "-i", "deploy/argocd-repo-server", "-c", "repo-server"]
+        run("kubectl", *target, "--", "sh", "-ec", clone, data=data)
+    run("kubectl", "--cache-dir=discovery", "apply", "-f", "cluster/projects", "-f", "application.yaml", cwd=work)
 
 
 def execute(work: Path, report: Path, offsite: Path | None, namespace: str, args: list[str]) -> None:
@@ -214,25 +170,13 @@ def execute(work: Path, report: Path, offsite: Path | None, namespace: str, args
         if not offsite:
             run("kind", "create", *cluster)
         install(work, namespace, (work / "replay").exists())
-        run(
-            "chainsaw",
-            "test",
-            "--test-dir",
-            ".",
-            "--namespace",
-            "argocd",
-            "--skip-delete",
-            *args,
-            "--report-format",
-            "JUNIT-STEP",
-            "--report-path",
-            report,
-            cwd=work,
-        )
+        junit = ["--report-format", "JUNIT-STEP", "--report-path", report]
+        run("chainsaw", "test", "--test-dir", ".", "--namespace", "argocd", "--skip-delete", *args, *junit, cwd=work)
     except BaseException:
         if config.is_file() and config.stat().st_size:
             for name, query in [
-                ("status", ["pods,applications", "-A", "-o", "wide"]),
+                ("status", ["pods", "-A", "-o", "wide"]),
+                ("applications", ["applications", "-A", "-o", "wide"]),
                 ("events", ["events", "-A", "--sort-by=.metadata.creationTimestamp"]),
             ]:
                 with (report / f"{name}.txt").open("wb") as stream:
@@ -243,15 +187,77 @@ def execute(work: Path, report: Path, offsite: Path | None, namespace: str, args
             run("kind", "delete", *cluster)
 
 
+def prepare_app(
+    work: Path, report: Path, revs: Revisions, selected: Selection, bootstrap: str, rendered: bool, offsite: bool
+) -> list[str]:
+    app = selected.app
+    component = app["name"]
+    base, head = revs.base, revs.head
+    test = work / "chainsaw-test.yaml"
+    shutil.copy(HERE / "replay.yaml", test)
+    project = f"cluster/projects/{component}.yaml"
+    (work / project).write_bytes(git("show", f"{bootstrap if rendered else head}:{project}"))
+    path, namespace = app["path"], app["namespace"]
+    print(f"{path} ({'rendered' if rendered else 'source'}): {head}", flush=True)
+    record(report, f"path={path}")
+    (report / "app.yaml").write_bytes(selected.raw)
+    args = ["--values", str(report / "app.yaml"), "--set-string", f"path={path},namespace={namespace}"]
+    patches = Path(path, "replay.yaml")
+    if patches.is_file():
+        shutil.copy(patches, report)
+        args.extend(["--values", str(report / "replay.yaml")])
+    if path == "apps/paperless":
+        if offsite:
+            run("yq", "-i", '.spec.steps[] |= with(select(.name == "install"); .timeouts.assert = "5m")', test)
+        # Rendered upgrades use the operator deployed at the production baseline.
+        cnpg = git("show", f"{base}:{CNPG}/manifest.yaml") if rendered else build_source(bootstrap, CNPG)
+        (work / "cnpg.yaml").write_bytes(cnpg)
+    check = HERE / "checks" / f"{component}.sh"
+    if check.is_file():
+        shutil.copy(check, work / "check.sh")
+    extra = HERE / "offsite" / component / "check.sh"
+    if offsite and extra.is_file():
+        shutil.copy(extra, work / "check-offsite.sh")
+    overrides(work, report, selected, head, bootstrap, rendered)
+    if rendered:
+        base, head = rendered_pair(work, report, path, revs)
+        source = '(.spec.sourceRepos[] | select(. == "https://github.com/Nabsku/homelab-manifests.git"))'
+        run("yq", "-i", f'{source} = "{LOCAL}"', work / project)
+        args.extend(["--set-string", f"repoURL={LOCAL},initial={base}"])
+    else:
+        args.extend(["--set-string", f"initial={head}"])
+        run("yq", "-i", 'del(.spec.steps[] | select(.name == "upgrade"))', test)
+    return [*args, "--set-string", f"baseline={base},candidate={head}"]
+
+
+def prepare_controller(work: Path, revs: Revisions, component: str, bootstrap: str, rendered: bool) -> list[str]:
+    base, head = revs.base, revs.head
+    test = work / "chainsaw-test.yaml"
+    shutil.copy(HERE / f"{component}.yaml", test)
+    project = f"cluster/projects/{component}.yaml"
+    (work / project).write_bytes(git("show", f"{bootstrap}:{project}"))
+    before, after = (controller_image(rev, component, rendered) for rev in (base, head))
+    print(f"{component}: {base} ({before}) -> {head} ({after})", flush=True)
+    args = ["--set-string", f"baselineImage={before},candidateImage={after}"]
+    (work / "candidate-project.yaml").write_bytes(git("show", f"{bootstrap if rendered else head}:{project}"))
+    if rendered:
+        (work / "podmonitor.yaml").write_bytes(podmonitor(base))
+        source = '(.spec.steps[].try[] | select(.create.resource.kind == "Application") | .create.resource.spec.source)'
+        run("yq", "-i", source + ' |= (del(.kustomize) | .directory.include = "manifest.yaml")', test)
+    if component == "argocd":
+        url = output("yq", "-er", ".configs.cm.url", "-", data=git("show", f"{head}:platform/argocd/values.yaml"))
+        args.extend(["--set-string", f"candidateURL={url.decode().strip()}"])
+    return [*args, "--set-string", f"baseline={base},candidate={head}"]
+
+
 def replay(work: Path, revs: Revisions, component: str, rendered: bool, offsite: Path | None) -> None:
     base, head = revs.base, revs.head
-    app = None
+    selected = None
     if component.startswith(("apps/", "platform/")):
-        selected = applications(revs, rendered=rendered)
-        app = next((item for item in selected if item["path"] == component), None)
-        if not app:
+        apps = selections(revs, rendered=rendered)
+        selected = next((item for item in apps if item.app["path"] == component), None)
+        if not selected:
             raise SystemExit(f"No supported replay selected for {component}")
-        component = app["name"]
     elif component == "cloudnative-pg-promotion":
         component, rendered = "cloudnative-pg", True
         file = f"{CNPG}/manifest.yaml"
@@ -264,84 +270,21 @@ def replay(work: Path, revs: Revisions, component: str, rendered: bool, offsite:
     print(f"Report directory: {report}", flush=True)
     emit(f"report={report}")
     if offsite:
-        if not (
-            app
-            and app["replay"] == Replay.OFFSITE
-            and rendered
-            and offsite.is_absolute()
-            and offsite.is_file()
-            and offsite.stat().st_size
-        ):
+        enrolled = selected and selected.app["replay"] == Replay.OFFSITE and rendered
+        if not (enrolled and offsite.is_absolute() and offsite.is_file() and offsite.stat().st_size):
             raise SystemExit("Expected a disposable kubeconfig for an enrolled offsite replay")
         os.environ["REPLAY_REPORT"] = str(report)
 
-    bootstrap = commit("HEAD") if app or rendered else base
-    if app or rendered:
+    bootstrap = commit("HEAD") if selected or rendered else base
+    if selected or rendered:
         record(report, f"base={base}\ncandidate={head}\nbootstrap={bootstrap}")
     archive(work, bootstrap, "platform/argocd", "cluster/applications/argocd.yaml", "cluster/projects/argocd.yaml")
-    test = work / "chainsaw-test.yaml"
-    shutil.copy(HERE / ("replay.yaml" if app else f"{component}.yaml"), test)
-    project = f"cluster/projects/{component}.yaml"
-    project_rev = bootstrap if rendered else head if app else base
-    (work / project).write_bytes(git("show", f"{project_rev}:{project}"))
-    args = []
-    if app:
-        path, namespace = app["path"], app["namespace"]
-        print(f"{path} ({'rendered' if rendered else 'source'}): {head}", flush=True)
-        record(report, f"path={path}")
-        descriptor = f"{path}/app.yaml"
-        # Historical installs can predate app.yaml. Only a validated transition replaces it.
-        if not rendered and descriptor in revs.changed:
-            (report / "app.yaml").write_bytes(git("show", f"{head}:{descriptor}"))
-        else:
-            shutil.copy(descriptor, report)
-        args.extend(["--values", str(report / "app.yaml"), "--set-string", f"path={path},namespace={namespace}"])
-        patches = Path(path, "replay.yaml")
-        if patches.is_file():
-            shutil.copy(patches, report)
-            args.extend(["--values", str(report / "replay.yaml")])
-        if path == "apps/paperless":
-            if offsite:
-                run("yq", "-i", '.spec.steps[] |= with(select(.name == "install"); .timeouts.assert = "5m")', test)
-            # Rendered upgrades use the operator deployed at the production baseline.
-            cnpg = git("show", f"{base}:{CNPG}/manifest.yaml") if rendered else build_source(bootstrap, CNPG)
-            (work / "cnpg.yaml").write_bytes(cnpg)
-        check = HERE / "checks" / f"{component}.sh"
-        if check.is_file():
-            shutil.copy(check, work / "check.sh")
-        extra = HERE / "offsite" / component / "check.sh"
-        if offsite and extra.is_file():
-            shutil.copy(extra, work / "check-offsite.sh")
-        overrides(work, report, app, head, bootstrap, rendered)
-        if rendered:
-            base, head = rendered_pair(work, report, path, revs)
-            run(
-                "yq",
-                "-i",
-                f'(.spec.sourceRepos[] | select(. == "https://github.com/Nabsku/homelab-manifests.git")) = "{LOCAL}"',
-                work / project,
-            )
-            args.extend(["--set-string", f"repoURL={LOCAL},initial={base}"])
-        else:
-            args.extend(["--set-string", f"initial={head}"])
-            run("yq", "-i", 'del(.spec.steps[] | select(.name == "upgrade"))', test)
+    if selected:
+        namespace = selected.app["namespace"]
+        args = prepare_app(work, report, revs, selected, bootstrap, rendered, bool(offsite))
     else:
         namespace = "argocd"
-        before, after = (controller_image(rev, component, rendered) for rev in (base, head))
-        print(f"{component}: {base} ({before}) -> {head} ({after})", flush=True)
-        args.extend(["--set-string", f"baselineImage={before},candidateImage={after}"])
-        (work / "candidate-project.yaml").write_bytes(git("show", f"{bootstrap if rendered else head}:{project}"))
-        if rendered:
-            (work / "podmonitor.yaml").write_bytes(podmonitor(base))
-            run(
-                "yq",
-                "-i",
-                '(.spec.steps[].try[] | select(.create.resource.kind == "Application") | .create.resource.spec.source) |= (del(.kustomize) | .directory.include = "manifest.yaml")',
-                test,
-            )
-        if component == "argocd":
-            url = output("yq", "-er", ".configs.cm.url", "-", data=git("show", f"{head}:platform/argocd/values.yaml"))
-            args.extend(["--set-string", f"candidateURL={url.decode().strip()}"])
+        args = prepare_controller(work, revs, component, bootstrap, rendered)
 
     overlay = HERE / "overlay.yaml"
     query = f'.spec.source.targetRevision = "{bootstrap}" | .spec.source.kustomize = load("{overlay}")'
@@ -349,7 +292,6 @@ def replay(work: Path, revs: Revisions, component: str, rendered: bool, offsite:
     with (work / "platform/argocd/kustomization.yaml").open("ab") as stream:
         stream.write(overlay.read_bytes())
     (work / "bootstrap.yaml").write_bytes(build(work / "platform/argocd"))
-    args.extend(["--set-string", f"baseline={base},candidate={head}"])
     execute(work, report, offsite, namespace, args)
 
 

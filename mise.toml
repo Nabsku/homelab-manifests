@@ -32,7 +32,7 @@ run = '''
 set -e
 cd tests/upgrade
 ty check --error-on-warning .
-set -- replay.py baseline.py offsite/selection.py offsite/promotion.py offsite/test_selection.py
+set -- replay.py baseline.py offsite/commands.py offsite/selection.py offsite/promotion.py offsite/test_selection.py
 ruff check --extend-select ANN "$@"
 ruff format --line-length 120 --check "$@"
 cd offsite
