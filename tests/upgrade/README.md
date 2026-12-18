@@ -126,8 +126,8 @@ certificate survives the upgrade and a second certificate can be issued.
 Reports include commit IDs and checksums, not certificate or key data.
 Offsite checks do not replace the required `Production replay` result.
 
-For Talos-only setup or assertions, put `prepare.sh` (node name) or
-`check.sh` (seed or verify) under `tests/upgrade/offsite/<app>/`.
+For Talos-only assertions, add `tests/upgrade/offsite/<app>/check.sh`.
+It receives `seed` or `verify` after the shared application check.
 
 Set the repository variable named after the directory (uppercase, hyphens
 replaced by underscores, then `_OFFSITE`) to `true`, for example

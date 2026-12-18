@@ -65,7 +65,6 @@ if __name__ == "__main__":
     selection = select()
     if selection:
         app, _ = selection
-        print("eligible=true")
         name = app.split("/")[-1]
         print(f"app={name}")
         print(f"opt_in={name.upper().replace('-', '_')}_OFFSITE")

@@ -321,9 +321,6 @@ def replay(server, ip, app, images, storage):
                 or volume["linux_device"] != device):
             raise RuntimeError("Unexpected staging volume ownership, attachment or device")
         run("bash", HERE / "longhorn.sh", node, device, env=env)
-    prepare = HERE / Path(app).name / "prepare.sh"
-    if prepare.is_file():
-        run("bash", prepare, node, env=env)
     run("bash", "tests/upgrade/run.sh", os.environ["BASE"], os.environ["CANDIDATE"], app, "rendered",
         kubeconfig, cwd=ROOT, env=env)
 
