@@ -1,4 +1,5 @@
 name: grafana
+replay: local
 promotion: auto
 spec:
   destination:

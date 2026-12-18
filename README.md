@@ -36,8 +36,8 @@ scans the Git history for secrets. CI runs the same task on every pull request.
 Pull requests that change the rendered manifests get a comment listing the changed
 objects; `mise run render-diff` produces the same diff locally.
 
-For an existing Deployment, [add `replay.yaml`](tests/upgrade/README.md)
-beside `app.yaml` to opt in. Once merged, affected source PRs get an advisory
+For an existing Deployment, [set `replay: local`](tests/upgrade/README.md)
+in `app.yaml` to opt in. Once merged, affected source PRs get an advisory
 check per app. Each check uses the base branch's enrollment and tools to install
 the proposed merge in a fresh kind cluster and run the app's smoke test.
 The workflow saves the Chainsaw report as a run artifact. Production PRs

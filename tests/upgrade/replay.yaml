@@ -24,7 +24,7 @@ spec:
                   repoURL: ($values.repoURL || 'https://github.com/Nabsku/homelab-manifests.git')
                   path: ($values.path)
                   targetRevision: ($revision)
-                  kustomize: ($values.kustomize)
+                  kustomize: ($values.kustomize || `{}`)
                 destination:
                   server: https://kubernetes.default.svc
                   namespace: ($values.namespace)
@@ -53,6 +53,7 @@ spec:
               set -e
               if [ -f check-rollouts.sh ]; then bash check-rollouts.sh seed; fi
               if [ -f check.sh ]; then bash check.sh seed; fi
+              if [ -f check-offsite.sh ]; then bash check-offsite.sh seed; fi
     - name: upgrade
       bindings:
         - name: revision
@@ -73,3 +74,4 @@ spec:
               set -e
               if [ -f check-rollouts.sh ]; then bash check-rollouts.sh verify; fi
               if [ -f check.sh ]; then bash check.sh verify; fi
+              if [ -f check-offsite.sh ]; then bash check-offsite.sh verify; fi

@@ -7,6 +7,9 @@ spec:
     assert: 3m
   steps:
     - name: deploy-baseline
+      bindings:
+        - {name: revision, value: ($values.baseline)}
+        - {name: image, value: ($values.baselineImage)}
       try:
         - create:
             resource:
@@ -45,22 +48,22 @@ spec:
                   automated:
                     selfHeal: true
                   syncOptions: [ServerSideApply=true]
-        - assert:
+        - assert: &synced
             resource:
               apiVersion: argoproj.io/v1alpha1
               kind: Application
               metadata: *app
               status:
                 sync:
-                  revision: ($values.baseline)
+                  revision: ($revision)
                   status: Synced
                 health:
                   status: Healthy
-        - assert:
+        - assert: &operator
             resource:
               apiVersion: apps/v1
               kind: Deployment
-              metadata: &operator
+              metadata:
                 name: cloudnative-pg
                 namespace: cnpg-system
               spec:
@@ -68,7 +71,7 @@ spec:
                   spec:
                     containers:
                       - name: manager
-                        image: ($values.baselineImage)
+                        image: ($image)
     - name: seed-database
       try:
         - create:
@@ -108,6 +111,9 @@ spec:
               - -c
               - CREATE TABLE probe (value text); INSERT INTO probe VALUES ('before');
     - name: upgrade-operator
+      bindings:
+        - {name: revision, value: ($values.candidate)}
+        - {name: image, value: ($values.candidateImage)}
       try:
         - command:
             entrypoint: kubectl
@@ -120,28 +126,8 @@ spec:
               spec:
                 source:
                   targetRevision: ($values.candidate)
-        - assert:
-            resource:
-              apiVersion: argoproj.io/v1alpha1
-              kind: Application
-              metadata: *app
-              status:
-                sync:
-                  revision: ($values.candidate)
-                  status: Synced
-                health:
-                  status: Healthy
-        - assert:
-            resource:
-              apiVersion: apps/v1
-              kind: Deployment
-              metadata: *operator
-              spec:
-                template:
-                  spec:
-                    containers:
-                      - name: manager
-                        image: ($values.candidateImage)
+        - assert: *synced
+        - assert: *operator
     - name: verify-persistence-after-restart
       try:
         # kubectl waits for the old UID, even if CNPG immediately reuses the pod name.

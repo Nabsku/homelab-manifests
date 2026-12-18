@@ -1,13 +1,15 @@
 # Replay a Deployment
 
-Add `replay.yaml` beside the application's `app.yaml`:
+Set the replay mode in the application's `app.yaml`:
 
 ```yaml
-kustomize: {}
+replay: local
 ```
 
-Use [Blackbox Exporter](../../platform/blackbox-exporter/replay.yaml) as an example
-if kind needs patches. Review both revisions and patches before running: kind
+Both `local` and `offsite` run fresh installs and rendered upgrades in kind.
+Omit the field to leave an app unenrolled. Add a sibling `replay.yaml` only
+for Kustomize patches, as in [Blackbox Exporter](../../platform/blackbox-exporter/replay.yaml).
+Review both revisions and patches before running: kind
 can reach external services. Use synthetic data and no production credentials.
 
 Use a trusted checkout. Argo CD fetches the checkout's HEAD for its own
@@ -93,11 +95,14 @@ original commit and manifest blob to the commit Argo CD synced.
 
 ## Advisory offsite replay
 
-The offsite check selects same-repository Paperless and cert-manager image promotions. It
+Use `replay: offsite` for apps that also support a disposable Talos node.
+The offsite check selects same-repository image promotions. It
 compares the merge with its production parent, checks that the proposed
 application tree matches the merge, and accepts only pinned image changes plus
 hydration metadata or README changes. The runner and tool definitions
-come from the selected main commit, never from the proposal.
+come from the selected main commit, never from the proposal. By default only
+the Deployment container named after the app may change image, within the
+same repository. cert-manager uses a separate check for its coordinated pins.
 
 The disposable Talos node runs Cilium and the same rendered replay.
 Paperless uses local volumes and checks both image references, the replacement
@@ -107,8 +112,12 @@ certificate survives the upgrade and a second certificate can be issued.
 Reports include commit IDs and checksums, not certificate or key data.
 Neither check replaces the required `Production replay` result.
 
-Set the corresponding repository variable (`PAPERLESS_OFFSITE` or
-`CERT_MANAGER_OFFSITE`) to `true` to opt in. Both apps share the
+For Talos-only setup or assertions, put `prepare.sh` (node name) or
+`check.sh` (seed or verify) under `tests/upgrade/offsite/<app>/`.
+
+Set the repository variable named after the directory (uppercase, hyphens
+replaced by underscores, then `_OFFSITE`) to `true`, for example
+`CERT_MANAGER_OFFSITE`. All offsite replays share the
 protected `offsite-replay` environment with reviewer approval
 and a dedicated staging `HCLOUD_TOKEN`. The job allows 45 minutes for setup, provisioning,
 replay and cleanup. Inspect the failed step and verify teardown before

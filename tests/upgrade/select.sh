@@ -9,14 +9,18 @@ case "$mode" in
   *) echo "Unsupported replay mode: $mode" >&2; exit 1 ;;
 esac
 
-shopt -s nullglob
+enrolled=$(yq -N 'select(has("replay")) | filename' apps/*/app.yaml platform/*/app.yaml)
 selected=()
-for config in apps/*/replay.yaml platform/*/replay.yaml; do
-  path=${config%/*}
-  app=$(yq -o=json "$path/app.yaml" "$config" | jq -cse --arg path "$path" '
-    .[0] as $app | .[1] as $config |
+while IFS= read -r descriptor; do
+  [[ -n $descriptor ]] || continue
+  path=${descriptor%/*}
+  configs=("$descriptor")
+  if [[ -f $path/replay.yaml ]]; then configs+=("$path/replay.yaml"); fi
+  app=$(yq -o=json "${configs[@]}" | jq -cse --arg path "$path" --argjson count "${#configs[@]}" '
+    .[0] as $app | (if $count == 2 then .[1] else {kustomize:{}} end) as $config |
     ($app.spec.destination.namespace // $app.name) as $ns |
-    if length != 2 or ($config | keys) != ["kustomize"] or
+    if length != $count or ($app.replay != "local" and $app.replay != "offsite") or
+       ($config | keys) != ["kustomize"] or
        ($config.kustomize | type) != "object" or
        ($config.kustomize | keys - ["patches"]) != [] or
        ($app | keys - ["name", "promotion", "replay", "spec"]) != [] or
@@ -24,7 +28,7 @@ for config in apps/*/replay.yaml platform/*/replay.yaml; do
        (($app.spec // {} | del(.ignoreDifferences, .syncPolicy)) as $spec |
         $spec != {} and $spec != {destination: {namespace: $ns}})
     then error("Unsupported replay configuration or Application override in " + $path)
-    else {path: $path, name: $app.name, namespace: $ns} end')
+    else {path: $path, name: $app.name, namespace: $ns, replay: $app.replay} end')
   name=$(jq -er .name <<<"$app")
   if [[ $mode == rendered ]]; then
     inputs=("$path/manifest.yaml")
@@ -65,5 +69,5 @@ for config in apps/*/replay.yaml platform/*/replay.yaml; do
   fi
   echo "$path: selected by $changes" >&2
   selected+=("$app")
-done
+done <<<"$enrolled"
 printf '%s\n' "${selected[@]-}" | jq -sc .

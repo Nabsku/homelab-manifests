@@ -1,4 +1,6 @@
-# Appended to the Paperless TLS, migration and tag check for offsite upgrades.
+#!/usr/bin/env bash
+set -euo pipefail
+
 phase=$1
 kubectl -n paperless get pods -l app.kubernetes.io/name=paperless -o json | jq -er '
   [.items[] | select(.metadata.deletionTimestamp == null)] |
