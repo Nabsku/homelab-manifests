@@ -12,7 +12,9 @@ for Kustomize patches, as in [Blackbox Exporter](../../platform/blackbox-exporte
 Review both revisions and patches before running: kind
 can reach external services. Use synthetic data and no production credentials.
 
-Use a trusted checkout. Argo CD fetches the checkout's HEAD for its own
+Use a trusted checkout with Python 3.11 or newer. Run `mise run replay-selection`
+for the offline selection tests, type checks and linting.
+Argo CD fetches the checkout's HEAD for its own
 bootstrap and the candidate source commit from GitHub:
 
 ```sh
