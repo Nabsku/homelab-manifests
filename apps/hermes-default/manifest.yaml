@@ -16,7 +16,7 @@ data:
     [credential "https://github.com"]
         helper =
   iron.yaml: |
-    # Both SDKs accept a base URL. Keep proxy settings and CA trust out of the gateway process.
+    # Keep proxy settings and CA trust out of the gateway process.
     static_resources:
       listeners:
         - name: hermes-apis
@@ -34,6 +34,15 @@ data:
                         - name: local
                           domains: ["127.0.0.1:18080"]
                           routes:
+                            - match: {path: /api/documents/post_document/}
+                              route: {cluster: iron, host_rewrite_literal: paperless.apps.homeops.wahner.dev, timeout: 90s}
+                            - match:
+                                path: /api/tasks/
+                                query_parameters:
+                                  - name: task_id
+                                    string_match:
+                                      safe_regex: {regex: '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}'}
+                              route: {cluster: iron, host_rewrite_literal: paperless.apps.homeops.wahner.dev, timeout: 30s}
                             - match: {prefix: /v2/}
                               route: {cluster: iron, host_rewrite_literal: api.firecrawl.dev, timeout: 90s}
                             - match: {prefix: /v1/default/banks/hermes-v2/}
@@ -507,7 +516,6 @@ spec:
               - matchName: release-assets.githubusercontent.com
               - matchName: pypi.org
               - matchName: files.pythonhosted.org
-              - matchName: paperless.apps.homeops.wahner.dev
     - toFQDNs:
         - matchName: imap.web.de
         - matchName: imap.gmx.net
@@ -548,17 +556,6 @@ spec:
             - files.pythonhosted.org
     - toEndpoints:
         - matchLabels:
-            app.kubernetes.io/component: proxy
-            gateway.envoyproxy.io/owning-gateway-name: homelab
-            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
-      toPorts:
-        - ports:
-            - port: "10443"
-              protocol: TCP
-          serverNames:
-            - paperless.apps.homeops.wahner.dev
-    - toEndpoints:
-        - matchLabels:
             app.kubernetes.io/instance: iron-proxy
             k8s:io.kubernetes.pod.namespace: iron-proxy
       toPorts:
@@ -573,6 +570,7 @@ spec:
           serverNames:
             - api.firecrawl.dev
             - hindsight.apps.homeops.wahner.dev
+            - paperless.apps.homeops.wahner.dev
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: hermes-default
