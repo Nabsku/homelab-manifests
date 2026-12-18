@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0f63e6acadb5714af3fac7acf7707c458cda5a06",
+  "drySha": "325326c3633882ddfcf809f70761c5027dbf04ca",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T12:47:09Z",
-  "subject": "feat(argo-rollouts): share Prometheus checks for Envoy HTTP canaries"
+  "date": "2026-12-18T10:46:54Z",
+  "subject": "feat(opentofu): move Cloudflare state to versioned Scaleway storage"
 }
