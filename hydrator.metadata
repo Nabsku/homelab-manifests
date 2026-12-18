@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "2f1477afbc9f014d6b64cd428656571a501fd5f3",
+  "drySha": "226d51412125c990323f145b25477df4a1e88568",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T12:16:46Z",
-  "subject": "feat(opentofu): move foundation state to Scaleway"
+  "date": "2026-12-18T15:22:59Z",
+  "subject": "refactor(hermes-default): install locked gateway tools with mise"
 }
