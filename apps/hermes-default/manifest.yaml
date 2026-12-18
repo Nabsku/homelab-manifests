@@ -3,6 +3,21 @@ kind: PersistentVolumeClaim
 metadata:
   annotations:
     argocd.argoproj.io/sync-options: Prune=false,Delete=false
+  name: state
+  namespace: hermes-default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 32Gi
+  storageClassName: longhorn-v2
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
   name: workspace
   namespace: hermes-default
 spec:
@@ -25,14 +40,78 @@ spec:
     spec:
       automountServiceAccountToken: false
       containers:
-        - command:
-            - sleep
-            - infinity
+        - args:
+            - gateway
+            - run
           env:
             - name: HOME
+              value: /opt/data
+            - name: HERMES_HOME
+              value: /opt/data
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: HERMES_DASHBOARD
+              value: "0"
+            - name: API_SERVER_HOST
+              value: 127.0.0.1
+            - name: API_SERVER_ENABLED
+              value: "true"
+            - name: TERMINAL_CWD
               value: /workspace
-          image: docker.io/library/python:3.13-bookworm@sha256:24350ce1cdf71fde4eb3d42047cb2e822b461d9ec32308138e0fec7d450c4135
-          name: workspace
+            - name: TERMINAL_ENV
+              value: local
+          image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
+          name: gateway
+          readinessProbe:
+            exec:
+              command:
+                - /opt/hermes/.venv/bin/python
+                - -c
+                - |
+                  import sys, urllib.request
+                  try:
+                      urllib.request.urlopen('http://127.0.0.1:8642/health', timeout=3).close()
+                  except OSError:
+                      sys.exit(1)
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            limits:
+              memory: 8Gi
+            requests:
+              cpu: "1"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: false
+          volumeMounts:
+            - mountPath: /run
+              name: runtime
+              subPath: private
+            - mountPath: /opt/data
+              name: state
+            - mountPath: /workspace
+              name: workspace
+            - mountPath: /tmp
+              name: tmp
+          workingDir: /workspace
+      enableServiceLinks: false
+      initContainers:
+        - args:
+            - |
+              # s6 needs an owned /run. Clear the setgid bit inherited from fsGroup.
+              umask 077
+              mkdir -p /mnt/private
+              chmod 00700 /mnt/private
+              test "$(stat -c '%u:%g:%a' /mnt/private)" = '10000:10000:700'
+          command:
+            - /bin/sh
+            - -ec
+          image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
+          name: prepare-run
           resources:
             limits:
               memory: 8Gi
@@ -46,21 +125,23 @@ spec:
                 - ALL
             readOnlyRootFilesystem: true
           volumeMounts:
-            - mountPath: /workspace
-              name: workspace
-            - mountPath: /tmp
-              name: tmp
-          workingDir: /workspace
-      enableServiceLinks: false
+            - mountPath: /mnt
+              name: runtime
       runtimeClassName: kata
       securityContext:
-        fsGroup: 1000
-        runAsGroup: 1000
+        fsGroup: 10000
+        runAsGroup: 10000
         runAsNonRoot: true
-        runAsUser: 1000
+        runAsUser: 10000
         seccompProfile:
           type: RuntimeDefault
+      terminationGracePeriodSeconds: 60
       volumes:
+        - emptyDir: {}
+          name: runtime
+        - name: state
+          persistentVolumeClaim:
+            claimName: state
         - name: workspace
           persistentVolumeClaim:
             claimName: workspace
