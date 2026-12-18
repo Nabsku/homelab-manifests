@@ -11,3 +11,10 @@ resources:
   - workspace.yaml
   - state.yaml
   - sandbox.yaml
+configMapGenerator:
+  - name: hermes-tools
+    files:
+      - tools/mise.toml
+      - tools/mise.lock
+    options:
+      disableNameSuffixHash: true
