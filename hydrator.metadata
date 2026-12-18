@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9ebf47cf2cb0f6c9a1cbe930fd9426dc79f7680f",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-18T15:25:28Z",
-  "subject": "chore(deps): Update OpenTofu to v1.13.12"
+  "drySha": "226d51412125c990323f145b25477df4a1e88568",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-18T15:22:59Z",
+  "subject": "refactor(hermes-default): install locked gateway tools with mise"
 }
