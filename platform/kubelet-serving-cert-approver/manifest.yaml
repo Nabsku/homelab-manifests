@@ -82,9 +82,9 @@ spec:
             - :8081
           env:
             - name: PROVIDER_REGEX
-              value: ^(cp-pve1|worker-pve1|cp-pve2|worker-pve2|cp-pve3|worker-pve3|worker-kata-pve3)$
+              value: ^(cp-pve1|worker-pve1|cp-pve2|worker-pve2|cp-pve3|worker-pve3|worker-kata-pve1|worker-kata-pve3)$
             - name: PROVIDER_IP_PREFIXES
-              value: 10.10.10.11/32,10.10.10.21/32,10.10.10.12/32,10.10.10.22/32,10.10.10.13/32,10.10.10.23/32,10.10.10.204/32
+              value: 10.10.10.11/32,10.10.10.21/32,10.10.10.12/32,10.10.10.22/32,10.10.10.13/32,10.10.10.23/32,10.10.10.205/32,10.10.10.204/32
             - name: IGNORE_NON_SYSTEM_NODE
               value: "true"
             - name: SKIP_DENY_STEP
@@ -136,6 +136,9 @@ spec:
         - hostnames:
             - worker-pve3
           ip: 10.10.10.23
+        - hostnames:
+            - worker-kata-pve1
+          ip: 10.10.10.205
         - hostnames:
             - worker-kata-pve3
           ip: 10.10.10.204

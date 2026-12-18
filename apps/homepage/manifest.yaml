@@ -2243,7 +2243,9 @@ spec:
           namespace: homepage
           port: 3000
           weight: 100
-        - name: homepage-canary
+        - group: ""
+          kind: Service
+          name: homepage-canary
           namespace: homepage
           port: 3000
           weight: 0

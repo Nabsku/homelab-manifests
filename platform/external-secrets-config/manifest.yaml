@@ -29,6 +29,8 @@ spec:
         - monitoring
         - homepage
         - digarr
+        - hermes-default
+        - hindsight
         - jellystat
         - paperless
         - promoter-system
