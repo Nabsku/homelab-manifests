@@ -1,0 +1,14 @@
+name: trust-manager-config
+spec:
+  destination:
+    namespace: cert-manager
+  syncPolicy:
+    syncOptions:
+      # The trust-manager Application supplies the Bundle CRD and webhook.
+      - SkipDryRunOnMissingResource=true
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 10m

@@ -1,0 +1,4 @@
+name: trust-manager
+spec:
+  destination:
+    namespace: cert-manager
