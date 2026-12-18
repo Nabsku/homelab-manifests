@@ -3,7 +3,9 @@ kind: Kustomization
 namespace: hermes-default
 resources:
   - network-policy.yaml
+  - cilium-network-policy.yaml
   - external-secret.yaml
+  - runtime-secret.yaml
   - workspace.yaml
   - state.yaml
   - sandbox.yaml

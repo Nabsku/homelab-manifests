@@ -7,8 +7,15 @@ spec:
   operatingMode: Running
   failedPodPolicy: Recreate
   podTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hermes-default
     spec:
       runtimeClassName: kata
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:
@@ -94,6 +101,24 @@ spec:
           args: ["sleep", "infinity"]
           workingDir: /workspace
           env:
+            - name: FIRECRAWL_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hermes-runtime
+                  key: FIRECRAWL_API_KEY
+                  optional: false
+            - name: HINDSIGHT_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hermes-runtime
+                  key: HINDSIGHT_API_KEY
+                  optional: false
+            - name: HINDSIGHT_API_URL
+              value: https://hindsight.apps.homeops.wahner.dev
+            - name: HINDSIGHT_MODE
+              value: local_external
+            - name: HINDSIGHT_BANK_ID
+              value: hermes-v2
             - name: HOME
               value: /opt/data
             - name: HERMES_HOME

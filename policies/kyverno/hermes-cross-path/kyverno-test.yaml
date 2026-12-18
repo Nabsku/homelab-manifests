@@ -6,9 +6,10 @@ policies:
   - ../../../platform/kyverno-policies/hermes-external-secrets.yaml
 resources:
   - external-secret.yaml
+  - runtime.yaml
 results:
   - policy: hermes-external-secrets
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [hermes-eso-check]
+    resources: [hermes-eso-check, hermes-runtime]
     result: fail

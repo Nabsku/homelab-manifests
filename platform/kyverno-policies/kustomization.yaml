@@ -13,3 +13,4 @@ resources:
   - image-digest.yaml
   - namespace-pod-security.yaml
   - no-secret-write-back.yaml
+  - protect-hermes-keys.yaml
