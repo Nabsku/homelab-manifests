@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "a1e374cf861abf46707afffd8dd5d57814eda941",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-18T08:28:54Z",
-  "subject": "chore(deps): Update docker.io/library/busybox:1.38.0 Docker digest to 60b3536"
+  "drySha": "c693caf26e8d98841716bfdc058565890a7779d5",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-18T08:10:24Z",
+  "subject": "fix(hermes-default): run rootless preflight before s6 starts the gateway"
 }

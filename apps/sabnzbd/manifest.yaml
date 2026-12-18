@@ -179,7 +179,7 @@ spec:
         - env:
             - name: SABNZBD__ADDRESS
               value: 0.0.0.0
-          image: ghcr.io/home-operations/sabnzbd:5.2.0@sha256:94da7f63d4b60f7a7641494dc6f0d7a90468f4235dbc061e2dd4d1097c3a2619
+          image: ghcr.io/home-operations/sabnzbd:5.2.0@sha256:ad31f86a7bcbdb6503ccef8e1df94b02271106de9d857de4ce9f303f3a46b810
           name: sabnzbd
           ports:
             - containerPort: 8080
@@ -220,7 +220,7 @@ spec:
           command:
             - /bin/sh
             - -c
-          image: ghcr.io/home-operations/sabnzbd:5.2.0@sha256:94da7f63d4b60f7a7641494dc6f0d7a90468f4235dbc061e2dd4d1097c3a2619
+          image: ghcr.io/home-operations/sabnzbd:5.2.0@sha256:ad31f86a7bcbdb6503ccef8e1df94b02271106de9d857de4ce9f303f3a46b810
           name: download-directories
           resources:
             requests:
@@ -238,7 +238,7 @@ spec:
         - command:
             - python
             - /bootstrap/initialize.py
-          image: ghcr.io/home-operations/sabnzbd:5.2.0@sha256:94da7f63d4b60f7a7641494dc6f0d7a90468f4235dbc061e2dd4d1097c3a2619
+          image: ghcr.io/home-operations/sabnzbd:5.2.0@sha256:ad31f86a7bcbdb6503ccef8e1df94b02271106de9d857de4ce9f303f3a46b810
           name: initialize
           resources:
             requests:
