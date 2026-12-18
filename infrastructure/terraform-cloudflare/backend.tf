@@ -1,12 +1,11 @@
-# Burrito supplies the passphrase and a B2 key scoped to homelab-cloudflare/.
-# B2 rejects the conditional writes required by use_lockfile.
+# The runner can delete the lockfile but not the state object.
 terraform {
   backend "s3" {
-    bucket       = "nb-tofu-state"
+    bucket       = "nb-tofu-state-par"
     key          = "homelab-cloudflare/terraform.tfstate"
-    region       = "us-east-005"
-    endpoints    = { s3 = "https://s3.us-east-005.backblazeb2.com" }
-    use_lockfile = false
+    region       = "fr-par"
+    endpoints    = { s3 = "https://s3.fr-par.scw.cloud" }
+    use_lockfile = true
 
     skip_credentials_validation = true
     skip_metadata_api_check     = true
