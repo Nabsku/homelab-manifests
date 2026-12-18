@@ -1,0 +1,372 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+  name: state
+  namespace: hermes-default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 32Gi
+  storageClassName: longhorn-v2
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+  name: workspace
+  namespace: hermes-default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: longhorn-v2
+---
+apiVersion: agents.x-k8s.io/v1beta1
+kind: Sandbox
+metadata:
+  name: hermes-default
+  namespace: hermes-default
+spec:
+  failedPodPolicy: Recreate
+  operatingMode: Running
+  podTemplate:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hermes-default
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - sleep
+            - infinity
+          env:
+            - name: FIRECRAWL_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: FIRECRAWL_API_KEY
+                  name: hermes-runtime
+                  optional: false
+            - name: HINDSIGHT_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  key: HINDSIGHT_API_KEY
+                  name: hermes-runtime
+                  optional: false
+            - name: HINDSIGHT_API_URL
+              value: https://hindsight.apps.homeops.wahner.dev
+            - name: HINDSIGHT_MODE
+              value: local_external
+            - name: HINDSIGHT_BANK_ID
+              value: hermes-v2
+            - name: HOME
+              value: /opt/data
+            - name: HERMES_HOME
+              value: /opt/data
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: HERMES_DISABLE_LAZY_INSTALLS
+              value: "1"
+            - name: HERMES_GATEWAY_BOOTSTRAP_STATE
+              value: running
+            - name: HERMES_DASHBOARD
+              value: "0"
+            - name: API_SERVER_HOST
+              value: 127.0.0.1
+            - name: API_SERVER_ENABLED
+              value: "true"
+            - name: TERMINAL_CWD
+              value: /workspace
+            - name: TERMINAL_ENV
+              value: local
+          image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
+          name: gateway
+          readinessProbe:
+            exec:
+              command:
+                - /opt/hermes/.venv/bin/python
+                - -c
+                - |
+                  import sys, urllib.request
+                  try:
+                      urllib.request.urlopen('http://127.0.0.1:8642/health', timeout=3).close()
+                  except OSError:
+                      sys.exit(1)
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            limits:
+              memory: 8Gi
+            requests:
+              cpu: "1"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: false
+          volumeMounts:
+            - mountPath: /run
+              name: runtime
+              subPath: private
+            - mountPath: /opt/data
+              name: state
+              subPath: hermes-home
+            - mountPath: /workspace
+              name: workspace
+            - mountPath: /tmp
+              name: tmp
+          workingDir: /workspace
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      enableServiceLinks: false
+      initContainers:
+        - args:
+            - |
+              # s6 needs an owned /run. Clear the setgid bit inherited from fsGroup.
+              umask 077
+              mkdir -p /mnt/private
+              chmod 00700 /mnt/private
+              test "$(stat -c '%u:%g:%a' /mnt/private)" = '10000:10000:700'
+          command:
+            - /bin/sh
+            - -ec
+          image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
+          name: prepare-run
+          resources:
+            limits:
+              memory: 8Gi
+            requests:
+              cpu: "1"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /mnt
+              name: runtime
+        - args:
+            - |
+              # Never bootstrap an empty profile over an unprepared or partial restore.
+              test "$(stat -c '%u:%g:%a' /opt/data)" = '10000:10000:700' || {
+                echo 'Expected state/hermes-home owned by 10000:10000 with mode 0700; check the offline restore' >&2
+                exit 1
+              }
+              for file in config.yaml auth.json state.db; do
+                if [ ! -f "/opt/data/$file" ] || [ -L "/opt/data/$file" ] || [ ! -s "/opt/data/$file" ]; then
+                  echo "Missing or unsafe $file in state/hermes-home; check the offline restore" >&2
+                  exit 1
+                fi
+              done
+              test "$(stat -c '%u:%a' /opt/data/auth.json)" = '10000:600' || {
+                echo 'Expected auth.json owned by 10000 with mode 0600; check the offline restore' >&2
+                exit 1
+              }
+              # v1.0.6 stage2 tries to switch groups even when already running as hermes.
+              py=/opt/hermes/.venv/bin/python
+              backend=$("$py" -c 'from pathlib import Path; from hermes_cli.env_loader import selected_config_backend_name; print(selected_config_backend_name(Path("/opt/data")))')
+              case "$backend" in file|remote) ;; *) echo "Unsupported config backend" >&2; exit 1 ;; esac
+              if [ "$backend" = file ] && [ -f "$HERMES_HOME/config.yaml" ]; then
+                "$py" scripts/docker_config_migrate.py
+              fi
+              "$py" -c 'from pathlib import Path; from pm.recovery import refresh_dependencies; print("dependency refresh", refresh_dependencies(Path("/opt/hermes")))'
+              if [ "$backend" = file ]; then
+                # Exit 4 means fetching is disabled by policy, not an install failure.
+                "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
+              fi
+          command:
+            - /bin/sh
+            - -ec
+          env:
+            - name: HOME
+              value: /opt/data
+            - name: HERMES_HOME
+              value: /opt/data
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: HERMES_DISABLE_LAZY_INSTALLS
+              value: "1"
+          image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
+          name: preflight
+          resources:
+            limits:
+              memory: 8Gi
+            requests:
+              cpu: "1"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /opt/data
+              name: state
+              subPath: hermes-home
+            - mountPath: /tmp
+              name: tmp
+          workingDir: /opt/hermes
+      runtimeClassName: kata
+      securityContext:
+        fsGroup: 10000
+        fsGroupChangePolicy: OnRootMismatch
+        runAsGroup: 10000
+        runAsNonRoot: true
+        runAsUser: 10000
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 60
+      volumes:
+        - emptyDir: {}
+          name: runtime
+        - name: state
+          persistentVolumeClaim:
+            claimName: state
+        - name: workspace
+          persistentVolumeClaim:
+            claimName: workspace
+        - emptyDir: {}
+          name: tmp
+  service: false
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: hermes-gateway
+  namespace: hermes-default
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: chatgpt.com
+              - matchName: auth.openai.com
+              - matchName: api.firecrawl.dev
+              - matchName: api.github.com
+              - matchName: github.com
+              - matchName: raw.githubusercontent.com
+              - matchName: codeload.github.com
+              - matchName: release-assets.githubusercontent.com
+              - matchName: pypi.org
+              - matchName: files.pythonhosted.org
+              - matchName: hindsight.apps.homeops.wahner.dev
+    - toFQDNs:
+        - matchName: chatgpt.com
+        - matchName: auth.openai.com
+        - matchName: api.firecrawl.dev
+        - matchName: api.github.com
+        - matchName: github.com
+        - matchName: raw.githubusercontent.com
+        - matchName: codeload.github.com
+        - matchName: release-assets.githubusercontent.com
+        - matchName: pypi.org
+        - matchName: files.pythonhosted.org
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - chatgpt.com
+            - auth.openai.com
+            - api.firecrawl.dev
+            - api.github.com
+            - github.com
+            - raw.githubusercontent.com
+            - codeload.github.com
+            - release-assets.githubusercontent.com
+            - pypi.org
+            - files.pythonhosted.org
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/component: proxy
+            gateway.envoyproxy.io/owning-gateway-name: homelab
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+          serverNames:
+            - hindsight.apps.homeops.wahner.dev
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: hermes-default
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: hermes-eso-check
+  namespace: hermes-default
+spec:
+  data:
+    - remoteRef:
+        key: Hermes/default/HERMES_ESO_CHECK
+      secretKey: HERMES_ESO_CHECK
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: hermes-eso-check
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: hermes-runtime
+  namespace: hermes-default
+spec:
+  data:
+    - remoteRef:
+        key: Hermes/default/FIRECRAWL_API_KEY
+      secretKey: FIRECRAWL_API_KEY
+    - remoteRef:
+        key: Hindsight/HINDSIGHT_API_KEY
+      secretKey: HINDSIGHT_API_KEY
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: hermes-runtime
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  name: deny-all
+  namespace: hermes-default
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
