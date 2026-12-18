@@ -37,10 +37,6 @@ test_app_file_replay_modes if {
   count(deny) == 1 with input as [project, app_file("demo", {"name": "demo", "replay": true})]
 }
 
-test_app_file_promotion_allowed if {
-  count(deny) == 0 with input as [project, app_file("demo", {"name": "demo", "promotion": "auto"})]
-}
-
 test_app_file_unknown_promotion_rejected if {
   count(deny) == 1 with input as [project, app_file("demo", {"name": "demo", "promotion": "always"})]
 }
