@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "cc476d93615b80ce2ddba4d32b0fe67c0da5b66f",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-18T18:21:45Z",
-  "subject": "chore(deps): Update ghcr.io/jdx/mise Docker tag to v2026.12.12"
+  "drySha": "1871f59d8240085649ac0e87222ec4163b128457",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-18T18:53:40Z",
+  "subject": "feat(iron-proxy): roll updates across two replicas",
+  "body": "Prefer separate nodes and allow one extra Pod during rollout so the deployment can keep both replicas available.\n"
 }
