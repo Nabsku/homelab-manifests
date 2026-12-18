@@ -6,6 +6,7 @@ resources:
   - cilium-network-policy.yaml
   - external-secret.yaml
   - runtime-secret.yaml
+  - telegram-secret.yaml
   - workspace.yaml
   - state.yaml
   - sandbox.yaml
