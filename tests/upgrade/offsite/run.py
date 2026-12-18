@@ -1,4 +1,4 @@
-"""Replay a Paperless image upgrade in a disposable Hetzner project."""
+"""Replay an enrolled image upgrade in a disposable Hetzner project."""
 
 import base64
 import ipaddress
@@ -268,24 +268,25 @@ def verify(firewall_id, cilium):
     return server["name"], ip
 
 
-def paperless(node, ip):
+def replay(node, ip, app, images):
     # Chainsaw and its subprocesses need the same endpoint and TLS name as kubectl.
     config = json.loads(read("kubectl", "--kubeconfig=remote", "config", "view", "--minify", "--raw", "-o", "json"))
     cluster, = config["clusters"]
     cluster["cluster"].update({"server": f"https://{ip}:6443", "tls-server-name": API})
     kubeconfig = Path.cwd() / "remote"
     kubeconfig.write_text(json.dumps(config))
-    env = {**os.environ, "KUBECONFIG": str(kubeconfig)}
-    run("bash", HERE / "storage.sh", node, env=env)
-    run("bash", "tests/upgrade/run.sh", os.environ["BASE"], os.environ["CANDIDATE"], "apps/paperless", "rendered",
+    env = {**os.environ, **images, "KUBECONFIG": str(kubeconfig)}
+    if app == "apps/paperless":
+        run("bash", HERE / "storage.sh", node, env=env)
+    run("bash", "tests/upgrade/run.sh", os.environ["BASE"], os.environ["CANDIDATE"], app, "rendered",
         kubeconfig, cwd=ROOT, env=env)
 
 
 def main():
-    images = select(os.environ["BASE"], os.environ["CANDIDATE"], os.environ["GITHUB_SHA"])
-    if not images:
-        raise SystemExit("Expected a Paperless image-only promotion before provisioning")
-    os.environ["BASE_IMAGE"], os.environ["CANDIDATE_IMAGE"] = images
+    selection = select()
+    if not selection:
+        raise SystemExit("Expected an enrolled image-only promotion before provisioning")
+    app, images = selection
     budget = RUN_BUDGET + REPLAY_BUDGET
 
     def deadline_expired(signum, frame):
@@ -316,7 +317,7 @@ def main():
         run("kubectl", "create", "secret", "generic", "proof-cloud",
             "--from-file=token=/dev/stdin", data=TOKEN.encode())
         node, ip = verify(firewall_id, cilium)
-        paperless(node, ip)
+        replay(node, ip, app, images)
 
 
 if __name__ == "__main__":
