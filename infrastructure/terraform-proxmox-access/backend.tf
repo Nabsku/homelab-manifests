@@ -1,14 +1,11 @@
-# State lives in Backblaze B2, encrypted by OpenTofu before upload. B2 holds only
-# ciphertext; the passphrase comes from Infisical through TF_VAR_proxmox_access_state_passphrase.
-# B2 rejects the conditional writes that use_lockfile needs (HTTP 501), so this
-# state is not locked: run one plan or apply for this root at a time.
+# The runner can delete the lockfile but not the state object.
 terraform {
   backend "s3" {
-    bucket       = "nb-tofu-state"
+    bucket       = "nb-tofu-state-proxmox-access-par"
     key          = "homelab-proxmox-access/terraform.tfstate"
-    region       = "us-east-005"
-    endpoints    = { s3 = "https://s3.us-east-005.backblazeb2.com" }
-    use_lockfile = false
+    region       = "fr-par"
+    endpoints    = { s3 = "https://s3.fr-par.scw.cloud" }
+    use_lockfile = true
 
     skip_credentials_validation = true
     skip_metadata_api_check     = true
