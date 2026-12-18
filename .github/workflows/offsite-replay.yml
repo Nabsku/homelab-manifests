@@ -39,8 +39,8 @@ jobs:
     name: ${{ needs.select.outputs.app }} on Talos (advisory)
     needs: select
     if: needs.select.outputs.eligible == 'true'
-    environment: paperless-offsite
-    concurrency: paperless-offsite
+    environment: offsite-replay
+    concurrency: offsite-replay
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
