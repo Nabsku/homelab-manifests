@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5c0e0d68379089146ebe50144e83de6db271e566",
+  "drySha": "4e812f3735b2b0b5f69a4cb02cc6efc5fec7898a",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T09:38:27Z",
-  "subject": "feat(hermes-default): restrict gateway credentials and egress"
+  "date": "2026-12-18T09:12:50Z",
+  "subject": "feat(hermes-default): restrict ESO to the Infisical test key"
 }
