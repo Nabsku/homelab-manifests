@@ -56,6 +56,14 @@ def check_empty():
             raise RuntimeError(f"Expected empty staging project: found {len(items)} {kind} entries")
 
 
+def volume_detached(volume_id, name):
+    volume = json.loads(cloud("volume", "describe", str(volume_id), "-o", "json"))
+    if (volume["id"] != volume_id or volume["name"] != name
+            or volume["labels"].get("lab-run") != name):
+        raise RuntimeError(f"Ownership mismatch: volume {volume_id}")
+    return volume["server"] is None
+
+
 def cleanup_cloud(name):
     print(f"Checking resources for {name}", flush=True)
     owner = f"lab-run={name}"
@@ -67,8 +75,9 @@ def cleanup_cloud(name):
             key, value = selector.split("=")
             if item["labels"].get(key) != value:
                 raise RuntimeError(f"Ownership mismatch: {kind} {item['id']}")
-            if kind == "volume" and (item["name"] != name or item["server"] is not None):
-                raise RuntimeError(f"Expected detached volume named {name}, got volume {item['id']}")
+            if kind == "volume":
+                # The server can disappear before Hetzner finishes detaching its disk.
+                until(f"volume {item['id']} detachment", lambda: volume_detached(item["id"], name))
             print(f"Removing {kind} {item['id']}", flush=True)
             cloud(kind, "delete", str(item["id"]))
     # Hetzner releases auto-delete addresses after deleting their server.
