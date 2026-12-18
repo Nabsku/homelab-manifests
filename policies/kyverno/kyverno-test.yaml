@@ -18,6 +18,7 @@ resources:
   - ../../apps/hermes-default/external-secret.yaml
   - ../../apps/hermes-default/runtime-secret.yaml
   - ../../apps/hermes-default/telegram-secret.yaml
+  - ../../apps/hermes-default/mail-secret.yaml
   - hermes-access.yaml
   - ../../apps/hindsight/external-secret.yaml
   - ../../platform/chaski/httproute.yaml
@@ -105,7 +106,7 @@ results:
   - policy: hermes-external-secrets
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [hermes-runtime, hermes-telegram]
+    resources: [hermes-runtime, hermes-telegram, hermes-mail]
     result: pass
   - policy: protect-hermes-keys
     isValidatingPolicy: true

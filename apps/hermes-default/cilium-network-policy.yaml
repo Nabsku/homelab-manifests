@@ -18,6 +18,9 @@ spec:
               protocol: ANY
           rules:
             dns:
+              - matchName: imap.web.de
+              - matchName: imap.gmx.net
+              - matchName: imap.mailbox.org
               - matchName: chatgpt.com
               - matchName: auth.openai.com
               - matchName: api.firecrawl.dev
@@ -30,6 +33,18 @@ spec:
               - matchName: pypi.org
               - matchName: files.pythonhosted.org
               - matchName: hindsight.apps.homeops.wahner.dev
+    - toFQDNs:
+        - matchName: imap.web.de
+        - matchName: imap.gmx.net
+        - matchName: imap.mailbox.org
+      toPorts:
+        - ports:
+            - port: "993"
+              protocol: TCP
+          serverNames:
+            - imap.web.de
+            - imap.gmx.net
+            - imap.mailbox.org
     - toFQDNs:
         - matchName: chatgpt.com
         - matchName: auth.openai.com

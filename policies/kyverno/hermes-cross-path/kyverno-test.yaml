@@ -7,9 +7,10 @@ policies:
 resources:
   - external-secret.yaml
   - runtime.yaml
+  - mail.yaml
 results:
   - policy: hermes-external-secrets
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [hermes-eso-check, hermes-runtime]
+    resources: [hermes-eso-check, hermes-runtime, hermes-mail]
     result: fail

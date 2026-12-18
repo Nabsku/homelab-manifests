@@ -52,6 +52,39 @@ spec:
           volumeMounts:
             - name: runtime
               mountPath: /mnt
+        - name: prepare-tools
+          image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
+          workingDir: /tools
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              test "$(uname -m)" = x86_64
+              fetch() {
+                curl -fsSL --proto '=https' --retry 3 --connect-timeout 10 --max-time 120 -o archive.tgz "$1"
+                printf '%s  archive.tgz\n' "$2" | sha256sum -c -
+                tar -xOzf archive.tgz "$3" > tool.tmp
+                mv -f tool.tmp "${3##*/}"
+                chmod 0555 "${3##*/}"
+                rm archive.tgz
+              }
+              fetch https://github.com/pimalaya/himalaya/releases/download/v3.0.0/himalaya.x86_64-linux.tgz \
+                508514408465f03578b36d2c57e7ad5bbcfd023193931d7524a3a36664a2128b himalaya
+              fetch https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz \
+                09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e gh_2.108.0_linux_amd64/bin/gh
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "1"
+              memory: 2Gi
+            limits:
+              memory: 8Gi
+          volumeMounts:
+            - name: tools
+              mountPath: /tools
         - name: preflight
           image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
           workingDir: /opt/hermes
@@ -118,6 +151,10 @@ spec:
           args: ["sleep", "infinity"]
           workingDir: /workspace
           env:
+            - name: HERMES_TIMEZONE
+              value: Europe/Berlin
+            - name: TZ
+              value: Europe/Berlin
             - name: FIRECRAWL_API_KEY
               valueFrom:
                 secretKeyRef:
@@ -181,6 +218,20 @@ spec:
             limits:
               memory: 8Gi
           volumeMounts:
+            - name: mail-config
+              mountPath: /opt/data/.config/himalaya
+              readOnly: true
+            - name: mail-passwords
+              mountPath: /etc/hermes-mail
+              readOnly: true
+            - name: tools
+              mountPath: /usr/local/bin/himalaya
+              subPath: himalaya
+              readOnly: true
+            - name: tools
+              mountPath: /usr/local/bin/gh
+              subPath: gh
+              readOnly: true
             - name: runtime
               mountPath: /run
               subPath: private
@@ -192,6 +243,26 @@ spec:
             - name: tmp
               mountPath: /tmp
       volumes:
+        - name: mail-config
+          secret:
+            secretName: hermes-mail
+            defaultMode: 288
+            items:
+              - key: config.toml
+                path: config.toml
+        - name: mail-passwords
+          secret:
+            secretName: hermes-mail
+            defaultMode: 288
+            items:
+              - key: webde
+                path: webde
+              - key: gmx
+                path: gmx
+              - key: wahnerdev
+                path: wahnerdev
+        - name: tools
+          emptyDir: {}
         - name: runtime
           emptyDir: {}
         - name: state
