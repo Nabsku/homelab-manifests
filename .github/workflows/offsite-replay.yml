@@ -17,28 +17,30 @@ jobs:
     if: >-
       !github.event.pull_request.draft &&
       github.event.pull_request.head.repo.full_name == github.repository &&
-      ((github.head_ref == 'environments/prod-next/apps/paperless' && vars.PAPERLESS_OFFSITE == 'true') ||
-       (github.head_ref == 'environments/prod-next/platform/cert-manager' && vars.CERT_MANAGER_OFFSITE == 'true'))
+      startsWith(github.head_ref, 'environments/prod-next/')
     runs-on: ubuntu-latest
     outputs:
       runner: ${{ steps.select.outputs.runner }}
-      eligible: ${{ steps.select.outputs.eligible }}
+      opt_in: ${{ steps.select.outputs.opt_in }}
       app: ${{ steps.select.outputs.app }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
           persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: yq
       - id: select
         run: |
           git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
           echo "runner=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-          python3 tests/upgrade/offsite/promotion.py >> "$GITHUB_OUTPUT"
+          mise exec -- python3 tests/upgrade/offsite/promotion.py >> "$GITHUB_OUTPUT"
 
   replay:
     name: ${{ needs.select.outputs.app }} on Talos (advisory)
     needs: select
-    if: needs.select.outputs.eligible == 'true'
+    if: needs.select.outputs.opt_in != '' && vars[needs.select.outputs.opt_in] == 'true'
     environment: offsite-replay
     concurrency: offsite-replay
     runs-on: ubuntu-24.04
