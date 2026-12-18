@@ -30,6 +30,13 @@ test_app_file_unknown_field_rejected if {
   count(deny) == 1 with input as [project, app_file("demo", {"name": "demo", "namespace": "other"})]
 }
 
+test_app_file_replay_modes if {
+  every mode in {"local", "offsite"} {
+    count(deny) == 0 with input as [project, app_file("demo", {"name": "demo", "replay": mode})]
+  }
+  count(deny) == 1 with input as [project, app_file("demo", {"name": "demo", "replay": true})]
+}
+
 test_app_file_promotion_allowed if {
   count(deny) == 0 with input as [project, app_file("demo", {"name": "demo", "promotion": "auto"})]
 }

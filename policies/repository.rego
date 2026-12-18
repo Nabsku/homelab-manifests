@@ -56,8 +56,15 @@ deny contains message if {
 deny contains message if {
   some document in app_files
   some key in object.keys(document.contents)
-  not key in {"name", "promotion", "metadata", "spec"}
-  message := sprintf("%s: unknown field %q; app.yaml holds name, promotion, metadata and spec", [document.path, key])
+  not key in {"name", "promotion", "replay", "metadata", "spec"}
+  message := sprintf("%s: unknown app.yaml field %q", [document.path, key])
+}
+
+deny contains message if {
+  some document in app_files
+  replay := document.contents.replay
+  not replay in {"local", "offsite"}
+  message := sprintf("%s: replay must be local or offsite, not %v", [document.path, replay])
 }
 
 deny contains message if {
