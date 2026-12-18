@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "4e812f3735b2b0b5f69a4cb02cc6efc5fec7898a",
+  "drySha": "9e0fcaaf92a0cd32ca264b361f206cda7cace550",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T09:12:50Z",
-  "subject": "feat(hermes-default): restrict ESO to the Infisical test key"
+  "date": "2026-12-18T10:10:45Z",
+  "subject": "feat(hindsight): use GPT-6 Luna and define memory retention rules",
+  "body": "Guide extraction toward durable decisions and let it return no facts. Preserve scope and rationale when consolidating corrections.\n"
 }
