@@ -14,6 +14,7 @@ resources:
   - backup-object-store.yaml
   - database.yaml
   - extensions.yaml
+  - database-v2.yaml
   - scheduled-backup.yaml
   - codex-pvc.yaml
   - external-secret.yaml
@@ -26,7 +27,7 @@ resources:
   - reference-grant.yaml
 patches:
   # The upstream chart assumes an external password and builds a connection URL.
-  # Use CloudNativePG's encoded URI instead, without a second password secret.
+  # Use libpq credentials without interpolating the password into the new database URL.
   - target:
       kind: Deployment
       name: hindsight-api
@@ -44,8 +45,9 @@ patches:
                   - name: POSTGRES_PASSWORD
                     $patch: delete
                   - name: HINDSIGHT_API_DATABASE_URL
-                    value: null
+                    value: postgresql://hindsight@hindsight-db-rw.hindsight/hindsight_v2
+                  - name: PGPASSWORD
                     valueFrom:
                       secretKeyRef:
                         name: hindsight-db-app
-                        key: uri
+                        key: password
