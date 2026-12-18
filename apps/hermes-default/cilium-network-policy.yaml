@@ -33,6 +33,7 @@ spec:
               - matchName: pypi.org
               - matchName: files.pythonhosted.org
               - matchName: hindsight.apps.homeops.wahner.dev
+              - matchName: paperless.apps.homeops.wahner.dev
     - toFQDNs:
         - matchName: imap.web.de
         - matchName: imap.gmx.net
@@ -85,3 +86,4 @@ spec:
               protocol: TCP
           serverNames:
             - hindsight.apps.homeops.wahner.dev
+            - paperless.apps.homeops.wahner.dev
