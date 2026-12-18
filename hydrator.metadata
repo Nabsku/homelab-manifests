@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "a4fdffe297d63752ee265e1c07ea53991da93392",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-18T09:49:20Z",
-  "subject": "chore(deps): Update docker.io/cloudflare/cloudflared Docker tag to v2026.12.2"
+  "drySha": "5c0e0d68379089146ebe50144e83de6db271e566",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-18T09:38:27Z",
+  "subject": "feat(hermes-default): restrict gateway credentials and egress"
 }

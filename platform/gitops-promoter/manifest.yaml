@@ -11111,7 +11111,7 @@ spec:
       requeueDuration: 5m
   changeTransferPolicy:
     workQueue:
-      maxConcurrentReconciles: 10
+      maxConcurrentReconciles: 3
       rateLimiter:
         maxOf:
           - bucket:
