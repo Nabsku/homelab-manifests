@@ -2,7 +2,8 @@ dns:
   enabled: false
 proxy:
   http_listen: "127.0.0.1:8080"
-  https_listen: "127.0.0.1:8443"
+  https_listen: ":8443"
+  upstream_response_header_timeout: 90s
   tunnel_listen: "127.0.0.1:1080"
 tls:
   mode: mitm
@@ -17,6 +18,14 @@ transforms:
           methods: [CONNECT]
         - host: github.com
           paths: ["/*/*/info/refs", "/*/*/git-upload-pack", "/*/*/git-receive-pack"]
+        - host: api.firecrawl.dev
+          ports: [443]
+          methods: [POST]
+          paths: [/v2/search, /v2/scrape]
+        - host: hindsight.apps.homeops.wahner.dev
+          ports: [443]
+          methods: [POST]
+          paths: [/v1/default/banks/hermes-v2/memories, /v1/default/banks/hermes-v2/memories/recall]
   - name: secrets
     config:
       secrets:
@@ -26,8 +35,10 @@ transforms:
             formatter: 'Bearer {{ .Value }}'
           rules:
             - host: api.github.com
+              ports: [443]
               require_tls: true
             - host: uploads.github.com
+              ports: [443]
               require_tls: true
         - source: {type: env, var: PROXY_GITHUB_TOKEN}
           inject:
@@ -35,5 +46,26 @@ transforms:
             formatter: 'Basic {{ base64 "x-access-token:" .Value }}'
           rules:
             - host: github.com
+              ports: [443]
               require_tls: true
               paths: ["/*/*/info/refs", "/*/*/git-upload-pack", "/*/*/git-receive-pack"]
+        - source: {type: env, var: PROXY_FIRECRAWL}
+          inject:
+            header: Authorization
+            formatter: 'Bearer {{ .Value }}'
+          rules:
+            - host: api.firecrawl.dev
+              ports: [443]
+              methods: [POST]
+              paths: [/v2/search, /v2/scrape]
+              require_tls: true
+        - source: {type: env, var: PROXY_HINDSIGHT}
+          inject:
+            header: Authorization
+            formatter: 'Bearer {{ .Value }}'
+          rules:
+            - host: hindsight.apps.homeops.wahner.dev
+              ports: [443]
+              methods: [POST]
+              paths: [/v1/default/banks/hermes-v2/memories, /v1/default/banks/hermes-v2/memories/recall]
+              require_tls: true

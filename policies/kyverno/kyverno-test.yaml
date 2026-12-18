@@ -16,7 +16,7 @@ exceptions:
 resources:
   - resources.yaml
   - ../../apps/hermes-default/external-secret.yaml
-  - ../../apps/hermes-default/runtime-secret.yaml
+  - ../../apps/iron-proxy/api-secret.yaml
   - ../../apps/hermes-default/telegram-secret.yaml
   - ../../apps/hermes-default/mail-secret.yaml
   - hermes-access.yaml
@@ -108,7 +108,7 @@ results:
   - policy: hermes-external-secrets
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [hermes-runtime, hermes-telegram, hermes-mail, iron-credentials]
+    resources: [iron-apis, hermes-telegram, hermes-mail, iron-credentials]
     result: pass
   - policy: protect-hermes-keys
     isValidatingPolicy: true

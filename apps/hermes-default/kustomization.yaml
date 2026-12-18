@@ -5,7 +5,6 @@ resources:
   - network-policy.yaml
   - cilium-network-policy.yaml
   - external-secret.yaml
-  - runtime-secret.yaml
   - telegram-secret.yaml
   - mail-secret.yaml
   - workspace.yaml
@@ -18,5 +17,6 @@ configMapGenerator:
       - tools/mise.lock
       - tools/gh
       - tools/gitconfig
+      - tools/iron.yaml
     options:
       disableNameSuffixHash: true

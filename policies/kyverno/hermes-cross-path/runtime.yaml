@@ -21,4 +21,4 @@ spec:
         key: Hermes/default/FIRECRAWL_API_KEY
     - secretKey: HINDSIGHT_API_KEY
       remoteRef:
-        key: Hermes/default/FIRECRAWL_API_KEY
+        key: Hindsight/HINDSIGHT_API_KEY
