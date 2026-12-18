@@ -37,6 +37,20 @@ resource "scaleway_object_bucket" "state" {
     enabled = true
   }
 
+  lifecycle_rule {
+    id      = "expire-superseded-state-and-locks"
+    prefix  = "homelab-${each.key}/terraform.tfstate"
+    enabled = true
+
+    noncurrent_version_expiration {
+      noncurrent_days = 30
+    }
+
+    expiration {
+      expired_object_delete_marker = true
+    }
+  }
+
   lifecycle {
     prevent_destroy = true
   }
