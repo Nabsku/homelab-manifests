@@ -1,5 +1,5 @@
 global:
-  fullnameOverride: hermes-iron
+  fullnameOverride: iron-proxy
   createDefaultServiceAccount: false
 controllers:
   main:
@@ -71,10 +71,10 @@ persistence:
         readOnly: true
   issuer:
     type: secret
-    name: iron-credentials
+    name: iron-ca
     items:
-      - {key: signing.crt, path: signing.crt}
-      - {key: signing.key, path: signing.key}
+      - {key: tls.crt, path: signing.crt}
+      - {key: tls.key, path: signing.key}
     advancedMounts:
       main:
         iron:

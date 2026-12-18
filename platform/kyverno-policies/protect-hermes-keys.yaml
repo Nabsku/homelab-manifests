@@ -13,7 +13,7 @@ spec:
   failurePolicy: Fail
   matchConditions:
     - name: other-namespaces
-      expression: "!(request.namespace in ['hermes-default', 'hermes-iron'])"
+      expression: "!(request.namespace in ['hermes-default', 'iron-proxy'])"
     - name: shared-store
       expression: >-
         (has(object.spec.secretStoreRef) && object.spec.secretStoreRef.kind == 'ClusterSecretStore' &&

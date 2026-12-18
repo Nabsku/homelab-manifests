@@ -1,19 +1,22 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-namespace: hermes-iron
+namespace: iron-proxy
 helmCharts:
   - name: app-template
     repo: oci://ghcr.io/bjw-s-labs/helm
     version: 5.4.0
-    releaseName: hermes-iron
-    namespace: hermes-iron
+    releaseName: iron-proxy
+    namespace: iron-proxy
     valuesFile: values.yaml
     skipTests: true
 resources:
   - network-policy.yaml
   - cilium-network-policy.yaml
   - credentials.yaml
+  - bootstrap.yaml
+  - ca.yaml
+  - issuer.yaml
   - listener.yaml
 configMapGenerator:
   - name: iron-config
-    files: [proxy.yaml, envoy.yaml]
+    files: [proxy.yaml, envoy.yaml, listener-sds.yaml]

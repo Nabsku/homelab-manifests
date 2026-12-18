@@ -21,7 +21,7 @@ resources:
   - namespaces/github-runners.yaml
   - namespaces/grafana-operator.yaml
   - namespaces/hermes-default.yaml
-  - namespaces/hermes-iron.yaml
+  - namespaces/iron-proxy.yaml
   - namespaces/hindsight.yaml
   - namespaces/homepage.yaml
   - namespaces/jellystat.yaml
@@ -76,7 +76,7 @@ resources:
   - projects/grafana-operator.yaml
   - projects/grafana.yaml
   - projects/hermes-default.yaml
-  - projects/hermes-iron.yaml
+  - projects/iron-proxy.yaml
   - projects/hindsight.yaml
   - projects/homelab-etcd-backup.yaml
   - projects/homepage.yaml

@@ -1,0 +1,24 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: iron-ca
+  namespace: iron-proxy
+  annotations:
+    argocd.argoproj.io/sync-wave: "-6"
+spec:
+  secretName: iron-ca
+  isCA: true
+  commonName: Iron Proxy CA
+  duration: 43800h
+  renewBefore: 2160h
+  usages: [cert sign, crl sign, digital signature]
+  privateKey:
+    algorithm: RSA
+    size: 3072
+    encoding: PKCS8
+    # Clients pin the public CA. Change its key only with a coordinated trust update.
+    rotationPolicy: Never
+  issuerRef:
+    name: iron-bootstrap
+    kind: Issuer
+    group: cert-manager.io

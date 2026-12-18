@@ -21,8 +21,7 @@ resources:
   - ../../apps/hermes-default/mail-secret.yaml
   - hermes-access.yaml
   - ../../apps/hermes-default/trust.yaml
-  - ../../apps/hermes-iron/credentials.yaml
-  - ../../apps/hermes-iron/listener.yaml
+  - ../../apps/iron-proxy/credentials.yaml
   - iron-foreign.yaml
   - ../../apps/hindsight/external-secret.yaml
   - ../../platform/chaski/httproute.yaml
@@ -110,7 +109,7 @@ results:
   - policy: hermes-external-secrets
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [hermes-runtime, hermes-telegram, hermes-mail, iron-trust, iron-credentials, iron-listener]
+    resources: [hermes-runtime, hermes-telegram, hermes-mail, iron-trust, iron-credentials]
     result: pass
   - policy: protect-hermes-keys
     isValidatingPolicy: true

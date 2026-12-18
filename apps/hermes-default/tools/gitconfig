@@ -1,5 +1,5 @@
 [http "https://github.com/"]
-    proxy = https://hermes-iron.hermes-iron.svc.cluster.local:9443
+    proxy = https://iron-proxy.iron-proxy.svc.cluster.local:9443
     proxySSLCAInfo = /etc/iron/ca.crt
     sslCAInfo = /etc/iron/ca.crt
 [credential "https://github.com"]

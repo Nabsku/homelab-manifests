@@ -1,7 +1,7 @@
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
-  name: hermes-iron
+  name: iron-proxy
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "-2"
@@ -10,9 +10,13 @@ spec:
     - https://github.com/Nabsku/homelab-manifests.git
   destinations:
     - server: https://kubernetes.default.svc
-      namespace: hermes-iron
+      namespace: iron-proxy
   clusterResourceWhitelist: []
   namespaceResourceWhitelist:
+    - group: cert-manager.io
+      kind: Issuer
+    - group: cert-manager.io
+      kind: Certificate
     - group: ""
       kind: ConfigMap
     - group: ""
