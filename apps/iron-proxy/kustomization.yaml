@@ -13,6 +13,7 @@ resources:
   - network-policy.yaml
   - cilium-network-policy.yaml
   - credentials.yaml
+  - api-secret.yaml
   - bootstrap.yaml
   - ca.yaml
   - issuer.yaml

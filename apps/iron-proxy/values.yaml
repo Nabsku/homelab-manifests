@@ -39,6 +39,16 @@ controllers:
         env:
           IRON_METRICS_LISTEN: 127.0.0.1:9090
           IRON_LOG_LEVEL: warn
+          PROXY_FIRECRAWL:
+            valueFrom:
+              secretKeyRef:
+                name: iron-apis
+                key: FIRECRAWL_API_KEY
+          PROXY_HINDSIGHT:
+            valueFrom:
+              secretKeyRef:
+                name: iron-apis
+                key: HINDSIGHT_API_KEY
           PROXY_GITHUB_TOKEN:
             valueFrom:
               secretKeyRef:
@@ -69,6 +79,9 @@ service:
     controller: main
     type: ClusterIP
     ports:
+      api:
+        port: 8443
+        targetPort: 8443
       https:
         port: 9443
         targetPort: 9443

@@ -24,7 +24,6 @@ spec:
               - matchName: imap.mailbox.org
               - matchName: chatgpt.com
               - matchName: auth.openai.com
-              - matchName: api.firecrawl.dev
               - matchName: api.telegram.org
               - matchName: api.github.com
               - matchName: github.com
@@ -33,7 +32,6 @@ spec:
               - matchName: release-assets.githubusercontent.com
               - matchName: pypi.org
               - matchName: files.pythonhosted.org
-              - matchName: hindsight.apps.homeops.wahner.dev
               - matchName: paperless.apps.homeops.wahner.dev
     - toFQDNs:
         - matchName: imap.web.de
@@ -50,7 +48,6 @@ spec:
     - toFQDNs:
         - matchName: chatgpt.com
         - matchName: auth.openai.com
-        - matchName: api.firecrawl.dev
         - matchName: api.telegram.org
         - matchName: api.github.com
         - matchName: github.com
@@ -66,7 +63,6 @@ spec:
           serverNames:
             - chatgpt.com
             - auth.openai.com
-            - api.firecrawl.dev
             - api.telegram.org
             - api.github.com
             - github.com
@@ -86,7 +82,6 @@ spec:
             - port: "10443"
               protocol: TCP
           serverNames:
-            - hindsight.apps.homeops.wahner.dev
             - paperless.apps.homeops.wahner.dev
     - toEndpoints:
         - matchLabels:
@@ -98,3 +93,9 @@ spec:
               protocol: TCP
           serverNames:
             - iron-proxy.iron-proxy.svc.cluster.local
+        - ports:
+            - port: "8443"
+              protocol: TCP
+          serverNames:
+            - api.firecrawl.dev
+            - hindsight.apps.homeops.wahner.dev

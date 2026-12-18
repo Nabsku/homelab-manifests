@@ -38,6 +38,13 @@ spec:
               mkdir -p /mnt/private
               chmod 00700 /mnt/private
               test "$(stat -c '%u:%g:%a' /mnt/private)" = '10000:10000:700'
+              # Only the SDK and nest-asyncio are missing from the base image.
+              cd /opt/hermes
+              set -- /opt/hermes/tools/uv-*/uv
+              "$1" export --offline --no-cache --frozen --extra firecrawl --no-dev --no-emit-project > /tmp/locked.txt
+              awk '/^[^ ]/ {keep = /^(firecrawl-py|nest-asyncio)==/} keep && !/^[ ]*#/ {print}' /tmp/locked.txt > /tmp/web.txt
+              "$1" pip install --link-mode=copy --no-cache --only-binary=:all: --require-hashes --no-deps --target /sdk -r /tmp/web.txt
+              PYTHONPATH=/sdk /opt/hermes/.venv/bin/python -P -B -c 'from firecrawl import Firecrawl'
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -52,6 +59,10 @@ spec:
           volumeMounts:
             - name: runtime
               mountPath: /mnt
+            - name: tools-tmp
+              mountPath: /tmp
+            - name: web-sdk
+              mountPath: /sdk
         - name: prepare-tools
           image: ghcr.io/jdx/mise:2026.12.12-debian@sha256:44531e138b3c556f0b1c6cc1b1e7da4796b1f77baab96b25dcf947afe74fbe6d
           workingDir: /config
@@ -147,6 +158,24 @@ spec:
               subPath: hermes-home
             - name: tmp
               mountPath: /tmp
+        - name: iron-client
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:16e0d4dac937ffa34103aa6ba1013dc2030b9de2a249273c8d23c7c5c2989664
+          restartPolicy: Always
+          args: ["-c", /config/iron.yaml, "--concurrency", "1"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: {cpu: 10m, memory: 48Mi}
+          volumeMounts:
+            - name: tools-config
+              mountPath: /config
+              readOnly: true
+            - name: iron-trust
+              mountPath: /etc/iron
+              readOnly: true
       containers:
         - name: gateway
           image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
@@ -158,20 +187,16 @@ spec:
               value: Europe/Berlin
             - name: TZ
               value: Europe/Berlin
+            - name: PYTHONPATH
+              value: /opt/web-sdk
             - name: FIRECRAWL_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: hermes-runtime
-                  key: FIRECRAWL_API_KEY
-                  optional: false
+              value: placeholder
+            - name: FIRECRAWL_API_URL
+              value: http://127.0.0.1:18080
             - name: HINDSIGHT_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: hermes-runtime
-                  key: HINDSIGHT_API_KEY
-                  optional: false
+              value: placeholder
             - name: HINDSIGHT_API_URL
-              value: https://hindsight.apps.homeops.wahner.dev
+              value: http://127.0.0.1:18080
             - name: HINDSIGHT_MODE
               value: local_external
             - name: HINDSIGHT_BANK_ID
@@ -221,6 +246,9 @@ spec:
             limits:
               memory: 8Gi
           volumeMounts:
+            - name: web-sdk
+              mountPath: /opt/web-sdk
+              readOnly: true
             - name: github-tools
               mountPath: /usr/local/bin/gh
               subPath: gh
@@ -257,6 +285,8 @@ spec:
             - name: tmp
               mountPath: /tmp
       volumes:
+        - name: web-sdk
+          emptyDir: {}
         - name: github-tools
           configMap:
             name: hermes-tools
