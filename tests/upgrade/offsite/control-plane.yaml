@@ -1,0 +1,39 @@
+apiVersion: controlplane.cluster.x-k8s.io/v1alpha3
+kind: TalosControlPlane
+metadata:
+  name: RUN_NAME
+spec:
+  version: v1.37.4
+  replicas: 1
+  infrastructureTemplate:
+    kind: HCloudMachineTemplate
+    apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+    name: RUN_NAME
+    namespace: default
+  controlPlaneConfig:
+    controlplane:
+      generateType: controlplane
+      talosVersion: v1.14.8
+      strategicPatches:
+        # Cilium supplies both the CNI and Kubernetes Service routing.
+        - |
+          apiVersion: v1alpha1
+          kind: KubeFlannelCNIConfig
+          $patch: delete
+        - |
+          apiVersion: v1alpha1
+          kind: KubeProxyConfig
+          enabled: false
+        # Keep the generated node labels, but allow ordinary workloads.
+        - |
+          apiVersion: v1alpha1
+          kind: KubeNodeConfig
+          taints:
+            $patch: delete
+        # The management cluster resolves this name through the EndpointSlice.
+        - |
+          apiVersion: v1alpha1
+          kind: StaticHostConfig
+          name: 127.0.0.1
+          hostnames:
+            - proof-api.default.svc.cluster.local
