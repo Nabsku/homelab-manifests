@@ -107,7 +107,13 @@ the Deployment container named after the app may change image, within the
 same repository. cert-manager uses a separate check for its coordinated pins.
 
 The disposable Talos node runs Cilium and the same rendered replay.
-Paperless uses local volumes and checks both image references, the replacement
+If the baseline declares a PVC or a CloudNativePG cluster with storage,
+the runner attaches a raw Hetzner volume and installs Longhorn from the
+trusted checkout. The replay's `standard` class uses the V2 engine with one
+replica and no backup target. Teardown removes the node before deleting
+the detached volume. This tests persistence across upgrades, not failover.
+
+Paperless checks both image references, the replacement
 pod, volume identities and a synthetic document. For cert-manager, the
 controller image must change. The replay verifies that a self-signed
 certificate survives the upgrade and a second certificate can be issued.

@@ -62,11 +62,13 @@ def cleanup_cloud(name):
     # Keep the firewall and expiry marker until their dependants are gone.
     # On a partial failure the next sweep must still discover the run.
     for kind, selector in (("server", f"caph-cluster-{name}=owned"), ("server", owner),
-                           ("image", owner), ("firewall", owner), ("ssh-key", owner)):
+                           ("volume", owner), ("image", owner), ("firewall", owner), ("ssh-key", owner)):
         for item in resources(kind, "--selector", selector):
             key, value = selector.split("=")
             if item["labels"].get(key) != value:
                 raise RuntimeError(f"Ownership mismatch: {kind} {item['id']}")
+            if kind == "volume" and (item["name"] != name or item["server"] is not None):
+                raise RuntimeError(f"Expected detached volume named {name}, got volume {item['id']}")
             print(f"Removing {kind} {item['id']}", flush=True)
             cloud(kind, "delete", str(item["id"]))
     # Hetzner releases auto-delete addresses after deleting their server.
@@ -151,7 +153,7 @@ def cilium_bootstrap():
     return read("kubectl", "kustomize", directory)
 
 
-def management():
+def management(storage):
     run("kind", "create", "cluster", "--name", NAME, "--kubeconfig", os.environ["KUBECONFIG"])
     if read("kubectl", "config", "current-context").strip().decode() != f"kind-{NAME}":
         raise RuntimeError("Unexpected management context")
@@ -164,6 +166,15 @@ def management():
                  "control-plane.yaml", "cluster.yaml")
     manifest = "---\n".join((HERE / file).read_text() for file in resources)
     manifest = manifest.replace("RUN_NAME", NAME).encode()
+    if storage:
+        # Leave room for the two SPDK cores and huge pages alongside the app.
+        manifest = read("yq", """
+            (select(.kind == "HCloudMachineTemplate").spec.template.spec.type) = "cx43" |
+            with(select(.kind == "TalosControlPlane").spec;
+              .version as $version |
+              .controlPlaneConfig.controlplane.strategicPatches +=
+                (load("longhorn.yaml") | map(sub("KUBE_VERSION", $version))))
+        """, "-", data=manifest, cwd=HERE)
 
     # One dry run can reach multiple webhooks before their providers start listening.
     webhooks = (
@@ -265,10 +276,10 @@ def verify(firewall_id, cilium):
         if any(TOKEN.encode() in base64.b64decode(value) for value in item.get("data", {}).values()):
             raise RuntimeError("Cloud credential found in workload cluster")
     print("Ordinary pod scheduled, DNS passed, no cloud token in workload Secrets", flush=True)
-    return server["name"], ip
+    return server, ip
 
 
-def replay(node, ip, app, images):
+def replay(server, ip, app, images, storage):
     # Chainsaw and its subprocesses need the same endpoint and TLS name as kubectl.
     config = json.loads(read("kubectl", "--kubeconfig=remote", "config", "view", "--minify", "--raw", "-o", "json"))
     cluster, = config["clusters"]
@@ -276,6 +287,17 @@ def replay(node, ip, app, images):
     kubeconfig = Path.cwd() / "remote"
     kubeconfig.write_text(json.dumps(config))
     env = {**os.environ, **images, "KUBECONFIG": str(kubeconfig)}
+    node = server["name"]
+    if storage:
+        # 25 GiB of claims plus Longhorn's 25% free-space reserve and disk metadata.
+        cloud("volume", "create", "--name", NAME, "--label", OWNER, "--size", "40",
+              "--server", str(server["id"]), "--automount=false")
+        volume = json.loads(cloud("volume", "describe", NAME, "-o", "json"))
+        device = f"/dev/disk/by-id/scsi-0HC_Volume_{volume['id']}"
+        if (volume["labels"].get("lab-run") != NAME or volume["server"] != server["id"]
+                or volume["linux_device"] != device):
+            raise RuntimeError("Unexpected staging volume ownership, attachment or device")
+        run("bash", HERE / "longhorn.sh", node, device, env=env)
     prepare = HERE / Path(app).name / "prepare.sh"
     if prepare.is_file():
         run("bash", prepare, node, env=env)
@@ -288,6 +310,9 @@ def main():
     if not selection:
         raise SystemExit("Expected an enrolled image-only promotion before provisioning")
     app, images = selection
+    manifest = read("git", "show", f"{os.environ['BASE']}:{app}/manifest.yaml")
+    storage = bool(read("yq", "-N", 'select(.kind == "PersistentVolumeClaim" or '
+                        '(.kind == "Cluster" and .spec.storage != null)) | .kind', "-", data=manifest))
     budget = RUN_BUDGET + REPLAY_BUDGET
 
     def deadline_expired(signum, frame):
@@ -305,7 +330,7 @@ def main():
         cleanup.callback(cleanup_cloud, NAME)
         cleanup.callback(run, "kind", "delete", "cluster", "--name", NAME,
                          "--kubeconfig", os.environ["KUBECONFIG"])
-        manifest = management()
+        manifest = management(storage)
         cleanup.callback(run, "kubectl", "delete", "cluster", NAME, "--ignore-not-found", f"--timeout={WAIT}s")
         signal.signal(signal.SIGALRM, deadline_expired)
         signal.alarm(budget)
@@ -317,8 +342,8 @@ def main():
             raise RuntimeError("Workload secret propagation is not disabled")
         run("kubectl", "create", "secret", "generic", "proof-cloud",
             "--from-file=token=/dev/stdin", data=TOKEN.encode())
-        node, ip = verify(firewall_id, cilium)
-        replay(node, ip, app, images)
+        server, ip = verify(firewall_id, cilium)
+        replay(server, ip, app, images, storage)
 
 
 if __name__ == "__main__":

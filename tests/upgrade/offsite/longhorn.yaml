@@ -1,0 +1,33 @@
+# Match the worker mount, modules and 2 GiB of huge pages in infrastructure/terraform/talos.tf.
+# Talos 1.14 exposes extraMounts only on the legacy machine.kubelet field.
+- |
+  apiVersion: v1alpha1
+  kind: KubeletConfig
+  $patch: delete
+- |
+  machine:
+    kubelet:
+      image: ghcr.io/siderolabs/kubelet:KUBE_VERSION
+      defaultRuntimeSeccompProfileEnabled: true
+      extraMounts:
+        - destination: /var/lib/longhorn
+          source: /var/lib/longhorn
+          type: bind
+          options: [bind, rshared, rw]
+- |
+  apiVersion: v1alpha1
+  kind: SysctlConfig
+  params:
+    vm.nr_hugepages: "1024"
+- |
+  apiVersion: v1alpha1
+  kind: KernelModuleConfig
+  name: nvme_tcp
+- |
+  apiVersion: v1alpha1
+  kind: KernelModuleConfig
+  name: vfio_pci
+- |
+  apiVersion: v1alpha1
+  kind: KernelModuleConfig
+  name: uio_pci_generic
