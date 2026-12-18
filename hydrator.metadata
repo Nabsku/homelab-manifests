@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c693caf26e8d98841716bfdc058565890a7779d5",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T08:10:24Z",
-  "subject": "fix(hermes-default): run rootless preflight before s6 starts the gateway"
+  "drySha": "cc476d93615b80ce2ddba4d32b0fe67c0da5b66f",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-18T18:21:45Z",
+  "subject": "chore(deps): Update ghcr.io/jdx/mise Docker tag to v2026.12.12"
 }
