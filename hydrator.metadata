@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0b4e271e2a872578d04ad2ad7a39f0e3d1a25756",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-15T13:41:06Z",
-  "subject": "chore(sabnzbd): retire the unused downloads claim"
+  "drySha": "0e4364a0b324054bb1f86b78b868bbdb8876f444",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-18T08:33:37Z",
+  "subject": "chore(deps): Update docker.io/library/busybox:1.38.0 Docker digest to 850f8d5"
 }
