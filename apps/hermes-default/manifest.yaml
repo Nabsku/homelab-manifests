@@ -157,8 +157,6 @@ spec:
               value: Europe/Berlin
             - name: TZ
               value: Europe/Berlin
-            - name: PYTHONPATH
-              value: /opt/web-sdk
             - name: FIRECRAWL_API_KEY
               value: placeholder
             - name: FIRECRAWL_API_URL
@@ -191,7 +189,7 @@ spec:
               value: /workspace
             - name: TERMINAL_ENV
               value: local
-          image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
+          image: docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
           name: gateway
           readinessProbe:
             exec:
@@ -219,9 +217,6 @@ spec:
                 - ALL
             readOnlyRootFilesystem: false
           volumeMounts:
-            - mountPath: /opt/web-sdk
-              name: web-sdk
-              readOnly: true
             - mountPath: /usr/local/bin/gh
               name: github-tools
               readOnly: true
@@ -271,17 +266,10 @@ spec:
               mkdir -p /mnt/private
               chmod 00700 /mnt/private
               test "$(stat -c '%u:%g:%a' /mnt/private)" = '10000:10000:700'
-              # Only the SDK and nest-asyncio are missing from the base image.
-              cd /opt/hermes
-              set -- /opt/hermes/tools/uv-*/uv
-              "$1" export --offline --no-cache --frozen --extra firecrawl --no-dev --no-emit-project > /tmp/locked.txt
-              awk '/^[^ ]/ {keep = /^(firecrawl-py|nest-asyncio)==/} keep && !/^[ ]*#/ {print}' /tmp/locked.txt > /tmp/web.txt
-              "$1" pip install --link-mode=copy --no-cache --only-binary=:all: --require-hashes --no-deps --target /sdk -r /tmp/web.txt
-              PYTHONPATH=/sdk /opt/hermes/.venv/bin/python -P -B -c 'from firecrawl import Firecrawl'
           command:
             - /bin/sh
             - -ec
-          image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
+          image: docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
           name: prepare-run
           resources:
             limits:
@@ -298,10 +286,6 @@ spec:
           volumeMounts:
             - mountPath: /mnt
               name: runtime
-            - mountPath: /tmp
-              name: tools-tmp
-            - mountPath: /sdk
-              name: web-sdk
         - command:
             - mise
             - install
@@ -383,7 +367,7 @@ spec:
               value: "1"
             - name: HERMES_DISABLE_LAZY_INSTALLS
               value: "1"
-          image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
+          image: docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
           name: preflight
           resources:
             limits:
@@ -440,8 +424,6 @@ spec:
           type: RuntimeDefault
       terminationGracePeriodSeconds: 60
       volumes:
-        - emptyDir: {}
-          name: web-sdk
         - configMap:
             items:
               - key: gh
