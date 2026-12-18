@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "91d2a4b81101c0212e13822f2cb212bb425fc055",
+  "drySha": "3601c90243159637ed87e7556add35606ed4f29b",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T19:22:30Z",
-  "subject": "chore(iron-proxy): update Iron Proxy to 0.65.0"
+  "date": "2026-12-18T20:10:31Z",
+  "subject": "fix(hermes): use the bundled Firecrawl SDK in v1.0.7"
 }
