@@ -13,6 +13,7 @@ import sys
 import tempfile
 import time
 from contextlib import ExitStack
+from decimal import Decimal
 
 from promotion import select
 
@@ -46,6 +47,21 @@ def cloud(*args, data=None):
 
 def resources(kind, *flags):
     return json.loads(cloud(kind, "list", "-o", "json", *flags))
+
+
+def cheapest_available(catalog, preferred, alternative):
+    rates = {}
+    for server in catalog:
+        name = server["name"]
+        if name not in (preferred, alternative) or server["deprecated"]:
+            continue
+        if not any(loc["name"] == "fsn1" and loc["available"] for loc in server["locations"]):
+            continue
+        price, = (p for p in server["prices"] if p["location"] == "fsn1")
+        rates[name] = Decimal(price["price_hourly"]["net"])
+    if not rates:
+        raise RuntimeError(f"Neither {preferred} nor {alternative} available in fsn1; retry when capacity returns")
+    return min(rates, key=lambda name: (rates[name], name != preferred))
 
 
 def check_empty():
@@ -101,7 +117,7 @@ def firewall_rules(source, *ports):
                             source_ips=[f"{source}/32"]) for port in ports]).encode()
 
 
-def build_image(source, budget):
+def build_image(source, budget, builder_type):
     print("Preparing Talos snapshot", flush=True)
     run("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", NAME, "-f", "rescue")
     expires = int(time.time()) + budget + WAIT
@@ -110,7 +126,7 @@ def build_image(source, budget):
     cloud("firewall", "create", "--name", NAME, "--label", OWNER, "--rules-file", "-",
           data=firewall_rules(source, 22))
     builder = NAME + "-builder"
-    cloud("server", "create", "--name", builder, "--label", OWNER, "--type", "cx23",
+    cloud("server", "create", "--name", builder, "--label", OWNER, "--type", builder_type,
           "--location", "fsn1", "--image", "debian-13", "--ssh-key", NAME,
           "--firewall", NAME, "--start-after-create=false")
     firewall = json.loads(cloud("firewall", "describe", NAME, "-o", "json"))
@@ -162,7 +178,7 @@ def cilium_bootstrap():
     return read("kubectl", "kustomize", directory)
 
 
-def management(storage):
+def management(storage, node_type):
     run("kind", "create", "cluster", "--name", NAME, "--kubeconfig", os.environ["KUBECONFIG"])
     if read("kubectl", "config", "current-context").strip().decode() != f"kind-{NAME}":
         raise RuntimeError("Unexpected management context")
@@ -174,11 +190,9 @@ def management(storage):
     resources = ("service.yaml", "hetzner-cluster.yaml", "machine-template.yaml",
                  "control-plane.yaml", "cluster.yaml")
     manifest = "---\n".join((HERE / file).read_text() for file in resources)
-    manifest = manifest.replace("RUN_NAME", NAME).encode()
+    manifest = manifest.replace("RUN_NAME", NAME).replace("NODE_TYPE", node_type).encode()
     if storage:
-        # Leave room for the two SPDK cores and huge pages alongside the app.
         manifest = read("yq", """
-            (select(.kind == "HCloudMachineTemplate").spec.template.spec.type) = "cx43" |
             with(select(.kind == "TalosControlPlane").spec;
               .version as $version |
               .controlPlaneConfig.controlplane.strategicPatches +=
@@ -335,16 +349,22 @@ def main():
         os.chdir(work)
         os.environ["KUBECONFIG"] = str(Path(work) / "management")
         check_empty()
+        catalog = resources("server-type")
+        builder_type = cheapest_available(catalog, "cx23", "cpx22")
+        # Leave room for the two SPDK cores and huge pages alongside the app.
+        node_type = (cheapest_available(catalog, "cx43", "cpx42") if storage
+                     else cheapest_available(catalog, "cx33", "cpx32"))
+        print(f"Selected fsn1 builder: {builder_type}, Talos node: {node_type}", flush=True)
         cilium = cilium_bootstrap()
         cleanup.callback(cleanup_cloud, NAME)
         cleanup.callback(run, "kind", "delete", "cluster", "--name", NAME,
                          "--kubeconfig", os.environ["KUBECONFIG"])
-        manifest = management(storage)
+        manifest = management(storage, node_type)
         cleanup.callback(run, "kubectl", "delete", "cluster", NAME, "--ignore-not-found", f"--timeout={WAIT}s")
         signal.signal(signal.SIGALRM, deadline_expired)
         signal.alarm(budget)
         cleanup.callback(signal.alarm, 0)
-        firewall_id = build_image(source, budget)
+        firewall_id = build_image(source, budget, builder_type)
         run("kubectl", "create", "-f", "-", data=manifest)
         if read("kubectl", "get", "hetznercluster", NAME, "-o",
                 "jsonpath={.spec.skipCreatingHetznerSecretInWorkloadCluster}") != b"true":

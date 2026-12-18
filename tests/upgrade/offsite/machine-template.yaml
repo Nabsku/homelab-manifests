@@ -6,7 +6,7 @@ spec:
   template:
     spec:
       imageName: RUN_NAME
-      type: cx33
+      type: NODE_TYPE
       publicNetwork:
         enableIPv4: true
         enableIPv6: false
