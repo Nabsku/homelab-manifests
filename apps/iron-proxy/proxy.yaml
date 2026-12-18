@@ -26,6 +26,14 @@ transforms:
           ports: [443]
           methods: [POST]
           paths: [/v1/default/banks/hermes-v2/memories, /v1/default/banks/hermes-v2/memories/recall]
+        - host: paperless.apps.homeops.wahner.dev
+          ports: [443]
+          methods: [POST]
+          paths: [/api/documents/post_document/]
+        - host: paperless.apps.homeops.wahner.dev
+          ports: [443]
+          methods: [GET]
+          paths: [/api/tasks/]
   - name: secrets
     config:
       secrets:
@@ -58,6 +66,21 @@ transforms:
               ports: [443]
               methods: [POST]
               paths: [/v2/search, /v2/scrape]
+              require_tls: true
+        - source: {type: env, var: PROXY_PAPERLESS}
+          inject:
+            header: Authorization
+            formatter: 'Token {{ .Value }}'
+          rules:
+            - host: paperless.apps.homeops.wahner.dev
+              ports: [443]
+              methods: [POST]
+              paths: [/api/documents/post_document/]
+              require_tls: true
+            - host: paperless.apps.homeops.wahner.dev
+              ports: [443]
+              methods: [GET]
+              paths: [/api/tasks/]
               require_tls: true
         - source: {type: env, var: PROXY_HINDSIGHT}
           inject:

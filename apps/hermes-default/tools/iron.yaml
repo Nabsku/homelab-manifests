@@ -1,4 +1,4 @@
-# Both SDKs accept a base URL. Keep proxy settings and CA trust out of the gateway process.
+# Keep proxy settings and CA trust out of the gateway process.
 static_resources:
   listeners:
     - name: hermes-apis
@@ -16,6 +16,15 @@ static_resources:
                     - name: local
                       domains: ["127.0.0.1:18080"]
                       routes:
+                        - match: {path: /api/documents/post_document/}
+                          route: {cluster: iron, host_rewrite_literal: paperless.apps.homeops.wahner.dev, timeout: 90s}
+                        - match:
+                            path: /api/tasks/
+                            query_parameters:
+                              - name: task_id
+                                string_match:
+                                  safe_regex: {regex: '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}'}
+                          route: {cluster: iron, host_rewrite_literal: paperless.apps.homeops.wahner.dev, timeout: 30s}
                         - match: {prefix: /v2/}
                           route: {cluster: iron, host_rewrite_literal: api.firecrawl.dev, timeout: 90s}
                         - match: {prefix: /v1/default/banks/hermes-v2/}

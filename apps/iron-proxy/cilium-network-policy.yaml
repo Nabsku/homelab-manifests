@@ -32,6 +32,7 @@ spec:
           rules:
             dns:
               - matchName: hindsight.apps.homeops.wahner.dev
+              - matchName: paperless.apps.homeops.wahner.dev
               - matchName: api.firecrawl.dev
               - matchName: api.github.com
               - matchName: github.com
@@ -68,3 +69,4 @@ spec:
               protocol: TCP
           serverNames:
             - hindsight.apps.homeops.wahner.dev
+            - paperless.apps.homeops.wahner.dev
