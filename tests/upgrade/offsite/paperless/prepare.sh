@@ -6,7 +6,7 @@ node=$(kubectl get nodes -o json | jq -er '
 [[ $node == "$1" ]] || { echo "Unexpected storage node: $node" >&2; exit 1; }
 
 # Talos shares this subtree with the kubelet, including Paperless subPath mounts.
-image=$(yq -er '.spec.containers[0].image' "$(dirname "$0")/smoke.yaml")
+image=$(yq -er '.spec.containers[0].image' "$(dirname "$0")/../smoke.yaml")
 kubectl create -f - <<YAML
 apiVersion: v1
 kind: Pod

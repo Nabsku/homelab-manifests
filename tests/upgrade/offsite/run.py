@@ -276,8 +276,9 @@ def replay(node, ip, app, images):
     kubeconfig = Path.cwd() / "remote"
     kubeconfig.write_text(json.dumps(config))
     env = {**os.environ, **images, "KUBECONFIG": str(kubeconfig)}
-    if app == "apps/paperless":
-        run("bash", HERE / "storage.sh", node, env=env)
+    prepare = HERE / Path(app).name / "prepare.sh"
+    if prepare.is_file():
+        run("bash", prepare, node, env=env)
     run("bash", "tests/upgrade/run.sh", os.environ["BASE"], os.environ["CANDIDATE"], app, "rendered",
         kubeconfig, cwd=ROOT, env=env)
 

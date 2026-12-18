@@ -54,14 +54,18 @@ fi
 if [[ -n $app_path ]]; then
   echo "$app_path ($mode): $candidate"
   echo "path=$app_path" >> "$report/revisions.txt"
-  cp "$app_path"/{app,replay}.yaml "$report/"
+  cp "$app_path/app.yaml" "$report/"
   # Historical installs can predate app.yaml. Only a validated transition replaces it.
   if [[ $mode == source ]] && ! git diff --quiet "$baseline" "$candidate" -- "$app_path/app.yaml"; then
     git show "$candidate:$app_path/app.yaml" > "$report/app.yaml"
   fi
   overrides=$(yq '.spec.ignoreDifferences != null or .spec.syncPolicy != null' "$report/app.yaml")
   test_file=replay
-  args=(--values "$report/app.yaml" --values "$report/replay.yaml" --set-string "path=$app_path,namespace=$namespace")
+  args=(--values "$report/app.yaml" --set-string "path=$app_path,namespace=$namespace")
+  if [[ -f $app_path/replay.yaml ]]; then
+    cp "$app_path/replay.yaml" "$report/"
+    args+=(--values "$report/replay.yaml")
+  fi
 else
   baseline_image=$(controller_image "$baseline")
   candidate_image=$(controller_image "$candidate")
@@ -72,7 +76,7 @@ fi
 
 offsite=${5:-}
 if [[ -n $offsite ]]; then
-  [[ ( $app_path == apps/paperless || $app_path == platform/cert-manager ) &&
+  [[ -n $app_path && $(jq -r .replay <<<"$app") == offsite &&
      $mode == rendered && $offsite == /* && -s $offsite ]] ||
     { echo "Expected a disposable kubeconfig for an enrolled offsite replay" >&2; exit 1; }
   export REPLAY_REPORT="$report"
@@ -109,9 +113,9 @@ if [[ $app_path == apps/paperless ]]; then
 fi
 if [[ -n $app_path && -f tests/upgrade/checks/$component.sh ]]; then
   cp "tests/upgrade/checks/$component.sh" "$work/check.sh"
-  if [[ -n $offsite && $app_path == apps/paperless ]]; then
-    cat tests/upgrade/offsite/document.sh >> "$work/check.sh"
-  fi
+fi
+if [[ -n $offsite && -f tests/upgrade/offsite/$component/check.sh ]]; then
+  cp "tests/upgrade/offsite/$component/check.sh" "$work/check-offsite.sh"
 fi
 # Plain source installs need only Argo CD's render.
 if [[ -n $app_path && ( $mode == rendered || $overrides == true ) ]]; then

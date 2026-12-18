@@ -8,8 +8,11 @@ spec:
     assert: 3m
   steps:
     - name: baseline
+      bindings:
+        - {name: revision, value: ($values.baseline)}
+        - {name: image, value: ($values.baselineImage)}
       try:
-        - assert:
+        - assert: &synced
             resource:
               apiVersion: argoproj.io/v1alpha1
               kind: Application
@@ -18,22 +21,22 @@ spec:
                 namespace: argocd
               status:
                 sync:
-                  revision: ($values.baseline)
+                  revision: ($revision)
                   status: Synced
                 health:
                   status: Healthy
-        - assert:
+        - assert: &controller
             resource:
               apiVersion: v1
               kind: Pod
-              metadata: &pod
+              metadata:
                 name: argocd-application-controller-0
                 namespace: argocd
               spec:
                 containers:
                   - name: application-controller
-                    image: ($values.baselineImage)
-              status: &ready
+                    image: ($image)
+              status:
                 (conditions[?type == 'Ready'].status | [0]): "True"
     - name: reject-unrenderable-candidate
       try:
@@ -61,6 +64,9 @@ spec:
                   - type: ComparisonError
                     (contains(message, 'platform/nonexistent')): true
     - name: self-upgrade
+      bindings:
+        - {name: revision, value: ($values.candidate)}
+        - {name: image, value: ($values.candidateImage)}
       try:
         - patch:
             resource:
@@ -70,27 +76,8 @@ spec:
               spec:
                 source:
                   path: platform/argocd
-        - assert:
-            resource:
-              apiVersion: argoproj.io/v1alpha1
-              kind: Application
-              metadata: *app
-              status:
-                sync:
-                  revision: ($values.candidate)
-                  status: Synced
-                health:
-                  status: Healthy
-        - assert:
-            resource:
-              apiVersion: v1
-              kind: Pod
-              metadata: *pod
-              spec:
-                containers:
-                  - name: application-controller
-                    image: ($values.candidateImage)
-              status: *ready
+        - assert: *synced
+        - assert: *controller
     - name: reconcile-new-application
       try:
         # Sync just the namespace, not Homepage or any of its dependencies.
