@@ -29,7 +29,7 @@ spec:
       terminationGracePeriodSeconds: 60
       initContainers:
         - name: prepare-run
-          image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
+          image: docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
           command: ["/bin/sh", "-ec"]
           args:
             - |
@@ -38,13 +38,6 @@ spec:
               mkdir -p /mnt/private
               chmod 00700 /mnt/private
               test "$(stat -c '%u:%g:%a' /mnt/private)" = '10000:10000:700'
-              # Only the SDK and nest-asyncio are missing from the base image.
-              cd /opt/hermes
-              set -- /opt/hermes/tools/uv-*/uv
-              "$1" export --offline --no-cache --frozen --extra firecrawl --no-dev --no-emit-project > /tmp/locked.txt
-              awk '/^[^ ]/ {keep = /^(firecrawl-py|nest-asyncio)==/} keep && !/^[ ]*#/ {print}' /tmp/locked.txt > /tmp/web.txt
-              "$1" pip install --link-mode=copy --no-cache --only-binary=:all: --require-hashes --no-deps --target /sdk -r /tmp/web.txt
-              PYTHONPATH=/sdk /opt/hermes/.venv/bin/python -P -B -c 'from firecrawl import Firecrawl'
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -59,10 +52,6 @@ spec:
           volumeMounts:
             - name: runtime
               mountPath: /mnt
-            - name: tools-tmp
-              mountPath: /tmp
-            - name: web-sdk
-              mountPath: /sdk
         - name: prepare-tools
           image: ghcr.io/jdx/mise:2026.12.12-debian@sha256:44531e138b3c556f0b1c6cc1b1e7da4796b1f77baab96b25dcf947afe74fbe6d
           workingDir: /config
@@ -100,7 +89,7 @@ spec:
             - name: tools-tmp
               mountPath: /tmp
         - name: preflight
-          image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
+          image: docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
           workingDir: /opt/hermes
           command: ["/bin/sh", "-ec"]
           args:
@@ -178,7 +167,7 @@ spec:
               readOnly: true
       containers:
         - name: gateway
-          image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
+          image: docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
           # s6 supervises the gateway; persistent state controls subsequent starts.
           args: ["sleep", "infinity"]
           workingDir: /workspace
@@ -187,8 +176,6 @@ spec:
               value: Europe/Berlin
             - name: TZ
               value: Europe/Berlin
-            - name: PYTHONPATH
-              value: /opt/web-sdk
             - name: FIRECRAWL_API_KEY
               value: placeholder
             - name: FIRECRAWL_API_URL
@@ -246,9 +233,6 @@ spec:
             limits:
               memory: 8Gi
           volumeMounts:
-            - name: web-sdk
-              mountPath: /opt/web-sdk
-              readOnly: true
             - name: github-tools
               mountPath: /usr/local/bin/gh
               subPath: gh
@@ -285,8 +269,6 @@ spec:
             - name: tmp
               mountPath: /tmp
       volumes:
-        - name: web-sdk
-          emptyDir: {}
         - name: github-tools
           configMap:
             name: hermes-tools
