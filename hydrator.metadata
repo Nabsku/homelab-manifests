@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "ac9d888b01892ba2b2ac8bd850e0378eff70797b",
+  "drySha": "91d2a4b81101c0212e13822f2cb212bb425fc055",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T19:41:39Z",
-  "subject": "feat(iron-proxy): broker Firecrawl and Hindsight credentials"
+  "date": "2026-12-18T19:22:30Z",
+  "subject": "chore(iron-proxy): update Iron Proxy to 0.65.0"
 }
