@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "446b21f8036fd7b722f64e14e2d39f69b08b80fa",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-16T19:23:48Z",
-  "subject": "test(rollouts): exercise blue-green promotion with pod annotations"
+  "drySha": "9a46d0591f6e18cd778844043a9a7081295c1d00",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-18T05:43:21Z",
+  "subject": "chore(deps): Update Hotio image rebuilds"
 }
