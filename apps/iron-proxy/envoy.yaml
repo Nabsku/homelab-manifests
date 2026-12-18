@@ -1,3 +1,6 @@
+node:
+  id: iron-listener
+  cluster: iron-proxy
 static_resources:
   listeners:
     - name: encrypted-connect
@@ -10,9 +13,12 @@ static_resources:
               "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
               common_tls_context:
                 tls_params: {tls_minimum_protocol_version: TLSv1_2}
-                tls_certificates:
-                  - certificate_chain: {filename: /listener/tls.crt}
-                    private_key: {filename: /listener/tls.key}
+                tls_certificate_sds_secret_configs:
+                  - name: iron-listener
+                    sds_config:
+                      resource_api_version: V3
+                      path_config_source:
+                        path: /config/listener-sds.yaml
           filters:
             - name: envoy.filters.network.tcp_proxy
               typed_config:
