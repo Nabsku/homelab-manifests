@@ -91,22 +91,25 @@ inside kind. Each commit contains the original manifest and a Kustomization
 that loads it so the same kind patches apply. `revisions.txt` maps each
 original commit and manifest blob to the commit Argo CD synced.
 
-## Advisory Paperless replay
+## Advisory offsite replay
 
-The offsite check selects same-repository Paperless image promotions. It
+The offsite check selects same-repository Paperless and cert-manager image promotions. It
 compares the merge with its production parent, checks that the proposed
-Paperless tree matches the merge, and accepts only an image change plus
+application tree matches the merge, and accepts only pinned image changes plus
 hydration metadata or README changes. The runner and tool definitions
 come from the selected main commit, never from the proposal.
 
-The disposable Talos node runs Cilium and the same rendered replay with
-local volumes. The check compares both image references, the replacement
-pod, volume identities and a synthetic document before and after upgrade.
-The report records the commits and document checksum. This check is
-independent of the required `Production replay` result.
+The disposable Talos node runs Cilium and the same rendered replay.
+Paperless uses local volumes and checks both image references, the replacement
+pod, volume identities and a synthetic document. For cert-manager, the
+controller image must change. The replay verifies that a self-signed
+certificate survives the upgrade and a second certificate can be issued.
+Reports include commit IDs and checksums, not certificate or key data.
+Neither check replaces the required `Production replay` result.
 
-The workflow requires the `PAPERLESS_OFFSITE` repository variable set to
-`true` and a protected `paperless-offsite` environment with reviewer approval
+Set the corresponding repository variable (`PAPERLESS_OFFSITE` or
+`CERT_MANAGER_OFFSITE`) to `true` to opt in. Both apps share the
+protected `paperless-offsite` environment with reviewer approval
 and a dedicated staging `HCLOUD_TOKEN`. The job allows 45 minutes for setup, provisioning,
 replay and cleanup. Inspect the failed step and verify teardown before
 retrying or changing the workflow timeout.

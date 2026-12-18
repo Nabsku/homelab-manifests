@@ -31,3 +31,10 @@ EOF
 kubectl -n default wait --for=condition=Ready "certificate/replay-$1" --timeout=3m
 kubectl -n default get secret "replay-$1" -o jsonpath='{.data.tls\.crt}' > issued.crt
 test -s issued.crt
+if [[ -n ${REPLAY_REPORT:-} ]]; then
+  sha256sum issued.crt > "$REPLAY_REPORT/$1.digest"
+  if [[ $1 == verify ]]; then
+    [[ $(<"$REPLAY_REPORT/seed.digest") != "$(<"$REPLAY_REPORT/verify.digest")" ]] ||
+      { echo "Expected a newly issued certificate" >&2; exit 1; }
+  fi
+fi

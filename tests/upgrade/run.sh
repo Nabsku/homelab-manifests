@@ -72,8 +72,9 @@ fi
 
 offsite=${5:-}
 if [[ -n $offsite ]]; then
-  [[ $app_path == apps/paperless && $mode == rendered && $offsite == /* && -s $offsite ]] ||
-    { echo "Expected a disposable Paperless replay kubeconfig" >&2; exit 1; }
+  [[ ( $app_path == apps/paperless || $app_path == platform/cert-manager ) &&
+     $mode == rendered && $offsite == /* && -s $offsite ]] ||
+    { echo "Expected a disposable kubeconfig for an enrolled offsite replay" >&2; exit 1; }
   export REPLAY_REPORT="$report"
 fi
 work=$(mktemp -d)
@@ -108,7 +109,7 @@ if [[ $app_path == apps/paperless ]]; then
 fi
 if [[ -n $app_path && -f tests/upgrade/checks/$component.sh ]]; then
   cp "tests/upgrade/checks/$component.sh" "$work/check.sh"
-  if [[ -n $offsite ]]; then
+  if [[ -n $offsite && $app_path == apps/paperless ]]; then
     cat tests/upgrade/offsite/document.sh >> "$work/check.sh"
   fi
 fi
