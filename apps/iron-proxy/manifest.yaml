@@ -53,7 +53,8 @@ data:
       enabled: false
     proxy:
       http_listen: "127.0.0.1:8080"
-      https_listen: "127.0.0.1:8443"
+      https_listen: ":8443"
+      upstream_response_header_timeout: 90s
       tunnel_listen: "127.0.0.1:1080"
     tls:
       mode: mitm
@@ -68,6 +69,14 @@ data:
               methods: [CONNECT]
             - host: github.com
               paths: ["/*/*/info/refs", "/*/*/git-upload-pack", "/*/*/git-receive-pack"]
+            - host: api.firecrawl.dev
+              ports: [443]
+              methods: [POST]
+              paths: [/v2/search, /v2/scrape]
+            - host: hindsight.apps.homeops.wahner.dev
+              ports: [443]
+              methods: [POST]
+              paths: [/v1/default/banks/hermes-v2/memories, /v1/default/banks/hermes-v2/memories/recall]
       - name: secrets
         config:
           secrets:
@@ -77,8 +86,10 @@ data:
                 formatter: 'Bearer {{ .Value }}'
               rules:
                 - host: api.github.com
+                  ports: [443]
                   require_tls: true
                 - host: uploads.github.com
+                  ports: [443]
                   require_tls: true
             - source: {type: env, var: PROXY_GITHUB_TOKEN}
               inject:
@@ -86,11 +97,32 @@ data:
                 formatter: 'Basic {{ base64 "x-access-token:" .Value }}'
               rules:
                 - host: github.com
+                  ports: [443]
                   require_tls: true
                   paths: ["/*/*/info/refs", "/*/*/git-upload-pack", "/*/*/git-receive-pack"]
+            - source: {type: env, var: PROXY_FIRECRAWL}
+              inject:
+                header: Authorization
+                formatter: 'Bearer {{ .Value }}'
+              rules:
+                - host: api.firecrawl.dev
+                  ports: [443]
+                  methods: [POST]
+                  paths: [/v2/search, /v2/scrape]
+                  require_tls: true
+            - source: {type: env, var: PROXY_HINDSIGHT}
+              inject:
+                header: Authorization
+                formatter: 'Bearer {{ .Value }}'
+              rules:
+                - host: hindsight.apps.homeops.wahner.dev
+                  ports: [443]
+                  methods: [POST]
+                  paths: [/v1/default/banks/hermes-v2/memories, /v1/default/banks/hermes-v2/memories/recall]
+                  require_tls: true
 kind: ConfigMap
 metadata:
-  name: iron-config-ct9c6f857b
+  name: iron-config-5hcgd926k6
   namespace: iron-proxy
 ---
 apiVersion: v1
@@ -106,6 +138,10 @@ metadata:
   namespace: iron-proxy
 spec:
   ports:
+    - name: api
+      port: 8443
+      protocol: TCP
+      targetPort: 8443
     - name: https
       port: 9443
       protocol: TCP
@@ -157,11 +193,21 @@ spec:
               value: warn
             - name: IRON_METRICS_LISTEN
               value: 127.0.0.1:9090
+            - name: PROXY_FIRECRAWL
+              valueFrom:
+                secretKeyRef:
+                  key: FIRECRAWL_API_KEY
+                  name: iron-apis
             - name: PROXY_GITHUB_TOKEN
               valueFrom:
                 secretKeyRef:
                   key: token
                   name: iron-credentials
+            - name: PROXY_HINDSIGHT
+              valueFrom:
+                secretKeyRef:
+                  key: HINDSIGHT_API_KEY
+                  name: iron-apis
           image: docker.io/ironsh/iron-proxy:0.65.0@sha256:f27364d022e255a3454f997679f1d8a0eb103eeac56bd58735e20a46ac9488fe
           name: iron
           resources:
@@ -238,7 +284,7 @@ spec:
           whenUnsatisfiable: ScheduleAnyway
       volumes:
         - configMap:
-            name: iron-config-ct9c6f857b
+            name: iron-config-5hcgd926k6
           name: config
         - name: issuer
           secret:
@@ -344,12 +390,15 @@ spec:
               protocol: ANY
           rules:
             dns:
+              - matchName: hindsight.apps.homeops.wahner.dev
+              - matchName: api.firecrawl.dev
               - matchName: api.github.com
               - matchName: github.com
               - matchName: uploads.github.com
               - matchName: release-assets.githubusercontent.com
               - matchName: codeload.github.com
     - toFQDNs:
+        - matchName: api.firecrawl.dev
         - matchName: api.github.com
         - matchName: github.com
         - matchName: uploads.github.com
@@ -360,11 +409,23 @@ spec:
             - port: "443"
               protocol: TCP
           serverNames:
+            - api.firecrawl.dev
             - api.github.com
             - github.com
             - uploads.github.com
             - release-assets.githubusercontent.com
             - codeload.github.com
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/component: proxy
+            gateway.envoyproxy.io/owning-gateway-name: homelab
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+          serverNames:
+            - hindsight.apps.homeops.wahner.dev
   endpointSelector:
     matchLabels:
       app.kubernetes.io/instance: iron-proxy
@@ -375,8 +436,35 @@ spec:
             k8s:io.kubernetes.pod.namespace: hermes-default
       toPorts:
         - ports:
+            - port: "8443"
+              protocol: TCP
             - port: "9443"
               protocol: TCP
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: iron-apis
+  namespace: iron-proxy
+spec:
+  data:
+    - remoteRef:
+        key: Hermes/default/FIRECRAWL_API_KEY
+      secretKey: FIRECRAWL_API_KEY
+    - remoteRef:
+        key: Hindsight/HINDSIGHT_API_KEY
+      secretKey: HINDSIGHT_API_KEY
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: iron-apis
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
