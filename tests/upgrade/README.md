@@ -56,8 +56,8 @@ Exit nonzero on failure. Stateless apps can run the same functional probe
 in both phases. For example, [Blackbox Exporter](checks/blackbox-exporter.sh)
 probes a local endpoint. [Grafana](checks/grafana.sh) checks database health
 and reads a dashboard created only during seed. It keeps the Recreate strategy
-and a persistent volume, but uses local storage and an isolated configuration
-without SSO, plugin downloads or operator-managed resources.
+and a persistent volume backed by local storage in kind or Longhorn V2 on
+Talos. Both runs omit SSO, plugin downloads and operator-managed resources.
 [Paperless](checks/paperless.sh) checks PostgreSQL
 over TLS, checks for pending Django migrations and reads back a synthetic tag.
 It uses the application's PostgreSQL image and Redis sidecar with one
@@ -124,7 +124,7 @@ pod, volume identities and a synthetic document. For cert-manager, the
 controller image must change. The replay verifies that a self-signed
 certificate survives the upgrade and a second certificate can be issued.
 Reports include commit IDs and checksums, not certificate or key data.
-Neither check replaces the required `Production replay` result.
+Offsite checks do not replace the required `Production replay` result.
 
 For Talos-only setup or assertions, put `prepare.sh` (node name) or
 `check.sh` (seed or verify) under `tests/upgrade/offsite/<app>/`.
