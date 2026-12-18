@@ -199,6 +199,28 @@ spec:
           name: tmp
   service: false
 ---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: hermes-eso-check
+  namespace: hermes-default
+spec:
+  data:
+    - remoteRef:
+        key: Hermes/default/HERMES_ESO_CHECK
+      secretKey: HERMES_ESO_CHECK
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: hermes-eso-check
+---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
