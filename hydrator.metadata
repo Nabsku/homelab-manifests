@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "8f8712cd0bf816bd4ed85a51581b3ba0a09ba98d",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-18T07:34:15Z",
-  "subject": "chore(deps): Update Helm release kube-prometheus-stack to v96.2.2"
+  "drySha": "81946841646c748b31ce0d6ada54d910267e8b07",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-18T07:26:46Z",
+  "subject": "feat(hermes-default): run the gateway in Kata"
 }
