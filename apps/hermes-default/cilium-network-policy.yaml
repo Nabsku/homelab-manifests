@@ -18,6 +18,7 @@ spec:
               protocol: ANY
           rules:
             dns:
+              - matchName: hermes-iron.hermes-iron.svc.cluster.local
               - matchName: imap.web.de
               - matchName: imap.gmx.net
               - matchName: imap.mailbox.org
@@ -87,3 +88,13 @@ spec:
           serverNames:
             - hindsight.apps.homeops.wahner.dev
             - paperless.apps.homeops.wahner.dev
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": hermes-iron
+            app.kubernetes.io/instance: hermes-iron
+      toPorts:
+        - ports:
+            - port: "9443"
+              protocol: TCP
+          serverNames:
+            - hermes-iron.hermes-iron.svc.cluster.local

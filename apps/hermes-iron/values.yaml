@@ -1,0 +1,90 @@
+global:
+  fullnameOverride: hermes-iron
+  createDefaultServiceAccount: false
+controllers:
+  main:
+    type: deployment
+    replicas: 1
+    strategy: Recreate
+    pod:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+    containers:
+      iron:
+        image:
+          repository: docker.io/ironsh/iron-proxy
+          tag: 0.64.0@sha256:f474ce2ce66657587350d59e84338ac0e1748b8d4a1f6a82af953b4d6dfe4114
+        args: ["-config", /config/proxy.yaml]
+        env:
+          IRON_METRICS_LISTEN: 127.0.0.1:9090
+          IRON_LOG_LEVEL: warn
+          PROXY_GITHUB_TOKEN:
+            valueFrom:
+              secretKeyRef:
+                name: iron-credentials
+                key: token
+        securityContext: &restricted
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+        resources:
+          requests: {cpu: 25m, memory: 64Mi}
+      tls:
+        image:
+          repository: docker.io/envoyproxy/envoy
+          tag: distroless-v1.40.2@sha256:16e0d4dac937ffa34103aa6ba1013dc2030b9de2a249273c8d23c7c5c2989664
+        args: ["-c", /config/envoy.yaml, "--concurrency", "1"]
+        securityContext: *restricted
+        resources:
+          requests: {cpu: 25m, memory: 64Mi}
+        probes:
+          readiness:
+            enabled: true
+            type: TCP
+            port: 9443
+service:
+  main:
+    controller: main
+    type: ClusterIP
+    ports:
+      https:
+        port: 9443
+        targetPort: 9443
+persistence:
+  config:
+    type: configMap
+    name: iron-config
+    globalMounts:
+      - path: /config
+        readOnly: true
+  issuer:
+    type: secret
+    name: iron-credentials
+    items:
+      - {key: signing.crt, path: signing.crt}
+      - {key: signing.key, path: signing.key}
+    advancedMounts:
+      main:
+        iron:
+          - path: /issuer
+            readOnly: true
+  listener:
+    type: secret
+    name: iron-listener
+    advancedMounts:
+      main:
+        tls:
+          - path: /listener
+            readOnly: true

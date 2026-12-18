@@ -1,0 +1,39 @@
+dns:
+  enabled: false
+proxy:
+  http_listen: "127.0.0.1:8080"
+  https_listen: "127.0.0.1:8443"
+  tunnel_listen: "127.0.0.1:1080"
+tls:
+  mode: mitm
+  ca_cert: /issuer/signing.crt
+  ca_key: /issuer/signing.key
+transforms:
+  - name: allowlist
+    config:
+      domains: [api.github.com, uploads.github.com, release-assets.githubusercontent.com, codeload.github.com]
+      rules:
+        - host: github.com
+          methods: [CONNECT]
+        - host: github.com
+          paths: ["/*/*/info/refs", "/*/*/git-upload-pack", "/*/*/git-receive-pack"]
+  - name: secrets
+    config:
+      secrets:
+        - source: {type: env, var: PROXY_GITHUB_TOKEN}
+          inject:
+            header: Authorization
+            formatter: 'Bearer {{ .Value }}'
+          rules:
+            - host: api.github.com
+              require_tls: true
+            - host: uploads.github.com
+              require_tls: true
+        - source: {type: env, var: PROXY_GITHUB_TOKEN}
+          inject:
+            header: Authorization
+            formatter: 'Basic {{ base64 "x-access-token:" .Value }}'
+          rules:
+            - host: github.com
+              require_tls: true
+              paths: ["/*/*/info/refs", "/*/*/git-upload-pack", "/*/*/git-receive-pack"]

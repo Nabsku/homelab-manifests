@@ -1,0 +1,26 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: iron-listener
+  namespace: hermes-iron
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  refreshPolicy: Periodic
+  refreshInterval: 1h
+  secretStoreRef:
+    name: homelab-infisical
+    kind: ClusterSecretStore
+  target:
+    name: iron-listener
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: tls.crt
+      remoteRef:
+        key: Hermes/iron/TLS_CERT_B64
+        decodingStrategy: Base64
+    - secretKey: tls.key
+      remoteRef:
+        key: Hermes/iron/TLS_KEY_B64
+        decodingStrategy: Base64

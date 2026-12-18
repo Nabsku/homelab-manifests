@@ -8,9 +8,11 @@ resources:
   - external-secret.yaml
   - runtime.yaml
   - mail.yaml
+  - iron-cross.yaml
+  - iron-wrong-key.yaml
 results:
   - policy: hermes-external-secrets
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [hermes-eso-check, hermes-runtime, hermes-mail]
+    resources: [hermes-eso-check, hermes-runtime, hermes-mail, iron-credentials, iron-trust]
     result: fail

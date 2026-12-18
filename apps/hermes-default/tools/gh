@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+export GH_TOKEN=placeholder GH_HOST=github.com GH_PROMPT_DISABLED=1
+export HTTPS_PROXY=https://hermes-iron.hermes-iron.svc.cluster.local:9443
+export SSL_CERT_FILE=/etc/iron/ca.crt
+unset NO_PROXY no_proxy https_proxy
+exec /usr/local/libexec/gh "$@"
