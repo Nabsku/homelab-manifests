@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e9ef60144c325c029959b16613f87ce97b00139d",
+  "drySha": "4e812f3735b2b0b5f69a4cb02cc6efc5fec7898a",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T12:55:03Z",
-  "subject": "refactor(kube-prometheus-stack): check preview HTTP health before promotion"
+  "date": "2026-12-18T09:12:50Z",
+  "subject": "feat(hermes-default): restrict ESO to the Infisical test key"
 }
