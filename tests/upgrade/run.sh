@@ -101,6 +101,11 @@ cp tests/upgrade/overlay.yaml "$work/"
 cp "tests/upgrade/$test_file.yaml" "$work/chainsaw-test.yaml"
 project="cluster/projects/$component.yaml"
 if [[ $app_path == apps/paperless ]]; then
+  # Cold offsite provisioning and image pulls took just over two minutes
+  # before Paperless started. Keep the usual three minutes for readiness.
+  if [[ -n $offsite ]]; then
+    yq -i '.spec.steps[] |= with(select(.name == "install"); .timeouts.assert = "5m")' "$work/chainsaw-test.yaml"
+  fi
   # Production replays use the deployed operator, not the proposal branch's copy.
   if [[ $mode == rendered ]]; then
     git show "$baseline:platform/cloudnative-pg/manifest.yaml" > "$work/cnpg.yaml"
