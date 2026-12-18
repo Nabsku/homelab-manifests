@@ -21,6 +21,7 @@ spec:
               - matchName: chatgpt.com
               - matchName: auth.openai.com
               - matchName: api.firecrawl.dev
+              - matchName: api.telegram.org
               - matchName: api.github.com
               - matchName: github.com
               - matchName: raw.githubusercontent.com
@@ -33,6 +34,7 @@ spec:
         - matchName: chatgpt.com
         - matchName: auth.openai.com
         - matchName: api.firecrawl.dev
+        - matchName: api.telegram.org
         - matchName: api.github.com
         - matchName: github.com
         - matchName: raw.githubusercontent.com
@@ -48,6 +50,7 @@ spec:
             - chatgpt.com
             - auth.openai.com
             - api.firecrawl.dev
+            - api.telegram.org
             - api.github.com
             - github.com
             - raw.githubusercontent.com
