@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "88de74f479259e171246960e7cdf4209948f6374",
+  "drySha": "6c611563bc7aad1d966db07f8250ca40e24ed614",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T11:21:40Z",
-  "subject": "feat(opentofu): move Proxmox access state to Scaleway"
+  "date": "2026-12-18T11:08:47Z",
+  "subject": "feat(hermes-default): allow PyPI and GitHub release downloads"
 }
