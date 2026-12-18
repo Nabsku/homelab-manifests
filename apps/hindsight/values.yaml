@@ -46,11 +46,11 @@ api:
     HINDSIGHT_API_RERANKER_1_PROVIDER: local
     HINDSIGHT_API_RERANKER_1_LOCAL_MAX_CONCURRENT: "1"
     HINDSIGHT_API_RERANKER_1_LOCAL_BUCKET_BATCHING: "true"
-    # The embedded worker and database migration run independently of the chart's worker.
-    HINDSIGHT_API_WORKER_ENABLED: "false"
-    HINDSIGHT_API_RUN_MIGRATIONS_ON_STARTUP: "false"
-    # The API maintenance loop runs even without a worker. Preserve restored state.
-    HINDSIGHT_API_CONSOLIDATION_RECONCILE_INTERVAL_SECONDS: "0"
+    # Only the fresh database may run migrations and consume queued work.
+    # Keep one embedded worker so Codex has a single credential writer.
+    HINDSIGHT_API_WORKER_ENABLED: "true"
+    HINDSIGHT_API_RUN_MIGRATIONS_ON_STARTUP: "true"
+    HINDSIGHT_API_CONSOLIDATION_RECONCILE_INTERVAL_SECONDS: "300"
     HINDSIGHT_API_MENTAL_MODEL_REFRESH_TICK_SECONDS: "0"
     HINDSIGHT_API_ATTACHMENT_SWEEP_INTERVAL_SECONDS: "0"
     HINDSIGHT_API_OPERATION_CLEANUP_INTERVAL_SECONDS: "0"

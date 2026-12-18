@@ -1,0 +1,26 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: hindsight-v2
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  namespace: hindsight
+spec:
+  cluster:
+    name: hindsight-db
+  name: hindsight_v2
+  owner: hindsight
+  ensure: present
+  databaseReclaimPolicy: retain
+  extensions:
+    # DiskANN depends on the vector type. Install vector first.
+    - name: vector
+      version: "1.0.0"
+    - name: vectorscale
+      version: "0.9.1"
+    - name: pg_textsearch
+      version: "1.6.1"
+    - name: pg_trgm
+      version: "1.6"
+    - name: btree_gin
+      version: "1.3"

@@ -16,12 +16,16 @@ spec:
   hostnames:
     - hindsight.apps.homeops.wahner.dev
   rules:
-    # Limit the first recovery check to recall. Prefixes also expose bulk exports.
+    # Exact paths only: no export, bank administration or archive access.
     - matches:
         - method: POST
           path:
             type: Exact
-            value: /v1/default/banks/hermes/memories/recall
+            value: /v1/default/banks/hermes-v2/memories/recall
+        - method: POST
+          path:
+            type: Exact
+            value: /v1/default/banks/hermes-v2/memories
       # Three queued recalls at ~11s each, plus one lookup of headroom.
       timeouts:
         request: 45s
