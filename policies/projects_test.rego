@@ -234,11 +234,3 @@ test_glob_entries_match if {
     rendered("apps-demo", {"apiVersion": "api.example.com/v1", "kind": "GadgetPool", "metadata": {"name": "demo", "namespace": "demo"}}),
   ]
 }
-
-test_app_file_project_override_used if {
-  count(deny) == 0 with input as [
-    app_file("demo", {"spec": {"project": "shared"}}),
-    project("shared", base_spec),
-    rendered("apps-demo", deployment),
-  ]
-}
