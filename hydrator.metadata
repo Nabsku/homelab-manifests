@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "81946841646c748b31ce0d6ada54d910267e8b07",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T07:26:46Z",
-  "subject": "feat(hermes-default): run the gateway in Kata"
+  "drySha": "2b76d883f65c87e29d3aa2f8ee109bc9cd7ae1a6",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-18T20:43:54Z",
+  "subject": "chore(deps): Update ghcr.io/jkroepke/kube-webhook-certgen Docker tag to v1.11.3"
 }
