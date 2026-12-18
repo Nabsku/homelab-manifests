@@ -1,0 +1,21 @@
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+kind: HetznerCluster
+metadata:
+  name: RUN_NAME
+spec:
+  skipCreatingHetznerSecretInWorkloadCluster: true
+  controlPlaneEndpoint:
+    host: proof-api.default.svc.cluster.local
+    port: 6443
+  controlPlaneLoadBalancer:
+    enabled: false
+  controlPlaneRegions: [fsn1]
+  hcloudNetwork:
+    enabled: false
+  hetznerSecretRef:
+    name: proof-cloud
+    key:
+      hcloudToken: token
+  sshKeys:
+    hcloud:
+      - name: RUN_NAME

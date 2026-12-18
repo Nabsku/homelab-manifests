@@ -160,7 +160,10 @@ def management():
         "--core", "cluster-api:v1.13.9", "--bootstrap", "talos:v0.6.13",
         "--control-plane", "talos:v0.5.14", "--infrastructure", "hetzner:v1.1.15",
         "--wait-providers")
-    manifest = (HERE / "cluster.yaml").read_text().replace("RUN_NAME", NAME).encode()
+    resources = ("service.yaml", "hetzner-cluster.yaml", "machine-template.yaml",
+                 "control-plane.yaml", "cluster.yaml")
+    manifest = "---\n".join((HERE / file).read_text() for file in resources)
+    manifest = manifest.replace("RUN_NAME", NAME).encode()
 
     # One dry run can reach multiple webhooks before their providers start listening.
     webhooks = (

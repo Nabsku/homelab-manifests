@@ -1,0 +1,12 @@
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta1
+kind: HCloudMachineTemplate
+metadata:
+  name: RUN_NAME
+spec:
+  template:
+    spec:
+      imageName: RUN_NAME
+      type: cx33
+      publicNetwork:
+        enableIPv4: true
+        enableIPv6: false

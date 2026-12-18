@@ -34,7 +34,8 @@ spec:
       hostPath:
         path: /var/lib/kubelet/paperless-replay
         type: DirectoryOrCreate
----
+YAML
+kubectl create -f - <<YAML
 apiVersion: storage.k8s.io/v1
 kind: StorageClass
 metadata:
