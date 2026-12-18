@@ -53,24 +53,22 @@ spec:
             - name: runtime
               mountPath: /mnt
         - name: prepare-tools
-          image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
-          workingDir: /tools
-          command: ["/bin/sh", "-ec"]
-          args:
-            - |
-              test "$(uname -m)" = x86_64
-              fetch() {
-                curl -fsSL --proto '=https' --retry 3 --connect-timeout 10 --max-time 120 -o archive.tgz "$1"
-                printf '%s  archive.tgz\n' "$2" | sha256sum -c -
-                tar -xOzf archive.tgz "$3" > tool.tmp
-                mv -f tool.tmp "${3##*/}"
-                chmod 0555 "${3##*/}"
-                rm archive.tgz
-              }
-              fetch https://github.com/pimalaya/himalaya/releases/download/v3.0.0/himalaya.x86_64-linux.tgz \
-                508514408465f03578b36d2c57e7ad5bbcfd023193931d7524a3a36664a2128b himalaya
-              fetch https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz \
-                09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e gh_2.108.0_linux_amd64/bin/gh
+          image: ghcr.io/jdx/mise:2026.12.11-debian@sha256:9ff8707494aa2a3d718488d7a61f6329a2d21d6aad9681d5a16b43ed719e190e
+          workingDir: /config
+          command: ["mise", "install", "--locked"]
+          env:
+            - name: HOME
+              value: /tmp
+            - name: MISE_CONFIG_DIR
+              value: /config
+            - name: MISE_TRUSTED_CONFIG_PATHS
+              value: /config
+            - name: MISE_DATA_DIR
+              value: /tools
+            - name: MISE_CACHE_DIR
+              value: /tmp/cache
+            - name: MISE_STATE_DIR
+              value: /tmp/state
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -85,6 +83,11 @@ spec:
           volumeMounts:
             - name: tools
               mountPath: /tools
+            - name: tools-config
+              mountPath: /config
+              readOnly: true
+            - name: tools-tmp
+              mountPath: /tmp
         - name: preflight
           image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
           workingDir: /opt/hermes
@@ -226,11 +229,11 @@ spec:
               readOnly: true
             - name: tools
               mountPath: /usr/local/bin/himalaya
-              subPath: himalaya
+              subPath: installs/github-pimalaya-himalaya/latest/himalaya
               readOnly: true
             - name: tools
               mountPath: /usr/local/bin/gh
-              subPath: gh
+              subPath: installs/github-cli-cli/latest/bin/gh
               readOnly: true
             - name: runtime
               mountPath: /run
@@ -261,6 +264,11 @@ spec:
                 path: gmx
               - key: wahnerdev
                 path: wahnerdev
+        - name: tools-config
+          configMap:
+            name: hermes-tools
+        - name: tools-tmp
+          emptyDir: {}
         - name: tools
           emptyDir: {}
         - name: runtime

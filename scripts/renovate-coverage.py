@@ -18,9 +18,12 @@ NOT_PINS = re.compile(r"(\.json$|\.lock\.hcl$|/uv\.lock$)")
 report = json.load(open(sys.argv[1]))
 digests, actions, charts, tools = set(), set(), set(), set()
 git_refs = set()
+mise_locks = set()
 for repository in report["repositories"].values():
     for manager, package_files in repository["packageFiles"].items():
         for package_file in package_files:
+            if manager == "mise":
+                mise_locks.update(package_file.get("lockFiles", []))
             for dep in package_file.get("deps", []):
                 for key in ("currentDigest", "currentValue", "replaceString"):
                     if isinstance(dep.get(key), str):
@@ -33,12 +36,16 @@ for repository in report["repositories"].values():
                 if dep.get("depType") == "HelmChart":
                     charts.add((package_file["packageFile"], dep.get("depName"), dep.get("currentValue")))
                 if manager == "mise":
-                    tools.add(dep.get("depName"))
+                    tools.add((package_file["packageFile"], dep.get("depName")))
 
 missing = []
 files = subprocess.run(["git", "ls-files", "apps", "platform", "cluster", "infrastructure", "terraform", ".github/workflows"],
                        check=True, capture_output=True, text=True).stdout.split()
 for path in files:
+    if path.endswith("/mise.lock"):
+        if path not in mise_locks:
+            missing.append(f"{path}: mise lockfile")
+        continue
     if NOT_PINS.search(path):
         continue
     try:
@@ -58,7 +65,11 @@ for path in files:
             if "version" in chart and (path, chart["name"], str(chart["version"])) not in charts:
                 missing.append(f"{path}: Helm chart {chart['name']} {chart['version']}")
 
-missing += [f"mise.toml: tool {t}" for t in tomllib.load(open("mise.toml", "rb"))["tools"] if t not in tools]
+for path in ["mise.toml", *(p for p in files if p.endswith("/mise.toml"))]:
+    with open(path, "rb") as config:
+        for tool in tomllib.load(config).get("tools", {}):
+            if (path, tool) not in tools:
+                missing.append(f"{path}: tool {tool}")
 
 for line in missing:
     print(f"Not tracked by Renovate: {line}", file=sys.stderr)
