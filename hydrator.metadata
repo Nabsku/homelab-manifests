@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c693caf26e8d98841716bfdc058565890a7779d5",
+  "drySha": "302752574ff23d6f6979ab94b1ac8b42b8f07fe2",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T08:10:24Z",
-  "subject": "fix(hermes-default): run rootless preflight before s6 starts the gateway"
+  "date": "2026-12-18T09:24:30Z",
+  "subject": "feat(hindsight): isolate retention for hermes-v2",
+  "body": "Use a separate database so the embedded worker cannot pick up jobs from the restored queue. Limit the private routes to retention and recall for the new bank.\n"
 }
