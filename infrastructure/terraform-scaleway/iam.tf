@@ -6,13 +6,34 @@ resource "scaleway_iam_application" "bootstrap" {
   name = "tofu-state-bootstrap"
 }
 
-resource "scaleway_iam_application" "cloudflare" {
-  name = "tofu-state-cloudflare"
+locals {
+  roots = toset(["cloudflare", "foundation", "infisical", "proxmox-access", "unifi", "zitadel"])
 }
 
-resource "scaleway_iam_policy" "cloudflare" {
-  name           = "tofu-state-cloudflare"
-  application_id = scaleway_iam_application.cloudflare.id
+moved {
+  from = scaleway_iam_application.cloudflare
+  to   = scaleway_iam_application.runner["cloudflare"]
+}
+
+moved {
+  from = scaleway_iam_policy.cloudflare
+  to   = scaleway_iam_policy.runner["cloudflare"]
+}
+
+moved {
+  from = scaleway_iam_api_key.cloudflare
+  to   = scaleway_iam_api_key.runner["cloudflare"]
+}
+
+resource "scaleway_iam_application" "runner" {
+  for_each = local.roots
+  name     = "tofu-state-${each.key}"
+}
+
+resource "scaleway_iam_policy" "runner" {
+  for_each       = local.roots
+  name           = scaleway_iam_application.runner[each.key].name
+  application_id = scaleway_iam_application.runner[each.key].id
 
   rule {
     project_ids = [var.project_id]
@@ -28,10 +49,11 @@ resource "scaleway_iam_policy" "cloudflare" {
   depends_on = [scaleway_object_bucket_policy.state]
 }
 
-resource "scaleway_iam_api_key" "cloudflare" {
-  application_id     = scaleway_iam_application.cloudflare.id
+resource "scaleway_iam_api_key" "runner" {
+  for_each           = local.roots
+  application_id     = scaleway_iam_application.runner[each.key].id
   default_project_id = var.project_id
-  description        = "OpenTofu state for cloudflare-hooks"
+  description        = "OpenTofu state for ${each.key == "cloudflare" ? "cloudflare-hooks" : each.key}"
 
   # Scaleway assigns the organization expiry on creation. Rotate explicitly
   # with -replace rather than replacing the key on every refresh.
@@ -39,5 +61,5 @@ resource "scaleway_iam_api_key" "cloudflare" {
     ignore_changes = [expires_at]
   }
 
-  depends_on = [scaleway_iam_policy.cloudflare]
+  depends_on = [scaleway_iam_policy.runner]
 }

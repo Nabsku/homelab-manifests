@@ -2,6 +2,10 @@ terraform {
   required_version = ">= 1.13.0"
 
   required_providers {
+    github = {
+      source  = "integrations/github"
+      version = "6.13.0"
+    }
     infisical = {
       source  = "infisical/infisical"
       version = "0.20.32"
@@ -13,9 +17,21 @@ terraform {
   }
 }
 
+moved {
+  from = scaleway_object_bucket.state
+  to   = scaleway_object_bucket.state["cloudflare"]
+}
+
+moved {
+  from = scaleway_object_bucket_policy.state
+  to   = scaleway_object_bucket_policy.state["cloudflare"]
+}
+
+# Separate buckets keep each policy below Scaleway's ten-statement limit.
 resource "scaleway_object_bucket" "state" {
-  name   = "nb-tofu-state-par"
-  region = "fr-par"
+  for_each = local.roots
+  name     = each.key == "cloudflare" ? "nb-tofu-state-par" : "nb-tofu-state-${each.key}-par"
+  region   = "fr-par"
 
   versioning {
     enabled = true
@@ -27,14 +43,19 @@ resource "scaleway_object_bucket" "state" {
 }
 
 locals {
-  bucket = scaleway_object_bucket.state.name
-  state  = "${local.bucket}/homelab-cloudflare/terraform.tfstate"
-  runner = { SCW = "application_id:${scaleway_iam_application.cloudflare.id}" }
+  runners = {
+    for root, app in scaleway_iam_application.runner : root => {
+      principal = { SCW = "application_id:${app.id}" }
+      bucket    = scaleway_object_bucket.state[root].name
+      state     = "${scaleway_object_bucket.state[root].name}/homelab-${root}/terraform.tfstate"
+    }
+  }
 }
 
 resource "scaleway_object_bucket_policy" "state" {
-  bucket = local.bucket
-  region = scaleway_object_bucket.state.region
+  for_each = local.runners
+  bucket   = each.value.bucket
+  region   = scaleway_object_bucket.state[each.key].region
   policy = jsonencode({
     Version = "2023-04-17"
     Statement = [
@@ -42,25 +63,25 @@ resource "scaleway_object_bucket_policy" "state" {
         Effect    = "Allow"
         Principal = { SCW = "application_id:${scaleway_iam_application.bootstrap.id}" }
         Action    = ["s3:*"]
-        Resource  = [local.bucket, "${local.bucket}/*"]
+        Resource  = [each.value.bucket, "${each.value.bucket}/*"]
       },
       {
         Effect    = "Allow"
-        Principal = local.runner
+        Principal = each.value.principal
         Action    = ["s3:ListBucket"]
-        Resource  = [local.bucket]
+        Resource  = [each.value.bucket]
       },
       {
         Effect    = "Allow"
-        Principal = local.runner
+        Principal = each.value.principal
         Action    = ["s3:GetObject", "s3:PutObject"]
-        Resource  = [local.state]
+        Resource  = [each.value.state]
       },
       {
         Effect    = "Allow"
-        Principal = local.runner
+        Principal = each.value.principal
         Action    = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-        Resource  = ["${local.state}.tflock"]
+        Resource  = ["${each.value.state}.tflock"]
       }
     ]
   })
