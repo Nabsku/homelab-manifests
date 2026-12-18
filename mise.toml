@@ -14,8 +14,10 @@ node = "26.15.1"
 "npm:renovate" = { version = "45.40.1", trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"] }
 opentofu = "1.13.12"
 "pipx:ansible-core" = "2.22.1"
+ruff = "0.17.8"
 tflint = "0.66.0"
 trivy = "0.77.0"
+ty = "1.5.0"
 yq = "4.55.1"
 zizmor = "1.33.1"
 
@@ -23,7 +25,19 @@ zizmor = "1.33.1"
 
 [tasks.validate]
 description = "Run every validation check"
-depends = ["one-document", "no-plan-archives", "commit-messages", "renovate-coverage", "kubeconform", "conftest", "kyverno", "argocd-health", "replay-rollouts", "opentofu", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
+depends = ["one-document", "no-plan-archives", "commit-messages", "renovate-coverage", "kubeconform", "conftest", "kyverno", "argocd-health", "replay-rollouts", "replay-selection", "opentofu", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
+
+[tasks.replay-selection]
+run = '''
+set -e
+cd tests/upgrade
+ty check --error-on-warning .
+set -- replay.py baseline.py offsite/selection.py offsite/promotion.py offsite/test_selection.py
+ruff check --extend-select ANN "$@"
+ruff format --line-length 120 --check "$@"
+cd offsite
+python3 -B -m unittest -v test_selection
+'''
 
 [tasks.replay-rollouts]
 run = "bash tests/upgrade/rollouts-test.sh"
