@@ -329,7 +329,7 @@ metadata:
 spec:
   opentofu:
     enabled: true
-    version: 1.13.11
+    version: 1.13.12
   overrideRunnerSpec:
     podSecurityContext:
       runAsNonRoot: true

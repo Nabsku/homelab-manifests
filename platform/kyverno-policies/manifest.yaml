@@ -225,7 +225,7 @@ spec:
       enabled: true
   failurePolicy: Fail
   matchConditions:
-    - expression: request.namespace == 'hermes-default'
+    - expression: request.namespace in ['hermes-default', 'iron-proxy']
       name: hermes-namespace
   matchConstraints:
     resourceRules:
@@ -248,14 +248,32 @@ spec:
         object.metadata.name in variables.allowed && !has(object.spec.dataFrom) && has(object.spec.data) && size(object.spec.data) == size(variables.allowed[object.metadata.name]) && variables.allowed[object.metadata.name].all(k, object.spec.data.exists(d,
 
           d.secretKey == k && d.remoteRef.key == variables.allowed[object.metadata.name][k] &&
+          (!(object.metadata.name in ['hermes-mail', 'iron-credentials']) || (has(d.remoteRef.decodingStrategy) && d.remoteRef.decodingStrategy == 'Base64')) &&
           !has(d.sourceRef) && !has(d.remoteRef.property) && !has(d.remoteRef.version)))
       message: Supply exactly the approved key mappings without overrides, bulk reads or duplicates.
   variables:
     - expression: |-
-        {
+        request.namespace == 'iron-proxy' ? {
+
+          'iron-credentials': {
+            'token': 'Hermes/iron/GITHUB_TOKEN_B64'
+          }
+        } : {
 
           'hermes-eso-check': {
             'HERMES_ESO_CHECK': 'Hermes/default/HERMES_ESO_CHECK'
+          },
+          'hermes-mail': {
+            'config.toml': 'Hermes/default/IMAP_CONFIG_B64',
+            'webde': 'Hermes/default/IMAP_WEBDE_B64',
+            'gmx': 'Hermes/default/IMAP_GMX_B64',
+            'wahnerdev': 'Hermes/default/IMAP_WAHNERDEV_B64'
+          },
+          'hermes-telegram': {
+            'TELEGRAM_ALLOWED_USERS': 'Hermes/default/TELEGRAM_ALLOWED_USERS',
+            'TELEGRAM_BOT_TOKEN': 'Hermes/default/TELEGRAM_BOT_TOKEN',
+            'TELEGRAM_HOME_CHANNEL': 'Hermes/default/TELEGRAM_HOME_CHANNEL',
+            'TELEGRAM_HOME_CHANNEL_THREAD_ID': 'Hermes/default/TELEGRAM_HOME_CHANNEL_THREAD_ID'
           },
           'hermes-runtime': {
             'FIRECRAWL_API_KEY': 'Hermes/default/FIRECRAWL_API_KEY',
@@ -467,7 +485,7 @@ spec:
       enabled: true
   failurePolicy: Fail
   matchConditions:
-    - expression: request.namespace != 'hermes-default'
+    - expression: '!(request.namespace in [''hermes-default'', ''iron-proxy''])'
       name: other-namespaces
     - expression: |-
         (has(object.spec.secretStoreRef) && object.spec.secretStoreRef.kind == 'ClusterSecretStore' &&
