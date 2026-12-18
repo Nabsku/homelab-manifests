@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "bcd69a5682527bfe6009f26b3e051b4586a6c851",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T21:02:28Z",
-  "subject": "feat(longhorn): tolerate dedicated Kata workers"
+  "drySha": "9cc2ced46fc99627f52bb360b856a2c7b27d7872",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-18T08:23:54Z",
+  "subject": "chore(deps): Update ghcr.io/nabsku/hindsight-rocm-runtime Docker tag to v0.19.1"
 }
