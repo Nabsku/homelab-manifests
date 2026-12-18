@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "bdd2e5a153eb2f07f03070577e3622f7480c7574",
+  "drySha": "2f1477afbc9f014d6b64cd428656571a501fd5f3",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T14:22:32Z",
-  "subject": "feat(hermes-default): stage Telegram access"
+  "date": "2026-12-18T12:16:46Z",
+  "subject": "feat(opentofu): move foundation state to Scaleway"
 }
