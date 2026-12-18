@@ -57,13 +57,21 @@ shell = "bash -c"
 run = '''
 set -euo pipefail
 status=0
-while IFS= read -r file; do
-  documents="$(yq eval-all '[document_index] | length' "$file")"
+while IFS= read -r -d '' file; do
+  # Helm source is not YAML; the Kyverno test fixture is a resource stream.
+  case "$file" in
+    cluster/promotions/templates/*|policies/kyverno/resources.yaml) continue ;;
+  esac
+  if [[ -n ${MISE_PRE_COMMIT:-} ]]; then
+    documents="$(git show ":$file" | yq eval-all '[document_index] | length' -)"
+  else
+    documents="$(yq eval-all '[document_index] | length' "./$file")"
+  fi
   if [[ "$documents" != 1 ]]; then
     printf '%s: expected one YAML document, found %s\n' "$file" "$documents" >&2
     status=1
   fi
-done < <(find apps cluster platform -name '*.yaml' -type f ! -path 'cluster/promotions/templates/*' | sort)
+done < <(git ls-files -z -- '*.yaml' '*.yml')
 exit "$status"
 '''
 
