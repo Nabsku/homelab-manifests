@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "6c611563bc7aad1d966db07f8250ca40e24ed614",
+  "drySha": "c5acf344b1913ad4f0c711ee6c6280908f4b1950",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T11:08:47Z",
-  "subject": "feat(hermes-default): allow PyPI and GitHub release downloads"
+  "date": "2026-12-18T11:29:13Z",
+  "subject": "feat(opentofu): move UniFi state to Scaleway"
 }
