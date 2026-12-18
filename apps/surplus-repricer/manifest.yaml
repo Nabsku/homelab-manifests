@@ -17,7 +17,7 @@ metadata:
   name: surplus-repricer
   namespace: surplus-repricer
 spec:
-  replicas: 1
+  replicas: 0
   selector:
     matchLabels:
       app.kubernetes.io/name: surplus-repricer
