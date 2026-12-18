@@ -25,6 +25,9 @@ spec:
               - matchName: github.com
               - matchName: raw.githubusercontent.com
               - matchName: codeload.github.com
+              - matchName: release-assets.githubusercontent.com
+              - matchName: pypi.org
+              - matchName: files.pythonhosted.org
               - matchName: hindsight.apps.homeops.wahner.dev
     - toFQDNs:
         - matchName: chatgpt.com
@@ -34,6 +37,9 @@ spec:
         - matchName: github.com
         - matchName: raw.githubusercontent.com
         - matchName: codeload.github.com
+        - matchName: release-assets.githubusercontent.com
+        - matchName: pypi.org
+        - matchName: files.pythonhosted.org
       toPorts:
         - ports:
             - port: "443"
@@ -46,6 +52,9 @@ spec:
             - github.com
             - raw.githubusercontent.com
             - codeload.github.com
+            - release-assets.githubusercontent.com
+            - pypi.org
+            - files.pythonhosted.org
     # The private HTTPS listener forwards port 443 to the proxy on 10443.
     - toEndpoints:
         - matchLabels:
