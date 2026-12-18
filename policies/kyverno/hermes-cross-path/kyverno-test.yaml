@@ -1,0 +1,14 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: hermes-cross-path
+policies:
+  - ../../../platform/kyverno-policies/hermes-external-secrets.yaml
+resources:
+  - external-secret.yaml
+results:
+  - policy: hermes-external-secrets
+    isValidatingPolicy: true
+    kind: ExternalSecret
+    resources: [hermes-eso-check]
+    result: fail

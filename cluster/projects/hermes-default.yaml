@@ -17,5 +17,7 @@ spec:
       kind: PersistentVolumeClaim
     - group: agents.x-k8s.io
       kind: Sandbox
+    - group: external-secrets.io
+      kind: ExternalSecret
     - group: networking.k8s.io
       kind: NetworkPolicy

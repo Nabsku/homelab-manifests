@@ -5,6 +5,7 @@ metadata:
 policies:
   - ../../platform/kyverno-policies/application-source.yaml
   - ../../platform/kyverno-policies/container-requests.yaml
+  - ../../platform/kyverno-policies/hermes-external-secrets.yaml
   - ../../platform/kyverno-policies/httproute-gateways.yaml
   - ../../platform/kyverno-policies/image-digest.yaml
   - ../../platform/kyverno-policies/namespace-pod-security.yaml
@@ -13,6 +14,8 @@ exceptions:
   - ../../platform/kyverno-policies/exception-operator-created-workloads.yaml
 resources:
   - resources.yaml
+  - ../../apps/hermes-default/external-secret.yaml
+  - ../../apps/hindsight/external-secret.yaml
   - ../../platform/chaski/httproute.yaml
 results:
   - policy: application-source
@@ -84,4 +87,14 @@ results:
     isValidatingPolicy: true
     kind: Pod
     resources: [longhorn-share-manager]
+    result: skip
+  - policy: hermes-external-secrets
+    isValidatingPolicy: true
+    kind: ExternalSecret
+    resources: [hermes-eso-check]
+    result: pass
+  - policy: hermes-external-secrets
+    isValidatingPolicy: true
+    kind: ExternalSecret
+    resources: [hindsight-api]
     result: skip

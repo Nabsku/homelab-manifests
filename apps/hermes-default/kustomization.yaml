@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: hermes-default
 resources:
   - network-policy.yaml
+  - external-secret.yaml
   - workspace.yaml
   - state.yaml
   - sandbox.yaml
