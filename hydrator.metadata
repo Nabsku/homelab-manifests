@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "485f85e75bc29a95471a1d9c66d965702f336778",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-18T20:15:08Z",
-  "subject": "chore(deps): Update docker.io/amazon/aws-cli Docker tag to v2.44.1"
+  "drySha": "ac9d888b01892ba2b2ac8bd850e0378eff70797b",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-18T19:41:39Z",
+  "subject": "feat(iron-proxy): broker Firecrawl and Hindsight credentials"
 }
