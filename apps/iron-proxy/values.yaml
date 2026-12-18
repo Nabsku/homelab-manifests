@@ -4,9 +4,19 @@ global:
 controllers:
   main:
     type: deployment
-    replicas: 1
-    strategy: Recreate
+    replicas: 2
+    strategy: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
     pod:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: iron-proxy
       automountServiceAccountToken: false
       enableServiceLinks: false
       dnsConfig:
