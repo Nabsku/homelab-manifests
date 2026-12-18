@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "302752574ff23d6f6979ab94b1ac8b42b8f07fe2",
+  "drySha": "4e812f3735b2b0b5f69a4cb02cc6efc5fec7898a",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T09:24:30Z",
-  "subject": "feat(hindsight): isolate retention for hermes-v2",
-  "body": "Use a separate database so the embedded worker cannot pick up jobs from the restored queue. Limit the private routes to retention and recall for the new bank.\n"
+  "date": "2026-12-18T09:12:50Z",
+  "subject": "feat(hermes-default): restrict ESO to the Infisical test key"
 }
