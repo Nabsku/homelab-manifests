@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "f348d02ce08a22c1b5d18c44f2bc28cbbe9c92c1",
+  "drySha": "c7f00857ba1305191201291795d9212aba8995bd",
   "commands": [
     "kustomize build ./platform/metrics-server --enable-helm"
   ]
