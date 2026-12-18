@@ -1,0 +1,40 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: protect-hermes-keys
+  annotations:
+    policies.kyverno.io/description: "Prevent other namespaces from importing Hermes credentials through the shared store."
+spec:
+  validationActions: [Deny]
+  # The cluster forces webhook failurePolicy=Ignore. Enforce in the API server too.
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  failurePolicy: Fail
+  matchConditions:
+    - name: other-namespaces
+      expression: "request.namespace != 'hermes-default'"
+    - name: shared-store
+      expression: >-
+        (has(object.spec.secretStoreRef) && object.spec.secretStoreRef.kind == 'ClusterSecretStore' &&
+          object.spec.secretStoreRef.name == 'homelab-infisical') ||
+        (has(object.spec.data) && object.spec.data.exists(d, has(d.sourceRef) &&
+          has(d.sourceRef.storeRef) && d.sourceRef.storeRef.name == 'homelab-infisical')) ||
+        (has(object.spec.dataFrom) && object.spec.dataFrom.exists(d, has(d.sourceRef) &&
+          has(d.sourceRef.storeRef) && d.sourceRef.storeRef.name == 'homelab-infisical'))
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [external-secrets.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [externalsecrets]
+        scope: Namespaced
+
+  validations:
+    - expression: >-
+        !has(object.spec.dataFrom) && has(object.spec.data) && object.spec.data.all(d,
+          d.remoteRef.key.matches('^(/kubernetes/)?[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$') &&
+          !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hermes/') &&
+          (request.namespace == 'hindsight' ||
+            !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hindsight/hindsight_api_key$')))
+      message: Use explicit canonical keys. Hermes keys are private and the Hindsight API key is reserved.

@@ -1,0 +1,60 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: hermes-gateway
+  namespace: hermes-default
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: hermes-default
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": kube-system
+            "k8s:k8s-app": kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: chatgpt.com
+              - matchName: auth.openai.com
+              - matchName: api.firecrawl.dev
+              - matchName: api.github.com
+              - matchName: github.com
+              - matchName: raw.githubusercontent.com
+              - matchName: codeload.github.com
+              - matchName: hindsight.apps.homeops.wahner.dev
+    - toFQDNs:
+        - matchName: chatgpt.com
+        - matchName: auth.openai.com
+        - matchName: api.firecrawl.dev
+        - matchName: api.github.com
+        - matchName: github.com
+        - matchName: raw.githubusercontent.com
+        - matchName: codeload.github.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - chatgpt.com
+            - auth.openai.com
+            - api.firecrawl.dev
+            - api.github.com
+            - github.com
+            - raw.githubusercontent.com
+            - codeload.github.com
+    # The private HTTPS listener forwards port 443 to the proxy on 10443.
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": envoy-gateway-system
+            app.kubernetes.io/component: proxy
+            gateway.envoyproxy.io/owning-gateway-name: homelab
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+          serverNames:
+            - hindsight.apps.homeops.wahner.dev

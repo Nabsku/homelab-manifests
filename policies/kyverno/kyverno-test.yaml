@@ -6,6 +6,7 @@ policies:
   - ../../platform/kyverno-policies/application-source.yaml
   - ../../platform/kyverno-policies/container-requests.yaml
   - ../../platform/kyverno-policies/hermes-external-secrets.yaml
+  - ../../platform/kyverno-policies/protect-hermes-keys.yaml
   - ../../platform/kyverno-policies/httproute-gateways.yaml
   - ../../platform/kyverno-policies/image-digest.yaml
   - ../../platform/kyverno-policies/namespace-pod-security.yaml
@@ -15,6 +16,8 @@ exceptions:
 resources:
   - resources.yaml
   - ../../apps/hermes-default/external-secret.yaml
+  - ../../apps/hermes-default/runtime-secret.yaml
+  - hermes-access.yaml
   - ../../apps/hindsight/external-secret.yaml
   - ../../platform/chaski/httproute.yaml
 results:
@@ -98,3 +101,18 @@ results:
     kind: ExternalSecret
     resources: [hindsight-api]
     result: skip
+  - policy: hermes-external-secrets
+    isValidatingPolicy: true
+    kind: ExternalSecret
+    resources: [hermes-runtime]
+    result: pass
+  - policy: protect-hermes-keys
+    isValidatingPolicy: true
+    kind: ExternalSecret
+    resources: [cross-namespace]
+    result: fail
+  - policy: protect-hermes-keys
+    isValidatingPolicy: true
+    kind: ExternalSecret
+    resources: [hindsight-api]
+    result: pass

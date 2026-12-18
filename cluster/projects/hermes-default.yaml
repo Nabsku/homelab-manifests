@@ -17,6 +17,8 @@ spec:
       kind: PersistentVolumeClaim
     - group: agents.x-k8s.io
       kind: Sandbox
+    - group: cilium.io
+      kind: CiliumNetworkPolicy
     - group: external-secrets.io
       kind: ExternalSecret
     - group: networking.k8s.io
