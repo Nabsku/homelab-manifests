@@ -109,7 +109,7 @@ Neither check replaces the required `Production replay` result.
 
 Set the corresponding repository variable (`PAPERLESS_OFFSITE` or
 `CERT_MANAGER_OFFSITE`) to `true` to opt in. Both apps share the
-protected `paperless-offsite` environment with reviewer approval
+protected `offsite-replay` environment with reviewer approval
 and a dedicated staging `HCLOUD_TOKEN`. The job allows 45 minutes for setup, provisioning,
 replay and cleanup. Inspect the failed step and verify teardown before
 retrying or changing the workflow timeout.
