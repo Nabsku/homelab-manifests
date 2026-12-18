@@ -1,0 +1,30 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: iron-foreign
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  refreshPolicy: Periodic
+  refreshInterval: 1h
+  secretStoreRef:
+    name: homelab-infisical
+    kind: ClusterSecretStore
+  target:
+    name: iron-foreign
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: signing.crt
+      remoteRef:
+        key: Hermes/iron/CA_CERT_B64
+        decodingStrategy: Base64
+    - secretKey: signing.key
+      remoteRef:
+        key: Hermes/iron/CA_KEY_B64
+        decodingStrategy: Base64
+    - secretKey: token
+      remoteRef:
+        key: Hermes/iron/GITHUB_TOKEN_B64
+        decodingStrategy: Base64

@@ -221,6 +221,17 @@ spec:
             limits:
               memory: 8Gi
           volumeMounts:
+            - name: github-tools
+              mountPath: /usr/local/bin/gh
+              subPath: gh
+              readOnly: true
+            - name: github-tools
+              mountPath: /etc/gitconfig
+              subPath: gitconfig
+              readOnly: true
+            - name: iron-trust
+              mountPath: /etc/iron
+              readOnly: true
             - name: mail-config
               mountPath: /opt/data/.config/himalaya
               readOnly: true
@@ -232,7 +243,7 @@ spec:
               subPath: installs/github-pimalaya-himalaya/latest/himalaya
               readOnly: true
             - name: tools
-              mountPath: /usr/local/bin/gh
+              mountPath: /usr/local/libexec/gh
               subPath: installs/github-cli-cli/latest/bin/gh
               readOnly: true
             - name: runtime
@@ -246,6 +257,21 @@ spec:
             - name: tmp
               mountPath: /tmp
       volumes:
+        - name: github-tools
+          configMap:
+            name: hermes-tools
+            items:
+              - key: gh
+                path: gh
+                mode: 365
+              - key: gitconfig
+                path: gitconfig
+        - name: iron-trust
+          secret:
+            secretName: iron-trust
+            items:
+              - key: ca.crt
+                path: ca.crt
         - name: mail-config
           secret:
             secretName: hermes-mail

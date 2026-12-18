@@ -8,6 +8,7 @@ resources:
   - runtime-secret.yaml
   - telegram-secret.yaml
   - mail-secret.yaml
+  - trust.yaml
   - workspace.yaml
   - state.yaml
   - sandbox.yaml
@@ -16,5 +17,7 @@ configMapGenerator:
     files:
       - tools/mise.toml
       - tools/mise.lock
+      - tools/gh
+      - tools/gitconfig
     options:
       disableNameSuffixHash: true
