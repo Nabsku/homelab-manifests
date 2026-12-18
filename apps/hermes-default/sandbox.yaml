@@ -23,6 +23,7 @@ spec:
         runAsUser: 10000
         runAsGroup: 10000
         fsGroup: 10000
+        fsGroupChangePolicy: OnRootMismatch
         seccompProfile:
           type: RuntimeDefault
       terminationGracePeriodSeconds: 60
@@ -57,6 +58,21 @@ spec:
           command: ["/bin/sh", "-ec"]
           args:
             - |
+              # Never bootstrap an empty profile over an unprepared or partial restore.
+              test "$(stat -c '%u:%g:%a' /opt/data)" = '10000:10000:700' || {
+                echo 'Expected state/hermes-home owned by 10000:10000 with mode 0700; check the offline restore' >&2
+                exit 1
+              }
+              for file in config.yaml auth.json state.db; do
+                if [ ! -f "/opt/data/$file" ] || [ -L "/opt/data/$file" ] || [ ! -s "/opt/data/$file" ]; then
+                  echo "Missing or unsafe $file in state/hermes-home; check the offline restore" >&2
+                  exit 1
+                fi
+              done
+              test "$(stat -c '%u:%a' /opt/data/auth.json)" = '10000:600' || {
+                echo 'Expected auth.json owned by 10000 with mode 0600; check the offline restore' >&2
+                exit 1
+              }
               # v1.0.6 stage2 tries to switch groups even when already running as hermes.
               py=/opt/hermes/.venv/bin/python
               backend=$("$py" -c 'from pathlib import Path; from hermes_cli.env_loader import selected_config_backend_name; print(selected_config_backend_name(Path("/opt/data")))')
@@ -92,6 +108,7 @@ spec:
           volumeMounts:
             - name: state
               mountPath: /opt/data
+              subPath: hermes-home
             - name: tmp
               mountPath: /tmp
       containers:
@@ -169,6 +186,7 @@ spec:
               subPath: private
             - name: state
               mountPath: /opt/data
+              subPath: hermes-home
             - name: workspace
               mountPath: /workspace
             - name: tmp
