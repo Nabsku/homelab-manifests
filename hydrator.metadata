@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c693caf26e8d98841716bfdc058565890a7779d5",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T08:10:24Z",
-  "subject": "fix(hermes-default): run rootless preflight before s6 starts the gateway"
+  "drySha": "485f85e75bc29a95471a1d9c66d965702f336778",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-18T20:15:08Z",
+  "subject": "chore(deps): Update docker.io/amazon/aws-cli Docker tag to v2.44.1"
 }
