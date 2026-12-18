@@ -21,7 +21,7 @@ on:
 permissions:
   contents: read
 
-# B2 does not support S3 lockfiles. Serialize plans and applies for this state.
+# Serialize the full review cycle, including the gap between plan and apply.
 concurrency:
   group: infisical-opentofu
   cancel-in-progress: false
@@ -52,8 +52,8 @@ jobs:
         working-directory: terraform/infisical
         shell: bash
         env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.B2_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.B2_APPLICATION_KEY }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.SCW_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.SCW_SECRET_ACCESS_KEY }}
           TF_VAR_infisical_state_passphrase: ${{ secrets.INFISICAL_STATE_PASSPHRASE }}
           TF_VAR_project_id: ${{ vars.INFISICAL_PROJECT_ID }}
           INFISICAL_AUTH_METHOD: oidc

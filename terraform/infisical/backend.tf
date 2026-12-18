@@ -1,11 +1,11 @@
-# B2 does not support conditional lockfile writes. The GitHub workflow is the sole writer.
+# The runner can delete the lockfile but not the state object.
 terraform {
   backend "s3" {
-    bucket       = "nb-tofu-state"
+    bucket       = "nb-tofu-state-infisical-par"
     key          = "homelab-infisical/terraform.tfstate"
-    region       = "us-east-005"
-    endpoints    = { s3 = "https://s3.us-east-005.backblazeb2.com" }
-    use_lockfile = false
+    region       = "fr-par"
+    endpoints    = { s3 = "https://s3.fr-par.scw.cloud" }
+    use_lockfile = true
 
     skip_credentials_validation = true
     skip_metadata_api_check     = true
