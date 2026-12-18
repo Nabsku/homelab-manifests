@@ -104,6 +104,12 @@ come from the selected main commit, never from the proposal. By default only
 the Deployment container named after the app may change image, within the
 same repository. cert-manager uses a separate check for its coordinated pins.
 
+Before provisioning in `fsn1`, the runner selects the lowest hourly rate
+among available types for the image builder (CX23 or CPX22) and the Talos
+node (CX33 or CPX32, or CX43 or CPX42 when running Longhorn). If either
+pair is unavailable, the replay stops. The builder is deleted before
+the Talos node starts.
+
 The disposable Talos node runs Cilium and the same rendered replay.
 If the baseline declares a PVC or a CloudNativePG cluster with storage,
 the runner attaches a raw Hetzner volume and installs Longhorn from the
