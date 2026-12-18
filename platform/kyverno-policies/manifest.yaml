@@ -257,6 +257,12 @@ spec:
           'hermes-eso-check': {
             'HERMES_ESO_CHECK': 'Hermes/default/HERMES_ESO_CHECK'
           },
+          'hermes-telegram': {
+            'TELEGRAM_ALLOWED_USERS': 'Hermes/default/TELEGRAM_ALLOWED_USERS',
+            'TELEGRAM_BOT_TOKEN': 'Hermes/default/TELEGRAM_BOT_TOKEN',
+            'TELEGRAM_HOME_CHANNEL': 'Hermes/default/TELEGRAM_HOME_CHANNEL',
+            'TELEGRAM_HOME_CHANNEL_THREAD_ID': 'Hermes/default/TELEGRAM_HOME_CHANNEL_THREAD_ID'
+          },
           'hermes-runtime': {
             'FIRECRAWL_API_KEY': 'Hermes/default/FIRECRAWL_API_KEY',
             'HINDSIGHT_API_KEY': 'Hindsight/HINDSIGHT_API_KEY'
