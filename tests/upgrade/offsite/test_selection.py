@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from promotion import Promotion, select
-from selection import Revisions, applications, git
+from selection import Revisions, applications, git, selections
 
 APP = Path("apps/demo")
 IMAGE = "registry.example/demo:v1@sha256:" + "a" * 64
@@ -48,8 +48,10 @@ class Selection(unittest.TestCase):
         local = commit(descriptor, trusted.replace("offsite", "local"), base)
         renamed = commit(descriptor, trusted.replace("demo", "other"), base)
         descriptor.write_text(trusted)
-        apps = applications(Revisions(base, local), rendered=False)
-        self.assertEqual(apps, [{"name": "demo", "path": "apps/demo", "namespace": "demo", "replay": "offsite"}])
+        (selected,) = selections(Revisions(base, local), rendered=False)
+        self.assertEqual(selected.app, {"name": "demo", "path": "apps/demo", "namespace": "demo", "replay": "offsite"})
+        self.assertEqual(selected.raw, git("show", f"{local}:{descriptor}"))
+        self.assertEqual(selected.values["replay"], "local")
         with self.assertRaisesRegex(ValueError, "descriptor"):
             applications(Revisions(base, renamed), rendered=False)
 

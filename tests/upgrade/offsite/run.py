@@ -15,6 +15,7 @@ import time
 from contextlib import ExitStack
 from decimal import Decimal
 
+from commands import read, run
 from promotion import select
 
 HERE = Path(__file__).resolve().parent
@@ -30,14 +31,6 @@ WAIT = 300
 RUN_BUDGET = 2 * WAIT
 # Storage, three controller rollouts and four Chainsaw checks each allow three minutes.
 REPLAY_BUDGET = 8 * 180
-
-
-def run(*args, data=None, **options):
-    return subprocess.run(args, input=data, check=True, **options)
-
-
-def read(*args, **options):
-    return run(*args, stdout=subprocess.PIPE, **options).stdout
 
 
 def cloud(*args, data=None):
