@@ -8,7 +8,6 @@ resources:
   - runtime-secret.yaml
   - telegram-secret.yaml
   - mail-secret.yaml
-  - trust.yaml
   - workspace.yaml
   - state.yaml
   - sandbox.yaml

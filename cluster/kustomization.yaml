@@ -108,6 +108,8 @@ resources:
   - projects/tailscale-config.yaml
   - projects/tailscale-operator.yaml
   - projects/tailscale-peer-relay.yaml
+  - projects/trust-manager-config.yaml
+  - projects/trust-manager.yaml
   - projects/tuppr-upgrades.yaml
   - projects/tuppr.yaml
   - projects/vaapi-device-plugin.yaml

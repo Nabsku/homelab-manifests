@@ -267,8 +267,8 @@ spec:
               - key: gitconfig
                 path: gitconfig
         - name: iron-trust
-          secret:
-            secretName: iron-trust
+          configMap:
+            name: iron-trust
             items:
               - key: ca.crt
                 path: ca.crt
