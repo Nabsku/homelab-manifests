@@ -1,0 +1,7 @@
+{
+  "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
+  "drySha": "91d2a4b81101c0212e13822f2cb212bb425fc055",
+  "commands": [
+    "kustomize build ./apps/iron-proxy --enable-helm"
+  ]
+}
