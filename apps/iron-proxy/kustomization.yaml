@@ -14,6 +14,7 @@ resources:
   - cilium-network-policy.yaml
   - credentials.yaml
   - api-secret.yaml
+  - paperless-secret.yaml
   - bootstrap.yaml
   - ca.yaml
   - issuer.yaml

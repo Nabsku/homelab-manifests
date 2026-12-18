@@ -49,6 +49,11 @@ controllers:
               secretKeyRef:
                 name: iron-apis
                 key: HINDSIGHT_API_KEY
+          PROXY_PAPERLESS:
+            valueFrom:
+              secretKeyRef:
+                name: iron-paperless
+                key: token
           PROXY_GITHUB_TOKEN:
             valueFrom:
               secretKeyRef:
