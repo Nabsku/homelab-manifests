@@ -69,7 +69,9 @@ The replay excludes replication, external backups and SSO.
 
 For changes to `<path>/manifest.yaml`, the runner installs and seeds the
 production revision, then syncs the candidate in the same cluster and checks
-that the data survived. Both revisions use the trusted AppProject. From a trusted
+that the data survived. If the trusted patches produce identical manifests,
+the runner records the skip in `revisions.txt` instead of waiting for a sync
+that Argo CD will not perform. Both revisions use the trusted AppProject. From a trusted
 source checkout, use the production base and proposed **rendered** commits:
 
 ```sh
