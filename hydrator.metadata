@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c5acf344b1913ad4f0c711ee6c6280908f4b1950",
+  "drySha": "8aa48e0fde79c7fe63e3861690dbb280ac6fc484",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T11:29:13Z",
-  "subject": "feat(opentofu): move UniFi state to Scaleway"
+  "date": "2026-12-18T11:38:17Z",
+  "subject": "feat(opentofu): move ZITADEL state to Scaleway"
 }
