@@ -89,7 +89,7 @@ cleanup() {
     kubectl get pods,applications -A -o wide > "$report/status.txt" || true
     kubectl get events -A --sort-by=.metadata.creationTimestamp > "$report/events.txt" || true
   fi
-  if [[ -z $offsite ]]; then
+  if [[ -z $offsite && -n ${cluster_started:-} ]]; then
     kind delete cluster --name "$name" --kubeconfig "$KUBECONFIG" || return 1
   fi
   rm -rf "$work"
@@ -157,14 +157,27 @@ if [[ $mode == rendered ]]; then
     git init -q "$repo"
     mkdir -p "$repo/$app_path"
     echo 'resources: [manifest.yaml]' > "$repo/$app_path/kustomization.yaml"
+    if [[ -f $report/replay.yaml ]]; then
+      mkdir "$work/compare"
+      yq '.kustomize | .resources = ["manifest.yaml"]' "$report/replay.yaml" > "$work/compare/kustomization.yaml"
+    fi
     for rev in "$baseline" "$candidate"; do
       git cat-file blob "$rev:$manifest" > "$repo/$manifest"
+      if [[ -d $work/compare ]]; then
+        cp "$repo/$manifest" "$work/compare/manifest.yaml"
+        kustomize build "$work/compare" > "$work/$rev.yaml"
+      fi
       git -C "$repo" add "$app_path"
       git -C "$repo" -c user.name=replay -c user.email=replay@example.invalid commit --no-gpg-sign -qm "$rev"
       blob=$(git rev-parse "$rev:$manifest")
       test "$(git -C "$repo" rev-parse "HEAD:$manifest")" = "$blob"
       printf 'original=%s blob=%s replay=%s\n' "$rev" "$blob" "$(git -C "$repo" rev-parse HEAD)" >> "$report/revisions.txt"
     done
+    if [[ -d $work/compare ]] && cmp -s "$work/$baseline.yaml" "$work/$candidate.yaml"; then
+      yq -e 'select(.kind == "Deployment") | .metadata.name' "$work/$baseline.yaml" >/dev/null
+      echo "$app_path: no testable changes after replay patches; upgrade skipped" | tee -a "$report/revisions.txt"
+      exit 0
+    fi
     baseline=$(git -C "$repo" rev-parse HEAD^)
     candidate=$(git -C "$repo" rev-parse HEAD)
     yq -i '(.spec.sourceRepos[] | select(. == "https://github.com/Nabsku/homelab-manifests.git")) = "file:///tmp/replay.git"' "$work/$project"
@@ -199,6 +212,7 @@ cat overlay.yaml >> platform/argocd/kustomization.yaml
 kustomize build --enable-helm platform/argocd > bootstrap.yaml
 
 if [[ -z $offsite ]]; then
+  cluster_started=true
   kind create cluster --name "$name" --kubeconfig "$KUBECONFIG"
 fi
 kubectl create namespace argocd
