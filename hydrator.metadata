@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9e0fcaaf92a0cd32ca264b361f206cda7cace550",
+  "drySha": "5c0e0d68379089146ebe50144e83de6db271e566",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T10:10:45Z",
-  "subject": "feat(hindsight): use GPT-6 Luna and define memory retention rules",
-  "body": "Guide extraction toward durable decisions and let it return no facts. Preserve scope and rationale when consolidating corrections.\n"
+  "date": "2026-12-18T09:38:27Z",
+  "subject": "feat(hermes-default): restrict gateway credentials and egress"
 }
