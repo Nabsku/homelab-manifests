@@ -1,17 +1,11 @@
-# State lives in Backblaze B2, encrypted by OpenTofu before upload. B2 holds only
-# ciphertext. Infisical prod:/terraform/state holds the passphrase
-# (TF_VAR_unifi_state_passphrase) and a B2 key limited to homelab-unifi/
-# (UNIFI_B2_KEY_ID and UNIFI_B2_APPLICATION_KEY, used as AWS_ACCESS_KEY_ID and
-# AWS_SECRET_ACCESS_KEY).
-# B2 rejects the conditional writes that use_lockfile needs (HTTP 501), so this
-# state is not locked: run one plan or apply for this root at a time.
+# The runner can delete the lockfile but not the state object.
 terraform {
   backend "s3" {
-    bucket       = "nb-tofu-state"
+    bucket       = "nb-tofu-state-unifi-par"
     key          = "homelab-unifi/terraform.tfstate"
-    region       = "us-east-005"
-    endpoints    = { s3 = "https://s3.us-east-005.backblazeb2.com" }
-    use_lockfile = false
+    region       = "fr-par"
+    endpoints    = { s3 = "https://s3.fr-par.scw.cloud" }
+    use_lockfile = true
 
     skip_credentials_validation = true
     skip_metadata_api_check     = true
