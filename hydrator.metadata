@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c693caf26e8d98841716bfdc058565890a7779d5",
+  "drySha": "5c0e0d68379089146ebe50144e83de6db271e566",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T08:10:24Z",
-  "subject": "fix(hermes-default): run rootless preflight before s6 starts the gateway"
+  "date": "2026-12-18T09:38:27Z",
+  "subject": "feat(hermes-default): restrict gateway credentials and egress"
 }
