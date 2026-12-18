@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1871f59d8240085649ac0e87222ec4163b128457",
+  "drySha": "ac9d888b01892ba2b2ac8bd850e0378eff70797b",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T18:53:40Z",
-  "subject": "feat(iron-proxy): roll updates across two replicas",
-  "body": "Prefer separate nodes and allow one extra Pod during rollout so the deployment can keep both replicas available.\n"
+  "date": "2026-12-18T19:41:39Z",
+  "subject": "feat(iron-proxy): broker Firecrawl and Hindsight credentials"
 }
