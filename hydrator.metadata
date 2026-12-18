@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1871f59d8240085649ac0e87222ec4163b128457",
+  "drySha": "91d2a4b81101c0212e13822f2cb212bb425fc055",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T18:53:40Z",
-  "subject": "feat(iron-proxy): roll updates across two replicas",
-  "body": "Prefer separate nodes and allow one extra Pod during rollout so the deployment can keep both replicas available.\n"
+  "date": "2026-12-18T19:22:30Z",
+  "subject": "chore(iron-proxy): update Iron Proxy to 0.65.0"
 }
