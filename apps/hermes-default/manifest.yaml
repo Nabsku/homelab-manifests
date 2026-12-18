@@ -118,6 +118,7 @@ spec:
               subPath: private
             - mountPath: /opt/data
               name: state
+              subPath: hermes-home
             - mountPath: /workspace
               name: workspace
             - mountPath: /tmp
@@ -158,6 +159,21 @@ spec:
               name: runtime
         - args:
             - |
+              # Never bootstrap an empty profile over an unprepared or partial restore.
+              test "$(stat -c '%u:%g:%a' /opt/data)" = '10000:10000:700' || {
+                echo 'Expected state/hermes-home owned by 10000:10000 with mode 0700; check the offline restore' >&2
+                exit 1
+              }
+              for file in config.yaml auth.json state.db; do
+                if [ ! -f "/opt/data/$file" ] || [ -L "/opt/data/$file" ] || [ ! -s "/opt/data/$file" ]; then
+                  echo "Missing or unsafe $file in state/hermes-home; check the offline restore" >&2
+                  exit 1
+                fi
+              done
+              test "$(stat -c '%u:%a' /opt/data/auth.json)" = '10000:600' || {
+                echo 'Expected auth.json owned by 10000 with mode 0600; check the offline restore' >&2
+                exit 1
+              }
               # v1.0.6 stage2 tries to switch groups even when already running as hermes.
               py=/opt/hermes/.venv/bin/python
               backend=$("$py" -c 'from pathlib import Path; from hermes_cli.env_loader import selected_config_backend_name; print(selected_config_backend_name(Path("/opt/data")))')
@@ -199,12 +215,14 @@ spec:
           volumeMounts:
             - mountPath: /opt/data
               name: state
+              subPath: hermes-home
             - mountPath: /tmp
               name: tmp
           workingDir: /opt/hermes
       runtimeClassName: kata
       securityContext:
         fsGroup: 10000
+        fsGroupChangePolicy: OnRootMismatch
         runAsGroup: 10000
         runAsNonRoot: true
         runAsUser: 10000
@@ -248,6 +266,9 @@ spec:
               - matchName: github.com
               - matchName: raw.githubusercontent.com
               - matchName: codeload.github.com
+              - matchName: release-assets.githubusercontent.com
+              - matchName: pypi.org
+              - matchName: files.pythonhosted.org
               - matchName: hindsight.apps.homeops.wahner.dev
     - toFQDNs:
         - matchName: chatgpt.com
@@ -257,6 +278,9 @@ spec:
         - matchName: github.com
         - matchName: raw.githubusercontent.com
         - matchName: codeload.github.com
+        - matchName: release-assets.githubusercontent.com
+        - matchName: pypi.org
+        - matchName: files.pythonhosted.org
       toPorts:
         - ports:
             - port: "443"
@@ -269,6 +293,9 @@ spec:
             - github.com
             - raw.githubusercontent.com
             - codeload.github.com
+            - release-assets.githubusercontent.com
+            - pypi.org
+            - files.pythonhosted.org
     - toEndpoints:
         - matchLabels:
             app.kubernetes.io/component: proxy
