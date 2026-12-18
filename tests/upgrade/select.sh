@@ -19,7 +19,7 @@ for config in apps/*/replay.yaml platform/*/replay.yaml; do
     if length != 2 or ($config | keys) != ["kustomize"] or
        ($config.kustomize | type) != "object" or
        ($config.kustomize | keys - ["patches"]) != [] or
-       ($app | keys - ["name", "promotion", "spec"]) != [] or
+       ($app | keys - ["name", "promotion", "replay", "spec"]) != [] or
        ($app.name | type) != "string" or ($ns | type) != "string" or
        (($app.spec // {} | del(.ignoreDifferences, .syncPolicy)) as $spec |
         $spec != {} and $spec != {destination: {namespace: $ns}})
@@ -54,8 +54,11 @@ for config in apps/*/replay.yaml platform/*/replay.yaml; do
       --argjson trusted "$(yq -o=json "$path/app.yaml")" '
         def identity: del(.spec.ignoreDifferences, .spec.syncPolicy) | if .spec == {} then del(.spec) else . end;
         def ssa: any(.spec.syncPolicy.syncOptions[]?; . == "ServerSideApply=true");
-        length == 1 and (.[0] | identity) == ($trusted | identity) and
-        (.[0] | ssa) == ($trusted | ssa) and (.[0].spec.ignoreDifferences | length > 0)' >/dev/null; then
+        length == 1 and (
+          (.[0] | del(.replay)) == ($trusted | del(.replay)) or
+          ((.[0] | identity) == ($trusted | identity) and
+           (.[0] | ssa) == ($trusted | ssa) and (.[0].spec.ignoreDifferences | length > 0))
+        )' >/dev/null; then
       echo "$path: changed Application descriptor is unsupported" >&2
       exit 1
     fi
