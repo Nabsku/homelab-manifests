@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "4e812f3735b2b0b5f69a4cb02cc6efc5fec7898a",
+  "drySha": "c693caf26e8d98841716bfdc058565890a7779d5",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T09:12:50Z",
-  "subject": "feat(hermes-default): restrict ESO to the Infisical test key"
+  "date": "2026-12-18T08:10:24Z",
+  "subject": "fix(hermes-default): run rootless preflight before s6 starts the gateway"
 }
