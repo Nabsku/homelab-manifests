@@ -451,10 +451,10 @@ metadata:
 spec:
   data:
     - remoteRef:
-        key: /kubernetes/Burrito/PROXMOX_ACCESS_B2_KEY_ID
+        key: /kubernetes/Burrito/TOFU_STATE_PROXMOX_ACCESS_SCW_ACCESS_KEY_ID
       secretKey: AWS_ACCESS_KEY_ID
     - remoteRef:
-        key: /kubernetes/Burrito/PROXMOX_ACCESS_B2_APPLICATION_KEY
+        key: /kubernetes/Burrito/TOFU_STATE_PROXMOX_ACCESS_SCW_SECRET_ACCESS_KEY
       secretKey: AWS_SECRET_ACCESS_KEY
     - remoteRef:
         key: /kubernetes/Burrito/TF_VAR_proxmox_access_state_passphrase

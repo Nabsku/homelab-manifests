@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5c0e0d68379089146ebe50144e83de6db271e566",
+  "drySha": "88de74f479259e171246960e7cdf4209948f6374",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T09:38:27Z",
-  "subject": "feat(hermes-default): restrict gateway credentials and egress"
+  "date": "2026-12-18T11:21:40Z",
+  "subject": "feat(opentofu): move Proxmox access state to Scaleway"
 }
