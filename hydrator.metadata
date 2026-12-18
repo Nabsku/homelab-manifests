@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e9ef60144c325c029959b16613f87ce97b00139d",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T12:55:03Z",
-  "subject": "refactor(kube-prometheus-stack): check preview HTTP health before promotion"
+  "drySha": "8f8712cd0bf816bd4ed85a51581b3ba0a09ba98d",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-18T07:34:15Z",
+  "subject": "chore(deps): Update Helm release kube-prometheus-stack to v96.2.2"
 }
