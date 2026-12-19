@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "7df7961faf476fa03f8c140f55454959fb293869",
-  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2026-12-19T09:00:39Z",
-  "subject": "feat(hermes-default): roll stale Sandbox Pods after sync"
+  "drySha": "f65c3c5829ccdc7eab29fb99185c356b3a0fa80d",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-18T14:33:58Z",
+  "subject": "chore(deps): Update hindsight Docker tag to v1.3.3"
 }
