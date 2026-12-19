@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1d8b07762101a63e711c85ef55ef8da13ffb7fd6",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-18T14:49:54Z",
-  "subject": "chore(deps): Update ghcr.io/vectorize-io/hindsight-api Docker tag to v1.3.3"
+  "drySha": "7df7961faf476fa03f8c140f55454959fb293869",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2026-12-19T09:00:39Z",
+  "subject": "feat(hermes-default): roll stale Sandbox Pods after sync"
 }
