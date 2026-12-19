@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e4947ddad7ae2161937abf2b835a31254a0beadd",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-19T03:54:36Z",
-  "subject": "chore(deps): Update ghcr.io/pglayers/pgx-pgvectorscale:18-0.9.1 Docker digest to aa9eb71"
+  "drySha": "adf7fa0016205e4e9536be7694fb72bd1c9147fc",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-19T07:38:36Z",
+  "subject": "feat(hermes): connect the default gateway to Telegram"
 }
