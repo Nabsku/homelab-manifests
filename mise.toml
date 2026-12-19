@@ -157,7 +157,7 @@ mkdir -p .cache/schemas
 kubeconform \
   -strict \
   -summary \
-  -kubernetes-version 1.37.0 \
+  -kubernetes-version 1.38.0 \
   -skip CustomResourceDefinition,ValidatingAdmissionPolicy,ValidatingAdmissionPolicyBinding \
   -schema-location default \
   -schema-location '.cache/schemas/{{.Group}}_{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
