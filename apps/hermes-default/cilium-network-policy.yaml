@@ -32,6 +32,10 @@ spec:
               - matchName: release-assets.githubusercontent.com
               - matchName: pypi.org
               - matchName: files.pythonhosted.org
+              - matchName: hub.docker.com
+              - matchName: auth.docker.io
+              - matchName: registry-1.docker.io
+              - matchName: production.cloudfront.docker.com
     - toFQDNs:
         - matchName: imap.web.de
         - matchName: imap.gmx.net
@@ -55,6 +59,10 @@ spec:
         - matchName: release-assets.githubusercontent.com
         - matchName: pypi.org
         - matchName: files.pythonhosted.org
+        - matchName: hub.docker.com
+        - matchName: auth.docker.io
+        - matchName: registry-1.docker.io
+        - matchName: production.cloudfront.docker.com
       toPorts:
         - ports:
             - port: "443"
@@ -70,6 +78,10 @@ spec:
             - release-assets.githubusercontent.com
             - pypi.org
             - files.pythonhosted.org
+            - hub.docker.com
+            - auth.docker.io
+            - registry-1.docker.io
+            - production.cloudfront.docker.com
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": iron-proxy
