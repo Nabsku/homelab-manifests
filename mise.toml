@@ -11,7 +11,7 @@ kustomize = "5.8.3"
 kyverno = "1.20.0"
 node = "26.15.1"
 # @yarnpkg/libzip 3.2.2 was published without the provenance attestation that 3.2.0 had.
-"npm:renovate" = { version = "45.43.0", trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"] }
+"npm:renovate" = { version = "45.43.1", trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"] }
 opentofu = "1.13.12"
 "pipx:ansible-core" = "2.22.1"
 ruff = "0.17.8"
