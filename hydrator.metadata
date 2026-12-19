@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "703790eebbf1074c3cd725c9ccaf96d0a0321abc",
+  "drySha": "29fa7d66e1050c6896f6dceaa9312b7af2710ca1",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-10T17:54:29Z",
-  "subject": "chore(deps): Update Helm release kube-prometheus-stack to v95"
+  "date": "2026-12-19T08:09:25Z",
+  "subject": "chore(deps): Update Kubernetes"
 }
