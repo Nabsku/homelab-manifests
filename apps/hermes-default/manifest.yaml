@@ -1,5 +1,26 @@
 apiVersion: v1
 data:
+  config.json: |
+    {
+      "mode": "local_external",
+      "bank_id": "hermes-v2",
+      "auto_recall": true,
+      "auto_retain": false,
+      "mirror_builtin_memory": false,
+      "recall_budget": "mid",
+      "recall_max_tokens": 4096,
+      "recall_sync": false,
+      "recall_min_scores": {
+        "reranker": 0.05
+      }
+    }
+kind: ConfigMap
+metadata:
+  name: hermes-hindsight
+  namespace: hermes-default
+---
+apiVersion: v1
+data:
   gh: |
     #!/bin/sh
     set -eu
@@ -194,10 +215,6 @@ spec:
               value: placeholder
             - name: HINDSIGHT_API_URL
               value: http://127.0.0.1:18080
-            - name: HINDSIGHT_MODE
-              value: local_external
-            - name: HINDSIGHT_BANK_ID
-              value: hermes-v2
             - name: HOME
               value: /opt/data
             - name: HERMES_HOME
@@ -277,6 +294,10 @@ spec:
             - mountPath: /opt/data
               name: state
               subPath: hermes-home
+            - mountPath: /opt/data/hindsight/config.json
+              name: hindsight-config
+              readOnly: true
+              subPath: config.json
             - mountPath: /workspace
               name: workspace
             - mountPath: /tmp
@@ -453,6 +474,9 @@ spec:
           type: RuntimeDefault
       terminationGracePeriodSeconds: 60
       volumes:
+        - configMap:
+            name: hermes-hindsight
+          name: hindsight-config
         - configMap:
             items:
               - key: gh
