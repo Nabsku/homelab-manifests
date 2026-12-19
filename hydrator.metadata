@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "345fe996b4efee7c5becf7a7dfa9a6bfb12b22c9",
+  "drySha": "f65c3c5829ccdc7eab29fb99185c356b3a0fa80d",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-19T13:07:12Z",
-  "subject": "chore(deps): Update ghcr.io/jdx/mise Docker tag to v2026.12.13"
+  "date": "2026-12-18T14:33:58Z",
+  "subject": "chore(deps): Update hindsight Docker tag to v1.3.3"
 }
