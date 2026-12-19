@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "6cdca25db1d351199d712744531c766c52688205",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-17T21:32:44Z",
-  "subject": "Merge pull request #798 from Nabsku/feat/hermes-default-sandbox"
+  "drySha": "bd5f02a99a6b5636676c56b338682dedad173fad",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-19T03:54:44Z",
+  "subject": "chore(deps): Update Hotio image rebuilds"
 }
