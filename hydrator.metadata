@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "f65c3c5829ccdc7eab29fb99185c356b3a0fa80d",
+  "drySha": "e9f56d5eafd34946b24c8cb608142d1c1b23cbc4",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-18T14:33:58Z",
-  "subject": "chore(deps): Update hindsight Docker tag to v1.3.3"
+  "date": "2026-12-19T14:51:24Z",
+  "subject": "chore(deps): Update docker.io/gotenberg/gotenberg Docker tag to v8.40"
 }
