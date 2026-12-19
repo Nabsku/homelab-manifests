@@ -123,7 +123,7 @@ metadata:
     actions.github.com/cleanup-manager-role-binding: homelab-etcd-backup-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-etcd-backup-gha-rs-manager
     actions.github.com/cleanup-no-permission-service-account-name: homelab-etcd-backup-gha-rs-no-permission
-    actions.github.com/values-hash: 25d31e210bc0c3cbf2ce898f669394bbfec92e1203bfc75fde1636b1b565bc4
+    actions.github.com/values-hash: 3551c41ef7351dfce89480b2877460dbc915c8bbbfb45b28fcd088d79ed8af3
   labels:
     actions.github.com/scale-set-name: homelab-etcd-backup
     actions.github.com/scale-set-namespace: github-runners
@@ -172,7 +172,7 @@ spec:
       containers:
         - command:
             - /home/runner/run.sh
-          image: ghcr.io/actions/actions-runner:2.339.0@sha256:10b27a808cadac719f97ba54e0aad3f97de2809fae33a9d7c0e7173147952359
+          image: ghcr.io/actions/actions-runner:2.339.1@sha256:c42d2486c3e48af611257202bf1616cceaa916d5b56d5a1c84a5a138d206e84f
           name: runner
           resources:
             limits:
