@@ -7,6 +7,8 @@ from enum import StrEnum
 from pathlib import Path
 from typing import NamedTuple, TypedDict
 
+CNPG = "platform/cloudnative-pg"
+
 
 class Replay(StrEnum):
     LOCAL = "local"
@@ -95,6 +97,8 @@ class Selection(NamedTuple):
 
 
 def selections(revs: Revisions, *, rendered: bool) -> list[Selection]:
+    if not rendered and not any(p.startswith(("apps/", "platform/", "cluster/")) for p in revs.changed):
+        return []
     descriptors = sorted(p for root in ("apps", "platform") for p in Path(root).glob("*/app.yaml"))
     enrolled = subprocess.check_output(["yq", "-N", 'select(has("replay")) | filename', *descriptors], text=True)
     selected = []

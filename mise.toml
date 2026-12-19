@@ -38,8 +38,10 @@ run = [
 run = '''
 set -e
 cd tests/upgrade
-ty check --error-on-warning .
-set -- replay.py baseline.py offsite/commands.py offsite/selection.py offsite/promotion.py offsite/test_*.py
+# Django probes run in the Paperless container, not the runner's Python environment.
+ty check --error-on-warning --exclude checks/paperless.py --exclude offsite/paperless/check.py .
+set -- replay.py baseline.py offsite/commands.py offsite/selection.py offsite/promotion.py offsite/test_*.py \
+  checks/paperless.py offsite/paperless/check.py
 ruff check --extend-select ANN "$@" offsite/run.py
 ruff format --line-length 120 --check "$@"
 cd offsite

@@ -18,8 +18,8 @@ Argo CD fetches the checkout's HEAD for its own
 bootstrap and the candidate source commit from GitHub:
 
 ```sh
-mise exec -- bash tests/upgrade/select.sh 4cf2824^ 4cf2824
-mise exec -- bash tests/upgrade/run.sh 4cf2824^ 4cf2824 platform/cert-manager
+mise exec -- python3 tests/upgrade/offsite/selection.py 4cf2824^ 4cf2824
+mise exec -- python3 tests/upgrade/replay.py 4cf2824^ 4cf2824 platform/cert-manager
 ```
 
 Selection checks the application directory, its AppProject and the Argo CD
@@ -54,13 +54,17 @@ cluster context after each sync:
 - `seed` creates and reads synthetic data on a fresh install.
 - `verify` checks the existing data after an upgrade without recreating it.
 
+The runner copies sibling Python and JavaScript probes with the script.
+[Digarr](checks/digarr.js) runs in Bun inside the application container and
+checks the locale saved during seed.
+
 Exit nonzero on failure. Stateless apps can run the same functional probe
 in both phases. For example, [Blackbox Exporter](checks/blackbox-exporter.sh)
 probes a local endpoint. [Grafana](checks/grafana.sh) checks database health
 and reads a dashboard created only during seed. It keeps the Recreate strategy
 and a persistent volume backed by local storage in kind or Longhorn V2 on
 Talos. Both runs omit SSO, plugin downloads and operator-managed resources.
-[Paperless](checks/paperless.sh) checks PostgreSQL
+[Paperless](checks/paperless.py) checks PostgreSQL
 over TLS, checks for pending Django migrations and reads back a synthetic tag.
 It uses the application's PostgreSQL image and Redis sidecar with one
 CloudNativePG instance on disposable storage. The operator comes from the
@@ -77,8 +81,8 @@ that Argo CD will not perform. Both revisions use the trusted AppProject. From a
 source checkout, use the production base and proposed **rendered** commits:
 
 ```sh
-mise exec -- bash tests/upgrade/run.sh "$BASE" "$CANDIDATE" platform/blackbox-exporter rendered
-mise exec -- bash tests/upgrade/check-baseline.sh "$BASE" origin/environments/prod platform/blackbox-exporter
+mise exec -- python3 tests/upgrade/replay.py "$BASE" "$CANDIDATE" platform/blackbox-exporter rendered
+mise exec -- python3 tests/upgrade/baseline.py "$BASE" origin/environments/prod platform/blackbox-exporter
 ```
 
 Fetch the current production ref before checking the baseline. Every PR to
@@ -122,7 +126,8 @@ replica and no backup target. Teardown removes the node before deleting
 the detached volume. This tests persistence across upgrades, not failover.
 
 Paperless checks both image references, the replacement
-pod, volume identities and a synthetic document. For cert-manager, the
+pod, volume identities and a [synthetic document](offsite/paperless/check.py).
+For cert-manager, the
 controller image must change. The replay verifies that a self-signed
 certificate survives the upgrade and a second certificate can be issued.
 Reports include commit IDs and checksums, not certificate or key data.

@@ -1,5 +1,6 @@
 """Offline selection with real Git trees, independent of repository history."""
 
+import json
 import os
 import subprocess
 import tempfile
@@ -7,7 +8,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from promotion import Promotion, select
+from promotion import Promotion, current, select
 from selection import Revisions, applications, git, selections
 
 APP = Path("apps/demo")
@@ -84,6 +85,29 @@ class Selection(unittest.TestCase):
         os.environ["BASE"] = head
         with self.assertRaisesRegex(SystemExit, "Merge parents"):
             select()
+
+    def test_stale_promotion(self) -> None:
+        self.event(deployment(IMAGE), deployment(NEXT))
+        os.environ.update(GITHUB_REPOSITORY="owner/repo", PROMOTION="7")
+        base = {"ref": "environments/prod", "sha": os.environ["BASE"]}
+        head = {
+            "ref": os.environ["GITHUB_HEAD_REF"],
+            "sha": os.environ["CANDIDATE"],
+            "repo": {"full_name": "owner/repo"},
+        }
+        pr = {"state": "open", "draft": False, "base": base, "head": head}
+        with patch("promotion.subprocess.check_output", return_value=json.dumps(pr)) as gh:
+            current()
+            for change in (
+                {"base": base | {"sha": "moved"}},
+                {"head": head | {"sha": "moved"}},
+                {"head": head | {"repo": {"full_name": "fork/repo"}}},
+                {"draft": True},
+                {"state": "closed"},
+            ):
+                gh.return_value = json.dumps(pr | change)
+                with self.subTest(change=change), self.assertRaisesRegex(SystemExit, "current promotion"):
+                    current()
 
     def test_cert_manager(self) -> None:
         path = Path("platform/cert-manager")
