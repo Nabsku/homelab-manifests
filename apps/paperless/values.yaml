@@ -4,6 +4,7 @@ global:
   createDefaultServiceAccount: false
 controllers:
   main:
+    forceRename: paperless
     type: deployment
     replicas: 1
     strategy: Recreate
@@ -45,6 +46,9 @@ controllers:
               secretKeyRef:
                 name: paperless-db-app
                 key: password
+          PAPERLESS_TIKA_ENABLED: "true"
+          PAPERLESS_TIKA_ENDPOINT: http://paperless-tika:9998
+          PAPERLESS_TIKA_GOTENBERG_ENDPOINT: http://paperless-gotenberg:3000
           PAPERLESS_OCR_LANGUAGE: deu+eng
           PAPERLESS_SECRET_KEY:
             valueFrom:
@@ -75,7 +79,7 @@ controllers:
             custom: true
             spec:
               exec:
-                command: [curl, -fsS, -o, /dev/null, http://127.0.0.1:8000/]
+                command: [curl, -fsS, -o, /dev/null, "http://127.0.0.1:8000/"]
       redis:
         image:
           repository: ecr-public.aws.com/docker/library/redis
@@ -98,13 +102,132 @@ controllers:
             spec:
               exec:
                 command: [redis-cli, ping]
+  tika:
+    type: deployment
+    forceRename: paperless-tika
+    extraSelectorLabels:
+      app.kubernetes.io/name: paperless-tika
+    annotations:
+      argocd.argoproj.io/sync-wave: "-1"
+    replicas: 1
+    pod:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 35002
+        runAsGroup: 35002
+        fsGroup: 35002
+        seccompProfile:
+          type: RuntimeDefault
+    containers:
+      tika:
+        image:
+          repository: docker.io/apache/tika
+          tag: 3.3.1.0@sha256:90b7fa1dc018434075fce9e1d9b88b1e3d0ea6979d0cf86e116c79a8073ae973
+        env:
+          JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=60 -Duser.home=/tmp
+        ports:
+          - name: http
+            containerPort: 9998
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            memory: 2Gi
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /version
+                port: http
+              timeoutSeconds: 5
+  gotenberg:
+    type: deployment
+    forceRename: paperless-gotenberg
+    extraSelectorLabels:
+      app.kubernetes.io/name: paperless-gotenberg
+    annotations:
+      argocd.argoproj.io/sync-wave: "-1"
+    replicas: 1
+    pod:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+    containers:
+      gotenberg:
+        image:
+          repository: docker.io/gotenberg/gotenberg
+          tag: 8.38@sha256:aa552cc115db488e0f0bcb07446aac13071ad51505b642c84bb894500907b42b
+        args:
+          - gotenberg
+          - --chromium-disable-javascript=true
+          - --chromium-allow-list=^file:///tmp/.*
+        ports:
+          - name: http
+            containerPort: 3000
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+          limits:
+            memory: 2Gi
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /health
+                port: http
+              timeoutSeconds: 5
 service:
   main:
+    forceRename: paperless
     controller: main
     type: ClusterIP
     ports:
       http:
         port: 8000
+        targetPort: http
+  tika:
+    controller: tika
+    forceRename: paperless-tika
+    annotations:
+      argocd.argoproj.io/sync-wave: "-1"
+    type: ClusterIP
+    ports:
+      http:
+        port: 9998
+        targetPort: http
+  gotenberg:
+    controller: gotenberg
+    forceRename: paperless-gotenberg
+    annotations:
+      argocd.argoproj.io/sync-wave: "-1"
+    type: ClusterIP
+    ports:
+      http:
+        port: 3000
         targetPort: http
 persistence:
   data:
@@ -131,6 +254,21 @@ persistence:
         paperless:
           - path: /etc/paperless-db-ca
             readOnly: true
+  converter-tmp:
+    type: emptyDir
+    advancedMounts:
+      tika:
+        tika:
+          - path: /tmp
+      gotenberg:
+        gotenberg:
+          - path: /tmp
+  gotenberg-home:
+    type: emptyDir
+    advancedMounts:
+      gotenberg:
+        gotenberg:
+          - path: /home/gotenberg
 externalSecrets:
   main:
     annotations:
@@ -175,9 +313,7 @@ networkpolicies:
     forceRename: paperless
     annotations:
       argocd.argoproj.io/sync-wave: "-3"
-    podSelector:
-      matchLabels:
-        app.kubernetes.io/name: paperless
+    controller: main
     policyTypes:
       - Ingress
       - Egress
@@ -204,6 +340,16 @@ networkpolicies:
             - protocol: TCP
               port: 8000
       egress:
+        - to:
+            - controllers: [gotenberg]
+          ports:
+            - protocol: TCP
+              port: 3000
+        - to:
+            - controllers: [tika]
+          ports:
+            - protocol: TCP
+              port: 9998
         - to:
             - namespaceSelector:
                 matchLabels:
@@ -235,6 +381,34 @@ networkpolicies:
           ports:
             - protocol: TCP
               port: 5432
+  tika:
+    type: native
+    forceRename: paperless-tika
+    controller: tika
+    annotations:
+      argocd.argoproj.io/sync-wave: "-3"
+    policyTypes: [Ingress, Egress]
+    rules:
+      ingress:
+        - from:
+            - controllers: [main]
+          ports:
+            - protocol: TCP
+              port: 9998
+  gotenberg:
+    type: native
+    forceRename: paperless-gotenberg
+    controller: gotenberg
+    annotations:
+      argocd.argoproj.io/sync-wave: "-3"
+    policyTypes: [Ingress, Egress]
+    rules:
+      ingress:
+        - from:
+            - controllers: [main]
+          ports:
+            - protocol: TCP
+              port: 3000
 route:
   main:
     namespaceOverride: envoy-gateway-system
