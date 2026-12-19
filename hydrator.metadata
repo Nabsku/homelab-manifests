@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9b8a00f99c9973a1fa0a1c3e4437da19c36bad27",
+  "drySha": "6549094a9b6810d7796f95100c1cd1e92fae2c09",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T20:38:41Z",
-  "subject": "feat(iron-proxy): broker Paperless invoice uploads and task checks"
+  "date": "2026-12-19T08:17:55Z",
+  "subject": "feat(alertmanager): enable automatic memory limit"
 }
