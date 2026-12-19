@@ -135,6 +135,24 @@ Set the repository variable named after the directory (uppercase, hyphens
 replaced by underscores, then `_OFFSITE`) to `true`, for example
 `CERT_MANAGER_OFFSITE`. All offsite replays share the
 protected `offsite-replay` environment with reviewer approval
-and a dedicated staging `HCLOUD_TOKEN`. The job allows 45 minutes for setup, provisioning,
-replay and cleanup. Inspect the failed step and verify teardown before
-retrying or changing the workflow timeout.
+and a dedicated staging `HCLOUD_TOKEN`.
+
+## Infrastructure-only lab
+
+Use a reviewed checkout, Docker, the pinned tools in the root and offsite
+mise files, and a dedicated empty staging project. With `HCLOUD_TOKEN` set,
+run `python3 -u tests/upgrade/offsite/run.py --infra-only` from the repository
+root. This creates cloud resources. Run only one lab or replay at a time.
+The lab verifies Talos, Cilium and DNS policy, then tears down without
+installing Longhorn or running an application replay.
+
+The lab allows 10 minutes for setup and verification. Application replay
+adds 24 minutes. Both reserve five more minutes for teardown. The lease
+expires at the overall deadline, not at the end of each provisioning step.
+The 45-minute workflow leaves six minutes outside the runner for Actions
+setup, freshness checks and artifact upload.
+
+On failure, inspect `failure.json` for the stage, controller conditions and
+warning categories. Raw messages, resource names and Secret events are
+excluded. If a query times out, check the management API. Verify cleanup
+before retrying or changing the runner, lease or workflow budgets.

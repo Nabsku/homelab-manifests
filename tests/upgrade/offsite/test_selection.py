@@ -101,8 +101,7 @@ class Selection(unittest.TestCase):
 
 class Capacity(unittest.TestCase):
     def test_choice(self) -> None:
-        with patch.dict(os.environ, HCLOUD_TOKEN="fixture"):
-            from run import cheapest_available
+        from run import cheapest_available
 
         def offer(name: str, rate: str, available: bool = True) -> dict:
             return {
