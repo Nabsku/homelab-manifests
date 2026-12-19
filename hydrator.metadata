@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "054c57ef84432c7fef6513c7933864e569d72e94",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T09:48:50Z",
-  "subject": "chore(rollouts): remove temporary rollout check annotations"
+  "drySha": "be156e83e18997d860682befef25c8c79bcc21d2",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2026-12-19T14:20:02Z",
+  "subject": "feat(paperless): convert email to searchable PDF"
 }
