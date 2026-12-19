@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "29fa7d66e1050c6896f6dceaa9312b7af2710ca1",
+  "drySha": "f65c3c5829ccdc7eab29fb99185c356b3a0fa80d",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-19T08:09:25Z",
-  "subject": "chore(deps): Update Kubernetes"
+  "date": "2026-12-18T14:33:58Z",
+  "subject": "chore(deps): Update hindsight Docker tag to v1.3.3"
 }
