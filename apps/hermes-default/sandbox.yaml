@@ -204,10 +204,6 @@ spec:
               value: placeholder
             - name: HINDSIGHT_API_URL
               value: http://127.0.0.1:18080
-            - name: HINDSIGHT_MODE
-              value: local_external
-            - name: HINDSIGHT_BANK_ID
-              value: hermes-v2
             - name: HOME
               value: /opt/data
             - name: HERMES_HOME
@@ -284,11 +280,18 @@ spec:
             - name: state
               mountPath: /opt/data
               subPath: hermes-home
+            - name: hindsight-config
+              mountPath: /opt/data/hindsight/config.json
+              subPath: config.json
+              readOnly: true
             - name: workspace
               mountPath: /workspace
             - name: tmp
               mountPath: /tmp
       volumes:
+        - name: hindsight-config
+          configMap:
+            name: hermes-hindsight
         - name: github-tools
           configMap:
             name: hermes-tools
