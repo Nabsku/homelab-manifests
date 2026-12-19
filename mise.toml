@@ -32,11 +32,11 @@ run = '''
 set -e
 cd tests/upgrade
 ty check --error-on-warning .
-set -- replay.py baseline.py offsite/commands.py offsite/selection.py offsite/promotion.py offsite/test_selection.py
-ruff check --extend-select ANN "$@"
+set -- replay.py baseline.py offsite/commands.py offsite/selection.py offsite/promotion.py offsite/test_*.py
+ruff check --extend-select ANN "$@" offsite/run.py
 ruff format --line-length 120 --check "$@"
 cd offsite
-python3 -B -m unittest -v test_selection
+python3 -B -m unittest -v
 '''
 
 [tasks.replay-rollouts]
