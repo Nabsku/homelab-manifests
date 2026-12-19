@@ -28,13 +28,7 @@ jobs:
           install_args: yq
       - id: select
         run: |
-          # Runner-only changes don't change the application under test.
-          if git diff --quiet --no-renames HEAD "$GITHUB_SHA" -- apps/ platform/ cluster/; then
-            echo "No application inputs changed."
-            echo 'apps=[]' >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          apps=$(bash tests/upgrade/select.sh HEAD "$GITHUB_SHA")
+          apps=$(mise exec -- python3 tests/upgrade/offsite/selection.py HEAD "$GITHUB_SHA")
           echo "apps=$apps" >> "$GITHUB_OUTPUT"
 
   replay:
@@ -56,7 +50,7 @@ jobs:
       - id: replay
         env:
           APP_PATH: ${{ matrix.app.path }}
-        run: mise exec -- bash tests/upgrade/run.sh HEAD "$GITHUB_SHA" "$APP_PATH"
+        run: mise exec -- python3 tests/upgrade/replay.py HEAD "$GITHUB_SHA" "$APP_PATH"
       - name: Save Chainsaw report and failure diagnostics
         if: always() && steps.replay.outputs.report != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

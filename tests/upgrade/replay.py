@@ -9,10 +9,18 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from baseline import CNPG, blob, podmonitor
+from baseline import blob, podmonitor
 from offsite.commands import read as output
 from offsite.commands import run
-from offsite.selection import Replay, Revisions, Selection, commit, git, selections
+from offsite.selection import (
+    CNPG,
+    Replay,
+    Revisions,
+    Selection,
+    commit,
+    git,
+    selections,
+)
 
 HERE = Path(__file__).parent
 LOCAL = "file:///tmp/replay.git"
@@ -212,12 +220,14 @@ def prepare_app(
         # Rendered upgrades use the operator deployed at the production baseline.
         cnpg = git("show", f"{base}:{CNPG}/manifest.yaml") if rendered else build_source(bootstrap, CNPG)
         (work / "cnpg.yaml").write_bytes(cnpg)
-    check = HERE / "checks" / f"{component}.sh"
-    if check.is_file():
-        shutil.copy(check, work / "check.sh")
-    extra = HERE / "offsite" / component / "check.sh"
-    if offsite and extra.is_file():
-        shutil.copy(extra, work / "check-offsite.sh")
+    checks = [(HERE / "checks" / component, "check")]
+    if offsite:
+        checks.append((HERE / "offsite" / component / "check", "check-offsite"))
+    for source, target in checks:
+        for suffix in (".sh", ".py", ".js"):
+            probe = source.parent / (source.name + suffix)
+            if probe.is_file():
+                shutil.copy(probe, work / (target + suffix))
     overrides(work, report, selected, head, bootstrap, rendered)
     if rendered:
         base, head = rendered_pair(work, report, path, revs)
