@@ -136,6 +136,8 @@ alertmanager:
     podAntiAffinity: hard
     secrets:
       - alertmanager-grafana-irm
+    additionalArgs:
+      - name: auto-gomemlimit
     resources:
       requests:
         cpu: 50m
