@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "536f87c0e7fa47bea555d1ebb660597b5a3921f4",
+  "drySha": "bd7e30811f960756bb0b9a4698e3b50aa8f51f21",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-19T13:56:08Z",
-  "subject": "chore(deps): Update ghcr.io/pglayers/pgx-pgvectorscale:18-0.9.1 Docker digest to 1131ddd"
+  "date": "2026-12-19T14:51:14Z",
+  "subject": "chore(deps): Update docker.io/apache/tika Docker tag to v3.4.0.0"
 }
