@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "7a58433421c0c9f3b1771e365cafae4c612fc506",
+  "drySha": "7df7961faf476fa03f8c140f55454959fb293869",
   "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2026-12-19T08:46:53Z",
-  "subject": "feat(hermes-default): manage Hindsight settings in Git"
+  "date": "2026-12-19T09:00:39Z",
+  "subject": "feat(hermes-default): roll stale Sandbox Pods after sync"
 }
