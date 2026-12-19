@@ -162,6 +162,26 @@ spec:
             - sleep
             - infinity
           env:
+            - name: TELEGRAM_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: TELEGRAM_BOT_TOKEN
+                  name: hermes-telegram
+            - name: TELEGRAM_ALLOWED_USERS
+              valueFrom:
+                secretKeyRef:
+                  key: TELEGRAM_ALLOWED_USERS
+                  name: hermes-telegram
+            - name: TELEGRAM_HOME_CHANNEL
+              valueFrom:
+                secretKeyRef:
+                  key: TELEGRAM_HOME_CHANNEL
+                  name: hermes-telegram
+            - name: TELEGRAM_HOME_CHANNEL_THREAD_ID
+              valueFrom:
+                secretKeyRef:
+                  key: TELEGRAM_HOME_CHANNEL_THREAD_ID
+                  name: hermes-telegram
             - name: HERMES_TIMEZONE
               value: Europe/Berlin
             - name: TZ
