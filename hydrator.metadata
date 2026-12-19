@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "adf7fa0016205e4e9536be7694fb72bd1c9147fc",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-19T07:38:36Z",
-  "subject": "feat(hermes): connect the default gateway to Telegram"
+  "drySha": "1d8b07762101a63e711c85ef55ef8da13ffb7fd6",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-18T14:49:54Z",
+  "subject": "chore(deps): Update ghcr.io/vectorize-io/hindsight-api Docker tag to v1.3.3"
 }

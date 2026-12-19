@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout e4947ddad7ae2161937abf2b835a31254a0beadd
+git checkout 1d8b07762101a63e711c85ef55ef8da13ffb7fd6
 kustomize build ./apps/hindsight --enable-helm
 ```
