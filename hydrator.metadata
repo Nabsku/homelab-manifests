@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "6549094a9b6810d7796f95100c1cd1e92fae2c09",
+  "drySha": "adf7fa0016205e4e9536be7694fb72bd1c9147fc",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-19T08:17:55Z",
-  "subject": "feat(alertmanager): enable automatic memory limit"
+  "date": "2026-12-19T07:38:36Z",
+  "subject": "feat(hermes): connect the default gateway to Telegram"
 }
