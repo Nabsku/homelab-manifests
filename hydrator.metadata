@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e1a8ffc5abc2f6bb6348f44ae7601f57a4199845",
-  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2026-12-19T13:50:47Z",
-  "subject": "feat(hermes-default): allow Docker Hub access"
+  "drySha": "345fe996b4efee7c5becf7a7dfa9a6bfb12b22c9",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-19T13:07:12Z",
+  "subject": "chore(deps): Update ghcr.io/jdx/mise Docker tag to v2026.12.13"
 }
