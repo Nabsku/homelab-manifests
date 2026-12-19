@@ -17,6 +17,14 @@ spec:
       kind: ConfigMap
     - group: ""
       kind: PersistentVolumeClaim
+    - group: ""
+      kind: ServiceAccount
+    - group: batch
+      kind: Job
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding
     - group: agents.x-k8s.io
       kind: Sandbox
     - group: cilium.io

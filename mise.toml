@@ -25,7 +25,14 @@ zizmor = "1.33.1"
 
 [tasks.validate]
 description = "Run every validation check"
-depends = ["one-document", "no-plan-archives", "commit-messages", "renovate-coverage", "kubeconform", "conftest", "kyverno", "argocd-health", "replay-rollouts", "replay-selection", "opentofu", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
+depends = ["one-document", "no-plan-archives", "commit-messages", "renovate-coverage", "kubeconform", "conftest", "kyverno", "argocd-health", "hermes-rollout", "replay-rollouts", "replay-selection", "opentofu", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
+
+[tasks.hermes-rollout]
+run = [
+  "ty check --error-on-warning apps/hermes-default/rollout/rollout.py",
+  "python3 -B -m unittest discover -s apps/hermes-default/rollout -v",
+  "python3 -B apps/hermes-default/rollout/check_render.py",
+]
 
 [tasks.replay-selection]
 run = '''

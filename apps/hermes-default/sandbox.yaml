@@ -172,6 +172,8 @@ spec:
           args: ["sleep", "infinity"]
           workingDir: /workspace
           env:
+            - name: HERMES_REVISION
+              value: hermes-revision
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
