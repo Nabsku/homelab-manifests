@@ -1,0 +1,8 @@
+# Resolve the same immutable revision in the Pod and the PostSync Job.
+nameReference:
+  - kind: ConfigMap
+    fieldSpecs:
+      - kind: Sandbox
+        path: spec/podTemplate/spec/containers/env/value
+      - kind: Job
+        path: spec/template/spec/containers/env/value
