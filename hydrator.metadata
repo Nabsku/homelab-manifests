@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5c0e0d68379089146ebe50144e83de6db271e566",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T09:38:27Z",
-  "subject": "feat(hermes-default): restrict gateway credentials and egress"
+  "drySha": "e4947ddad7ae2161937abf2b835a31254a0beadd",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-19T03:54:36Z",
+  "subject": "chore(deps): Update ghcr.io/pglayers/pgx-pgvectorscale:18-0.9.1 Docker digest to aa9eb71"
 }
