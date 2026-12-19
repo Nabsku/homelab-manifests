@@ -11,6 +11,11 @@ resources:
   - state.yaml
   - sandbox.yaml
 configMapGenerator:
+  - name: hermes-hindsight
+    files:
+      - config.json=config/hindsight.json
+    options:
+      disableNameSuffixHash: true
   - name: hermes-tools
     files:
       - tools/mise.toml
