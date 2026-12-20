@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "cf52e57098d888d75f6eb11b883ba80227b6f370",
+  "drySha": "536f87c0e7fa47bea555d1ebb660597b5a3921f4",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-20T05:33:03Z",
-  "subject": "chore(deps): Update Helm release prometheus-node-exporter to v6.0.1"
+  "date": "2026-12-19T13:56:08Z",
+  "subject": "chore(deps): Update ghcr.io/pglayers/pgx-pgvectorscale:18-0.9.1 Docker digest to 1131ddd"
 }
