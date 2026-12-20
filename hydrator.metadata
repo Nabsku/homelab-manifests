@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "adf7fa0016205e4e9536be7694fb72bd1c9147fc",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-19T07:38:36Z",
-  "subject": "feat(hermes): connect the default gateway to Telegram"
+  "drySha": "5cb222ae24d62de3992ef5fa72c06afd1545302a",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-20T05:28:07Z",
+  "subject": "chore(deps): Update Helm release kube-prometheus-stack to v96.3.1"
 }
