@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout 485f85e75bc29a95471a1d9c66d965702f336778
+git checkout dbc327e16d7d5c989e8de35ca93c6f6bc5b3c0d4
 kustomize build ./platform/backblaze-metrics --enable-helm
 ```
