@@ -22,6 +22,56 @@ spec:
   type: ClusterIP
 ---
 apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  labels:
+    app.kubernetes.io/instance: paperless
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: paperless
+    app.kubernetes.io/service: paperless-gotenberg
+    helm.sh/chart: app-template-5.4.0
+  name: paperless-gotenberg
+  namespace: paperless
+spec:
+  ports:
+    - name: http
+      port: 3000
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/controller: gotenberg
+    app.kubernetes.io/instance: paperless
+    app.kubernetes.io/name: paperless-gotenberg
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  labels:
+    app.kubernetes.io/instance: paperless
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: paperless
+    app.kubernetes.io/service: paperless-tika
+    helm.sh/chart: app-template-5.4.0
+  name: paperless-tika
+  namespace: paperless
+spec:
+  ports:
+    - name: http
+      port: 9998
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/controller: tika
+    app.kubernetes.io/instance: paperless
+    app.kubernetes.io/name: paperless-tika
+  type: ClusterIP
+---
+apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   labels:
@@ -113,6 +163,12 @@ spec:
                   name: paperless
             - name: PAPERLESS_SOCIAL_AUTO_SIGNUP
               value: "true"
+            - name: PAPERLESS_TIKA_ENABLED
+              value: "true"
+            - name: PAPERLESS_TIKA_ENDPOINT
+              value: http://paperless-tika:9998
+            - name: PAPERLESS_TIKA_GOTENBERG_ENDPOINT
+              value: http://paperless-gotenberg:3000
             - name: PAPERLESS_URL
               value: https://paperless.apps.homeops.wahner.dev
           image: ghcr.io/paperless-ngx/paperless-ngx:3.6.2@sha256:c73251886e7a45378371a3995a8dd29868e2e0473b02caf8c1da40f24df52628
@@ -198,6 +254,165 @@ spec:
               - key: ca.crt
                 path: ca.crt
             secretName: paperless-db-ca
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  labels:
+    app.kubernetes.io/controller: gotenberg
+    app.kubernetes.io/instance: paperless
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: paperless
+    helm.sh/chart: app-template-5.4.0
+  name: paperless-gotenberg
+  namespace: paperless
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/controller: gotenberg
+      app.kubernetes.io/instance: paperless
+      app.kubernetes.io/name: paperless-gotenberg
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/controller: gotenberg
+        app.kubernetes.io/instance: paperless
+        app.kubernetes.io/name: paperless-gotenberg
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - gotenberg
+            - --chromium-disable-javascript=true
+            - --chromium-allow-list=^file:///tmp/.*
+          image: docker.io/gotenberg/gotenberg:8.38@sha256:aa552cc115db488e0f0bcb07446aac13071ad51505b642c84bb894500907b42b
+          name: gotenberg
+          ports:
+            - containerPort: 3000
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            timeoutSeconds: 5
+          resources:
+            limits:
+              memory: 2Gi
+            requests:
+              cpu: 100m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /tmp
+              name: converter-tmp
+            - mountPath: /home/gotenberg
+              name: gotenberg-home
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      hostIPC: false
+      hostNetwork: false
+      hostPID: false
+      securityContext:
+        fsGroup: 1001
+        runAsGroup: 1001
+        runAsNonRoot: true
+        runAsUser: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: default
+      volumes:
+        - emptyDir: {}
+          name: converter-tmp
+        - emptyDir: {}
+          name: gotenberg-home
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  labels:
+    app.kubernetes.io/controller: tika
+    app.kubernetes.io/instance: paperless
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: paperless
+    helm.sh/chart: app-template-5.4.0
+  name: paperless-tika
+  namespace: paperless
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/controller: tika
+      app.kubernetes.io/instance: paperless
+      app.kubernetes.io/name: paperless-tika
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/controller: tika
+        app.kubernetes.io/instance: paperless
+        app.kubernetes.io/name: paperless-tika
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: JAVA_TOOL_OPTIONS
+              value: -XX:MaxRAMPercentage=60 -Duser.home=/tmp
+          image: docker.io/apache/tika:3.3.1.0@sha256:90b7fa1dc018434075fce9e1d9b88b1e3d0ea6979d0cf86e116c79a8073ae973
+          name: tika
+          ports:
+            - containerPort: 9998
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /version
+              port: http
+            timeoutSeconds: 5
+          resources:
+            limits:
+              memory: 2Gi
+            requests:
+              cpu: 100m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /tmp
+              name: converter-tmp
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      hostIPC: false
+      hostNetwork: false
+      hostPID: false
+      securityContext:
+        fsGroup: 35002
+        runAsGroup: 35002
+        runAsNonRoot: true
+        runAsUser: 35002
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: default
+      volumes:
+        - emptyDir: {}
+          name: converter-tmp
 ---
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
@@ -386,6 +601,24 @@ metadata:
 spec:
   egress:
     - ports:
+        - port: 3000
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/controller: gotenberg
+              app.kubernetes.io/instance: paperless
+              app.kubernetes.io/name: paperless-gotenberg
+    - ports:
+        - port: 9998
+          protocol: TCP
+      to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/controller: tika
+              app.kubernetes.io/instance: paperless
+              app.kubernetes.io/name: paperless-tika
+    - ports:
         - port: 53
           protocol: UDP
         - port: 53
@@ -439,6 +672,8 @@ spec:
           protocol: TCP
   podSelector:
     matchLabels:
+      app.kubernetes.io/controller: main
+      app.kubernetes.io/instance: paperless
       app.kubernetes.io/name: paperless
   policyTypes:
     - Ingress
@@ -480,6 +715,70 @@ spec:
       cnpg.io/cluster: paperless-db
   policyTypes:
     - Ingress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  labels:
+    app.kubernetes.io/instance: paperless
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: paperless
+    helm.sh/chart: app-template-5.4.0
+  name: paperless-gotenberg
+  namespace: paperless
+spec:
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/controller: main
+              app.kubernetes.io/instance: paperless
+              app.kubernetes.io/name: paperless
+      ports:
+        - port: 3000
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/controller: gotenberg
+      app.kubernetes.io/instance: paperless
+      app.kubernetes.io/name: paperless-gotenberg
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  labels:
+    app.kubernetes.io/instance: paperless
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: paperless
+    helm.sh/chart: app-template-5.4.0
+  name: paperless-tika
+  namespace: paperless
+spec:
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/controller: main
+              app.kubernetes.io/instance: paperless
+              app.kubernetes.io/name: paperless
+      ports:
+        - port: 9998
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/controller: tika
+      app.kubernetes.io/instance: paperless
+      app.kubernetes.io/name: paperless-tika
+  policyTypes:
+    - Ingress
+    - Egress
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
