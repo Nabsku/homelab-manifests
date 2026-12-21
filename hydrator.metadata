@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "83aa5161d4a9ae23d7656f5a8ffb91912b70a54e",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-21T13:13:39Z",
-  "subject": "chore(deps): Update docker.io/nousresearch/hermes-agent Docker tag to v1.0.8"
+  "drySha": "122fa2eaef1a7e47d4485926a5960edbcb34571d",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-21T21:31:05Z",
+  "subject": "perf(cluster): size CPU requests from observed usage"
 }
