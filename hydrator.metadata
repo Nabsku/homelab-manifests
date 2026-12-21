@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "508f82d9e37fc72f37643160d0e442022edf3432",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-21T05:31:13Z",
-  "subject": "chore(deps): Update docker.io/amazon/aws-cli Docker tag to v2.44.3"
+  "drySha": "07ba456f5a36fdbb8d192cfab384b285e0993615",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2026-12-21T14:18:41Z",
+  "subject": "fix(envoy-gateway): set the required ESO password case option"
 }
