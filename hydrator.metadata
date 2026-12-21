@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "932fd7d20f6b7ae68f4111ef32f673dec793151d",
-  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2026-12-21T14:45:55Z",
-  "subject": "feat(hermes-default): allow GitHub Container Registry egress"
+  "drySha": "122fa2eaef1a7e47d4485926a5960edbcb34571d",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-21T21:31:05Z",
+  "subject": "perf(cluster): size CPU requests from observed usage"
 }
