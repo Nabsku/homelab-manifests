@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout 086720b85768063c4f68e584a5c4e989102250e0
+git checkout e338194d4033c1845d1dec4368f04181bc55a78f
 kustomize build ./apps/whisper-check --enable-helm
 ```
