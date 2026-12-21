@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "02a75a2a49dc8c0eb638947538f872009e23243e",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-21T19:44:02Z",
-  "subject": "perf(hermes-default): skip two recursive ownership checks"
+  "drySha": "d24b551efd14ca308ddd995f15643f0e9cf1f7d4",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2026-12-21T16:43:25Z",
+  "subject": "fix(gpu): match Kubernetes defaults in probe claim templates"
 }
