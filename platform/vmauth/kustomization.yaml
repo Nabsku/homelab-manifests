@@ -17,7 +17,12 @@ resources:
   - alerts.yaml
   - network-policy.yaml
   - probe.yaml
+  - probe-network-policy.yaml
+  - job.yaml
   - external-secret.yaml
+configMapGenerator:
+  - name: vmauth-probe
+    files: [verify.py]
 patches:
   # The chart derives Service ports from proxy listeners, not httpInternalListenAddr.
   - target:

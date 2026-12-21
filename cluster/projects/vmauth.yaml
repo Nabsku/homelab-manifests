@@ -14,11 +14,15 @@ spec:
   clusterResourceWhitelist: []
   namespaceResourceWhitelist:
     - group: ""
+      kind: ConfigMap
+    - group: ""
       kind: Service
     - group: ""
       kind: ServiceAccount
     - group: apps
       kind: Deployment
+    - group: batch
+      kind: Job
     - group: cert-manager.io
       kind: Certificate
     - group: cert-manager.io
