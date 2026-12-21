@@ -29,13 +29,15 @@ spec:
         - monitoring
         - homepage
         - digarr
+        - hermes-default
+        - iron-proxy
+        - hindsight
         - jellystat
         - paperless
         - promoter-system
         - protect-stream
         - prowlarr
         - sabnzbd
-        - surplus-repricer
         - tailscale
         - vaultsmith
         - wanderer

@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "cd65185a204d21f7f05d0ddbf0396488814beb19",
-  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2026-12-21T13:08:30Z",
-  "subject": "feat(envoy-gateway): isolate inference traffic on a dedicated proxy"
+  "drySha": "508f82d9e37fc72f37643160d0e442022edf3432",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-21T05:31:13Z",
+  "subject": "chore(deps): Update docker.io/amazon/aws-cli Docker tag to v2.44.3"
 }
