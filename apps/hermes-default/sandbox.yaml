@@ -314,6 +314,10 @@ spec:
               mountPath: /opt/hermes/docker/stage2-hook.sh
               subPath: stage2-hook.sh
               readOnly: true
+            - name: stage2
+              mountPath: /opt/hermes/plugins/platforms/telegram/adapter.py
+              subPath: adapter.py
+              readOnly: true
             - name: runtime
               mountPath: /run
               subPath: private
