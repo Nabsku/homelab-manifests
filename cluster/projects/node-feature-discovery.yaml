@@ -23,6 +23,9 @@ spec:
       name: nodefeatures.nfd.k8s-sigs.io
     - group: nfd.k8s-sigs.io
       kind: NodeFeatureRule
+      name: gpu-dra
+    - group: nfd.k8s-sigs.io
+      kind: NodeFeatureRule
       name: vaapi-candidate
     - group: rbac.authorization.k8s.io
       kind: ClusterRole

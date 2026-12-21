@@ -10,4 +10,5 @@ helmCharts:
     includeCRDs: true
     skipTests: true
 resources:
+  - gpu-dra.yaml
   - vaapi-candidate.yaml
