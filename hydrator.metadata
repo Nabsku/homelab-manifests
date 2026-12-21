@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "79ad942fb51f4430fc03dd283b7cc9056e6a4782",
+  "drySha": "e338194d4033c1845d1dec4368f04181bc55a78f",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-21T21:08:31Z",
-  "subject": "feat(vmauth): validate Grafana access tokens from ZITADEL on health checks"
+  "date": "2026-12-21T21:07:42Z",
+  "subject": "test(whisper-check): compare five speech models on Vulkan"
 }
