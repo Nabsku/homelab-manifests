@@ -70,6 +70,7 @@ locals {
       disk_size_gb = 500
       pci_mapping  = "pve1-igd"
       longhorn     = true
+      local_lvm    = true
     }
     cp-pve2 = {
       host         = "pve2"
@@ -92,6 +93,7 @@ locals {
       disk_size_gb = 500
       pci_mapping  = "pve2-igd"
       longhorn     = true
+      local_lvm    = true
     }
     cp-pve3 = {
       host         = "pve3"
@@ -115,6 +117,7 @@ locals {
       pci_mapping  = "pve3-gpu"
       pci_rom_file = "pve3-radeon-780m-6ddbbfc0.rom"
       longhorn     = true
+      local_lvm    = true
     }
     worker-kata-pve1 = {
       kata           = true
