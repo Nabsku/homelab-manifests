@@ -118,6 +118,20 @@ check "pve1_provisioner_privilege_safety" {
   }
 }
 
+resource "proxmox_acl" "pve2_igd_user" {
+  path      = "/mapping/pci/pve2-igd"
+  role_id   = "PVEMappingUser"
+  user_id   = "terraform-prov@pve"
+  propagate = false
+}
+
+resource "proxmox_acl" "pve2_igd_token" {
+  path      = "/mapping/pci/pve2-igd"
+  role_id   = "PVEMappingUser"
+  token_id  = "terraform-prov@pve!pve2-apply"
+  propagate = false
+}
+
 resource "proxmox_acl" "pve3_gpu_user" {
   path      = "/mapping/pci/pve3-gpu"
   role_id   = "PVEMappingUser"

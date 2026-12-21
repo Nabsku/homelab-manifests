@@ -90,6 +90,7 @@ locals {
       cpu_cores    = 6
       memory_mb    = 16384
       disk_size_gb = 500
+      pci_mapping  = "pve2-igd"
       longhorn     = true
     }
     cp-pve3 = {
