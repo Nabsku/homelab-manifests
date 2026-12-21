@@ -1,0 +1,33 @@
+controller:
+  image:
+    repository: docker.io/envoyproxy/ai-gateway-controller
+    tag: v1.3.0@sha256:10849676ab2b9015d456a30ec4c56e3b974f601116714adf63a5a45fe80564a0
+  serviceAccount:
+    create: false
+    name: ai-gateway-controller
+  watch:
+    namespaces: [envoy-gateway-system]
+  resources:
+    requests:
+      cpu: 25m
+      memory: 128Mi
+  mutatingWebhook:
+    certManager:
+      enable: true
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: envoy-gateway-system
+    objectSelector:
+      matchLabels:
+        app.kubernetes.io/managed-by: envoy-gateway
+        gateway.envoyproxy.io/owning-gateway-name: inference
+  mcp:
+    sessionEncryption:
+      existingSecret: ai-gateway-mcp-seed
+  fileIDEncryption:
+    existingSecret: ai-gateway-file-seed
+extProc:
+  image:
+    repository: docker.io/envoyproxy/ai-gateway-extproc
+    tag: v1.3.0@sha256:6df5c4eb99ede8a6e6f774bb2af543bf18dd7f557c222c1c0001f2d3cf30d8fe
+  enableRedaction: true

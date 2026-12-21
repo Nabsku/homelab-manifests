@@ -9,6 +9,31 @@ global:
     ratelimit:
       image: docker.io/envoyproxy/ratelimit:master@sha256:ab622dfd030189c3a83fba0fae7c2f23f3240a43461373cba35a9e15457ac332
       pullPolicy: IfNotPresent
+config:
+  envoyGateway:
+    extensionApis:
+      enableBackend: true
+    extensionManager:
+      # Keep publishing native routes when the AI controller is unavailable.
+      failOpen: true
+      service:
+        timeout: 1s
+        fqdn:
+          hostname: ai-gateway-controller.envoy-gateway-system.svc.cluster.local
+          port: 1063
+      hooks:
+        xdsTranslator:
+          translation:
+            listener:
+              includeAll: true
+            route:
+              includeAll: true
+            cluster:
+              includeAll: true
+            # The AI extension passes these through; keep TLS keys in Envoy Gateway.
+            secret:
+              includeAll: false
+          post: [Translation, Cluster, Route]
 certgen:
   job:
     resources:
