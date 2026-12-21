@@ -7,7 +7,7 @@ global:
       image: envoyproxy/gateway:v1.10.1@sha256:2a44052a88f02ae07e693543b19f88a8b800e6487433b9ec63d3eefff05cf9fd
       pullPolicy: IfNotPresent
     ratelimit:
-      image: docker.io/envoyproxy/ratelimit:master@sha256:ab622dfd030189c3a83fba0fae7c2f23f3240a43461373cba35a9e15457ac332
+      image: docker.io/envoyproxy/ratelimit:master@sha256:fb0db8c9255c23ba4cd213f7425d5c8af6eb6f26d291063fb2b1d3d5d791d434
       pullPolicy: IfNotPresent
 config:
   envoyGateway:
