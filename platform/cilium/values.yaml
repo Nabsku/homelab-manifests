@@ -7,7 +7,7 @@ image:
 envoy:
   image:
     # renovate: datasource=docker
-    override: quay.io/cilium/cilium-envoy:v1.40.2-1797390185-8846066ec1a2db8408032c06bd19be292ade49a7@sha256:dc5d9091e07e5fe639fd4bb5dc696034fd1f0c89c270233d0eda73ea7ba6ee3e
+    override: quay.io/cilium/cilium-envoy:v1.40.2-1797495897-bf8ac843019c5bbbd398b1085d509ff45e9d5f74@sha256:6f3feca6d87ebf4ed0c5ae192566666d0e9581d4d94d0c3190e25fa7389b8779
   resources:
     requests:
       cpu: 10m
