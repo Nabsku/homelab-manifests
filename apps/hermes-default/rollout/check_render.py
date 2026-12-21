@@ -15,15 +15,16 @@ def check_image(image: str, script: str) -> None:
     base = os.environ.get("BASE")
     if not base or base == "HEAD":
         return
-    paths = ["apps/hermes-default/" + p for p in ("sandbox.yaml", "tools/stage2.py", "rollout/check_render.py", "kustomization.yaml")]
+    paths = ["apps/hermes-default/" + p for p in ("sandbox.yaml", "tools/stage2.py", "rollout/check_render.py", "rollout/check_poll.py", "kustomization.yaml")]
     if not subprocess.check_output(["git", "diff", "--name-only", base, "--", *paths]):
         return
     print(f"Checking Hermes stage2 compatibility: {image}", flush=True)
     subprocess.run(
         ["docker", "run", "--rm", "-i", "--network=none", "--read-only", "--tmpfs", "/stage2:mode=1777",
+         "--env", "HOME=/stage2", "--env", "HERMES_HOME=/stage2", "--env", "TMPDIR=/stage2",
          "--user", "10000:10000", "--cap-drop=ALL", "--entrypoint", "/opt/hermes/.venv/bin/python",
-         image, "-I", "-", "/stage2", "--check"],
-        input=script.encode(), check=True,
+         image, "-IB", "-", "/stage2", "--check"],
+        input=(script + "\n" + Path(__file__).with_name("check_poll.py").read_text()).encode(), check=True,
     )
 
 
@@ -47,6 +48,8 @@ def render(root: Path, *, smoke: bool = False) -> str:
         ("preflight", {"name": "stage2", "mountPath": "/stage2"}),
         ("gateway", {"name": "stage2", "mountPath": "/opt/hermes/docker/stage2-hook.sh",
                      "subPath": "stage2-hook.sh", "readOnly": True}),
+        ("gateway", {"name": "stage2", "mountPath": "/opt/hermes/plugins/platforms/telegram/adapter.py",
+                     "subPath": "adapter.py", "readOnly": True}),
     ]
     assert {"name": "tools-config", "mountPath": "/config/stage2.py", "subPath": "stage2.py",
             "readOnly": True} in preflight["volumeMounts"]
