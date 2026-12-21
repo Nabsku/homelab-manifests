@@ -37,7 +37,13 @@ helmCharts:
     skipTests: true
 resources:
   - ai/rbac.yaml
+  - ai/cluster-role.yaml
+  - ai/cluster-role-binding.yaml
+  - ai/role.yaml
+  - ai/role-binding.yaml
   - ai/seeds.yaml
+  - ai/mcp-seed.yaml
+  - ai/file-seed.yaml
   - namespace.yaml
   - envoy-proxy.yaml
   - envoy-proxy-tailscale.yaml

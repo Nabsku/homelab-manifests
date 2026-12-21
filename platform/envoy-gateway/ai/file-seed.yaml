@@ -1,0 +1,18 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: ai-gateway-file-seed
+  namespace: envoy-gateway-system
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: ai-gateway-file-seed
+    template:
+      data:
+        seed: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: ai-gateway-seed
