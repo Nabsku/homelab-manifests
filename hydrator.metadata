@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "844374842883acd7d630da4c434c246b51dbaed8",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-21T22:09:46Z",
-  "subject": "Merge pull request #1080 from Nabsku/perf/hermes-tool-cache"
+  "drySha": "a701d57abeba8cb1c19515d4d203cad38a945e34",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2026-12-21T21:24:02Z",
+  "subject": "fix(homepage): add the Executor monitor icon"
 }
