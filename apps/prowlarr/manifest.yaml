@@ -119,7 +119,7 @@ spec:
               value: "false"
             - name: PROWLARR__UPDATE__MECHANISM
               value: Docker
-          image: ghcr.io/hotio/prowlarr:release-3.1.0.5799@sha256:5030b5d961afbe9029153b1e12d25fb837b6bff7c52ffabad645876f4601af19
+          image: ghcr.io/hotio/prowlarr:release-3.1.0.5799@sha256:c882910eed226799a82dd7884882b90ab5c5aed96b22a8fe231c039d89b89284
           name: prowlarr
           ports:
             - containerPort: 9696

@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "f348d02ce08a22c1b5d18c44f2bc28cbbe9c92c1",
+  "drySha": "b5ed095fdc629fe42b58a3c32d32f586e2aa8331",
   "commands": [
     "kustomize build ./platform/vaapi-device-plugin --enable-helm"
   ]
