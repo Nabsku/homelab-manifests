@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5c0e0d68379089146ebe50144e83de6db271e566",
+  "drySha": "122fa2eaef1a7e47d4485926a5960edbcb34571d",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T09:38:27Z",
-  "subject": "feat(hermes-default): restrict gateway credentials and egress"
+  "date": "2026-12-21T21:31:05Z",
+  "subject": "perf(cluster): size CPU requests from observed usage"
 }
