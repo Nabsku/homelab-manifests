@@ -7,19 +7,19 @@ data:
     export XDG_RUNTIME_DIR=/tmp/runtime
     mkdir -m 700 "$XDG_RUNTIME_DIR"
     case "$1" in
-      intel) export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/intel_icd.json ;;
-      amd) export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json ;;
+      intel) driver=intel ;;
+      amd) driver=radeon ;;
       *) exit 2 ;;
     esac
-    test -r "$VK_DRIVER_FILES"
+    icds=(/usr/share/vulkan/icd.d/"${driver}_icd"*.json)
+    test -r "${icds[0]}"
+    export VK_DRIVER_FILES="${icds[0]}"
     test -c /dev/dri/renderD*
 
     fetch() {
       curl -fsSL --proto '=https' --retry 2 --connect-timeout 15 --max-time 180 -o "$1" "$2"
       echo "$3  $1" | sha256sum -c -
     }
-    fetch small.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small.bin \
-      1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b
     samples=https://raw.githubusercontent.com/rhasspy/piper-samples/2ddb52371416f7277a8e7249291af0de90765f5a/samples
     fetch de.mp3 "$samples/de/de_DE/kerstin/medium/speaker_0.mp3" 5486e7c86c56bbbf796bab73772f3cccf9f5cd4f74c260c51377bd51240dc08d
     fetch en.mp3 "$samples/en/en_US/lessac/medium/speaker_0.mp3" 50952249253e66f8d448ace6a8b1ca32eee1209aa41a81898d83e71979c86c52
@@ -27,41 +27,105 @@ data:
       ffmpeg -v error -i "$lang.mp3" -ar 16000 -ac 1 -c:a pcm_s16le "$lang.wav"
     done
 
-    start=$EPOCHREALTIME
-    whisper-server -m small.bin --host 127.0.0.1 --port 8080 -t 2 -nt -nf -bo 1 >server.log 2>&1 &
-    pid=$!
-    trap 'kill "$pid" 2>/dev/null || true; tail -60 server.log' EXIT
-    url=http://127.0.0.1:8080
-    until curl -fs --max-time 2 "$url/health" >/dev/null; do
-      kill -0 "$pid"
-      (( SECONDS < 900 )) || exit 1
-      sleep 0.2
-    done
-    awk -v start="$start" -v end="$EPOCHREALTIME" 'BEGIN {print "startup_seconds", end-start}'
-    if grep -E 'failed to initialize Vulkan|no GPU found' server.log; then exit 1; fi
-    grep -E 'using Vulkan[0-9]+ backend' server.log
-    grep -E 'Vulkan[0-9]+ total size' server.log
+    while read -r clip source digest; do
+      fetch source.wav "$source" "$digest"
+      ffmpeg -nostdin -v error -i source.wav -ar 16000 -ac 1 -c:a pcm_s16le "$clip.wav"
+    done </probe/samples.txt
+    ffmpeg -v error -f lavfi -i anullsrc=r=16000:cl=mono -t 8 silence.wav
+    ffmpeg -v error -i de.wav -i en.wav -filter_complex 'concat=n=2:v=0:a=1' mixed.wav
+    ffmpeg -v error -i de.wav -f lavfi -i anoisesrc=seed=42:amplitude=0.03:r=16000 -filter_complex 'amix=duration=first:normalize=0' noise.wav
 
-    for pass in first warm1 warm2; do
-      for lang in de en; do
-        duration=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$lang.wav")
-        elapsed=$(curl -fsS --max-time 120 -F "language=$lang" -F response_format=text -F "file=@$lang.wav" \
-          -o transcript -w '%{time_total}' "$url/inference")
-        cat transcript
-        echo
-        case $lang in
-          de) grep -qi 'Regenbogen' transcript ;;
-          en) grep -qi 'rainbow' transcript ;;
+    engine_ns() {
+      awk '/^drm-engine-(render|compute|gfx):/ {total += $2} END {printf "%.0f", total}' /proc/"$pid"/fdinfo/*
+    }
+
+    request() {
+      local pass=$1 clip=$2 lang=$3 duration elapsed
+      duration=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$clip.wav")
+      elapsed=$(curl -fsS --max-time 120 -F "language=$lang" -F response_format=text -F "file=@$clip.wav" \
+        -o transcript -w '%{time_total}' "$url/v1/audio/transcriptions")
+      printf 'result model=%s pass=%s clip=%s audio_s=%s elapsed_s=%s text=' "$model" "$pass" "$clip" "$duration" "$elapsed"
+      tr '\r\n' '  ' < transcript
+      echo
+      if [[ $pass == warm2 ]]; then
+        case $clip in
+          de) grep -qi 'Regenbogen' transcript || missed=1 ;;
+          en) grep -qi 'rainbow' transcript || missed=1 ;;
         esac
-        printf '%s %s %s audio_s=%s elapsed_s=%s ' "$1" "$pass" "$lang" "$duration" "$elapsed"
-        awk -v t="$elapsed" -v d="$duration" 'BEGIN {printf "rtf=%.4f\n", t/d}'
-        grep -E '^(VmHWM|VmRSS):' "/proc/$pid/status"
-        grep -hE '^drm-(driver|engine-|memory-|resident-)' /proc/"$pid"/fdinfo/* || true
+      fi
+    }
+
+    benchmark() {
+      echo "start model=$model backend=$backend"
+      file=${path##*/}
+      fetch "$file" "https://huggingface.co/$path" "$sha"
+      launched=$SECONDS
+      start=$EPOCHREALTIME
+      crispasr --server --backend "$backend" --gpu-backend vulkan -m "$file" --host 127.0.0.1 --port 8080 -t 2 -nt -nf -bo 1 >server.log 2>&1 &
+      pid=$!
+      trap 'kill -KILL "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true; tail -30 server.log' EXIT
+      url=http://127.0.0.1:8080
+      until curl -fs --max-time 2 "$url/health" >health; do
+        kill -0 "$pid"
+        (( SECONDS - launched < 240 )) || exit 1
+        sleep 0.2
       done
-    done
+      awk -v start="$start" -v end="$EPOCHREALTIME" 'BEGIN {print "startup_seconds", end-start}'
+      cat health
+      echo
+      grep -Fq "\"$backend\"" health
+      missed=0
+      before=$(engine_ns)
+      for pass in first warm1 warm2; do
+        request "$pass" de de
+        request "$pass" en en
+      done
+      after=$(engine_ns)
+      echo "engine_ns_before=$before engine_ns_after=$after"
+      for clip in de{1..6} en{1..6}; do
+        request speech "$clip" "${clip:0:2}"
+      done
+      request stress noise de
+      request stress mixed auto
+      request stress silence auto
+      grep -E '^(VmHWM|VmRSS):' "/proc/$pid/status"
+      grep -hE '^drm-(driver|engine-|memory-|resident-)' /proc/"$pid"/fdinfo/* || true
+      (( after > before && missed == 0 ))
+    }
+
+    failed=0
+    while read -r model backend path sha; do
+      set +e
+      (set -e; benchmark) </dev/null
+      status=$?
+      set -e
+      rm -f "${path##*/}"
+      echo "finish model=$model status=$status"
+      if (( status != 0 )); then failed=1; fi
+    done </probe/models.txt
+    exit "$failed"
+  models.txt: |
+    small whisper ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-small.bin 1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b
+    parakeet parakeet cstr/parakeet-tdt-0.6b-v3-GGUF/resolve/dff69b0e675921ffd5a6133f5fbe2aac690d3ec3/parakeet-tdt-0.6b-v3-q8_0.gguf 300de963db10e991a8c3c1674000245546f2e99d396f860aecbde2dd0534e43f
+    nano cohere_v2 cstr/cohere-transcribe-2.0-nano-GGUF/resolve/e6ea048e799a67d0d41085ccb48d72f34a6aaecb/cohere-transcribe-2-nano-q8_0.gguf 190d17c4cc5eb57cea55d4b8dae41ec1c033c6f7e8a7bd1efcd526d0cc4e9037
+    turbo whisper ggerganov/whisper.cpp/resolve/5359861c739e955e79d9a303bcbc70fb988958b1/ggml-large-v3-turbo.bin 1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69
+    qwen qwen3 cstr/qwen3-asr-1.7b-GGUF/resolve/4ce923c5130a538937b4e692d97f80e92414aea7/qwen3-asr-1.7b-q4_k.gguf c63ddb13133829495c8317f5135b2b3a81dd5e4c5f9e3691f5e18c1b87ed8626
+  samples.txt: |
+    de1 https://raw.githubusercontent.com/th-nuernberg/CV-DE-Stutter/199b63dfc8dfba782940ade0c7b8e2c32ec32979/docs/audio/ex1_fluent.wav f385c1448101bcfa7087ad89e13ccd835d7585e4906970f61d3f0fa958f8c3e0
+    de2 https://raw.githubusercontent.com/th-nuernberg/CV-DE-Stutter/199b63dfc8dfba782940ade0c7b8e2c32ec32979/docs/audio/ex2_fluent.wav 5e19db11814224ce71a5af5a0445efbdd1441c06a620a3e71d55317fbd9d200b
+    de3 https://raw.githubusercontent.com/th-nuernberg/CV-DE-Stutter/199b63dfc8dfba782940ade0c7b8e2c32ec32979/docs/audio/ex3_fluent.wav 7e4dd93423b5d02e999109cd7d7a1bf47d98d721ce6de4b55d8ea255f24e39bc
+    de4 https://raw.githubusercontent.com/th-nuernberg/CV-DE-Stutter/199b63dfc8dfba782940ade0c7b8e2c32ec32979/docs/audio/ex4_fluent.wav 3caa0139bbb3b7873e1669e76e5a52cee88b13dc6aff1572475442e23d8d5c46
+    de5 https://raw.githubusercontent.com/th-nuernberg/CV-DE-Stutter/199b63dfc8dfba782940ade0c7b8e2c32ec32979/docs/audio/ex5_fluent.wav c68d4b641fc4a9ce794ac0ad6bedbbbf9222e6fff5c1473232b8e726ded1d275
+    de6 https://raw.githubusercontent.com/th-nuernberg/CV-DE-Stutter/199b63dfc8dfba782940ade0c7b8e2c32ec32979/docs/audio/ex6_fluent.wav e11a26c16327dc29257f6629d685b250e72b714cfa60e987965ad3c07f840a71
+    en1 https://raw.githubusercontent.com/speechbrain/speechbrain/c672b6607d195b1fd2bf6e66c4b1eb281798bc02/tests/samples/ASR/spk1_snt1.wav 2f7315ccf543b6368528b098cd895098c154f222cd55ff7b5f66b50feb383c56
+    en2 https://raw.githubusercontent.com/speechbrain/speechbrain/c672b6607d195b1fd2bf6e66c4b1eb281798bc02/tests/samples/ASR/spk1_snt3.wav dc85f251ecb6f89652e8e3add9f35a39e86cb64a48384c89255437fd0f1bbc69
+    en3 https://raw.githubusercontent.com/speechbrain/speechbrain/c672b6607d195b1fd2bf6e66c4b1eb281798bc02/tests/samples/ASR/spk1_snt4.wav 719e441a93a3ec220dfc4337c30944aa1774847739ae9d461c3280b612cf869d
+    en4 https://raw.githubusercontent.com/speechbrain/speechbrain/c672b6607d195b1fd2bf6e66c4b1eb281798bc02/tests/samples/ASR/spk2_snt2.wav 589bcda06796c124544138d7ff40562c146be5e06c1765f2fb4d27c22d19ea8a
+    en5 https://raw.githubusercontent.com/speechbrain/speechbrain/c672b6607d195b1fd2bf6e66c4b1eb281798bc02/tests/samples/ASR/spk2_snt4.wav 6dfc7295435a97f2b50c5e95e895fe223b56c61d64a4e0bcb3a663e45f893f4f
+    en6 https://raw.githubusercontent.com/speechbrain/speechbrain/c672b6607d195b1fd2bf6e66c4b1eb281798bc02/tests/samples/ASR/spk1_snt5.wav 6972d80554dfb14e5ad23c7b355a870e9beb18ab2331fbd4b12ff1777e6ed277
 kind: ConfigMap
 metadata:
-  name: probe-fhgd4586cm
+  name: probe-7c2dt8gt2k
   namespace: whisper-check
 ---
 apiVersion: batch/v1
@@ -73,7 +137,7 @@ metadata:
   name: whisper-amd
   namespace: whisper-check
 spec:
-  activeDeadlineSeconds: 1200
+  activeDeadlineSeconds: 3600
   backoffLimit: 0
   template:
     metadata:
@@ -89,7 +153,7 @@ spec:
           env:
             - name: HOME
               value: /tmp
-          image: ghcr.io/ggml-org/whisper.cpp:main-vulkan@sha256:42e4f8e71c56040f54ee91b207ea2bdc46289f17a9543604c9a6f35ed3a18c4d
+          image: ghcr.io/crispstrobe/crispasr:main-vulkan@sha256:92be8ca7f271e1aefcc0869f25a55abd72e4ad94807ca98ee40a14a9b72543eb
           name: probe
           resources:
             claims:
@@ -132,12 +196,12 @@ spec:
           type: RuntimeDefault
       volumes:
         - configMap:
-            name: probe-fhgd4586cm
+            name: probe-7c2dt8gt2k
           name: probe
         - emptyDir:
             sizeLimit: 2Gi
           name: scratch
-  ttlSecondsAfterFinished: 1800
+  ttlSecondsAfterFinished: 7200
 ---
 apiVersion: batch/v1
 kind: Job
@@ -148,7 +212,7 @@ metadata:
   name: whisper-intel-adl
   namespace: whisper-check
 spec:
-  activeDeadlineSeconds: 1200
+  activeDeadlineSeconds: 3600
   backoffLimit: 0
   template:
     metadata:
@@ -164,7 +228,7 @@ spec:
           env:
             - name: HOME
               value: /tmp
-          image: ghcr.io/ggml-org/whisper.cpp:main-vulkan@sha256:42e4f8e71c56040f54ee91b207ea2bdc46289f17a9543604c9a6f35ed3a18c4d
+          image: ghcr.io/crispstrobe/crispasr:main-vulkan@sha256:92be8ca7f271e1aefcc0869f25a55abd72e4ad94807ca98ee40a14a9b72543eb
           name: probe
           resources:
             claims:
@@ -207,12 +271,12 @@ spec:
           type: RuntimeDefault
       volumes:
         - configMap:
-            name: probe-fhgd4586cm
+            name: probe-7c2dt8gt2k
           name: probe
         - emptyDir:
             sizeLimit: 2Gi
           name: scratch
-  ttlSecondsAfterFinished: 1800
+  ttlSecondsAfterFinished: 7200
 ---
 apiVersion: batch/v1
 kind: Job
@@ -223,7 +287,7 @@ metadata:
   name: whisper-intel-cml
   namespace: whisper-check
 spec:
-  activeDeadlineSeconds: 1200
+  activeDeadlineSeconds: 3600
   backoffLimit: 0
   template:
     metadata:
@@ -239,7 +303,7 @@ spec:
           env:
             - name: HOME
               value: /tmp
-          image: ghcr.io/ggml-org/whisper.cpp:main-vulkan@sha256:42e4f8e71c56040f54ee91b207ea2bdc46289f17a9543604c9a6f35ed3a18c4d
+          image: ghcr.io/crispstrobe/crispasr:main-vulkan@sha256:92be8ca7f271e1aefcc0869f25a55abd72e4ad94807ca98ee40a14a9b72543eb
           name: probe
           resources:
             claims:
@@ -282,12 +346,12 @@ spec:
           type: RuntimeDefault
       volumes:
         - configMap:
-            name: probe-fhgd4586cm
+            name: probe-7c2dt8gt2k
           name: probe
         - emptyDir:
             sizeLimit: 2Gi
           name: scratch
-  ttlSecondsAfterFinished: 1800
+  ttlSecondsAfterFinished: 7200
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
