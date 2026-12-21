@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout 0976c497db24843a8d78cf46bed759cb9e5a4c4e
+git checkout 122fa2eaef1a7e47d4485926a5960edbcb34571d
 kustomize build ./platform/envoy-gateway --enable-helm
 ```
