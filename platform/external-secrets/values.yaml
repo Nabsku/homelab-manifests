@@ -3,7 +3,7 @@ rbac:
   serviceAccountTokenCreate: false
 image:
   repository: ghcr.io/nabsku/external-secrets
-  tag: v2.15.0-infisical-jwt.90ece69a@sha256:a4d9eec0d4815a69c9ec85bbb917779070165715cdc7fa79fb7360b16976c967
+  tag: v3.0.0-infisical-jwt.6accffca@sha256:9a8fb5cdae683148f2b4ba23d3c7a9e8a1aaa1505e8971933c3ee316e68d50d2
 resources:
   requests:
     cpu: 5m
@@ -11,7 +11,7 @@ resources:
 webhook:
   image:
     repository: ghcr.io/nabsku/external-secrets
-    tag: v2.15.0-infisical-jwt.90ece69a@sha256:a4d9eec0d4815a69c9ec85bbb917779070165715cdc7fa79fb7360b16976c967
+    tag: v3.0.0-infisical-jwt.6accffca@sha256:9a8fb5cdae683148f2b4ba23d3c7a9e8a1aaa1505e8971933c3ee316e68d50d2
   resources:
     requests:
       cpu: 5m
