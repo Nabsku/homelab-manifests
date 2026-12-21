@@ -21,7 +21,7 @@
     "pinDigests": true
   },
   "kubernetes": {
-    "managerFilePatterns": ["/^tests\\/upgrade\\/offsite\\/smoke\\.yaml$/", "/^platform\\/cilium\\/bootstrap\\/[^/]+\\.yaml$/", "/^platform\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/(?:daemonset|rocm)\\.yaml$/", "/^apps\\/hermes-default\\/(?:sandbox|rollout\\/job)\\.yaml$/", "/^apps\\/hindsight\\/reranker\\.yaml$/", "/^platform\\/soci-image-repair\\/daemonset\\.yaml$/", "/^platform\\/control-plane-metrics\\/daemonset\\.yaml$/", "/^platform\\/(?:cloudflared|envoy-gateway)\\/envoy-proxy(?:-(?:tailscale|inference))?\\.yaml$/", "/^platform\\/tailscale(?:-peer-relay)?\\/[^/]+\\.yaml$/", "/^platform\\/kubiosity-ci-store\\/bootstrap\\.yaml$/", "/^platform\\/backblaze-metrics\\/deployment\\.yaml$/", "/^cluster\\/worker-role-labeler\\/cron-job\\.yaml$/"],
+    "managerFilePatterns": ["/^apps\\/gpu-(?:amd|intel)-check\\/job\\.yaml$/", "/^tests\\/upgrade\\/offsite\\/smoke\\.yaml$/", "/^platform\\/cilium\\/bootstrap\\/[^/]+\\.yaml$/", "/^platform\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/(?:daemonset|rocm)\\.yaml$/", "/^apps\\/hermes-default\\/(?:sandbox|rollout\\/job)\\.yaml$/", "/^apps\\/hindsight\\/reranker\\.yaml$/", "/^platform\\/soci-image-repair\\/daemonset\\.yaml$/", "/^platform\\/control-plane-metrics\\/daemonset\\.yaml$/", "/^platform\\/(?:cloudflared|envoy-gateway)\\/envoy-proxy(?:-(?:tailscale|inference))?\\.yaml$/", "/^platform\\/tailscale(?:-peer-relay)?\\/[^/]+\\.yaml$/", "/^platform\\/kubiosity-ci-store\\/bootstrap\\.yaml$/", "/^platform\\/backblaze-metrics\\/deployment\\.yaml$/", "/^cluster\\/worker-role-labeler\\/cron-job\\.yaml$/"],
     "pinDigests": true
   },
   "dependencyDashboard": {
@@ -41,6 +41,12 @@
     "labels": ["security"]
   },
   "packageRules": [
+    {
+      "description": "Keep the Comet Lake probe on the Gen9-capable OpenCL runtime",
+      "matchPackageNames": ["docker.io/openvino/ubuntu22_runtime"],
+      "matchFileNames": ["apps/gpu-intel-check/job.yaml"],
+      "allowedVersions": "2025.0.0"
+    },
     {
       "description": "Group each auto-promoted Application's updates by directory; named groups below take precedence",
       "matchFileNames": ["apps/bazarr/**", "apps/bookshelf/**", "apps/digarr/**", "apps/grafana/**", "apps/homepage/**", "apps/jellyfin/**", "apps/protect-stream/**", "apps/prowlarr/**", "apps/radarr/**", "apps/recyclarr/**", "apps/sabnzbd/**", "apps/seerr/**", "apps/sonarr/**", "apps/wanderer/**", "platform/arc-controller/**", "platform/backblaze-metrics/**", "platform/blackbox-exporter/**", "platform/control-plane-metrics/**", "platform/descheduler/**", "platform/github-runners/**", "platform/grafana-operator/**", "platform/kube-prometheus-stack/**", "platform/kubiosity-ci-store/**", "platform/metrics-server/**", "platform/node-exporter/**", "platform/node-feature-discovery/**", "platform/vaapi-device-plugin/**", "platform/vector/**", "platform/victorialogs/**"],
@@ -400,7 +406,7 @@
     },
     {
       "description": "Keep the inference interpreter compatible with the payload wheels",
-      "matchFileNames": ["apps/hindsight/reranker.yaml"],
+      "matchFileNames": ["apps/hindsight/reranker.yaml", "apps/gpu-amd-check/job.yaml"],
       "matchPackageNames": ["docker.io/rocm/pytorch"],
       "allowedVersions": "/_py3\\.12_/"
     },

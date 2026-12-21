@@ -19,6 +19,8 @@ resources:
   - namespaces/control-plane-metrics.yaml
   - namespaces/digarr.yaml
   - namespaces/github-runners.yaml
+  - namespaces/gpu-amd-check.yaml
+  - namespaces/gpu-intel-check.yaml
   - namespaces/grafana-operator.yaml
   - namespaces/hermes-default.yaml
   - namespaces/iron-proxy.yaml
@@ -74,6 +76,8 @@ resources:
   - projects/external-secrets.yaml
   - projects/github-runners.yaml
   - projects/gitops-promoter.yaml
+  - projects/gpu-amd-check.yaml
+  - projects/gpu-intel-check.yaml
   - projects/grafana-operator.yaml
   - projects/grafana.yaml
   - projects/hermes-default.yaml
