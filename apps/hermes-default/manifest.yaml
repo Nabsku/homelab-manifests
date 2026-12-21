@@ -1,4 +1,1062 @@
 apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  name: hermes-default-observer
+  namespace: hermes-default
+---
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  name: hermes-rollout
+  namespace: hermes-default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: hermes-rollout
+  namespace: hermes-default
+rules:
+  - apiGroups:
+      - agents.x-k8s.io
+    resourceNames:
+      - hermes-default
+    resources:
+      - sandboxes
+    verbs:
+      - get
+  - apiGroups:
+      - ""
+    resourceNames:
+      - hermes-default
+    resources:
+      - pods
+    verbs:
+      - get
+  - apiGroups:
+      - ""
+    resourceNames:
+      - hermes-default
+    resources:
+      - pods/eviction
+    verbs:
+      - create
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: hermes-default-observer
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - nodes
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - resource.k8s.io
+    resources:
+      - deviceclasses
+      - resourceslices
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - argoproj.io
+    resources:
+      - applications
+    verbs:
+      - get
+      - list
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hermes-rollout
+  namespace: hermes-default
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: hermes-rollout
+subjects:
+  - kind: ServiceAccount
+    name: hermes-rollout
+    namespace: hermes-default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: hermes-default-observer
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: hermes-default-observer
+subjects:
+  - kind: ServiceAccount
+    name: hermes-default-observer
+    namespace: hermes-default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: hermes-default-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: hermes-default-observer
+    namespace: hermes-default
+---
+apiVersion: v1
+data:
+  config.json: |
+    {
+      "mode": "local_external",
+      "bank_id": "hermes-v2",
+      "auto_recall": true,
+      "auto_retain": false,
+      "mirror_builtin_memory": false,
+      "recall_budget": "mid",
+      "recall_max_tokens": 4096,
+      "recall_sync": false,
+      "recall_min_scores": {
+        "reranker": 0.05
+      }
+    }
+kind: ConfigMap
+metadata:
+  name: hermes-hindsight
+  namespace: hermes-default
+---
+apiVersion: v1
+data:
+  gh: |
+    #!/bin/sh
+    set -eu
+    export GH_TOKEN=placeholder GH_HOST=github.com GH_PROMPT_DISABLED=1
+    export HTTPS_PROXY=https://iron-proxy.iron-proxy.svc.cluster.local:9443
+    export SSL_CERT_FILE=/etc/iron/ca.crt
+    unset NO_PROXY no_proxy https_proxy
+    exec /usr/local/libexec/gh "$@"
+  gitconfig: |
+    [http "https://github.com/"]
+        proxy = https://iron-proxy.iron-proxy.svc.cluster.local:9443
+        proxySSLCAInfo = /etc/iron/ca.crt
+        sslCAInfo = /etc/iron/ca.crt
+    [credential "https://github.com"]
+        helper =
+  hindsight.json: |
+    {
+      "mode": "local_external",
+      "bank_id": "hermes-v2",
+      "auto_recall": true,
+      "auto_retain": false,
+      "mirror_builtin_memory": false,
+      "recall_budget": "mid",
+      "recall_max_tokens": 4096,
+      "recall_sync": false,
+      "recall_min_scores": {
+        "reranker": 0.05
+      }
+    }
+  iron.yaml: |
+    # Keep proxy settings and CA trust out of the gateway process.
+    static_resources:
+      listeners:
+        - name: hermes-apis
+          address:
+            socket_address: {address: 127.0.0.1, port_value: 18080}
+          filter_chains:
+            - filters:
+                - name: envoy.filters.network.http_connection_manager
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                    stat_prefix: hermes_apis
+                    route_config:
+                      name: apis
+                      virtual_hosts:
+                        - name: local
+                          domains: ["127.0.0.1:18080"]
+                          routes:
+                            - match: {path: /api/documents/post_document/}
+                              route: {cluster: iron, host_rewrite_literal: paperless.apps.homeops.wahner.dev, timeout: 90s}
+                            - match:
+                                path: /api/tasks/
+                                query_parameters:
+                                  - name: task_id
+                                    string_match:
+                                      safe_regex: {regex: '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}'}
+                              route: {cluster: iron, host_rewrite_literal: paperless.apps.homeops.wahner.dev, timeout: 30s}
+                            - match: {prefix: /v2/}
+                              route: {cluster: iron, host_rewrite_literal: api.firecrawl.dev, timeout: 90s}
+                            - match: {prefix: /v1/default/banks/hermes-v2/}
+                              route: {cluster: iron, host_rewrite_literal: hindsight.apps.homeops.wahner.dev, timeout: 45s}
+                    http_filters:
+                      - name: envoy.filters.http.router
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+      clusters:
+        - name: iron
+          type: STRICT_DNS
+          dns_lookup_family: V4_ONLY
+          connect_timeout: 5s
+          load_assignment:
+            cluster_name: iron
+            endpoints:
+              - lb_endpoints:
+                  - endpoint:
+                      address:
+                        socket_address: {address: iron-proxy.iron-proxy.svc.cluster.local, port_value: 8443}
+          typed_extension_protocol_options:
+            envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+              "@type": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+              upstream_http_protocol_options:
+                auto_sni: true
+                auto_san_validation: true
+              explicit_http_config:
+                http_protocol_options: {}
+          transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+              common_tls_context:
+                validation_context:
+                  trusted_ca: {filename: /etc/iron/ca.crt}
+  mise.lock: |
+    # @generated - this file is auto-generated by `mise lock` https://mise.jdx.dev/dev-tools/mise-lock.html
+
+    lockfile_version = 5
+
+    [[tools."github:cli/cli"]]
+    version = "2.108.0"
+    backend = "github:cli/cli"
+    specifiers = ["2.108.0"]
+
+    [tools."github:cli/cli"."platforms.linux-x64"]
+    checksum = "sha256:09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e"
+    url = "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz"
+    url_api = "https://api.github.com/repos/cli/cli/releases/assets/892606262"
+    provenance = "github-attestations"
+
+    [[tools."github:mikefarah/yq"]]
+    version = "4.55.1"
+    backend = "github:mikefarah/yq"
+    specifiers = ["4.55.1"]
+
+    [tools."github:mikefarah/yq"."platforms.linux-x64"]
+    checksum = "sha256:6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9"
+    url = "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64"
+    url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/872912761"
+
+    [[tools."github:pimalaya/himalaya"]]
+    version = "3.0.0"
+    backend = "github:pimalaya/himalaya"
+    specifiers = ["3.0.0"]
+
+    [tools."github:pimalaya/himalaya"."platforms.linux-x64"]
+    checksum = "sha256:508514408465f03578b36d2c57e7ad5bbcfd023193931d7524a3a36664a2128b"
+    checksum_source = "mise-versions"
+    url = "https://github.com/pimalaya/himalaya/releases/download/v3.0.0/himalaya.x86_64-linux.tgz"
+    url_api = "https://api.github.com/repos/pimalaya/himalaya/releases/assets/796965050"
+  mise.toml: |
+    [tools]
+    "github:pimalaya/himalaya" = "3.0.0"
+    "github:cli/cli" = "2.108.0"
+    "github:mikefarah/yq" = "4.55.1"
+  sandbox.yaml: |
+    apiVersion: agents.x-k8s.io/v1beta1
+    kind: Sandbox
+    metadata:
+      name: hermes-default
+    spec:
+      service: false
+      operatingMode: Running
+      failedPodPolicy: Recreate
+      podTemplate:
+        metadata:
+          labels:
+            app.kubernetes.io/name: hermes-default
+        spec:
+          runtimeClassName: kata
+          dnsConfig:
+            options:
+              - name: ndots
+                value: "1"
+          serviceAccountName: hermes-default-observer
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10000
+            runAsGroup: 10000
+            fsGroup: 10000
+            fsGroupChangePolicy: OnRootMismatch
+            seccompProfile:
+              type: RuntimeDefault
+          terminationGracePeriodSeconds: 60
+          initContainers:
+            - name: prepare-run
+              image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  # s6 needs an owned /run. Clear the setgid bit inherited from fsGroup.
+                  umask 077
+                  mkdir -p /mnt/private
+                  chmod 00700 /mnt/private
+                  test "$(stat -c '%u:%g:%a' /mnt/private)" = '10000:10000:700'
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: "1"
+                  memory: 2Gi
+                limits:
+                  memory: 8Gi
+              volumeMounts:
+                - name: runtime
+                  mountPath: /mnt
+            - name: prepare-tools
+              image: ghcr.io/jdx/mise:2026.12.14-debian@sha256:a323a0b3e5dd11d9ac5c7002277136b5f84eed26718e726b51be2c3409cac8e7
+              workingDir: /config
+              command: ["mise", "install", "--locked"]
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: MISE_CONFIG_DIR
+                  value: /config
+                - name: MISE_TRUSTED_CONFIG_PATHS
+                  value: /config
+                - name: MISE_DATA_DIR
+                  value: /tools
+                - name: MISE_CACHE_DIR
+                  value: /tmp/cache
+                - name: MISE_STATE_DIR
+                  value: /tmp/state
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: "1"
+                  memory: 2Gi
+                limits:
+                  memory: 8Gi
+              volumeMounts:
+                - name: tools
+                  mountPath: /tools
+                - name: tools-config
+                  mountPath: /config
+                  readOnly: true
+                - name: tools-tmp
+                  mountPath: /tmp
+            - name: prepare-kubectl
+              image: docker.io/alpine/kubectl:1.38.0@sha256:e76e68c8b9f3423f08ac5b601bccf1b15c7e1cc9e02bab147ac3fb064d7f4569
+              command: ["/bin/cp", "/usr/local/bin/kubectl", "/out/kubectl"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+              volumeMounts:
+                - name: kubectl
+                  mountPath: /out
+            - name: preflight
+              image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
+              workingDir: /opt/hermes
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  # Never bootstrap an empty profile over an unprepared or partial restore.
+                  test "$(stat -c '%u:%g:%a' /opt/data)" = '10000:10000:700' || {
+                    echo 'Expected state/hermes-home owned by 10000:10000 with mode 0700; check the offline restore' >&2
+                    exit 1
+                  }
+                  for file in config.yaml auth.json state.db; do
+                    if [ ! -f "/opt/data/$file" ] || [ -L "/opt/data/$file" ] || [ ! -s "/opt/data/$file" ]; then
+                      echo "Missing or unsafe $file in state/hermes-home; check the offline restore" >&2
+                      exit 1
+                    fi
+                  done
+                  test "$(stat -c '%u:%a' /opt/data/auth.json)" = '10000:600' || {
+                    echo 'Expected auth.json owned by 10000 with mode 0600; check the offline restore' >&2
+                    exit 1
+                  }
+                  /opt/hermes/.venv/bin/python -I /config/stage2.py /stage2
+                  # v1.0.6 stage2 tries to switch groups even when already running as hermes.
+                  py=/opt/hermes/.venv/bin/python
+                  backend=$("$py" -c 'from pathlib import Path; from hermes_cli.env_loader import selected_config_backend_name; print(selected_config_backend_name(Path("/opt/data")))')
+                  case "$backend" in file|remote) ;; *) echo "Unsupported config backend" >&2; exit 1 ;; esac
+                  if [ "$backend" = file ] && [ -f "$HERMES_HOME/config.yaml" ]; then
+                    "$py" scripts/docker_config_migrate.py
+                  fi
+                  "$py" -c 'from pathlib import Path; from pm.recovery import refresh_dependencies; print("dependency refresh", refresh_dependencies(Path("/opt/hermes")))'
+                  if [ "$backend" = file ]; then
+                    # Exit 4 means fetching is disabled by policy, not an install failure.
+                    "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
+                  fi
+              env:
+                - name: HOME
+                  value: /opt/data
+                - name: HERMES_HOME
+                  value: /opt/data
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+                - name: HERMES_DISABLE_LAZY_INSTALLS
+                  value: "1"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: "1"
+                  memory: 2Gi
+                limits:
+                  memory: 8Gi
+              volumeMounts:
+                - name: state
+                  mountPath: /opt/data
+                  subPath: hermes-home
+                - name: tools-config
+                  mountPath: /config/stage2.py
+                  subPath: stage2.py
+                  readOnly: true
+                - name: stage2
+                  mountPath: /stage2
+                - name: tmp
+                  mountPath: /tmp
+            - name: iron-client
+              image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:16e0d4dac937ffa34103aa6ba1013dc2030b9de2a249273c8d23c7c5c2989664
+              restartPolicy: Always
+              args: ["-c", /config/iron.yaml, "--concurrency", "1"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests: {cpu: 10m, memory: 48Mi}
+              volumeMounts:
+                - name: tools-config
+                  mountPath: /config
+                  readOnly: true
+                - name: iron-trust
+                  mountPath: /etc/iron
+                  readOnly: true
+          containers:
+            - name: gateway
+              image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
+              # s6 supervises the gateway; persistent state controls subsequent starts.
+              args: ["sleep", "infinity"]
+              workingDir: /workspace
+              env:
+                - name: HERMES_REVISION
+                  value: hermes-revision
+                - name: TELEGRAM_BOT_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: hermes-telegram
+                      key: TELEGRAM_BOT_TOKEN
+                - name: TELEGRAM_ALLOWED_USERS
+                  valueFrom:
+                    secretKeyRef:
+                      name: hermes-telegram
+                      key: TELEGRAM_ALLOWED_USERS
+                - name: TELEGRAM_HOME_CHANNEL
+                  valueFrom:
+                    secretKeyRef:
+                      name: hermes-telegram
+                      key: TELEGRAM_HOME_CHANNEL
+                - name: TELEGRAM_HOME_CHANNEL_THREAD_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: hermes-telegram
+                      key: TELEGRAM_HOME_CHANNEL_THREAD_ID
+                - name: HERMES_TIMEZONE
+                  value: Europe/Berlin
+                - name: TZ
+                  value: Europe/Berlin
+                - name: FIRECRAWL_API_KEY
+                  value: placeholder
+                - name: FIRECRAWL_API_URL
+                  value: http://127.0.0.1:18080
+                - name: HINDSIGHT_API_KEY
+                  value: placeholder
+                - name: HINDSIGHT_API_URL
+                  value: http://127.0.0.1:18080
+                - name: HOME
+                  value: /opt/data
+                - name: HERMES_HOME
+                  value: /opt/data
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+                - name: HERMES_DISABLE_LAZY_INSTALLS
+                  value: "1"
+                - name: HERMES_GATEWAY_BOOTSTRAP_STATE
+                  value: running
+                - name: HERMES_DASHBOARD
+                  value: "0"
+                - name: API_SERVER_HOST
+                  value: 127.0.0.1
+                - name: API_SERVER_ENABLED
+                  value: "true"
+                - name: TERMINAL_CWD
+                  value: /workspace
+                - name: TERMINAL_ENV
+                  value: local
+              readinessProbe:
+                exec:
+                  command:
+                    - /opt/hermes/.venv/bin/python
+                    - -c
+                    - |
+                      import sys, urllib.request
+                      try:
+                          urllib.request.urlopen('http://127.0.0.1:8642/health', timeout=3).close()
+                      except OSError:
+                          sys.exit(1)
+                periodSeconds: 10
+                timeoutSeconds: 5
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: false
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: "1"
+                  memory: 2Gi
+                limits:
+                  memory: 8Gi
+              volumeMounts:
+                - name: kubectl
+                  mountPath: /usr/local/bin/kubectl
+                  subPath: kubectl
+                  readOnly: true
+                - name: apiserver-identity
+                  mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+                  readOnly: true
+                - name: github-tools
+                  mountPath: /usr/local/bin/gh
+                  subPath: gh
+                  readOnly: true
+                - name: github-tools
+                  mountPath: /etc/gitconfig
+                  subPath: gitconfig
+                  readOnly: true
+                - name: iron-trust
+                  mountPath: /etc/iron
+                  readOnly: true
+                - name: mail-config
+                  mountPath: /opt/data/.config/himalaya
+                  readOnly: true
+                - name: mail-passwords
+                  mountPath: /etc/hermes-mail
+                  readOnly: true
+                - name: tools
+                  mountPath: /usr/local/bin/yq
+                  subPath: installs/github-mikefarah-yq/latest/yq
+                  readOnly: true
+                - name: tools
+                  mountPath: /usr/local/bin/himalaya
+                  subPath: installs/github-pimalaya-himalaya/latest/himalaya
+                  readOnly: true
+                - name: tools
+                  mountPath: /usr/local/libexec/gh
+                  subPath: installs/github-cli-cli/latest/bin/gh
+                  readOnly: true
+                - name: stage2
+                  mountPath: /opt/hermes/docker/stage2-hook.sh
+                  subPath: stage2-hook.sh
+                  readOnly: true
+                - name: stage2
+                  mountPath: /opt/hermes/plugins/platforms/telegram/adapter.py
+                  subPath: adapter.py
+                  readOnly: true
+                - name: runtime
+                  mountPath: /run
+                  subPath: private
+                - name: state
+                  mountPath: /opt/data
+                  subPath: hermes-home
+                - name: hindsight-config
+                  mountPath: /opt/data/hindsight/config.json
+                  subPath: config.json
+                  readOnly: true
+                - name: workspace
+                  mountPath: /workspace
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: kubectl
+              emptyDir: {}
+            - name: apiserver-identity
+              projected:
+                defaultMode: 288
+                sources:
+                  - serviceAccountToken:
+                      path: token
+                      expirationSeconds: 3600
+                  - configMap:
+                      name: kube-root-ca.crt
+                      items:
+                        - key: ca.crt
+                          path: ca.crt
+                  - downwardAPI:
+                      items:
+                        - path: namespace
+                          fieldRef:
+                            fieldPath: metadata.namespace
+            - name: hindsight-config
+              configMap:
+                name: hermes-hindsight
+            - name: github-tools
+              configMap:
+                name: hermes-tools
+                items:
+                  - key: gh
+                    path: gh
+                    mode: 365
+                  - key: gitconfig
+                    path: gitconfig
+            - name: iron-trust
+              configMap:
+                name: iron-trust
+                items:
+                  - key: ca.crt
+                    path: ca.crt
+            - name: mail-config
+              secret:
+                secretName: hermes-mail
+                defaultMode: 288
+                items:
+                  - key: config.toml
+                    path: config.toml
+            - name: mail-passwords
+              secret:
+                secretName: hermes-mail
+                defaultMode: 288
+                items:
+                  - key: webde
+                    path: webde
+                  - key: gmx
+                    path: gmx
+                  - key: wahnerdev
+                    path: wahnerdev
+            - name: tools-config
+              configMap:
+                name: hermes-tools
+            - name: tools-tmp
+              emptyDir: {}
+            - name: tools
+              emptyDir: {}
+            - name: stage2
+              emptyDir: {}
+            - name: runtime
+              emptyDir: {}
+            - name: state
+              persistentVolumeClaim:
+                claimName: state
+            - name: workspace
+              persistentVolumeClaim:
+                claimName: workspace
+            - name: tmp
+              emptyDir: {}
+  stage2.py: |
+    """Prepare reviewed startup overrides for the rootless Kata gateway."""
+
+    import hashlib
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    HOOK = Path("/opt/hermes/docker/stage2-hook.sh")
+    REVIEWED = "4d4975d00804bf53036ce6863e6b9c703bbeb600fb889161bafd132c274d62c2"
+    LOOP = b"for sub in profiles cron installs cache/uv platforms/pairing pairing; do"
+
+    ADAPTER = Path("/opt/hermes/plugins/platforms/telegram/adapter.py")
+    ADAPTER_SHA = "9076b5dec216bd9fdd0a5187ac51a03b767ecac3463211acf6edbe88c53488ce"
+    START = b"        context_token = _POLLING_GENERATION_CONTEXT.set(generation)\n"
+    SEND = b"                result = await super().do_request(*args, **kwargs)\n"
+    # NousResearch/hermes-agent#160841: keep PTB's one updater, offset and readiness gate.
+    FIRST_POLL = b'''                if generation is not None and generation == getattr(adapter, "_short_poll_generation", None):
+                        adapter._short_poll_generation = None
+                        data = kwargs.get("request_data")
+                        if data is not None and data.json_parameters.get("timeout") == "10":
+                            from types import SimpleNamespace
+                            kwargs["request_data"] = SimpleNamespace(
+                                json_parameters={**data.json_parameters, "timeout": "0"}, multipart_data=data.multipart_data)
+    '''
+
+
+    def prepare_adapter(source: bytes) -> bytes:
+        if hashlib.sha256(source).hexdigest() != ADAPTER_SHA or source.count(START) != 1 or source.count(SEND) != 1:
+            return source
+        # Only the strict cold-start path disables the background progress verifier.
+        arm = b"        self._short_poll_generation = None if schedule_verifier else generation\n"
+        return source.replace(START, arm + START).replace(SEND, FIRST_POLL + SEND)
+
+
+    def prepare(source: bytes, destination: Path) -> bool:
+        matched = hashlib.sha256(source).hexdigest() == REVIEWED and source.count(LOOP) == 1
+        if matched:
+            source = source.replace(LOOP, LOOP.replace(b" installs cache/uv", b""))
+        else:
+            print("Unrecognized Hermes stage2 hook; keeping upstream ownership checks", file=sys.stderr)
+        destination.write_bytes(source)
+        destination.chmod(0o755)
+        return matched
+
+
+    if __name__ == "__main__":
+        output = Path(sys.argv[1]) / HOOK.name
+        original = HOOK.read_bytes()
+        applied = prepare(original, output)
+        adapter = ADAPTER.read_bytes()
+        patched = prepare_adapter(adapter)
+        if patched == adapter:
+            print("Unrecognized Telegram adapter; keeping upstream polling", file=sys.stderr)
+        (output.parent / ADAPTER.name).write_bytes(patched)
+        if sys.argv[2:] == ["--check"]:
+            assert patched != adapter, "Review the Telegram adapter or remove the first-poll override"
+            assert prepare_adapter(adapter + b"\n") == adapter + b"\n"
+            if not applied:
+                sys.exit("Review the updated hook or remove the workaround")
+            launcher = Path("/etc/cont-init.d/01-hermes-setup").read_text()
+            assert f"exec {HOOK}" in launcher.splitlines()
+            assert output.read_bytes() == original.replace(b"cron installs cache/uv platforms", b"cron platforms", 1)
+            subprocess.run(["/bin/sh", "-n", str(output)], check=True)
+            changed = original + b"\n# upstream change\n"
+            assert not prepare(changed, output)
+            assert output.read_bytes() == changed
+kind: ConfigMap
+metadata:
+  annotations:
+    argocd.argoproj.io/hook: Skip
+  name: hermes-revision-gbdgb88b94
+  namespace: hermes-default
+---
+apiVersion: v1
+data:
+  rollout.py: |
+    """PostSync: evict only the stale, healthy child of the running Sandbox."""
+
+    import json
+    import os
+    import re
+    import ssl
+    import time
+    from http.client import HTTPSConnection
+    from pathlib import Path
+    from typing import Any
+
+    NAME = "hermes-default"
+    POD = f"/api/v1/namespaces/{NAME}/pods/{NAME}"
+    SANDBOX = f"/apis/agents.x-k8s.io/v1beta1/namespaces/{NAME}/sandboxes/{NAME}"
+    SA = Path("/var/run/secrets/kubernetes.io/serviceaccount")
+    Resource = dict[str, Any]
+
+
+    class Kubernetes:
+        def __init__(self) -> None:
+            self.context = ssl.create_default_context(cafile=str(SA / "ca.crt"))
+
+        def request(self, path: str, body: Resource | None = None) -> Resource | None:
+            client = HTTPSConnection(os.environ["KUBERNETES_SERVICE_HOST"], 443, context=self.context, timeout=10)
+            headers = {"Authorization": "Bearer " + (SA / "token").read_text().strip(), "Content-Type": "application/json"}
+            try:
+                client.request("POST" if body else "GET", path, json.dumps(body) if body else None, headers)
+                response = client.getresponse()
+                if response.status == 404 and path == POD:
+                    return None
+                if response.status not in (200, 201, 202):
+                    raise RuntimeError(f"{path}: HTTP {response.status}")
+                return json.load(response) if not body else None
+            finally:
+                client.close()
+
+        def get(self, path: str) -> Resource | None:
+            return self.request(path)
+
+        def evict(self, uid: str) -> None:
+            self.request(
+                POD + "/eviction",
+                {
+                    "apiVersion": "policy/v1",
+                    "kind": "Eviction",
+                    "metadata": {"name": NAME, "namespace": NAME},
+                    "deleteOptions": {"preconditions": {"uid": uid}},
+                },
+            )
+
+
+    def revision(spec: Resource) -> str | None:
+        (gateway,) = [c for c in spec["containers"] if c["name"] == "gateway"]
+        values = [e["value"] for e in gateway["env"] if e["name"] == "HERMES_REVISION"]
+        if not values:
+            return None  # First deployment of the hook.
+        (value,) = values
+        return value
+
+
+    def target(api: Kubernetes, expected: str) -> tuple[str, int]:
+        sandbox = api.get(SANDBOX)
+        if not sandbox or sandbox["metadata"].get("deletionTimestamp") or sandbox["spec"]["operatingMode"] != "Running":
+            raise RuntimeError("Sandbox is not running")
+        if revision(sandbox["spec"]["podTemplate"]["spec"]) != expected:
+            raise RuntimeError("Sandbox does not match this sync")
+        return sandbox["metadata"]["uid"], sandbox["metadata"]["generation"]
+
+
+    def rollout(api: Kubernetes, expected: str, *, interval: float = 4, timeout: float = 900) -> None:
+        if not re.fullmatch(r"hermes-revision-[a-z0-9]{10}", expected):
+            raise ValueError("Missing Kustomize revision")
+        identity = target(api, expected)
+        deadline = time.monotonic() + timeout
+        outgoing = None
+        while time.monotonic() < deadline:
+            pod = api.get(POD)
+            if pod:
+                meta = pod["metadata"]
+                owners = [ref for ref in meta["ownerReferences"] if ref.get("controller")]
+                if len(owners) != 1 or (owners[0]["kind"], owners[0]["name"], owners[0]["uid"]) != ("Sandbox", NAME, identity[0]):
+                    raise RuntimeError("Not the Sandbox child")
+                uid = meta["uid"]
+                ready = any(c["type"] == "Ready" and c["status"] == "True" for c in pod.get("status", {}).get("conditions", []))
+                if uid != outgoing and not meta.get("deletionTimestamp") and ready:
+                    if target(api, expected) != identity:
+                        raise RuntimeError("Sandbox changed during rollout")
+                    if revision(pod["spec"]) == expected:
+                        print(f"Ready: {uid} at {expected}")
+                        return
+                    if outgoing:
+                        raise RuntimeError("Replacement has the wrong revision")
+                    outgoing = uid
+                    print(f"Evicting stale Pod {uid}", flush=True)
+                    api.evict(uid)
+            time.sleep(interval)
+        raise TimeoutError("No ready Pod at the requested revision")
+
+
+    if __name__ == "__main__":
+        rollout(Kubernetes(), os.environ["HERMES_REVISION"])
+kind: ConfigMap
+metadata:
+  name: hermes-rollout
+  namespace: hermes-default
+---
+apiVersion: v1
+data:
+  gh: |
+    #!/bin/sh
+    set -eu
+    export GH_TOKEN=placeholder GH_HOST=github.com GH_PROMPT_DISABLED=1
+    export HTTPS_PROXY=https://iron-proxy.iron-proxy.svc.cluster.local:9443
+    export SSL_CERT_FILE=/etc/iron/ca.crt
+    unset NO_PROXY no_proxy https_proxy
+    exec /usr/local/libexec/gh "$@"
+  gitconfig: |
+    [http "https://github.com/"]
+        proxy = https://iron-proxy.iron-proxy.svc.cluster.local:9443
+        proxySSLCAInfo = /etc/iron/ca.crt
+        sslCAInfo = /etc/iron/ca.crt
+    [credential "https://github.com"]
+        helper =
+  iron.yaml: |
+    # Keep proxy settings and CA trust out of the gateway process.
+    static_resources:
+      listeners:
+        - name: hermes-apis
+          address:
+            socket_address: {address: 127.0.0.1, port_value: 18080}
+          filter_chains:
+            - filters:
+                - name: envoy.filters.network.http_connection_manager
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                    stat_prefix: hermes_apis
+                    route_config:
+                      name: apis
+                      virtual_hosts:
+                        - name: local
+                          domains: ["127.0.0.1:18080"]
+                          routes:
+                            - match: {path: /api/documents/post_document/}
+                              route: {cluster: iron, host_rewrite_literal: paperless.apps.homeops.wahner.dev, timeout: 90s}
+                            - match:
+                                path: /api/tasks/
+                                query_parameters:
+                                  - name: task_id
+                                    string_match:
+                                      safe_regex: {regex: '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}'}
+                              route: {cluster: iron, host_rewrite_literal: paperless.apps.homeops.wahner.dev, timeout: 30s}
+                            - match: {prefix: /v2/}
+                              route: {cluster: iron, host_rewrite_literal: api.firecrawl.dev, timeout: 90s}
+                            - match: {prefix: /v1/default/banks/hermes-v2/}
+                              route: {cluster: iron, host_rewrite_literal: hindsight.apps.homeops.wahner.dev, timeout: 45s}
+                    http_filters:
+                      - name: envoy.filters.http.router
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+      clusters:
+        - name: iron
+          type: STRICT_DNS
+          dns_lookup_family: V4_ONLY
+          connect_timeout: 5s
+          load_assignment:
+            cluster_name: iron
+            endpoints:
+              - lb_endpoints:
+                  - endpoint:
+                      address:
+                        socket_address: {address: iron-proxy.iron-proxy.svc.cluster.local, port_value: 8443}
+          typed_extension_protocol_options:
+            envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+              "@type": type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+              upstream_http_protocol_options:
+                auto_sni: true
+                auto_san_validation: true
+              explicit_http_config:
+                http_protocol_options: {}
+          transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+              common_tls_context:
+                validation_context:
+                  trusted_ca: {filename: /etc/iron/ca.crt}
+  mise.lock: |
+    # @generated - this file is auto-generated by `mise lock` https://mise.jdx.dev/dev-tools/mise-lock.html
+
+    lockfile_version = 5
+
+    [[tools."github:cli/cli"]]
+    version = "2.108.0"
+    backend = "github:cli/cli"
+    specifiers = ["2.108.0"]
+
+    [tools."github:cli/cli"."platforms.linux-x64"]
+    checksum = "sha256:09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e"
+    url = "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_amd64.tar.gz"
+    url_api = "https://api.github.com/repos/cli/cli/releases/assets/892606262"
+    provenance = "github-attestations"
+
+    [[tools."github:mikefarah/yq"]]
+    version = "4.55.1"
+    backend = "github:mikefarah/yq"
+    specifiers = ["4.55.1"]
+
+    [tools."github:mikefarah/yq"."platforms.linux-x64"]
+    checksum = "sha256:6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9"
+    url = "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64"
+    url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/872912761"
+
+    [[tools."github:pimalaya/himalaya"]]
+    version = "3.0.0"
+    backend = "github:pimalaya/himalaya"
+    specifiers = ["3.0.0"]
+
+    [tools."github:pimalaya/himalaya"."platforms.linux-x64"]
+    checksum = "sha256:508514408465f03578b36d2c57e7ad5bbcfd023193931d7524a3a36664a2128b"
+    checksum_source = "mise-versions"
+    url = "https://github.com/pimalaya/himalaya/releases/download/v3.0.0/himalaya.x86_64-linux.tgz"
+    url_api = "https://api.github.com/repos/pimalaya/himalaya/releases/assets/796965050"
+  mise.toml: |
+    [tools]
+    "github:pimalaya/himalaya" = "3.0.0"
+    "github:cli/cli" = "2.108.0"
+    "github:mikefarah/yq" = "4.55.1"
+  stage2.py: |
+    """Prepare reviewed startup overrides for the rootless Kata gateway."""
+
+    import hashlib
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    HOOK = Path("/opt/hermes/docker/stage2-hook.sh")
+    REVIEWED = "4d4975d00804bf53036ce6863e6b9c703bbeb600fb889161bafd132c274d62c2"
+    LOOP = b"for sub in profiles cron installs cache/uv platforms/pairing pairing; do"
+
+    ADAPTER = Path("/opt/hermes/plugins/platforms/telegram/adapter.py")
+    ADAPTER_SHA = "9076b5dec216bd9fdd0a5187ac51a03b767ecac3463211acf6edbe88c53488ce"
+    START = b"        context_token = _POLLING_GENERATION_CONTEXT.set(generation)\n"
+    SEND = b"                result = await super().do_request(*args, **kwargs)\n"
+    # NousResearch/hermes-agent#160841: keep PTB's one updater, offset and readiness gate.
+    FIRST_POLL = b'''                if generation is not None and generation == getattr(adapter, "_short_poll_generation", None):
+                        adapter._short_poll_generation = None
+                        data = kwargs.get("request_data")
+                        if data is not None and data.json_parameters.get("timeout") == "10":
+                            from types import SimpleNamespace
+                            kwargs["request_data"] = SimpleNamespace(
+                                json_parameters={**data.json_parameters, "timeout": "0"}, multipart_data=data.multipart_data)
+    '''
+
+
+    def prepare_adapter(source: bytes) -> bytes:
+        if hashlib.sha256(source).hexdigest() != ADAPTER_SHA or source.count(START) != 1 or source.count(SEND) != 1:
+            return source
+        # Only the strict cold-start path disables the background progress verifier.
+        arm = b"        self._short_poll_generation = None if schedule_verifier else generation\n"
+        return source.replace(START, arm + START).replace(SEND, FIRST_POLL + SEND)
+
+
+    def prepare(source: bytes, destination: Path) -> bool:
+        matched = hashlib.sha256(source).hexdigest() == REVIEWED and source.count(LOOP) == 1
+        if matched:
+            source = source.replace(LOOP, LOOP.replace(b" installs cache/uv", b""))
+        else:
+            print("Unrecognized Hermes stage2 hook; keeping upstream ownership checks", file=sys.stderr)
+        destination.write_bytes(source)
+        destination.chmod(0o755)
+        return matched
+
+
+    if __name__ == "__main__":
+        output = Path(sys.argv[1]) / HOOK.name
+        original = HOOK.read_bytes()
+        applied = prepare(original, output)
+        adapter = ADAPTER.read_bytes()
+        patched = prepare_adapter(adapter)
+        if patched == adapter:
+            print("Unrecognized Telegram adapter; keeping upstream polling", file=sys.stderr)
+        (output.parent / ADAPTER.name).write_bytes(patched)
+        if sys.argv[2:] == ["--check"]:
+            assert patched != adapter, "Review the Telegram adapter or remove the first-poll override"
+            assert prepare_adapter(adapter + b"\n") == adapter + b"\n"
+            if not applied:
+                sys.exit("Review the updated hook or remove the workaround")
+            launcher = Path("/etc/cont-init.d/01-hermes-setup").read_text()
+            assert f"exec {HOOK}" in launcher.splitlines()
+            assert output.read_bytes() == original.replace(b"cron installs cache/uv platforms", b"cron platforms", 1)
+            subprocess.run(["/bin/sh", "-n", str(output)], check=True)
+            changed = original + b"\n# upstream change\n"
+            assert not prepare(changed, output)
+            assert output.read_bytes() == changed
+kind: ConfigMap
+metadata:
+  name: hermes-tools
+  namespace: hermes-default
+---
+apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   annotations:
@@ -47,24 +1105,40 @@ spec:
             - sleep
             - infinity
           env:
+            - name: HERMES_REVISION
+              value: hermes-revision-gbdgb88b94
+            - name: TELEGRAM_BOT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: TELEGRAM_BOT_TOKEN
+                  name: hermes-telegram
+            - name: TELEGRAM_ALLOWED_USERS
+              valueFrom:
+                secretKeyRef:
+                  key: TELEGRAM_ALLOWED_USERS
+                  name: hermes-telegram
+            - name: TELEGRAM_HOME_CHANNEL
+              valueFrom:
+                secretKeyRef:
+                  key: TELEGRAM_HOME_CHANNEL
+                  name: hermes-telegram
+            - name: TELEGRAM_HOME_CHANNEL_THREAD_ID
+              valueFrom:
+                secretKeyRef:
+                  key: TELEGRAM_HOME_CHANNEL_THREAD_ID
+                  name: hermes-telegram
+            - name: HERMES_TIMEZONE
+              value: Europe/Berlin
+            - name: TZ
+              value: Europe/Berlin
             - name: FIRECRAWL_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  key: FIRECRAWL_API_KEY
-                  name: hermes-runtime
-                  optional: false
+              value: placeholder
+            - name: FIRECRAWL_API_URL
+              value: http://127.0.0.1:18080
             - name: HINDSIGHT_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  key: HINDSIGHT_API_KEY
-                  name: hermes-runtime
-                  optional: false
+              value: placeholder
             - name: HINDSIGHT_API_URL
-              value: https://hindsight.apps.homeops.wahner.dev
-            - name: HINDSIGHT_MODE
-              value: local_external
-            - name: HINDSIGHT_BANK_ID
-              value: hermes-v2
+              value: http://127.0.0.1:18080
             - name: HOME
               value: /opt/data
             - name: HERMES_HOME
@@ -85,7 +1159,7 @@ spec:
               value: /workspace
             - name: TERMINAL_ENV
               value: local
-          image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
+          image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
           name: gateway
           readinessProbe:
             exec:
@@ -113,11 +1187,60 @@ spec:
                 - ALL
             readOnlyRootFilesystem: false
           volumeMounts:
+            - mountPath: /usr/local/bin/kubectl
+              name: kubectl
+              readOnly: true
+              subPath: kubectl
+            - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              name: apiserver-identity
+              readOnly: true
+            - mountPath: /usr/local/bin/gh
+              name: github-tools
+              readOnly: true
+              subPath: gh
+            - mountPath: /etc/gitconfig
+              name: github-tools
+              readOnly: true
+              subPath: gitconfig
+            - mountPath: /etc/iron
+              name: iron-trust
+              readOnly: true
+            - mountPath: /opt/data/.config/himalaya
+              name: mail-config
+              readOnly: true
+            - mountPath: /etc/hermes-mail
+              name: mail-passwords
+              readOnly: true
+            - mountPath: /usr/local/bin/yq
+              name: tools
+              readOnly: true
+              subPath: installs/github-mikefarah-yq/latest/yq
+            - mountPath: /usr/local/bin/himalaya
+              name: tools
+              readOnly: true
+              subPath: installs/github-pimalaya-himalaya/latest/himalaya
+            - mountPath: /usr/local/libexec/gh
+              name: tools
+              readOnly: true
+              subPath: installs/github-cli-cli/latest/bin/gh
+            - mountPath: /opt/hermes/docker/stage2-hook.sh
+              name: stage2
+              readOnly: true
+              subPath: stage2-hook.sh
+            - mountPath: /opt/hermes/plugins/platforms/telegram/adapter.py
+              name: stage2
+              readOnly: true
+              subPath: adapter.py
             - mountPath: /run
               name: runtime
               subPath: private
             - mountPath: /opt/data
               name: state
+              subPath: hermes-home
+            - mountPath: /opt/data/hindsight/config.json
+              name: hindsight-config
+              readOnly: true
+              subPath: config.json
             - mountPath: /workspace
               name: workspace
             - mountPath: /tmp
@@ -139,7 +1262,7 @@ spec:
           command:
             - /bin/sh
             - -ec
-          image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
+          image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
           name: prepare-run
           resources:
             limits:
@@ -156,8 +1279,83 @@ spec:
           volumeMounts:
             - mountPath: /mnt
               name: runtime
+        - command:
+            - mise
+            - install
+            - --locked
+          env:
+            - name: HOME
+              value: /tmp
+            - name: MISE_CONFIG_DIR
+              value: /config
+            - name: MISE_TRUSTED_CONFIG_PATHS
+              value: /config
+            - name: MISE_DATA_DIR
+              value: /tools
+            - name: MISE_CACHE_DIR
+              value: /tmp/cache
+            - name: MISE_STATE_DIR
+              value: /tmp/state
+          image: ghcr.io/jdx/mise:2026.12.14-debian@sha256:a323a0b3e5dd11d9ac5c7002277136b5f84eed26718e726b51be2c3409cac8e7
+          name: prepare-tools
+          resources:
+            limits:
+              memory: 8Gi
+            requests:
+              cpu: "1"
+              memory: 2Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /tools
+              name: tools
+            - mountPath: /config
+              name: tools-config
+              readOnly: true
+            - mountPath: /tmp
+              name: tools-tmp
+          workingDir: /config
+        - command:
+            - /bin/cp
+            - /usr/local/bin/kubectl
+            - /out/kubectl
+          image: docker.io/alpine/kubectl:1.38.0@sha256:e76e68c8b9f3423f08ac5b601bccf1b15c7e1cc9e02bab147ac3fb064d7f4569
+          name: prepare-kubectl
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /out
+              name: kubectl
         - args:
             - |
+              # Never bootstrap an empty profile over an unprepared or partial restore.
+              test "$(stat -c '%u:%g:%a' /opt/data)" = '10000:10000:700' || {
+                echo 'Expected state/hermes-home owned by 10000:10000 with mode 0700; check the offline restore' >&2
+                exit 1
+              }
+              for file in config.yaml auth.json state.db; do
+                if [ ! -f "/opt/data/$file" ] || [ -L "/opt/data/$file" ] || [ ! -s "/opt/data/$file" ]; then
+                  echo "Missing or unsafe $file in state/hermes-home; check the offline restore" >&2
+                  exit 1
+                fi
+              done
+              test "$(stat -c '%u:%a' /opt/data/auth.json)" = '10000:600' || {
+                echo 'Expected auth.json owned by 10000 with mode 0600; check the offline restore' >&2
+                exit 1
+              }
+              /opt/hermes/.venv/bin/python -I /config/stage2.py /stage2
               # v1.0.6 stage2 tries to switch groups even when already running as hermes.
               py=/opt/hermes/.venv/bin/python
               backend=$("$py" -c 'from pathlib import Path; from hermes_cli.env_loader import selected_config_backend_name; print(selected_config_backend_name(Path("/opt/data")))')
@@ -182,7 +1380,7 @@ spec:
               value: "1"
             - name: HERMES_DISABLE_LAZY_INSTALLS
               value: "1"
-          image: docker.io/nousresearch/hermes-agent:v1.0.6@sha256:31757ca295c4f050a47c2712bf9f2dcb5bc5d0ce3478c9709aa730d81388638b
+          image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
           name: preflight
           resources:
             limits:
@@ -199,19 +1397,117 @@ spec:
           volumeMounts:
             - mountPath: /opt/data
               name: state
+              subPath: hermes-home
+            - mountPath: /config/stage2.py
+              name: tools-config
+              readOnly: true
+              subPath: stage2.py
+            - mountPath: /stage2
+              name: stage2
             - mountPath: /tmp
               name: tmp
           workingDir: /opt/hermes
+        - args:
+            - -c
+            - /config/iron.yaml
+            - --concurrency
+            - "1"
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:16e0d4dac937ffa34103aa6ba1013dc2030b9de2a249273c8d23c7c5c2989664
+          name: iron-client
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+          restartPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /config
+              name: tools-config
+              readOnly: true
+            - mountPath: /etc/iron
+              name: iron-trust
+              readOnly: true
       runtimeClassName: kata
       securityContext:
         fsGroup: 10000
+        fsGroupChangePolicy: OnRootMismatch
         runAsGroup: 10000
         runAsNonRoot: true
         runAsUser: 10000
         seccompProfile:
           type: RuntimeDefault
+      serviceAccountName: hermes-default-observer
       terminationGracePeriodSeconds: 60
       volumes:
+        - emptyDir: {}
+          name: kubectl
+        - name: apiserver-identity
+          projected:
+            defaultMode: 288
+            sources:
+              - serviceAccountToken:
+                  expirationSeconds: 3600
+                  path: token
+              - configMap:
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+                  name: kube-root-ca.crt
+              - downwardAPI:
+                  items:
+                    - fieldRef:
+                        fieldPath: metadata.namespace
+                      path: namespace
+        - configMap:
+            name: hermes-hindsight
+          name: hindsight-config
+        - configMap:
+            items:
+              - key: gh
+                mode: 365
+                path: gh
+              - key: gitconfig
+                path: gitconfig
+            name: hermes-tools
+          name: github-tools
+        - configMap:
+            items:
+              - key: ca.crt
+                path: ca.crt
+            name: iron-trust
+          name: iron-trust
+        - name: mail-config
+          secret:
+            defaultMode: 288
+            items:
+              - key: config.toml
+                path: config.toml
+            secretName: hermes-mail
+        - name: mail-passwords
+          secret:
+            defaultMode: 288
+            items:
+              - key: webde
+                path: webde
+              - key: gmx
+                path: gmx
+              - key: wahnerdev
+                path: wahnerdev
+            secretName: hermes-mail
+        - configMap:
+            name: hermes-tools
+          name: tools-config
+        - emptyDir: {}
+          name: tools-tmp
+        - emptyDir: {}
+          name: tools
+        - emptyDir: {}
+          name: stage2
         - emptyDir: {}
           name: runtime
         - name: state
@@ -223,6 +1519,77 @@ spec:
         - emptyDir: {}
           name: tmp
   service: false
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+  name: hermes-rollout
+  namespace: hermes-default
+spec:
+  activeDeadlineSeconds: 1080
+  backoffLimit: 0
+  template:
+    spec:
+      automountServiceAccountToken: true
+      containers:
+        - command:
+            - python3
+            - -I
+            - -B
+            - /hook/rollout.py
+          env:
+            - name: HERMES_REVISION
+              value: hermes-revision-gbdgb88b94
+          image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
+          name: rollout
+          resources:
+            limits:
+              memory: 96Mi
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /hook
+              name: script
+              readOnly: true
+      restartPolicy: Never
+      securityContext:
+        runAsGroup: 10000
+        runAsNonRoot: true
+        runAsUser: 10000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: hermes-rollout
+      volumes:
+        - configMap:
+            name: hermes-rollout
+          name: script
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: hermes-default-observer
+  namespace: hermes-default
+spec:
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      k8s:io.cilium.k8s.policy.serviceaccount: hermes-default-observer
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -241,22 +1608,55 @@ spec:
               protocol: ANY
           rules:
             dns:
+              - matchName: iron-proxy.iron-proxy.svc.cluster.local
+              - matchName: imap.web.de
+              - matchName: imap.gmx.net
+              - matchName: imap.mailbox.org
               - matchName: chatgpt.com
               - matchName: auth.openai.com
-              - matchName: api.firecrawl.dev
+              - matchName: api.telegram.org
               - matchName: api.github.com
               - matchName: github.com
               - matchName: raw.githubusercontent.com
               - matchName: codeload.github.com
-              - matchName: hindsight.apps.homeops.wahner.dev
+              - matchName: release-assets.githubusercontent.com
+              - matchName: ghcr.io
+              - matchName: pkg-containers.githubusercontent.com
+              - matchName: pypi.org
+              - matchName: files.pythonhosted.org
+              - matchName: hub.docker.com
+              - matchName: auth.docker.io
+              - matchName: registry-1.docker.io
+              - matchName: production.cloudfront.docker.com
+    - toFQDNs:
+        - matchName: imap.web.de
+        - matchName: imap.gmx.net
+        - matchName: imap.mailbox.org
+      toPorts:
+        - ports:
+            - port: "993"
+              protocol: TCP
+          serverNames:
+            - imap.web.de
+            - imap.gmx.net
+            - imap.mailbox.org
     - toFQDNs:
         - matchName: chatgpt.com
         - matchName: auth.openai.com
-        - matchName: api.firecrawl.dev
+        - matchName: api.telegram.org
         - matchName: api.github.com
         - matchName: github.com
         - matchName: raw.githubusercontent.com
         - matchName: codeload.github.com
+        - matchName: release-assets.githubusercontent.com
+        - matchName: ghcr.io
+        - matchName: pkg-containers.githubusercontent.com
+        - matchName: pypi.org
+        - matchName: files.pythonhosted.org
+        - matchName: hub.docker.com
+        - matchName: auth.docker.io
+        - matchName: registry-1.docker.io
+        - matchName: production.cloudfront.docker.com
       toPorts:
         - ports:
             - port: "443"
@@ -264,25 +1664,57 @@ spec:
           serverNames:
             - chatgpt.com
             - auth.openai.com
-            - api.firecrawl.dev
+            - api.telegram.org
             - api.github.com
             - github.com
             - raw.githubusercontent.com
             - codeload.github.com
+            - release-assets.githubusercontent.com
+            - ghcr.io
+            - pkg-containers.githubusercontent.com
+            - pypi.org
+            - files.pythonhosted.org
+            - hub.docker.com
+            - auth.docker.io
+            - registry-1.docker.io
+            - production.cloudfront.docker.com
     - toEndpoints:
         - matchLabels:
-            app.kubernetes.io/component: proxy
-            gateway.envoyproxy.io/owning-gateway-name: homelab
-            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            app.kubernetes.io/instance: iron-proxy
+            k8s:io.kubernetes.pod.namespace: iron-proxy
       toPorts:
         - ports:
-            - port: "10443"
+            - port: "9443"
               protocol: TCP
           serverNames:
+            - iron-proxy.iron-proxy.svc.cluster.local
+        - ports:
+            - port: "8443"
+              protocol: TCP
+          serverNames:
+            - api.firecrawl.dev
             - hindsight.apps.homeops.wahner.dev
+            - paperless.apps.homeops.wahner.dev
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: hermes-default
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: hermes-rollout
+  namespace: hermes-default
+spec:
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      k8s:io.cilium.k8s.policy.serviceaccount: hermes-rollout
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -311,16 +1743,26 @@ kind: ExternalSecret
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-3"
-  name: hermes-runtime
+  name: hermes-mail
   namespace: hermes-default
 spec:
   data:
     - remoteRef:
-        key: Hermes/default/FIRECRAWL_API_KEY
-      secretKey: FIRECRAWL_API_KEY
+        decodingStrategy: Base64
+        key: Hermes/default/IMAP_CONFIG_B64
+      secretKey: config.toml
     - remoteRef:
-        key: Hindsight/HINDSIGHT_API_KEY
-      secretKey: HINDSIGHT_API_KEY
+        decodingStrategy: Base64
+        key: Hermes/default/IMAP_WEBDE_B64
+      secretKey: webde
+    - remoteRef:
+        decodingStrategy: Base64
+        key: Hermes/default/IMAP_GMX_B64
+      secretKey: gmx
+    - remoteRef:
+        decodingStrategy: Base64
+        key: Hermes/default/IMAP_WAHNERDEV_B64
+      secretKey: wahnerdev
   refreshInterval: 1h
   refreshPolicy: Periodic
   secretStoreRef:
@@ -329,7 +1771,38 @@ spec:
   target:
     creationPolicy: Owner
     deletionPolicy: Retain
-    name: hermes-runtime
+    name: hermes-mail
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: hermes-telegram
+  namespace: hermes-default
+spec:
+  data:
+    - remoteRef:
+        key: Hermes/default/TELEGRAM_ALLOWED_USERS
+      secretKey: TELEGRAM_ALLOWED_USERS
+    - remoteRef:
+        key: Hermes/default/TELEGRAM_BOT_TOKEN
+      secretKey: TELEGRAM_BOT_TOKEN
+    - remoteRef:
+        key: Hermes/default/TELEGRAM_HOME_CHANNEL
+      secretKey: TELEGRAM_HOME_CHANNEL
+    - remoteRef:
+        key: Hermes/default/TELEGRAM_HOME_CHANNEL_THREAD_ID
+      secretKey: TELEGRAM_HOME_CHANNEL_THREAD_ID
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: hermes-telegram
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

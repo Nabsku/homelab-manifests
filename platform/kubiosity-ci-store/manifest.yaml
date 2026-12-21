@@ -450,7 +450,7 @@ spec:
               value: ""
             - name: HOME
               value: /tmp
-          image: docker.io/amazon/aws-cli:2.44.0@sha256:7a48a38c9de3443ebd717f4ff90dcc8cad699a0f40c047e7929fbc6dd83d8e9e
+          image: docker.io/amazon/aws-cli:2.44.4@sha256:2fed292da26aacc08ace2be45101615f57b76f26a0c60c9f27a692b93b38746e
           name: bootstrap
           resources:
             limits:
