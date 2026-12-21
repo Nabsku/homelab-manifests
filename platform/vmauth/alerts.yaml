@@ -9,14 +9,14 @@ spec:
     - name: vmauth.health
       rules:
         - alert: VMAuthConfigReloadFailed
-          expr: vmauth_config_last_reload_successful{job="monitoring/vmauth"} == 0
+          expr: vmauth_config_last_reload_successful{job="vmauth-metrics",namespace="monitoring"} == 0
           for: 1m
           labels:
             severity: warning
           annotations:
             summary: 'vmauth on {{ $labels.pod }} retained its previous access policy'
         - alert: VMAuthReplicasUnavailable
-          expr: (sum(up{job="monitoring/vmauth"}) or vector(0)) < 2
+          expr: (sum(up{job="vmauth-metrics",namespace="monitoring"}) or vector(0)) < 2
           for: 5m
           labels:
             severity: warning

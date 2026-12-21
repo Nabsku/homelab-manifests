@@ -14,18 +14,9 @@ resources:
   - ca.yaml
   - issuer.yaml
   - listener.yaml
-  - pod-monitor.yaml
+  - metrics-service.yaml
+  - service-monitor.yaml
   - alerts.yaml
   - network-policy.yaml
   - probe.yaml
   - external-secret.yaml
-patches:
-  - target:
-      kind: Deployment
-      name: vmauth
-    patch: |-
-      - op: add
-        path: /spec/template/spec/containers/0/ports/-
-        value:
-          name: metrics
-          containerPort: 8428
