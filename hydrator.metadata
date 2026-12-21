@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9c3f1f3674a224e4f172d5c3f1152160f24a2d62",
-  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2026-12-21T19:51:58Z",
-  "subject": "feat(whisper-check): benchmark Comet Lake and Alder Lake separately"
+  "drySha": "c279a14580f9033aec5be261bf6e444d47db1da2",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-21T19:24:37Z",
+  "subject": "feat(vmauth): use ML-DSA certificates and chart-native monitoring"
 }
