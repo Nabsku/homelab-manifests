@@ -10,6 +10,10 @@ resources:
   - workspace.yaml
   - state.yaml
   - sandbox.yaml
+  - kubernetes/account.yaml
+  - kubernetes/role.yaml
+  - kubernetes/binding.yaml
+  - kubernetes/egress.yaml
   - rollout/account.yaml
   - rollout/role.yaml
   - rollout/binding.yaml

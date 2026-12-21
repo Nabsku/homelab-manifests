@@ -16,6 +16,7 @@ spec:
         options:
           - name: ndots
             value: "1"
+      serviceAccountName: hermes-default-observer
       automountServiceAccountToken: false
       enableServiceLinks: false
       securityContext:
@@ -88,6 +89,21 @@ spec:
               readOnly: true
             - name: tools-tmp
               mountPath: /tmp
+        - name: prepare-kubectl
+          image: docker.io/alpine/kubectl:1.38.0@sha256:e76e68c8b9f3423f08ac5b601bccf1b15c7e1cc9e02bab147ac3fb064d7f4569
+          command: ["/bin/cp", "/usr/local/bin/kubectl", "/out/kubectl"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          volumeMounts:
+            - name: kubectl
+              mountPath: /out
         - name: preflight
           image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
           workingDir: /opt/hermes
@@ -251,6 +267,13 @@ spec:
             limits:
               memory: 8Gi
           volumeMounts:
+            - name: kubectl
+              mountPath: /usr/local/bin/kubectl
+              subPath: kubectl
+              readOnly: true
+            - name: apiserver-identity
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
             - name: github-tools
               mountPath: /usr/local/bin/gh
               subPath: gh
@@ -291,6 +314,25 @@ spec:
             - name: tmp
               mountPath: /tmp
       volumes:
+        - name: kubectl
+          emptyDir: {}
+        - name: apiserver-identity
+          projected:
+            defaultMode: 288
+            sources:
+              - serviceAccountToken:
+                  path: token
+                  expirationSeconds: 3600
+              - configMap:
+                  name: kube-root-ca.crt
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+              - downwardAPI:
+                  items:
+                    - path: namespace
+                      fieldRef:
+                        fieldPath: metadata.namespace
         - name: hindsight-config
           configMap:
             name: hermes-hindsight

@@ -1,0 +1,6 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: hermes-default-observer
+  namespace: hermes-default
+automountServiceAccountToken: false
