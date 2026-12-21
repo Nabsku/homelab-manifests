@@ -18,25 +18,12 @@ resources:
   - alerts.yaml
   - network-policy.yaml
   - probe.yaml
-configMapGenerator:
-  - name: vmauth-policy
-    files: [auth.yml]
-    options:
-      disableNameSuffixHash: true
+  - external-secret.yaml
 patches:
   - target:
       kind: Deployment
       name: vmauth
     patch: |-
-      - op: test
-        path: /spec/template/spec/volumes/0/name
-        value: config-out
-      - op: replace
-        path: /spec/template/spec/volumes/0
-        value:
-          name: config-out
-          configMap:
-            name: vmauth-policy
       - op: add
         path: /spec/template/spec/containers/0/ports/-
         value:
