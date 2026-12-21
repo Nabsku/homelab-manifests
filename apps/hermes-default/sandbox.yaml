@@ -29,7 +29,7 @@ spec:
       terminationGracePeriodSeconds: 60
       initContainers:
         - name: prepare-run
-          image: docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
+          image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
           command: ["/bin/sh", "-ec"]
           args:
             - |
@@ -89,7 +89,7 @@ spec:
             - name: tools-tmp
               mountPath: /tmp
         - name: preflight
-          image: docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
+          image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
           workingDir: /opt/hermes
           command: ["/bin/sh", "-ec"]
           args:
@@ -167,7 +167,7 @@ spec:
               readOnly: true
       containers:
         - name: gateway
-          image: docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
+          image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
           # s6 supervises the gateway; persistent state controls subsequent starts.
           args: ["sleep", "infinity"]
           workingDir: /workspace
