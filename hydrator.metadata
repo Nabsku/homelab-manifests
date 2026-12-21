@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "df15260a95c291a47509a85513120d54528e3e54",
+  "drySha": "79ad942fb51f4430fc03dd283b7cc9056e6a4782",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-21T20:27:31Z",
-  "subject": "test(vmauth): verify both replicas after sync"
+  "date": "2026-12-21T21:08:31Z",
+  "subject": "feat(vmauth): validate Grafana access tokens from ZITADEL on health checks"
 }
