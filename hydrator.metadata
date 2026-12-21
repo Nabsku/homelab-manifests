@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5d2e0d43fa3bc22ccf648e2616257942cf0bded6",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-21T17:36:37Z",
-  "subject": "chore(deps): Update Hindsight to v1.4.0"
+  "drySha": "d24b551efd14ca308ddd995f15643f0e9cf1f7d4",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2026-12-21T16:43:25Z",
+  "subject": "fix(gpu): match Kubernetes defaults in probe claim templates"
 }
