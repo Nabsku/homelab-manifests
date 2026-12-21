@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "122fa2eaef1a7e47d4485926a5960edbcb34571d",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-21T21:31:05Z",
-  "subject": "perf(cluster): size CPU requests from observed usage"
+  "drySha": "e338194d4033c1845d1dec4368f04181bc55a78f",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-21T21:07:42Z",
+  "subject": "test(whisper-check): compare five speech models on Vulkan"
 }
