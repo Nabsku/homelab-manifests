@@ -71,6 +71,11 @@ CloudNativePG instance on disposable storage. The operator comes from the
 trusted checkout for source installs and the production baseline for upgrades.
 The replay excludes replication, external backups and SSO.
 
+The cert-manager replay installs the ServiceMonitor CRD from kube-prometheus-stack
+before Argo CD syncs the application. Fresh installs use the trusted checkout;
+rendered upgrades use the production baseline and check that the CRD did not
+change during replay. This checks resource admission, not Prometheus scraping.
+
 ## Rendered promotions
 
 For changes to `<path>/manifest.yaml`, the runner installs and seeds the

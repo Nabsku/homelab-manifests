@@ -9,7 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from baseline import blob, podmonitor
+from baseline import MONITORING, MONITORS, blob, monitor_crd, rendered_monitor
 from offsite.commands import read as output
 from offsite.commands import run
 from offsite.selection import (
@@ -150,8 +150,8 @@ def install(work: Path, namespace: str, bundle: bool) -> None:
         run("kubectl", "create", "namespace", "argo-rollouts")
         apply("rollouts.yaml")
         ready("argo-rollouts", "deployment/argo-rollouts")
-    if (work / "podmonitor.yaml").exists():
-        apply("podmonitor.yaml")
+    if (work / "monitor-crd.yaml").exists():
+        apply("monitor-crd.yaml")
     apply("bootstrap.yaml")
     if (work / "cnpg.yaml").exists():
         run("kubectl", "create", "namespace", "cnpg-system")
@@ -251,7 +251,6 @@ def prepare_controller(work: Path, revs: Revisions, component: str, bootstrap: s
     args = ["--set-string", f"baselineImage={before},candidateImage={after}"]
     (work / "candidate-project.yaml").write_bytes(git("show", f"{bootstrap if rendered else head}:{project}"))
     if rendered:
-        (work / "podmonitor.yaml").write_bytes(podmonitor(base))
         source = '(.spec.steps[].try[] | select(.create.resource.kind == "Application") | .create.resource.spec.source)'
         run("yq", "-i", source + ' |= (del(.kustomize) | .directory.include = "manifest.yaml")', test)
     if component == "argocd":
@@ -288,6 +287,10 @@ def replay(work: Path, revs: Revisions, component: str, rendered: bool, offsite:
     bootstrap = commit("HEAD") if selected or rendered else base
     if selected or rendered:
         record(report, f"base={base}\ncandidate={head}\nbootstrap={bootstrap}")
+        kind = MONITORS.get(component if selected else f"platform/{component}")
+        if kind:
+            crd = rendered_monitor(base, kind) if rendered else monitor_crd(build_source(bootstrap, MONITORING), kind)
+            (work / "monitor-crd.yaml").write_bytes(crd)
     archive(work, bootstrap, "platform/argocd", "cluster/applications/argocd.yaml", "cluster/projects/argocd.yaml")
     if selected:
         namespace = selected.app["namespace"]

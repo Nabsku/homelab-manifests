@@ -2,15 +2,22 @@
 
 import argparse
 import os
-import subprocess
 
-from offsite.commands import run
+from offsite.commands import read, run
 from offsite.selection import CNPG, commit, git
 
+MONITORING = "platform/kube-prometheus-stack"
+MONITORS = {CNPG: "PodMonitor", "platform/cert-manager": "ServiceMonitor"}
 
-def podmonitor(rev: str) -> bytes:
-    manifest = git("show", f"{rev}:platform/kube-prometheus-stack/manifest.yaml")
-    return subprocess.check_output(["yq", "-e", "--from-file", "tests/upgrade/podmonitor.yq", "-"], input=manifest)
+
+def monitor_crd(manifest: bytes, kind: str) -> bytes:
+    name = f"{kind.lower()}s.monitoring.coreos.com"
+    query = f'select(.kind == "CustomResourceDefinition" and .metadata.name == "{name}")'
+    return read("yq", "-e", query, "-", data=manifest)
+
+
+def rendered_monitor(rev: str, kind: str) -> bytes:
+    return monitor_crd(git("show", f"{rev}:{MONITORING}/manifest.yaml"), kind)
 
 
 def blob(rev: str, file: str) -> str:
@@ -27,8 +34,9 @@ def check(tested: str, current: str, path: str) -> None:
         file = f"{app}/manifest.yaml"
         if blob(tested, file) != blob(current, file):
             stale(file)
-    if path == CNPG and podmonitor(tested) != podmonitor(current):
-        stale("PodMonitor CRD")
+    kind = MONITORS.get(path)
+    if kind and rendered_monitor(tested, kind) != rendered_monitor(current, kind):
+        stale(f"{kind} CRD")
     print(f"{path} replay inputs unchanged: {tested} -> {current}")
 
 

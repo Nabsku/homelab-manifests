@@ -3,6 +3,7 @@
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -108,6 +109,21 @@ class Selection(unittest.TestCase):
                 gh.return_value = json.dumps(pr | change)
                 with self.subTest(change=change), self.assertRaisesRegex(SystemExit, "current promotion"):
                     current()
+
+    def test_cert_manager_replay_tracks_only_service_monitor_crd(self) -> None:
+        path = Path("platform/cert-manager")
+        commit(path / "manifest.yaml", deployment(IMAGE))
+        stack = Path("platform/kube-prometheus-stack/manifest.yaml")
+        stack.parent.mkdir()
+        crd = "kind: CustomResourceDefinition\nmetadata:\n  name: servicemonitors.monitoring.coreos.com\n"
+        base = commit(stack, crd)
+        unrelated = commit(stack, crd + "---\n" + deployment(NEXT), base)
+        changed = commit(stack, crd + "spec: {scope: Namespaced}\n", unrelated)
+        command = [sys.executable, "-B", Path(__file__).parents[1] / "baseline.py", base]
+        subprocess.run([*command, unrelated, path], check=True)
+        result = subprocess.run([*command, changed, path], check=False, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("ServiceMonitor CRD changed", result.stderr)
 
     def test_cert_manager(self) -> None:
         path = Path("platform/cert-manager")
