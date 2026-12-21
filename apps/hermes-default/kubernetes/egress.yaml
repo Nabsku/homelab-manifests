@@ -1,0 +1,14 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: hermes-default-observer
+  namespace: hermes-default
+spec:
+  endpointSelector:
+    matchLabels:
+      "k8s:io.cilium.k8s.policy.serviceaccount": hermes-default-observer
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}

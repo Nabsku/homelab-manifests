@@ -14,7 +14,25 @@ def render(root: Path) -> str:
     objects = json.loads(subprocess.check_output(["yq", "eval-all", "-o=json", "[.]", "-"], input=data))
     (sandbox,) = [obj for obj in objects if obj["kind"] == "Sandbox"]
     (job,) = [obj for obj in objects if obj["kind"] == "Job"]
-    name = revision(sandbox["spec"]["podTemplate"]["spec"])
+    pod = sandbox["spec"]["podTemplate"]["spec"]
+    observer = "hermes-default-observer"
+    assert pod["serviceAccountName"] == observer and pod["automountServiceAccountToken"] is False
+    containers = pod["initContainers"] + pod["containers"]
+    mounts = [(c["name"], m) for c in containers for m in c.get("volumeMounts", [])]
+    assert [name for name, m in mounts if m["name"] == "apiserver-identity"] == ["gateway"]
+    (binding,) = [obj for obj in objects if obj["kind"] == "ClusterRoleBinding"]
+    assert binding["subjects"] == [{"kind": "ServiceAccount", "name": observer, "namespace": "hermes-default"}]
+    (role,) = [obj for obj in objects if obj["kind"] == "ClusterRole"]
+    assert binding["roleRef"]["name"] == role["metadata"]["name"] == observer
+    allowed = {
+        ("", "nodes"),
+        ("resource.k8s.io", "deviceclasses"),
+        ("resource.k8s.io", "resourceslices"),
+        ("resource.k8s.io", "resourceclaims"),
+    }
+    assert all(set(rule["verbs"]) == {"get", "list"} for rule in role["rules"])
+    assert {(g, r) for rule in role["rules"] for g in rule["apiGroups"] for r in rule["resources"]} == allowed
+    name = revision(pod)
     env = job["spec"]["template"]["spec"]["containers"][0]["env"]
     assert name and name.startswith("hermes-revision-")
     assert env == [{"name": "HERMES_REVISION", "value": name}]

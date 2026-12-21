@@ -11,7 +11,13 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: hermes-default
-  clusterResourceWhitelist: []
+  clusterResourceWhitelist:
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: hermes-default-observer
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: hermes-default-observer
   namespaceResourceWhitelist:
     - group: ""
       kind: ConfigMap
