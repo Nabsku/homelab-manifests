@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c693caf26e8d98841716bfdc058565890a7779d5",
+  "drySha": "122fa2eaef1a7e47d4485926a5960edbcb34571d",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T08:10:24Z",
-  "subject": "fix(hermes-default): run rootless preflight before s6 starts the gateway"
+  "date": "2026-12-21T21:31:05Z",
+  "subject": "perf(cluster): size CPU requests from observed usage"
 }
