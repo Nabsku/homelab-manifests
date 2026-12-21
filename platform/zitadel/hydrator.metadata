@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "446b21f8036fd7b722f64e14e2d39f69b08b80fa",
+  "drySha": "b8fb9c63f71e9fd7a5227387e433a7dd27a0b5f8",
   "commands": [
     "kustomize build ./platform/zitadel --enable-helm"
   ]

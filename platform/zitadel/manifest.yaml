@@ -400,7 +400,6 @@ spec:
     metadata:
       annotations:
         checksum/configmap: 2bdcc0f77dfc73f68f80a6efba77c4f38ae95d3465d48fd60495934128ba772a
-        homelab.wahner.dev/rollout-check: blue-green
       labels:
         app.kubernetes.io/component: login
         app.kubernetes.io/instance: zitadel
@@ -664,7 +663,7 @@ spec:
                 --selector='app.kubernetes.io/managed-by=Zitadel,app.kubernetes.io/instance=zitadel' \
                 --ignore-not-found=true
               echo "Cleanup completed"
-          image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
+          image: docker.io/alpine/k8s:1.38.0@sha256:458c9a0c7d1d2b41405b932f03a55d0564b303d29ef65b6e7fbfdd0c989b47a9
           imagePullPolicy: IfNotPresent
           name: zitadel-cleanup
           resources:
@@ -909,7 +908,7 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
-          image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
+          image: docker.io/alpine/k8s:1.38.0@sha256:458c9a0c7d1d2b41405b932f03a55d0564b303d29ef65b6e7fbfdd0c989b47a9
           imagePullPolicy: IfNotPresent
           name: zitadel-machinekey
           resources:
@@ -957,7 +956,7 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
-          image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
+          image: docker.io/alpine/k8s:1.38.0@sha256:458c9a0c7d1d2b41405b932f03a55d0564b303d29ef65b6e7fbfdd0c989b47a9
           imagePullPolicy: IfNotPresent
           name: zitadel-machine-pat
           resources:

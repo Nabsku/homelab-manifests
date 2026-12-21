@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "2f5241d9a6e91be9df2b858972065c2ca53344b8",
+  "drySha": "9b8a00f99c9973a1fa0a1c3e4437da19c36bad27",
   "commands": [
     "kustomize build ./platform/kyverno-policies --enable-helm"
   ]

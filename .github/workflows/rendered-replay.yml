@@ -3,7 +3,6 @@ name: Rendered application replays
 on:
   pull_request:
     branches: [environments/prod]
-    paths: ['apps/*/manifest.yaml', 'platform/*/manifest.yaml']
 
 permissions:
   contents: read
@@ -21,6 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       apps: ${{ steps.select.outputs.apps }}
+      cnpg: ${{ steps.select.outputs.cnpg }}
       bootstrap: ${{ steps.select.outputs.bootstrap }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,12 +33,7 @@ jobs:
       - id: select
         run: |
           git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
-          test "$(git rev-parse "$GITHUB_SHA^1")" = "$BASE"
-          test "$(git rev-parse "$GITHUB_SHA^2")" = "$CANDIDATE"
-          # The proposal branch can lack unrelated changes already in production.
-          apps=$(bash tests/upgrade/select.sh "$BASE" "$GITHUB_SHA" rendered)
-          echo "apps=$apps" >> "$GITHUB_OUTPUT"
-          echo "bootstrap=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          mise exec -- python3 tests/upgrade/offsite/promotion.py --rendered >> "$GITHUB_OUTPUT"
 
   replay:
     needs: select
@@ -60,21 +55,77 @@ jobs:
       - name: Verify the proposed application matches the merge
         run: |
           git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
-          git diff --exit-code --name-only "$CANDIDATE" "$GITHUB_SHA" -- "$APP_PATH/"
+          python3 tests/upgrade/offsite/promotion.py --verify "$APP_PATH"
       - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
       - id: replay
-        run: mise exec -- bash tests/upgrade/run.sh "$BASE" "$CANDIDATE" "$APP_PATH" rendered
+        run: mise exec -- python3 tests/upgrade/replay.py "$BASE" "$CANDIDATE" "$APP_PATH" rendered
       - name: Check that the replay inputs are still current
+        env:
+          USED_ROLLOUTS: ${{ steps.replay.outputs.rollouts }}
         run: |
           git fetch --no-tags --depth=1 origin refs/heads/environments/prod
-          mise exec -- bash tests/upgrade/check-baseline.sh "$BASE" FETCH_HEAD "$APP_PATH"
-          git fetch --no-tags --depth=1 origin refs/heads/main
-          git diff --exit-code --name-only HEAD FETCH_HEAD -- "$APP_PATH/app.yaml" "$APP_PATH/replay.yaml" \
-            "cluster/projects/$APP_NAME.yaml" platform/argocd/ cluster/projects/argocd.yaml \
-            cluster/applications/argocd.yaml tests/upgrade/ mise.toml
+          mise exec -- python3 tests/upgrade/baseline.py "$BASE" FETCH_HEAD "$APP_PATH" --project "$APP_NAME"
       - name: Save revisions, patches and Chainsaw results
         if: always() && steps.replay.outputs.report != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: rendered-${{ matrix.app.name }}
           path: ${{ steps.replay.outputs.report }}
+
+  cnpg:
+    needs: select
+    if: needs.select.outputs.cnpg == 'true'
+    name: Rendered CloudNativePG replay
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.select.outputs.bootstrap }}
+          persist-credentials: false
+      - name: Verify the proposed manifests match the merge
+        run: |
+          git fetch --no-tags --depth=2 origin "$GITHUB_SHA"
+          python3 tests/upgrade/offsite/promotion.py --verify platform/cloudnative-pg
+      - uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+      - name: Replay rendered CloudNativePG promotion
+        id: replay
+        run: mise exec -- python3 tests/upgrade/replay.py "$BASE" "$CANDIDATE" cloudnative-pg-promotion
+      - name: Check production inputs after replay
+        run: |
+          git fetch --no-tags --depth=1 origin refs/heads/environments/prod
+          mise exec -- python3 tests/upgrade/baseline.py "$BASE" FETCH_HEAD
+      - name: Save revisions and Chainsaw results
+        if: always() && steps.replay.outputs.report != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rendered-cloudnative-pg
+          path: ${{ steps.replay.outputs.report }}
+
+  required:
+    name: Production replay
+    needs: [select, replay, cnpg]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    env:
+      SELECTION: ${{ needs.select.result }}
+      APPS: ${{ needs.select.outputs.apps }}
+      REPLAY: ${{ needs.replay.result }}
+      CNPG_CHANGED: ${{ needs.select.outputs.cnpg }}
+      CNPG: ${{ needs.cnpg.result }}
+    steps:
+      - name: Require every selected replay
+        shell: bash
+        run: |
+          echo "Selection: $SELECTION; application replay: $REPLAY; CloudNativePG: $CNPG"
+          test "$SELECTION" = success
+          if [[ "$APPS" == '[]' ]]; then
+            test "$REPLAY" = skipped
+          else
+            jq -e 'type == "array" and length > 0' <<< "$APPS"
+            test "$REPLAY" = success
+          fi
+          case "$CNPG_CHANGED:$CNPG" in
+            true:success|false:skipped) ;;
+            *) exit 1 ;;
+          esac
