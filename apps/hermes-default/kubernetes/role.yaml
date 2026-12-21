@@ -2,7 +2,6 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: hermes-default-observer
-# Only permissions missing from the built-in view role. Do not aggregate into view.
 rules:
   - apiGroups: [""]
     resources: [nodes]

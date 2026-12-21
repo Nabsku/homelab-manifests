@@ -294,6 +294,15 @@ run = "zizmor --offline --no-progress ."
 [tasks.pre-commit]
 description = "Fast checks for the Git pre-commit hook"
 depends = ["one-document", "no-plan-archives", "conftest-repository", "zizmor", "gitleaks-staged"]
+shell = "bash -c"
+run = '''
+set -euo pipefail
+git diff --cached --quiet -- apps/hermes-default && exit 0
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+git ls-files -z apps/hermes-default | git checkout-index -z --stdin --prefix="$stage/"
+python3 -B "$stage/apps/hermes-default/rollout/check_render.py"
+'''
 
 [tasks.gitleaks-staged]
 description = "Scan staged changes for secrets"
