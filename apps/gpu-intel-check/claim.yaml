@@ -4,10 +4,12 @@ metadata:
   namespace: gpu-intel-check
   name: probe
 spec:
+  metadata: {}
   spec:
     devices:
       requests:
         - name: gpu
           exactly:
             deviceClassName: gpu-intel-check
+            allocationMode: ExactCount
             count: 1
