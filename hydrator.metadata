@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "bd4f21da5d93f8fb68cc2843c2d8ab063ea13f39",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T09:35:38Z",
-  "subject": "test(prometheus-auth): restore stable revision and readiness analysis"
+  "drySha": "b8fb9c63f71e9fd7a5227387e433a7dd27a0b5f8",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-21T05:31:38Z",
+  "subject": "chore(deps): Update alpine/k8s Docker tag to v1.38.0"
 }
