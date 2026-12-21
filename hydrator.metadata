@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9c3f1f3674a224e4f172d5c3f1152160f24a2d62",
+  "drySha": "086720b85768063c4f68e584a5c4e989102250e0",
   "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2026-12-21T19:51:58Z",
-  "subject": "feat(whisper-check): benchmark Comet Lake and Alder Lake separately"
+  "date": "2026-12-21T20:10:27Z",
+  "subject": "fix(whisper-check): tune the shared CPU request for GPU benchmarks"
 }
