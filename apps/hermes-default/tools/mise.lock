@@ -13,6 +13,16 @@ url = "https://github.com/cli/cli/releases/download/v2.108.0/gh_2.108.0_linux_am
 url_api = "https://api.github.com/repos/cli/cli/releases/assets/892606262"
 provenance = "github-attestations"
 
+[[tools."github:mikefarah/yq"]]
+version = "4.55.1"
+backend = "github:mikefarah/yq"
+specifiers = ["4.55.1"]
+
+[tools."github:mikefarah/yq"."platforms.linux-x64"]
+checksum = "sha256:6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9"
+url = "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64"
+url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/872912761"
+
 [[tools."github:pimalaya/himalaya"]]
 version = "3.0.0"
 backend = "github:pimalaya/himalaya"
