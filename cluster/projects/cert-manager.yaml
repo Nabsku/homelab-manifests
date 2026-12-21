@@ -116,6 +116,8 @@ spec:
       kind: Deployment
     - group: batch
       kind: Job
+    - group: monitoring.coreos.com
+      kind: ServiceMonitor
     - group: rbac.authorization.k8s.io
       kind: Role
     - group: rbac.authorization.k8s.io
