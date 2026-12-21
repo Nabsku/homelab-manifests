@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "589db9ade9de85c2236da42534b8aa2e0e07bb93",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-21T16:05:09Z",
-  "subject": "feat(iron-proxy): use P-384 for the listener certificate"
+  "drySha": "cc2d347740326c3f25c5873ef3554abd60feea99",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2026-12-21T16:22:23Z",
+  "subject": "feat(gpu): verify Intel and AMD inference with temporary DRA claims"
 }

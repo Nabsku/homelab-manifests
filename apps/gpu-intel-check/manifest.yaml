@@ -1,0 +1,152 @@
+apiVersion: v1
+data:
+  probe.py: |
+    from pathlib import Path
+    from statistics import median
+    from time import perf_counter, sleep
+
+    import numpy as np
+    import openvino as ov
+    from openvino import opset13 as ops
+
+    core = ov.Core()
+    print('OpenVINO', ov.__version__, core.available_devices, list(Path('/dev/dri').glob('renderD*')))
+    if len([d for d in core.available_devices if d.split('.')[0] == 'GPU']) != 1:
+        raise RuntimeError('Expected one Intel GPU')
+    for key in ('FULL_DEVICE_NAME', 'OPTIMIZATION_CAPABILITIES', 'GPU_DEVICE_TOTAL_MEM_SIZE'):
+        if key in core.get_property('GPU', 'SUPPORTED_PROPERTIES'):
+            print(key, core.get_property('GPU', key))
+
+    rng = np.random.default_rng(42)
+    x = rng.integers(-2, 3, (32, 256)).astype(np.float32)
+    w = rng.integers(-1, 2, (256, 256)).astype(np.float32) / 16
+    v = rng.integers(-1, 2, (256, 16)).astype(np.float32) / 16
+    expected = np.maximum(x @ w, 0) @ v
+    for dtype, precision in ((np.float32, ov.Type.f32), (np.float16, ov.Type.f16)):
+        data = ops.parameter(x.shape, dtype=dtype)
+        hidden = ops.relu(ops.matmul(data, ops.constant(w.astype(dtype)), False, False))
+        out = ops.matmul(hidden, ops.constant(v.astype(dtype)), False, False)
+        model = ov.Model([out], [data])
+        compiled = core.compile_model(model, 'GPU', {'INFERENCE_PRECISION_HINT': precision})
+        devices = compiled.get_property('EXECUTION_DEVICES')
+        if not devices or not all(d.split('.')[0] == 'GPU' for d in devices):
+            raise RuntimeError(devices)
+        inputs = [x.astype(dtype)]
+        elapsed = []
+        for _ in range(301):
+            sleep(0.05)
+            start = perf_counter()
+            result = compiled(inputs)[0]
+            elapsed.append((perf_counter() - start) * 1000)
+            np.testing.assert_allclose(result, expected, atol=0.01, rtol=0.01, equal_nan=False)
+        print(devices, precision, 'median_ms', median(elapsed[1:]))
+kind: ConfigMap
+metadata:
+  name: probe-m92hc7hccm
+  namespace: gpu-intel-check
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+  name: gpu-intel-check
+  namespace: gpu-intel-check
+spec:
+  activeDeadlineSeconds: 900
+  backoffLimit: 0
+  template:
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - python3
+            - -Bu
+            - /probe/probe.py
+          env:
+            - name: HOME
+              value: /tmp
+            - name: OMP_NUM_THREADS
+              value: "1"
+          image: docker.io/openvino/ubuntu22_runtime:2025.0.0@sha256:0fd94eb5e76b9e1711e86fabd74312c7759d613ee7fd644381d4e4ec709b8b9f
+          name: probe
+          resources:
+            claims:
+              - name: gpu
+            limits:
+              cpu: "1"
+              memory: 3Gi
+            requests:
+              cpu: 250m
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /probe
+              name: probe
+              readOnly: true
+            - mountPath: /tmp
+              name: scratch
+      enableServiceLinks: false
+      resourceClaims:
+        - name: gpu
+          resourceClaimTemplateName: probe
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - configMap:
+            name: probe-m92hc7hccm
+          name: probe
+        - emptyDir:
+            sizeLimit: 512Mi
+          name: scratch
+  ttlSecondsAfterFinished: 1800
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: deny-all
+  namespace: gpu-intel-check
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: resource.k8s.io/v1
+kind: DeviceClass
+metadata:
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded,HookFailed
+    argocd.argoproj.io/sync-wave: "-1"
+  name: gpu-intel-check
+spec:
+  selectors:
+    - cel:
+        expression: device.driver == "gpu.intel.com"
+---
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaimTemplate
+metadata:
+  name: probe
+  namespace: gpu-intel-check
+spec:
+  spec:
+    devices:
+      requests:
+        - exactly:
+            count: 1
+            deviceClassName: gpu-intel-check
+          name: gpu

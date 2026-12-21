@@ -227,6 +227,16 @@ spec:
   matchConditions:
     - expression: request.namespace in ['hermes-default', 'iron-proxy']
       name: hermes-namespace
+    - expression: |-
+        !(request.operation == 'UPDATE' && request.namespace == 'hermes-default' &&
+
+          object.metadata.name == 'hermes-runtime' &&
+          request.userInfo.username == 'system:serviceaccount:external-secrets:external-secrets' &&
+          oldObject != null && has(oldObject.metadata.deletionTimestamp) &&
+          oldObject.metadata.finalizers == ['externalsecrets.external-secrets.io/externalsecret-cleanup'] &&
+          (!has(object.metadata.finalizers) || size(object.metadata.finalizers) == 0) &&
+          object.spec == oldObject.spec)
+      name: exclude-retired-runtime-finalization
   matchConstraints:
     resourceRules:
       - apiGroups:
@@ -257,6 +267,13 @@ spec:
 
           'iron-credentials': {
             'token': 'Hermes/iron/GITHUB_TOKEN_B64'
+          },
+          'iron-paperless': {
+            'token': 'Hermes/iron/PAPERLESS_API_TOKEN'
+          },
+          'iron-apis': {
+            'FIRECRAWL_API_KEY': 'Hermes/default/FIRECRAWL_API_KEY',
+            'HINDSIGHT_API_KEY': 'Hindsight/HINDSIGHT_API_KEY'
           }
         } : {
 
@@ -274,10 +291,6 @@ spec:
             'TELEGRAM_BOT_TOKEN': 'Hermes/default/TELEGRAM_BOT_TOKEN',
             'TELEGRAM_HOME_CHANNEL': 'Hermes/default/TELEGRAM_HOME_CHANNEL',
             'TELEGRAM_HOME_CHANNEL_THREAD_ID': 'Hermes/default/TELEGRAM_HOME_CHANNEL_THREAD_ID'
-          },
-          'hermes-runtime': {
-            'FIRECRAWL_API_KEY': 'Hermes/default/FIRECRAWL_API_KEY',
-            'HINDSIGHT_API_KEY': 'Hindsight/HINDSIGHT_API_KEY'
           }
         }
       name: allowed
