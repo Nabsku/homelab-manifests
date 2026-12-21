@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "f02393843e0cb32ceb4d17d90e35cc733ec5ed1b",
+  "drySha": "e168676467b9664b5f571282ffea74e84828d49d",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-19T22:25:39Z",
-  "subject": "chore(deps): Update ghcr.io/jdx/mise Docker tag to v2026.12.14"
+  "date": "2026-12-20T13:35:14Z",
+  "subject": "chore(deps): Update ghcr.io/pglayers/pgx-pgvectorscale:18-0.9.1 Docker digest to e421a5f"
 }
