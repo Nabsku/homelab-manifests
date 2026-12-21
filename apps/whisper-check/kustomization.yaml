@@ -14,4 +14,4 @@ resources:
 configMapGenerator:
   - name: probe
     namespace: whisper-check
-    files: [benchmark.sh]
+    files: [benchmark.sh, models.txt, samples.txt]
