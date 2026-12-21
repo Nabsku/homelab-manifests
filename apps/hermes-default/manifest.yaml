@@ -1253,6 +1253,8 @@ spec:
               - matchName: raw.githubusercontent.com
               - matchName: codeload.github.com
               - matchName: release-assets.githubusercontent.com
+              - matchName: ghcr.io
+              - matchName: pkg-containers.githubusercontent.com
               - matchName: pypi.org
               - matchName: files.pythonhosted.org
               - matchName: hub.docker.com
@@ -1280,6 +1282,8 @@ spec:
         - matchName: raw.githubusercontent.com
         - matchName: codeload.github.com
         - matchName: release-assets.githubusercontent.com
+        - matchName: ghcr.io
+        - matchName: pkg-containers.githubusercontent.com
         - matchName: pypi.org
         - matchName: files.pythonhosted.org
         - matchName: hub.docker.com
@@ -1299,6 +1303,8 @@ spec:
             - raw.githubusercontent.com
             - codeload.github.com
             - release-assets.githubusercontent.com
+            - ghcr.io
+            - pkg-containers.githubusercontent.com
             - pypi.org
             - files.pythonhosted.org
             - hub.docker.com
