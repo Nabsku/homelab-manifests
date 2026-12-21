@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9b8a00f99c9973a1fa0a1c3e4437da19c36bad27",
+  "drySha": "589db9ade9de85c2236da42534b8aa2e0e07bb93",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T20:38:41Z",
-  "subject": "feat(iron-proxy): broker Paperless invoice uploads and task checks"
+  "date": "2026-12-21T16:05:09Z",
+  "subject": "feat(iron-proxy): use P-384 for the listener certificate"
 }
