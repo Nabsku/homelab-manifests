@@ -218,7 +218,7 @@ spec:
                 - ping
           resources:
             requests:
-              cpu: 5m
+              cpu: 15m
               memory: 288Mi
           securityContext:
             allowPrivilegeEscalation: false
