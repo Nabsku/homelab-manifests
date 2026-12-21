@@ -75690,6 +75690,73 @@ kind: PrometheusRule
 metadata:
   labels:
     release: kube-prometheus-stack
+  name: cert-manager-health
+  namespace: monitoring
+spec:
+  groups:
+    - name: cert-manager.health
+      rules:
+        - alert: CertManagerMetricsUnavailable
+          annotations:
+            description: No successful scrape for 10 minutes. Check the Service endpoints and the cert-manager ServiceMonitor.
+            summary: cert-manager {{ $labels.job }} metrics are unavailable
+          expr: |
+            absent(up{namespace="cert-manager",job="cert-manager"} == 1)
+            or absent(up{namespace="cert-manager",job="cainjector"} == 1)
+            or absent(up{namespace="cert-manager",job="webhook"} == 1)
+          for: 10m
+          labels:
+            component: cert-manager
+            severity: warning
+        - alert: CertManagerCertificateNotReady
+          annotations:
+            description: Check Certificate events and the latest CertificateRequest for issuance errors.
+            summary: Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} is not ready
+          expr: certmanager_certificate_ready_status{namespace="cert-manager",job="cert-manager",condition="True"} == 0
+          for: 10m
+          labels:
+            component: cert-manager
+            severity: warning
+        - alert: CertManagerRenewalOverdue
+          annotations:
+            description: Renewal is {{ $value | humanizeDuration }} overdue. Check the issuer and pending CertificateRequests.
+            summary: Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} missed renewal
+          expr: time() - certmanager_certificate_renewal_timestamp_seconds{namespace="cert-manager",job="cert-manager"} > 3600
+          labels:
+            component: cert-manager
+            severity: warning
+        - alert: CertManagerCertificateExpiring
+          annotations:
+            description: 'Remaining lifetime: {{ $value | humanizeDuration }}. Check the renewal and target Secret.'
+            summary: Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} expires within a week
+          expr: certmanager_certificate_expiration_timestamp_seconds{namespace="cert-manager",job="cert-manager"} - time() < 7 * 24 * 3600
+          labels:
+            component: cert-manager
+            severity: warning
+        - alert: CertManagerServingCertificateExpiring
+          annotations:
+            description: 'Remaining lifetime: {{ $value | humanizeDuration }}. Check dynamic signing logs and CA Secret {{ $labels.secret_namespace }}/{{ $labels.secret_name }}.'
+            summary: Serving TLS for {{ $labels.container }} is nearing expiry
+          expr: |
+            (certmanager_dynamic_serving_certificate_expiration_timestamp_seconds{namespace="cert-manager"} - time() < 24 * 3600)
+            or (certmanager_dynamic_serving_ca_expiration_timestamp_seconds{namespace="cert-manager"} - time() < 7 * 24 * 3600)
+          labels:
+            component: cert-manager
+            severity: warning
+        - alert: CertManagerServingSigningFailed
+          annotations:
+            description: Check the last five minutes of signing logs and verify that the serving certificate renewed.
+            summary: '{{ $labels.container }} failed to sign a serving certificate'
+          expr: increase(certmanager_dynamic_serving_certificate_signings_total{namespace="cert-manager",status="failure"}[5m]) > 0
+          labels:
+            component: cert-manager
+            severity: warning
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    release: kube-prometheus-stack
   name: gitops-health
   namespace: monitoring
 spec:
