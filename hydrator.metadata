@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "2f1477afbc9f014d6b64cd428656571a501fd5f3",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T12:16:46Z",
-  "subject": "feat(opentofu): move foundation state to Scaleway"
+  "drySha": "b94933d0fcd17d382bf128da3ccf196a22507d79",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-21T14:13:25Z",
+  "subject": "chore(deps): Update quay.io/cilium/cilium-envoy Docker tag to v1.40.2-1797495897-bf8ac843019c5bbbd398b1085d509ff45e9d5f74"
 }
