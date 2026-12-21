@@ -13,3 +13,5 @@ resources:
   - external-secret.yaml
   - network-policy.yaml
   - cilium-network-policy.yaml
+  - reference-grant.yaml
+  - http-route.yaml

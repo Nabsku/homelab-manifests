@@ -506,6 +506,10 @@ configMaps:
                 href: https://burrito.apps.homeops.wahner.dev
                 siteMonitor: https://burrito.apps.homeops.wahner.dev/
                 description: Infrastructure automation
+            - Executor:
+                href: https://executor.apps.homeops.wahner.dev
+                siteMonitor: https://executor.apps.homeops.wahner.dev/health
+                description: MCP gateway
       settings.yaml: |2-
 
         title: Homelab
