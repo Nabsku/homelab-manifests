@@ -4,11 +4,13 @@ cd /tmp
 export XDG_RUNTIME_DIR=/tmp/runtime
 mkdir -m 700 "$XDG_RUNTIME_DIR"
 case "$1" in
-  intel) export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/intel_icd.json ;;
-  amd) export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json ;;
+  intel) driver=intel ;;
+  amd) driver=radeon ;;
   *) exit 2 ;;
 esac
-test -r "$VK_DRIVER_FILES"
+icds=(/usr/share/vulkan/icd.d/"${driver}_icd"*.json)
+test -r "${icds[0]}"
+export VK_DRIVER_FILES="${icds[0]}"
 test -c /dev/dri/renderD*
 
 fetch() {
@@ -24,8 +26,24 @@ for lang in de en; do
   ffmpeg -v error -i "$lang.mp3" -ar 16000 -ac 1 -c:a pcm_s16le "$lang.wav"
 done
 
+if [[ $1 == amd ]]; then
+  for model in \
+    ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin \
+    cstr/parakeet-tdt-0.6b-v3-GGUF/resolve/main/parakeet-tdt-0.6b-v3-q8_0.gguf \
+    cstr/cohere-transcribe-2.0-nano-GGUF/resolve/main/cohere-transcribe-2-nano-q8_0.gguf \
+    cstr/qwen3-asr-1.7b-GGUF/resolve/main/qwen3-asr-1.7b-q4_k.gguf; do
+    echo "candidate $model"
+    curl -sSI --retry 1 --max-time 15 "https://huggingface.co/$model" |
+      grep -iE '^(HTTP/|x-repo-commit:|x-linked-(etag|size):)' || echo 'metadata unavailable'
+  done
+fi
+
+engine_ns() {
+  awk '/^drm-engine-(render|compute|gfx):/ {total += $2} END {printf "%.0f", total}' /proc/"$pid"/fdinfo/*
+}
+
 start=$EPOCHREALTIME
-whisper-server -m small.bin --host 127.0.0.1 --port 8080 -t 2 -nt -nf -bo 1 >server.log 2>&1 &
+crispasr --server --backend whisper --gpu-backend vulkan -m small.bin --host 127.0.0.1 --port 8080 -t 2 -nt -nf -bo 1 >server.log 2>&1 &
 pid=$!
 trap 'kill "$pid" 2>/dev/null || true; tail -60 server.log' EXIT
 url=http://127.0.0.1:8080
@@ -35,15 +53,15 @@ until curl -fs --max-time 2 "$url/health" >/dev/null; do
   sleep 0.2
 done
 awk -v start="$start" -v end="$EPOCHREALTIME" 'BEGIN {print "startup_seconds", end-start}'
-if grep -E 'failed to initialize Vulkan|no GPU found' server.log; then exit 1; fi
-grep -E 'using Vulkan[0-9]+ backend' server.log
-grep -E 'Vulkan[0-9]+ total size' server.log
+curl -fsS --max-time 2 "$url/health"
+echo
+before=$(engine_ns)
 
 for pass in first warm1 warm2; do
   for lang in de en; do
     duration=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$lang.wav")
     elapsed=$(curl -fsS --max-time 120 -F "language=$lang" -F response_format=text -F "file=@$lang.wav" \
-      -o transcript -w '%{time_total}' "$url/inference")
+      -o transcript -w '%{time_total}' "$url/v1/audio/transcriptions")
     cat transcript
     echo
     case $lang in
@@ -56,3 +74,6 @@ for pass in first warm1 warm2; do
     grep -hE '^drm-(driver|engine-|memory-|resident-)' /proc/"$pid"/fdinfo/* || true
   done
 done
+after=$(engine_ns)
+echo "engine_ns_before=$before engine_ns_after=$after"
+(( after > before ))
