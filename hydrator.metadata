@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c279a14580f9033aec5be261bf6e444d47db1da2",
+  "drySha": "8900e6668d8f191d61cd13d5138631e75269a532",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-21T19:24:37Z",
-  "subject": "feat(vmauth): use ML-DSA certificates and chart-native monitoring"
+  "date": "2026-12-21T20:47:45Z",
+  "subject": "test(whisper-check): benchmark Whisper Small on CrispASR"
 }
