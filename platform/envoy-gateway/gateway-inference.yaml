@@ -1,0 +1,46 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: inference
+  namespace: envoy-gateway-system
+spec:
+  gatewayClassName: envoy-gateway
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: inference
+  # Every namespace has the immutable name label. Match none until authentication is configured.
+  listeners:
+    - name: cluster
+      hostname: inference.apps.homeops.wahner.dev
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: apps-wildcard-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: DoesNotExist
+    - name: tailnet
+      hostname: inference.apps.homeops.wahner.dev
+      protocol: HTTPS
+      port: 11443
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: apps-wildcard-tls
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: DoesNotExist
