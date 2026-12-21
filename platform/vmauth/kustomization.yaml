@@ -14,9 +14,20 @@ resources:
   - ca.yaml
   - issuer.yaml
   - listener.yaml
-  - metrics-service.yaml
-  - service-monitor.yaml
   - alerts.yaml
   - network-policy.yaml
   - probe.yaml
   - external-secret.yaml
+patches:
+  # The chart derives Service ports from proxy listeners, not httpInternalListenAddr.
+  - target:
+      kind: Service
+      name: vmauth
+    patch: |-
+      - op: add
+        path: /spec/ports/-
+        value:
+          name: metrics
+          port: 8428
+          protocol: TCP
+          targetPort: 8428

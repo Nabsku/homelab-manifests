@@ -14,8 +14,9 @@ spec:
     - vmauth.monitoring.svc
   usages: [digital signature, server auth]
   privateKey:
-    algorithm: ECDSA
-    size: 384
+    algorithm: MLDSA
+    size: 65
+    encoding: PKCS8
     rotationPolicy: Always
   issuerRef:
     name: monitoring-ca
