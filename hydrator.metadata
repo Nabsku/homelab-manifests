@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "508f82d9e37fc72f37643160d0e442022edf3432",
+  "drySha": "bb2766f809f368ae9656507790c45c26b8015e46",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-21T05:31:13Z",
-  "subject": "chore(deps): Update docker.io/amazon/aws-cli Docker tag to v2.44.3"
+  "date": "2026-12-21T20:20:55Z",
+  "subject": "chore(deps): Update docker.io/amazon/aws-cli Docker tag to v2.44.4"
 }
