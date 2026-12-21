@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d24b551efd14ca308ddd995f15643f0e9cf1f7d4",
+  "drySha": "9c3f1f3674a224e4f172d5c3f1152160f24a2d62",
   "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2026-12-21T16:43:25Z",
-  "subject": "fix(gpu): match Kubernetes defaults in probe claim templates"
+  "date": "2026-12-21T19:51:58Z",
+  "subject": "feat(whisper-check): benchmark Comet Lake and Alder Lake separately"
 }
