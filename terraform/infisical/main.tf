@@ -64,7 +64,8 @@ module "organization" {
           secretPath  = { "$eq" = "/kubernetes/${folder}" }
           secretName = { "$in" = concat(
             ["${upper(app)}_OIDC_CLIENT_ID"],
-            app == "paperless" ? [] : ["${upper(app)}_OIDC_CLIENT_SECRET"]
+            app == "paperless" ? [] : ["${upper(app)}_OIDC_CLIENT_SECRET"],
+            app == "grafana" ? ["GRAFANA_MONITORING_PROJECT_ID"] : []
           ) }
         })
       }]

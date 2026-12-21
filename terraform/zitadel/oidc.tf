@@ -3,11 +3,12 @@ locals {
 
   # Every project requires a role grant before ZITADEL issues tokens.
   projects = {
-    platform  = "Homelab platform"
-    jellyfin  = "Jellyfin"
-    jellystat = "Jellystat"
-    digarr    = "Digarr"
-    paperless = "Paperless-ngx"
+    platform   = "Homelab platform"
+    monitoring = "Monitoring API"
+    jellyfin   = "Jellyfin"
+    jellystat  = "Jellystat"
+    digarr     = "Digarr"
+    paperless  = "Paperless-ngx"
   }
 
   roles = {
@@ -40,6 +41,7 @@ locals {
     redirect_paths              = null
     post_logout_redirect_uris   = null
     refresh_tokens              = false
+    access_token_type           = "OIDC_TOKEN_TYPE_BEARER"
     auth_method_type            = "OIDC_AUTH_METHOD_TYPE_BASIC"
     role_assertion              = null
     id_token_userinfo_assertion = true
@@ -47,7 +49,7 @@ locals {
 
   oidc_apps = { for key, app in {
     argocd         = { name = "Argo CD", host = "argocd", redirect_paths = ["/auth/callback"], role_assertion = true }
-    grafana        = { name = "Grafana", host = "grafana", redirect_paths = ["/login/generic_oauth"], role_assertion = true, refresh_tokens = true }
+    grafana        = { name = "Grafana", host = "grafana", redirect_paths = ["/login/generic_oauth"], role_assertion = true, refresh_tokens = true, access_token_type = "OIDC_TOKEN_TYPE_JWT" }
     vaultsmith     = { name = "Vaultsmith", host = "vaultsmith", redirect_paths = ["/auth/callback"], role_assertion = true, refresh_tokens = true }
     wanderer       = { name = "Wanderer", host = "wanderer", redirect_paths = ["/login/redirect"], role_assertion = true }
     burrito        = { name = "Burrito", host = "burrito", redirect_paths = ["/auth/callback"], role_assertion = true }
@@ -110,7 +112,7 @@ resource "zitadel_application_oidc" "this" {
   app_type                    = "OIDC_APP_TYPE_WEB"
   auth_method_type            = each.value.auth_method_type
   version                     = "OIDC_VERSION_1_0"
-  access_token_type           = "OIDC_TOKEN_TYPE_BEARER"
+  access_token_type           = each.value.access_token_type
   id_token_role_assertion     = each.value.role_assertion
   access_token_role_assertion = each.value.role_assertion
   id_token_userinfo_assertion = each.value.id_token_userinfo_assertion
