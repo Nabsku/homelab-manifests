@@ -146,21 +146,6 @@ spec:
       storage: 2Gi
   storageClassName: longhorn-v2
 ---
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  labels:
-    homeops.wahner.dev/migration: sabnzbd-downloads-v2-20261114
-  name: sabnzbd-downloads-v2
-  namespace: sabnzbd
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 100Gi
-  storageClassName: longhorn-v2
----
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -189,24 +174,12 @@ spec:
         app.kubernetes.io/instance: sabnzbd
         app.kubernetes.io/name: sabnzbd
     spec:
-      affinity:
-        podAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchExpressions:
-                  - key: app.kubernetes.io/name
-                    operator: In
-                    values:
-                      - sabnzbd
-                      - sonarr
-                      - radarr
-              topologyKey: kubernetes.io/hostname
       automountServiceAccountToken: false
       containers:
         - env:
             - name: SABNZBD__ADDRESS
               value: 0.0.0.0
-          image: ghcr.io/home-operations/sabnzbd:5.1.3@sha256:07790a7829201d9ea302e8b862078beac4b1a07003fe8359e3f069b6bcd84a95
+          image: ghcr.io/home-operations/sabnzbd:5.2.0@sha256:ad31f86a7bcbdb6503ccef8e1df94b02271106de9d857de4ce9f303f3a46b810
           name: sabnzbd
           ports:
             - containerPort: 8080
@@ -231,8 +204,6 @@ spec:
           volumeMounts:
             - mountPath: /config
               name: config
-            - mountPath: /downloads
-              name: downloads
             - mountPath: /media/downloads
               name: media
               subPath: downloads
@@ -249,7 +220,7 @@ spec:
           command:
             - /bin/sh
             - -c
-          image: ghcr.io/home-operations/sabnzbd:5.1.3@sha256:07790a7829201d9ea302e8b862078beac4b1a07003fe8359e3f069b6bcd84a95
+          image: ghcr.io/home-operations/sabnzbd:5.2.0@sha256:ad31f86a7bcbdb6503ccef8e1df94b02271106de9d857de4ce9f303f3a46b810
           name: download-directories
           resources:
             requests:
@@ -267,7 +238,7 @@ spec:
         - command:
             - python
             - /bootstrap/initialize.py
-          image: ghcr.io/home-operations/sabnzbd:5.1.3@sha256:07790a7829201d9ea302e8b862078beac4b1a07003fe8359e3f069b6bcd84a95
+          image: ghcr.io/home-operations/sabnzbd:5.2.0@sha256:ad31f86a7bcbdb6503ccef8e1df94b02271106de9d857de4ce9f303f3a46b810
           name: initialize
           resources:
             requests:
@@ -304,9 +275,6 @@ spec:
         - name: config
           persistentVolumeClaim:
             claimName: sabnzbd-config-v2
-        - name: downloads
-          persistentVolumeClaim:
-            claimName: sabnzbd-downloads-v2
         - name: media
           persistentVolumeClaim:
             claimName: media-library-v2

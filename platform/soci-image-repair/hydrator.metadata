@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "97accc2e9856e89b8568da991c7d6255cfab5fe9",
+  "drySha": "8473ba3669e25f616703e4cfb151abef0bd4ef6f",
   "commands": [
     "kustomize build ./platform/soci-image-repair --enable-helm"
   ]

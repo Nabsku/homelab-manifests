@@ -1,0 +1,7 @@
+{
+  "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
+  "drySha": "b1c3f5abd1db160bbae3e97f255340b649ab3b0f",
+  "commands": [
+    "kustomize build ./platform/amd-gpu-dra --enable-helm"
+  ]
+}
