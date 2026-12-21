@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "932fd7d20f6b7ae68f4111ef32f673dec793151d",
+  "drySha": "b1c3f5abd1db160bbae3e97f255340b649ab3b0f",
   "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2026-12-21T14:45:55Z",
-  "subject": "feat(hermes-default): allow GitHub Container Registry egress"
+  "date": "2026-12-21T14:59:04Z",
+  "subject": "feat(gpu-dra): select Intel and AMD drivers by PCI display and kernel module"
 }
