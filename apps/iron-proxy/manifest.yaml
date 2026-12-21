@@ -77,6 +77,14 @@ data:
               ports: [443]
               methods: [POST]
               paths: [/v1/default/banks/hermes-v2/memories, /v1/default/banks/hermes-v2/memories/recall]
+            - host: paperless.apps.homeops.wahner.dev
+              ports: [443]
+              methods: [POST]
+              paths: [/api/documents/post_document/]
+            - host: paperless.apps.homeops.wahner.dev
+              ports: [443]
+              methods: [GET]
+              paths: [/api/tasks/]
       - name: secrets
         config:
           secrets:
@@ -110,6 +118,21 @@ data:
                   methods: [POST]
                   paths: [/v2/search, /v2/scrape]
                   require_tls: true
+            - source: {type: env, var: PROXY_PAPERLESS}
+              inject:
+                header: Authorization
+                formatter: 'Token {{ .Value }}'
+              rules:
+                - host: paperless.apps.homeops.wahner.dev
+                  ports: [443]
+                  methods: [POST]
+                  paths: [/api/documents/post_document/]
+                  require_tls: true
+                - host: paperless.apps.homeops.wahner.dev
+                  ports: [443]
+                  methods: [GET]
+                  paths: [/api/tasks/]
+                  require_tls: true
             - source: {type: env, var: PROXY_HINDSIGHT}
               inject:
                 header: Authorization
@@ -122,7 +145,7 @@ data:
                   require_tls: true
 kind: ConfigMap
 metadata:
-  name: iron-config-5hcgd926k6
+  name: iron-config-dm5b49bgk8
   namespace: iron-proxy
 ---
 apiVersion: v1
@@ -208,6 +231,11 @@ spec:
                 secretKeyRef:
                   key: HINDSIGHT_API_KEY
                   name: iron-apis
+            - name: PROXY_PAPERLESS
+              valueFrom:
+                secretKeyRef:
+                  key: token
+                  name: iron-paperless
           image: docker.io/ironsh/iron-proxy:0.65.0@sha256:f27364d022e255a3454f997679f1d8a0eb103eeac56bd58735e20a46ac9488fe
           name: iron
           resources:
@@ -284,7 +312,7 @@ spec:
           whenUnsatisfiable: ScheduleAnyway
       volumes:
         - configMap:
-            name: iron-config-5hcgd926k6
+            name: iron-config-dm5b49bgk8
           name: config
         - name: issuer
           secret:
@@ -343,7 +371,7 @@ spec:
   privateKey:
     algorithm: ECDSA
     rotationPolicy: Always
-    size: 256
+    size: 384
   renewBefore: 720h
   secretName: iron-listener
   usages:
@@ -391,6 +419,7 @@ spec:
           rules:
             dns:
               - matchName: hindsight.apps.homeops.wahner.dev
+              - matchName: paperless.apps.homeops.wahner.dev
               - matchName: api.firecrawl.dev
               - matchName: api.github.com
               - matchName: github.com
@@ -426,6 +455,7 @@ spec:
               protocol: TCP
           serverNames:
             - hindsight.apps.homeops.wahner.dev
+            - paperless.apps.homeops.wahner.dev
   endpointSelector:
     matchLabels:
       app.kubernetes.io/instance: iron-proxy
@@ -488,6 +518,28 @@ spec:
     creationPolicy: Owner
     deletionPolicy: Retain
     name: iron-credentials
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: iron-paperless
+  namespace: iron-proxy
+spec:
+  data:
+    - remoteRef:
+        key: Hermes/iron/PAPERLESS_API_TOKEN
+      secretKey: token
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: iron-paperless
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
