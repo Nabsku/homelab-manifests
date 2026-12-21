@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "ad6b804b8d02e0af4e4d6fc807ce2277ad1f0e74",
+  "drySha": "122fa2eaef1a7e47d4485926a5960edbcb34571d",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T18:33:00Z",
-  "subject": "fix(agent-sandbox): update the manifest base to v1.0.15",
-  "body": "Track commit-pinned Kustomize sources in the Renovate coverage check.\nRequire a version and digest for the source, without coupling it to the\ncontroller image release cadence.\n"
+  "date": "2026-12-21T21:31:05Z",
+  "subject": "perf(cluster): size CPU requests from observed usage"
 }
