@@ -23,6 +23,10 @@ module "organization" {
     homelab = { id = var.project_id, slug = "homelab-x-im5" }
   }
 
+  folders = {
+    executor = { project = "homelab", environment = "prod", name = "Executor", path = "/kubernetes" }
+  }
+
   identities = {
     zitadel_writer = {
       project = "homelab"

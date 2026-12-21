@@ -8,6 +8,7 @@ resources:
   - exception-operator-created-workloads.yaml
   - exception-talos-control-plane-images.yaml
   - exception-tuppr-upgrade-jobs.yaml
+  - executor-external-secrets.yaml
   - hermes-external-secrets.yaml
   - httproute-gateways.yaml
   - image-digest.yaml

@@ -1,0 +1,24 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: executor-foreign
+  namespace: monitoring
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  refreshPolicy: Periodic
+  refreshInterval: 1h
+  secretStoreRef:
+    name: homelab-infisical
+    kind: ClusterSecretStore
+  target:
+    name: executor-foreign
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: SSO_CLIENT_ID
+      remoteRef:
+        key: Executor/EXECUTOR_OIDC_CLIENT_ID
+    - secretKey: SSO_CLIENT_SECRET
+      remoteRef:
+        key: Executor/EXECUTOR_OIDC_CLIENT_SECRET

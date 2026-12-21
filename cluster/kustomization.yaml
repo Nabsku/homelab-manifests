@@ -18,6 +18,7 @@ resources:
   - namespaces/cnpg-system.yaml
   - namespaces/control-plane-metrics.yaml
   - namespaces/digarr.yaml
+  - namespaces/executor.yaml
   - namespaces/github-runners.yaml
   - namespaces/gpu-amd-check.yaml
   - namespaces/gpu-intel-check.yaml
@@ -72,6 +73,7 @@ resources:
   - projects/control-plane-metrics.yaml
   - projects/descheduler.yaml
   - projects/digarr.yaml
+  - projects/executor.yaml
   - projects/envoy-gateway.yaml
   - projects/external-secrets-config.yaml
   - projects/external-secrets.yaml

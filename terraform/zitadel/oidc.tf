@@ -8,6 +8,7 @@ locals {
     jellyfin   = "Jellyfin"
     jellystat  = "Jellystat"
     digarr     = "Digarr"
+    executor   = "Executor"
     paperless  = "Paperless-ngx"
   }
 
@@ -22,6 +23,7 @@ locals {
     jellyfin_user       = { project = "jellyfin", key = "jellyfin_user", name = "Jellyfin user" }
     jellystat_owner     = { project = "jellystat", key = "jellystat_owner", name = "Jellystat owner" }
     digarr_owner        = { project = "digarr", key = "digarr_owner", name = "Digarr owner" }
+    executor_owner      = { project = "executor", key = "executor_owner", name = "Executor owner" }
     paperless_user      = { project = "paperless", key = "paperless_user", name = "Paperless user" }
   }
 
@@ -32,6 +34,7 @@ locals {
     jellyfin  = ["jellyfin_user"]
     jellystat = ["jellystat_owner"]
     digarr    = ["digarr_owner"]
+    executor  = ["executor_owner"]
     paperless = ["paperless_user"]
   }
 
@@ -57,6 +60,7 @@ locals {
     prometheus     = { name = "Prometheus", host = "prometheus", redirect_paths = ["/oauth2/callback"] }
     protect_stream = { name = "Protect stream", host = "protect-stream", redirect_paths = ["/oauth2/callback"] }
     digarr         = { name = "Digarr", host = "digarr", project = "digarr", redirect_paths = ["/oauth2/callback"] }
+    executor       = { name = "Executor", host = "executor", project = "executor", redirect_paths = ["/api/auth/callback/sso"], auth_method_type = "OIDC_AUTH_METHOD_TYPE_POST" }
     jellyfin       = { name = "Jellyfin", host = "jellyfin", project = "jellyfin", redirect_paths = ["/sso/OID/redirect/zitadel"], post_logout_redirect_uris = [] }
     jellystat      = { name = "Jellystat", host = "jellystat", project = "jellystat", redirect_paths = ["/oauth2/callback"], post_logout_redirect_uris = [] }
     radarr         = { name = "Radarr", host = "radarr", redirect_paths = ["/signin-oidc"], post_logout_redirect_uris = ["/signout-callback-oidc"], auth_method_type = "OIDC_AUTH_METHOD_TYPE_POST", id_token_userinfo_assertion = null }

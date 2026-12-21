@@ -35,6 +35,7 @@ spec:
         !has(object.spec.dataFrom) && has(object.spec.data) && object.spec.data.all(d,
           d.remoteRef.key.matches('^(/kubernetes/)?[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$') &&
           !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hermes/') &&
+          (request.namespace == 'executor' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?executor/')) &&
           (request.namespace == 'hindsight' ||
             !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hindsight/hindsight_api_key$')))
-      message: Use explicit canonical keys. Hermes keys are private and the Hindsight API key is reserved.
+      message: Use explicit canonical keys. Hermes and Executor keys are private and the Hindsight API key is reserved.
