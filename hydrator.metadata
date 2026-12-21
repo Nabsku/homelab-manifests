@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "bcd69a5682527bfe6009f26b3e051b4586a6c851",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T21:02:28Z",
-  "subject": "feat(longhorn): tolerate dedicated Kata workers"
+  "drySha": "8473ba3669e25f616703e4cfb151abef0bd4ef6f",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-20T01:14:05Z",
+  "subject": "chore(deps): Update docker.io/library/docker:29.10.2-dind Docker digest to 2e5afaf"
 }
