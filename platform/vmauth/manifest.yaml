@@ -1,0 +1,376 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/instance: vmauth
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-auth
+    app.kubernetes.io/version: v1.159.0
+    helm.sh/chart: victoria-metrics-auth-0.49.0
+  name: vmauth
+  namespace: monitoring
+---
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  name: vmauth-probe
+  namespace: monitoring
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: vmauth
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-auth
+    app.kubernetes.io/version: v1.159.0
+    helm.sh/chart: victoria-metrics-auth-0.49.0
+  name: vmauth
+  namespace: monitoring
+spec:
+  ports:
+    - name: https
+      port: 8427
+      protocol: TCP
+      targetPort: https
+    - name: metrics
+      port: 8428
+      protocol: TCP
+      targetPort: 8428
+  selector:
+    app.kubernetes.io/instance: vmauth
+    app.kubernetes.io/name: victoria-metrics-auth
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: vmauth
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-auth
+    app.kubernetes.io/version: v1.159.0
+    helm.sh/chart: victoria-metrics-auth-0.49.0
+  name: vmauth
+  namespace: monitoring
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: vmauth
+      app.kubernetes.io/name: victoria-metrics-auth
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        checksum/config: 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b
+      labels:
+        app.kubernetes.io/instance: vmauth
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: victoria-metrics-auth
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - --auth.config=/config/auth.yml
+            - --configCheckInterval=30s
+            - --envflag.enable
+            - --envflag.prefix=VM_
+            - --httpInternalListenAddr=:8428
+            - --httpListenAddr=:8427
+            - --loggerFormat=json
+            - --tls
+            - --tlsCertFile=/tls/tls.crt
+            - --tlsKeyFile=/tls/tls.key
+            - --tlsMinVersion=TLS13
+          image: docker.io/victoriametrics/vmauth:v1.159.0@sha256:67f64c6321c1703cb9c0f80e65c5ba337ff620c2b995c9feb3ccf75281ae3666
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            tcpSocket:
+              port: https
+            timeoutSeconds: 5
+          name: vmauth
+          ports:
+            - containerPort: 8427
+              name: https
+          readinessProbe:
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            tcpSocket:
+              port: https
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /config
+              name: config-out
+            - mountPath: /tls
+              name: tls
+              readOnly: true
+          workingDir: /
+      securityContext:
+        runAsGroup: 65534
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: vmauth
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: vmauth
+          maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+      volumes:
+        - name: config-out
+          secret:
+            secretName: vmauth-policy
+        - name: tls
+          secret:
+            secretName: vmauth-tls
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  labels:
+    app.kubernetes.io/instance: vmauth
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-auth
+    app.kubernetes.io/version: v1.159.0
+    helm.sh/chart: victoria-metrics-auth-0.49.0
+  name: vmauth
+  namespace: monitoring
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: vmauth
+      app.kubernetes.io/name: victoria-metrics-auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-6"
+  name: monitoring-ca
+  namespace: monitoring
+spec:
+  commonName: Monitoring CA
+  duration: 43800h
+  isCA: true
+  issuerRef:
+    group: cert-manager.io
+    kind: Issuer
+    name: monitoring-bootstrap
+  privateKey:
+    algorithm: MLDSA
+    encoding: PKCS8
+    rotationPolicy: Never
+    size: 65
+  renewBefore: 2160h
+  secretName: monitoring-ca
+  usages:
+    - cert sign
+    - crl sign
+    - digital signature
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+  name: vmauth-tls
+  namespace: monitoring
+spec:
+  dnsNames:
+    - vmauth.monitoring.svc.cluster.local
+    - vmauth.monitoring.svc
+  duration: 2160h
+  issuerRef:
+    group: cert-manager.io
+    kind: Issuer
+    name: monitoring-ca
+  privateKey:
+    algorithm: MLDSA
+    encoding: PKCS8
+    rotationPolicy: Always
+    size: 65
+  renewBefore: 720h
+  secretName: vmauth-tls
+  usages:
+    - digital signature
+    - server auth
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-7"
+  name: monitoring-bootstrap
+  namespace: monitoring
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+  name: monitoring-ca
+  namespace: monitoring
+spec:
+  ca:
+    secretName: monitoring-ca
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  name: vmauth
+  namespace: monitoring
+spec:
+  egressDeny:
+    - toEntities:
+        - all
+  enableDefaultDeny:
+    egress: true
+    ingress: true
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: vmauth
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: vmauth-probe
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-prometheus
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "8428"
+              protocol: TCP
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: vmauth-policy
+  namespace: monitoring
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/Monitoring/KUBERNETES_JWT_PUBLIC_KEY
+      secretKey: issuerPublicKey
+  refreshInterval: 5m
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: vmauth-policy
+    template:
+      data:
+        auth.yml: |
+          users:
+            - name: vmauth-probe
+              jwt:
+                default_vm_access_claim: {}
+                match_claims:
+                  iss: '^https://10\.10\.10\.10:6443$'
+                  aud: '^vmauth\.monitoring\.svc$'
+                  sub: '^system:serviceaccount:monitoring:vmauth-probe$'
+                public_keys:
+                  - {{ .issuerPublicKey | toJson }}
+              tls_ca_file: /tls/ca.crt
+              tls_server_name: vmauth.monitoring.svc
+              headers:
+                - "Authorization:"
+              url_map:
+                - src_paths: ["/health"]
+                  url_prefix: https://127.0.0.1:8428
+      engineVersion: v2
+      mergePolicy: Replace
+      type: Opaque
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    release: kube-prometheus-stack
+  name: vmauth
+  namespace: monitoring
+spec:
+  groups:
+    - name: vmauth.health
+      rules:
+        - alert: VMAuthConfigReloadFailed
+          annotations:
+            summary: vmauth on {{ $labels.pod }} retained its previous access policy
+          expr: vmauth_config_last_reload_successful{job="vmauth",namespace="monitoring"} == 0
+          for: 1m
+          labels:
+            severity: warning
+        - alert: VMAuthReplicasUnavailable
+          annotations:
+            summary: Fewer than two vmauth replicas respond to scrapes
+          expr: (sum(up{job="vmauth",namespace="monitoring"}) or vector(0)) < 2
+          for: 5m
+          labels:
+            severity: warning
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    app.kubernetes.io/instance: vmauth
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-auth
+    app.kubernetes.io/version: v1.159.0
+    helm.sh/chart: victoria-metrics-auth-0.49.0
+    release: kube-prometheus-stack
+  name: vmauth
+  namespace: monitoring
+spec:
+  endpoints:
+    - interval: 30s
+      port: metrics
+      scheme: https
+      tlsConfig:
+        ca:
+          secret:
+            key: ca.crt
+            name: vmauth-tls
+        minVersion: TLS13
+        serverName: vmauth.monitoring.svc
+  namespaceSelector:
+    matchNames:
+      - monitoring
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: vmauth
+      app.kubernetes.io/name: victoria-metrics-auth

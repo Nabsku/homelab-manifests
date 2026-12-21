@@ -398,6 +398,7 @@ data:
                     echo 'Expected auth.json owned by 10000 with mode 0600; check the offline restore' >&2
                     exit 1
                   }
+                  /opt/hermes/.venv/bin/python -I /config/stage2.py /stage2
                   # v1.0.6 stage2 tries to switch groups even when already running as hermes.
                   py=/opt/hermes/.venv/bin/python
                   backend=$("$py" -c 'from pathlib import Path; from hermes_cli.env_loader import selected_config_backend_name; print(selected_config_backend_name(Path("/opt/data")))')
@@ -434,6 +435,12 @@ data:
                 - name: state
                   mountPath: /opt/data
                   subPath: hermes-home
+                - name: tools-config
+                  mountPath: /config/stage2.py
+                  subPath: stage2.py
+                  readOnly: true
+                - name: stage2
+                  mountPath: /stage2
                 - name: tmp
                   mountPath: /tmp
             - name: iron-client
@@ -576,6 +583,10 @@ data:
                   mountPath: /usr/local/libexec/gh
                   subPath: installs/github-cli-cli/latest/bin/gh
                   readOnly: true
+                - name: stage2
+                  mountPath: /opt/hermes/docker/stage2-hook.sh
+                  subPath: stage2-hook.sh
+                  readOnly: true
                 - name: runtime
                   mountPath: /run
                   subPath: private
@@ -653,6 +664,8 @@ data:
               emptyDir: {}
             - name: tools
               emptyDir: {}
+            - name: stage2
+              emptyDir: {}
             - name: runtime
               emptyDir: {}
             - name: state
@@ -663,11 +676,49 @@ data:
                 claimName: workspace
             - name: tmp
               emptyDir: {}
+  stage2.py: |
+    """Avoid two expensive ownership walks on the rootless Kata gateway."""
+
+    import hashlib
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    HOOK = Path("/opt/hermes/docker/stage2-hook.sh")
+    REVIEWED = "4d4975d00804bf53036ce6863e6b9c703bbeb600fb889161bafd132c274d62c2"
+    LOOP = b"for sub in profiles cron installs cache/uv platforms/pairing pairing; do"
+
+
+    def prepare(source: bytes, destination: Path) -> bool:
+        matched = hashlib.sha256(source).hexdigest() == REVIEWED and source.count(LOOP) == 1
+        if matched:
+            source = source.replace(LOOP, LOOP.replace(b" installs cache/uv", b""))
+        else:
+            print("Unrecognized Hermes stage2 hook; keeping upstream ownership checks", file=sys.stderr)
+        destination.write_bytes(source)
+        destination.chmod(0o755)
+        return matched
+
+
+    if __name__ == "__main__":
+        output = Path(sys.argv[1]) / HOOK.name
+        original = HOOK.read_bytes()
+        applied = prepare(original, output)
+        if sys.argv[2:] == ["--check"]:
+            if not applied:
+                sys.exit("Review the updated hook or remove the workaround")
+            launcher = Path("/etc/cont-init.d/01-hermes-setup").read_text()
+            assert f"exec {HOOK}" in launcher.splitlines()
+            assert output.read_bytes() == original.replace(b"cron installs cache/uv platforms", b"cron platforms", 1)
+            subprocess.run(["/bin/sh", "-n", str(output)], check=True)
+            changed = original + b"\n# upstream change\n"
+            assert not prepare(changed, output)
+            assert output.read_bytes() == changed
 kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-5k9g75bghb
+  name: hermes-revision-gc45d2k6kd
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -900,6 +951,44 @@ data:
     "github:pimalaya/himalaya" = "3.0.0"
     "github:cli/cli" = "2.108.0"
     "github:mikefarah/yq" = "4.55.1"
+  stage2.py: |
+    """Avoid two expensive ownership walks on the rootless Kata gateway."""
+
+    import hashlib
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    HOOK = Path("/opt/hermes/docker/stage2-hook.sh")
+    REVIEWED = "4d4975d00804bf53036ce6863e6b9c703bbeb600fb889161bafd132c274d62c2"
+    LOOP = b"for sub in profiles cron installs cache/uv platforms/pairing pairing; do"
+
+
+    def prepare(source: bytes, destination: Path) -> bool:
+        matched = hashlib.sha256(source).hexdigest() == REVIEWED and source.count(LOOP) == 1
+        if matched:
+            source = source.replace(LOOP, LOOP.replace(b" installs cache/uv", b""))
+        else:
+            print("Unrecognized Hermes stage2 hook; keeping upstream ownership checks", file=sys.stderr)
+        destination.write_bytes(source)
+        destination.chmod(0o755)
+        return matched
+
+
+    if __name__ == "__main__":
+        output = Path(sys.argv[1]) / HOOK.name
+        original = HOOK.read_bytes()
+        applied = prepare(original, output)
+        if sys.argv[2:] == ["--check"]:
+            if not applied:
+                sys.exit("Review the updated hook or remove the workaround")
+            launcher = Path("/etc/cont-init.d/01-hermes-setup").read_text()
+            assert f"exec {HOOK}" in launcher.splitlines()
+            assert output.read_bytes() == original.replace(b"cron installs cache/uv platforms", b"cron platforms", 1)
+            subprocess.run(["/bin/sh", "-n", str(output)], check=True)
+            changed = original + b"\n# upstream change\n"
+            assert not prepare(changed, output)
+            assert output.read_bytes() == changed
 kind: ConfigMap
 metadata:
   name: hermes-tools
@@ -955,7 +1044,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-5k9g75bghb
+              value: hermes-revision-gc45d2k6kd
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -1072,6 +1161,10 @@ spec:
               name: tools
               readOnly: true
               subPath: installs/github-cli-cli/latest/bin/gh
+            - mountPath: /opt/hermes/docker/stage2-hook.sh
+              name: stage2
+              readOnly: true
+              subPath: stage2-hook.sh
             - mountPath: /run
               name: runtime
               subPath: private
@@ -1196,6 +1289,7 @@ spec:
                 echo 'Expected auth.json owned by 10000 with mode 0600; check the offline restore' >&2
                 exit 1
               }
+              /opt/hermes/.venv/bin/python -I /config/stage2.py /stage2
               # v1.0.6 stage2 tries to switch groups even when already running as hermes.
               py=/opt/hermes/.venv/bin/python
               backend=$("$py" -c 'from pathlib import Path; from hermes_cli.env_loader import selected_config_backend_name; print(selected_config_backend_name(Path("/opt/data")))')
@@ -1238,6 +1332,12 @@ spec:
             - mountPath: /opt/data
               name: state
               subPath: hermes-home
+            - mountPath: /config/stage2.py
+              name: tools-config
+              readOnly: true
+              subPath: stage2.py
+            - mountPath: /stage2
+              name: stage2
             - mountPath: /tmp
               name: tmp
           workingDir: /opt/hermes
@@ -1341,6 +1441,8 @@ spec:
         - emptyDir: {}
           name: tools
         - emptyDir: {}
+          name: stage2
+        - emptyDir: {}
           name: runtime
         - name: state
           persistentVolumeClaim:
@@ -1374,7 +1476,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-5k9g75bghb
+              value: hermes-revision-gc45d2k6kd
           image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
           name: rollout
           resources:
