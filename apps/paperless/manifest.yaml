@@ -291,7 +291,7 @@ spec:
             - gotenberg
             - --chromium-disable-javascript=true
             - --chromium-allow-list=^file:///tmp/.*
-          image: docker.io/gotenberg/gotenberg:8.38@sha256:aa552cc115db488e0f0bcb07446aac13071ad51505b642c84bb894500907b42b
+          image: docker.io/gotenberg/gotenberg:8.40@sha256:53073e798c8ef39ea2187e44cb67bab77894ea2509100b94c4fe3b461f7b2996
           name: gotenberg
           ports:
             - containerPort: 3000
@@ -372,7 +372,7 @@ spec:
         - env:
             - name: JAVA_TOOL_OPTIONS
               value: -XX:MaxRAMPercentage=60 -Duser.home=/tmp
-          image: docker.io/apache/tika:3.3.1.0@sha256:90b7fa1dc018434075fce9e1d9b88b1e3d0ea6979d0cf86e116c79a8073ae973
+          image: docker.io/apache/tika:3.4.0.0@sha256:9f3e5bb9da4229a971a4839416b3204499f20668ee834fa741a6a7504bbea7bf
           name: tika
           ports:
             - containerPort: 9998

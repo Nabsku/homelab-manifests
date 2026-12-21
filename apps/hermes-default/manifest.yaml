@@ -2,6 +2,13 @@ apiVersion: v1
 automountServiceAccountToken: false
 kind: ServiceAccount
 metadata:
+  name: hermes-default-observer
+  namespace: hermes-default
+---
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
   name: hermes-rollout
   namespace: hermes-default
 ---
@@ -37,6 +44,37 @@ rules:
       - create
 ---
 apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: hermes-default-observer
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - nodes
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - resource.k8s.io
+    resources:
+      - deviceclasses
+      - resourceslices
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - argoproj.io
+    resources:
+      - applications
+    verbs:
+      - get
+      - list
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: hermes-rollout
@@ -48,6 +86,32 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: hermes-rollout
+    namespace: hermes-default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: hermes-default-observer
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: hermes-default-observer
+subjects:
+  - kind: ServiceAccount
+    name: hermes-default-observer
+    namespace: hermes-default
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: hermes-default-view
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: view
+subjects:
+  - kind: ServiceAccount
+    name: hermes-default-observer
     namespace: hermes-default
 ---
 apiVersion: v1
@@ -181,6 +245,16 @@ data:
     url_api = "https://api.github.com/repos/cli/cli/releases/assets/892606262"
     provenance = "github-attestations"
 
+    [[tools."github:mikefarah/yq"]]
+    version = "4.55.1"
+    backend = "github:mikefarah/yq"
+    specifiers = ["4.55.1"]
+
+    [tools."github:mikefarah/yq"."platforms.linux-x64"]
+    checksum = "sha256:6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9"
+    url = "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64"
+    url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/872912761"
+
     [[tools."github:pimalaya/himalaya"]]
     version = "3.0.0"
     backend = "github:pimalaya/himalaya"
@@ -195,6 +269,7 @@ data:
     [tools]
     "github:pimalaya/himalaya" = "3.0.0"
     "github:cli/cli" = "2.108.0"
+    "github:mikefarah/yq" = "4.55.1"
   sandbox.yaml: |
     apiVersion: agents.x-k8s.io/v1beta1
     kind: Sandbox
@@ -214,6 +289,7 @@ data:
             options:
               - name: ndots
                 value: "1"
+          serviceAccountName: hermes-default-observer
           automountServiceAccountToken: false
           enableServiceLinks: false
           securityContext:
@@ -227,7 +303,7 @@ data:
           terminationGracePeriodSeconds: 60
           initContainers:
             - name: prepare-run
-              image: docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
+              image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
               command: ["/bin/sh", "-ec"]
               args:
                 - |
@@ -251,7 +327,7 @@ data:
                 - name: runtime
                   mountPath: /mnt
             - name: prepare-tools
-              image: ghcr.io/jdx/mise:2026.12.13-debian@sha256:a70bf25316d630d25e00690016676ae7118261db92d662d19e6cd63780e76886
+              image: ghcr.io/jdx/mise:2026.12.14-debian@sha256:a323a0b3e5dd11d9ac5c7002277136b5f84eed26718e726b51be2c3409cac8e7
               workingDir: /config
               command: ["mise", "install", "--locked"]
               env:
@@ -286,8 +362,23 @@ data:
                   readOnly: true
                 - name: tools-tmp
                   mountPath: /tmp
+            - name: prepare-kubectl
+              image: docker.io/alpine/kubectl:1.38.0@sha256:e76e68c8b9f3423f08ac5b601bccf1b15c7e1cc9e02bab147ac3fb064d7f4569
+              command: ["/bin/cp", "/usr/local/bin/kubectl", "/out/kubectl"]
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+              volumeMounts:
+                - name: kubectl
+                  mountPath: /out
             - name: preflight
-              image: docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
+              image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
               workingDir: /opt/hermes
               command: ["/bin/sh", "-ec"]
               args:
@@ -365,7 +456,7 @@ data:
                   readOnly: true
           containers:
             - name: gateway
-              image: docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
+              image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
               # s6 supervises the gateway; persistent state controls subsequent starts.
               args: ["sleep", "infinity"]
               workingDir: /workspace
@@ -449,6 +540,13 @@ data:
                 limits:
                   memory: 8Gi
               volumeMounts:
+                - name: kubectl
+                  mountPath: /usr/local/bin/kubectl
+                  subPath: kubectl
+                  readOnly: true
+                - name: apiserver-identity
+                  mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+                  readOnly: true
                 - name: github-tools
                   mountPath: /usr/local/bin/gh
                   subPath: gh
@@ -465,6 +563,10 @@ data:
                   readOnly: true
                 - name: mail-passwords
                   mountPath: /etc/hermes-mail
+                  readOnly: true
+                - name: tools
+                  mountPath: /usr/local/bin/yq
+                  subPath: installs/github-mikefarah-yq/latest/yq
                   readOnly: true
                 - name: tools
                   mountPath: /usr/local/bin/himalaya
@@ -489,6 +591,25 @@ data:
                 - name: tmp
                   mountPath: /tmp
           volumes:
+            - name: kubectl
+              emptyDir: {}
+            - name: apiserver-identity
+              projected:
+                defaultMode: 288
+                sources:
+                  - serviceAccountToken:
+                      path: token
+                      expirationSeconds: 3600
+                  - configMap:
+                      name: kube-root-ca.crt
+                      items:
+                        - key: ca.crt
+                          path: ca.crt
+                  - downwardAPI:
+                      items:
+                        - path: namespace
+                          fieldRef:
+                            fieldPath: metadata.namespace
             - name: hindsight-config
               configMap:
                 name: hermes-hindsight
@@ -546,7 +667,7 @@ kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-8b6mgbd285
+  name: hermes-revision-5k9g75bghb
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -754,6 +875,16 @@ data:
     url_api = "https://api.github.com/repos/cli/cli/releases/assets/892606262"
     provenance = "github-attestations"
 
+    [[tools."github:mikefarah/yq"]]
+    version = "4.55.1"
+    backend = "github:mikefarah/yq"
+    specifiers = ["4.55.1"]
+
+    [tools."github:mikefarah/yq"."platforms.linux-x64"]
+    checksum = "sha256:6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9"
+    url = "https://github.com/mikefarah/yq/releases/download/v4.55.1/yq_linux_amd64"
+    url_api = "https://api.github.com/repos/mikefarah/yq/releases/assets/872912761"
+
     [[tools."github:pimalaya/himalaya"]]
     version = "3.0.0"
     backend = "github:pimalaya/himalaya"
@@ -768,6 +899,7 @@ data:
     [tools]
     "github:pimalaya/himalaya" = "3.0.0"
     "github:cli/cli" = "2.108.0"
+    "github:mikefarah/yq" = "4.55.1"
 kind: ConfigMap
 metadata:
   name: hermes-tools
@@ -823,7 +955,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-8b6mgbd285
+              value: hermes-revision-5k9g75bghb
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -876,7 +1008,7 @@ spec:
               value: /workspace
             - name: TERMINAL_ENV
               value: local
-          image: docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
+          image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
           name: gateway
           readinessProbe:
             exec:
@@ -904,6 +1036,13 @@ spec:
                 - ALL
             readOnlyRootFilesystem: false
           volumeMounts:
+            - mountPath: /usr/local/bin/kubectl
+              name: kubectl
+              readOnly: true
+              subPath: kubectl
+            - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              name: apiserver-identity
+              readOnly: true
             - mountPath: /usr/local/bin/gh
               name: github-tools
               readOnly: true
@@ -921,6 +1060,10 @@ spec:
             - mountPath: /etc/hermes-mail
               name: mail-passwords
               readOnly: true
+            - mountPath: /usr/local/bin/yq
+              name: tools
+              readOnly: true
+              subPath: installs/github-mikefarah-yq/latest/yq
             - mountPath: /usr/local/bin/himalaya
               name: tools
               readOnly: true
@@ -960,7 +1103,7 @@ spec:
           command:
             - /bin/sh
             - -ec
-          image: docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
+          image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
           name: prepare-run
           resources:
             limits:
@@ -994,7 +1137,7 @@ spec:
               value: /tmp/cache
             - name: MISE_STATE_DIR
               value: /tmp/state
-          image: ghcr.io/jdx/mise:2026.12.13-debian@sha256:a70bf25316d630d25e00690016676ae7118261db92d662d19e6cd63780e76886
+          image: ghcr.io/jdx/mise:2026.12.14-debian@sha256:a323a0b3e5dd11d9ac5c7002277136b5f84eed26718e726b51be2c3409cac8e7
           name: prepare-tools
           resources:
             limits:
@@ -1017,6 +1160,25 @@ spec:
             - mountPath: /tmp
               name: tools-tmp
           workingDir: /config
+        - command:
+            - /bin/cp
+            - /usr/local/bin/kubectl
+            - /out/kubectl
+          image: docker.io/alpine/kubectl:1.38.0@sha256:e76e68c8b9f3423f08ac5b601bccf1b15c7e1cc9e02bab147ac3fb064d7f4569
+          name: prepare-kubectl
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /out
+              name: kubectl
         - args:
             - |
               # Never bootstrap an empty profile over an unprepared or partial restore.
@@ -1058,7 +1220,7 @@ spec:
               value: "1"
             - name: HERMES_DISABLE_LAZY_INSTALLS
               value: "1"
-          image: docker.io/nousresearch/hermes-agent:v1.0.7@sha256:23c880e74ba785f7a6a39455a712bf2a1d4c798d63aa29034919a1464383c68f
+          image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
           name: preflight
           resources:
             limits:
@@ -1113,8 +1275,28 @@ spec:
         runAsUser: 10000
         seccompProfile:
           type: RuntimeDefault
+      serviceAccountName: hermes-default-observer
       terminationGracePeriodSeconds: 60
       volumes:
+        - emptyDir: {}
+          name: kubectl
+        - name: apiserver-identity
+          projected:
+            defaultMode: 288
+            sources:
+              - serviceAccountToken:
+                  expirationSeconds: 3600
+                  path: token
+              - configMap:
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+                  name: kube-root-ca.crt
+              - downwardAPI:
+                  items:
+                    - fieldRef:
+                        fieldPath: metadata.namespace
+                      path: namespace
         - configMap:
             name: hermes-hindsight
           name: hindsight-config
@@ -1192,8 +1374,8 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-8b6mgbd285
-          image: docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+              value: hermes-revision-5k9g75bghb
+          image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
           name: rollout
           resources:
             limits:
@@ -1227,6 +1409,23 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
+  name: hermes-default-observer
+  namespace: hermes-default
+spec:
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      k8s:io.cilium.k8s.policy.serviceaccount: hermes-default-observer
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
   name: hermes-gateway
   namespace: hermes-default
 spec:
@@ -1253,6 +1452,8 @@ spec:
               - matchName: raw.githubusercontent.com
               - matchName: codeload.github.com
               - matchName: release-assets.githubusercontent.com
+              - matchName: ghcr.io
+              - matchName: pkg-containers.githubusercontent.com
               - matchName: pypi.org
               - matchName: files.pythonhosted.org
               - matchName: hub.docker.com
@@ -1280,6 +1481,8 @@ spec:
         - matchName: raw.githubusercontent.com
         - matchName: codeload.github.com
         - matchName: release-assets.githubusercontent.com
+        - matchName: ghcr.io
+        - matchName: pkg-containers.githubusercontent.com
         - matchName: pypi.org
         - matchName: files.pythonhosted.org
         - matchName: hub.docker.com
@@ -1299,6 +1502,8 @@ spec:
             - raw.githubusercontent.com
             - codeload.github.com
             - release-assets.githubusercontent.com
+            - ghcr.io
+            - pkg-containers.githubusercontent.com
             - pypi.org
             - files.pythonhosted.org
             - hub.docker.com
