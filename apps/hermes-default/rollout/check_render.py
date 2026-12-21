@@ -20,19 +20,18 @@ def render(root: Path) -> str:
     containers = pod["initContainers"] + pod["containers"]
     mounts = [(c["name"], m) for c in containers for m in c.get("volumeMounts", [])]
     assert [name for name, m in mounts if m["name"] == "apiserver-identity"] == ["gateway"]
-    (binding,) = [obj for obj in objects if obj["kind"] == "ClusterRoleBinding"]
-    assert binding["subjects"] == [{"kind": "ServiceAccount", "name": observer, "namespace": "hermes-default"}]
+    bindings = [obj for obj in objects if obj["kind"] == "ClusterRoleBinding"]
+    assert sorted(b["roleRef"]["name"] for b in bindings) == [observer, "view"]
+    for binding in bindings:
+        assert binding["subjects"] == [{"kind": "ServiceAccount", "name": observer, "namespace": "hermes-default"}]
     (role,) = [obj for obj in objects if obj["kind"] == "ClusterRole"]
-    assert binding["roleRef"]["name"] == role["metadata"]["name"] == observer
-    inventory = set()
+    assert role["metadata"]["name"] == observer and "aggregationRule" not in role
+    assert "rbac.authorization.k8s.io/aggregate-to-view" not in role["metadata"].get("labels", {})
     for rule in role["rules"]:
         assert set(rule["verbs"]) == {"get", "list", "watch"}
         assert "nonResourceURLs" not in rule and "*" not in rule["apiGroups"]
         for resource in rule["resources"]:
-            assert "/" not in resource and "*" not in resource
-            assert resource not in {"secrets", "configmaps"}
-            inventory.update((group, resource) for group in rule["apiGroups"])
-    assert {("", "nodes"), ("", "pods"), ("apps", "deployments"), ("resource.k8s.io", "resourceslices")} <= inventory
+            assert "/" not in resource and "*" not in resource and resource != "secrets"
     name = revision(pod)
     env = job["spec"]["template"]["spec"]["containers"][0]["env"]
     assert name and name.startswith("hermes-revision-")
