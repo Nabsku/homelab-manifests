@@ -33,6 +33,7 @@ configMapGenerator:
       - tools/gh
       - tools/gitconfig
       - tools/iron.yaml
+      - tools/stage2.py
     options:
       annotations:
         argocd.argoproj.io/hook: Skip
@@ -53,5 +54,6 @@ configMapGenerator:
       - tools/gh
       - tools/gitconfig
       - tools/iron.yaml
+      - tools/stage2.py
     options:
       disableNameSuffixHash: true

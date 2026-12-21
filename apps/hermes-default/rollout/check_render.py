@@ -1,6 +1,7 @@
 """Exercise the revision transformer with the repository's pinned Kustomize."""
 
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -9,7 +10,24 @@ from pathlib import Path
 from rollout import revision
 
 
-def render(root: Path) -> str:
+def check_image(image: str, script: str) -> None:
+    # Only pull the large image for PRs that can change the hook or its inputs.
+    base = os.environ.get("BASE")
+    if not base or base == "HEAD":
+        return
+    paths = ["apps/hermes-default/" + p for p in ("sandbox.yaml", "tools/stage2.py", "rollout/check_render.py", "kustomization.yaml")]
+    if not subprocess.check_output(["git", "diff", "--name-only", base, "--", *paths]):
+        return
+    print(f"Checking Hermes stage2 compatibility: {image}", flush=True)
+    subprocess.run(
+        ["docker", "run", "--rm", "-i", "--network=none", "--read-only", "--tmpfs", "/stage2:mode=1777",
+         "--user", "10000:10000", "--cap-drop=ALL", "--entrypoint", "/opt/hermes/.venv/bin/python",
+         image, "-I", "-", "/stage2", "--check"],
+        input=script.encode(), check=True,
+    )
+
+
+def render(root: Path, *, smoke: bool = False) -> str:
     data = subprocess.check_output(["kustomize", "build", str(root)])
     objects = json.loads(subprocess.check_output(["yq", "eval-all", "-o=json", "[.]", "-"], input=data))
     (sandbox,) = [obj for obj in objects if obj["kind"] == "Sandbox"]
@@ -20,6 +38,25 @@ def render(root: Path) -> str:
     containers = pod["initContainers"] + pod["containers"]
     mounts = [(c["name"], m) for c in containers for m in c.get("volumeMounts", [])]
     assert [name for name, m in mounts if m["name"] == "apiserver-identity"] == ["gateway"]
+    preflight, = [c for c in containers if c["name"] == "preflight"]
+    gateway, = [c for c in containers if c["name"] == "gateway"]
+    assert preflight["image"] == gateway["image"]
+    assert pod["securityContext"]["runAsUser"] == 10000
+    assert {"name": "stage2", "emptyDir": {}} in pod["volumes"]
+    assert [(name, m) for name, m in mounts if m["name"] == "stage2"] == [
+        ("preflight", {"name": "stage2", "mountPath": "/stage2"}),
+        ("gateway", {"name": "stage2", "mountPath": "/opt/hermes/docker/stage2-hook.sh",
+                     "subPath": "stage2-hook.sh", "readOnly": True}),
+    ]
+    assert {"name": "tools-config", "mountPath": "/config/stage2.py", "subPath": "stage2.py",
+            "readOnly": True} in preflight["volumeMounts"]
+    assert "/opt/hermes/.venv/bin/python -I /config/stage2.py /stage2" in preflight["args"][0]
+    assert {"name": "tools-config", "configMap": {"name": "hermes-tools"}} in pod["volumes"]
+    tools, = [obj for obj in objects if obj["kind"] == "ConfigMap" and obj["metadata"]["name"] == "hermes-tools"]
+    script = tools["data"]["stage2.py"]
+    assert script == (root / "tools/stage2.py").read_text()
+    if smoke:
+        check_image(gateway["image"], script)
     bindings = [obj for obj in objects if obj["kind"] == "ClusterRoleBinding"]
     assert sorted(b["roleRef"]["name"] for b in bindings) == [observer, "view"]
     for binding in bindings:
@@ -41,7 +78,7 @@ def render(root: Path) -> str:
 
 with tempfile.TemporaryDirectory() as directory:
     app = shutil.copytree(Path(__file__).resolve().parents[1], Path(directory) / "app")
-    baseline = render(app)
+    baseline = render(app, smoke=True)
     for path in [app / "sandbox.yaml", *sorted((app / "config").iterdir()), *sorted((app / "tools").iterdir())]:
         original = path.read_bytes()
         path.write_bytes(original + b"\n")

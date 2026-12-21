@@ -125,6 +125,7 @@ spec:
                 echo 'Expected auth.json owned by 10000 with mode 0600; check the offline restore' >&2
                 exit 1
               }
+              /opt/hermes/.venv/bin/python -I /config/stage2.py /stage2
               # v1.0.6 stage2 tries to switch groups even when already running as hermes.
               py=/opt/hermes/.venv/bin/python
               backend=$("$py" -c 'from pathlib import Path; from hermes_cli.env_loader import selected_config_backend_name; print(selected_config_backend_name(Path("/opt/data")))')
@@ -161,6 +162,12 @@ spec:
             - name: state
               mountPath: /opt/data
               subPath: hermes-home
+            - name: tools-config
+              mountPath: /config/stage2.py
+              subPath: stage2.py
+              readOnly: true
+            - name: stage2
+              mountPath: /stage2
             - name: tmp
               mountPath: /tmp
         - name: iron-client
@@ -303,6 +310,10 @@ spec:
               mountPath: /usr/local/libexec/gh
               subPath: installs/github-cli-cli/latest/bin/gh
               readOnly: true
+            - name: stage2
+              mountPath: /opt/hermes/docker/stage2-hook.sh
+              subPath: stage2-hook.sh
+              readOnly: true
             - name: runtime
               mountPath: /run
               subPath: private
@@ -379,6 +390,8 @@ spec:
         - name: tools-tmp
           emptyDir: {}
         - name: tools
+          emptyDir: {}
+        - name: stage2
           emptyDir: {}
         - name: runtime
           emptyDir: {}
