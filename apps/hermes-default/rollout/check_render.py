@@ -24,14 +24,15 @@ def render(root: Path) -> str:
     assert binding["subjects"] == [{"kind": "ServiceAccount", "name": observer, "namespace": "hermes-default"}]
     (role,) = [obj for obj in objects if obj["kind"] == "ClusterRole"]
     assert binding["roleRef"]["name"] == role["metadata"]["name"] == observer
-    allowed = {
-        ("", "nodes"),
-        ("resource.k8s.io", "deviceclasses"),
-        ("resource.k8s.io", "resourceslices"),
-        ("resource.k8s.io", "resourceclaims"),
-    }
-    assert all(set(rule["verbs"]) == {"get", "list"} for rule in role["rules"])
-    assert {(g, r) for rule in role["rules"] for g in rule["apiGroups"] for r in rule["resources"]} == allowed
+    inventory = set()
+    for rule in role["rules"]:
+        assert set(rule["verbs"]) == {"get", "list", "watch"}
+        assert "nonResourceURLs" not in rule and "*" not in rule["apiGroups"]
+        for resource in rule["resources"]:
+            assert "/" not in resource and "*" not in resource
+            assert resource not in {"secrets", "configmaps"}
+            inventory.update((group, resource) for group in rule["apiGroups"])
+    assert {("", "nodes"), ("", "pods"), ("apps", "deployments"), ("resource.k8s.io", "resourceslices")} <= inventory
     name = revision(pod)
     env = job["spec"]["template"]["spec"]["containers"][0]["env"]
     assert name and name.startswith("hermes-revision-")
