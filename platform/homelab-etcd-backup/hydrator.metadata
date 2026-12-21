@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9905d48dba0a36ad551619fc494387812604d194",
+  "drySha": "c2635bee54de0f172fd131eb521bec902f466175",
   "commands": [
     "kustomize build ./platform/homelab-etcd-backup --enable-helm"
   ]

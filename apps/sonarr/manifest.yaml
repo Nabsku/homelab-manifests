@@ -105,13 +105,6 @@ spec:
         app.kubernetes.io/instance: sonarr
         app.kubernetes.io/name: sonarr
     spec:
-      affinity:
-        podAffinity:
-          requiredDuringSchedulingIgnoredDuringExecution:
-            - labelSelector:
-                matchLabels:
-                  app.kubernetes.io/name: sabnzbd
-              topologyKey: kubernetes.io/hostname
       automountServiceAccountToken: false
       containers:
         - args:
@@ -147,7 +140,7 @@ spec:
               value: "false"
             - name: SONARR__UPDATE__MECHANISM
               value: Docker
-          image: ghcr.io/hotio/sonarr:release-4.0.20.3014@sha256:e852d5f5559366bf53a317336237c4ac8795b8df4a5d0be2d410c24ad72c286a
+          image: ghcr.io/hotio/sonarr:release-4.0.20.3014@sha256:91ddb9d29fa90b06f8fbded1f225a058eb07394140a09aa6b6a4f620ec09cd2f
           name: sonarr
           ports:
             - containerPort: 8989
@@ -169,8 +162,6 @@ spec:
           volumeMounts:
             - mountPath: /config
               name: config
-            - mountPath: /downloads
-              name: downloads
             - mountPath: /media
               name: media
             - mountPath: /tmp
@@ -191,7 +182,7 @@ spec:
           command:
             - /bin/sh
             - -c
-          image: ghcr.io/hotio/sonarr:release-4.0.20.3014@sha256:e852d5f5559366bf53a317336237c4ac8795b8df4a5d0be2d410c24ad72c286a
+          image: ghcr.io/hotio/sonarr:release-4.0.20.3014@sha256:91ddb9d29fa90b06f8fbded1f225a058eb07394140a09aa6b6a4f620ec09cd2f
           name: library-directory
           resources:
             requests:
@@ -219,9 +210,6 @@ spec:
         - name: config
           persistentVolumeClaim:
             claimName: sonarr-config-v2
-        - name: downloads
-          persistentVolumeClaim:
-            claimName: sabnzbd-downloads-v2
         - name: media
           persistentVolumeClaim:
             claimName: media-library-v2
