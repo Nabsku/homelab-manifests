@@ -299,7 +299,7 @@ spec:
               cpu: "1"
               memory: 3Gi
             requests:
-              cpu: 125m
+              cpu: 50m
               memory: 1792Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -335,7 +335,7 @@ spec:
               cpu: 250m
               memory: 256Mi
             requests:
-              cpu: 50m
+              cpu: 25m
               memory: 128Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -364,7 +364,7 @@ spec:
               cpu: 250m
               memory: 256Mi
             requests:
-              cpu: 50m
+              cpu: 25m
               memory: 128Mi
           securityContext:
             allowPrivilegeEscalation: false
