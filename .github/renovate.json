@@ -405,6 +405,13 @@
       "automerge": false
     },
     {
+      "description": "Update the Hindsight chart and API image together",
+      "matchFileNames": ["apps/hindsight/**"],
+      "matchDepNames": ["hindsight", "ghcr.io/vectorize-io/hindsight-api"],
+      "groupName": "Hindsight",
+      "automerge": false
+    },
+    {
       "description": "Keep the inference interpreter compatible with the payload wheels",
       "matchFileNames": ["apps/hindsight/reranker.yaml", "apps/gpu-amd-check/job.yaml"],
       "matchPackageNames": ["docker.io/rocm/pytorch"],
