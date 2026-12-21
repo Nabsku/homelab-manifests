@@ -15,6 +15,21 @@ locals {
   }]...)
 }
 
+# Grafana and vmauth must agree on the same API audience.
+resource "infisical_secret" "monitoring_project_id" {
+  workspace_id     = local.infisical_project_id
+  env_slug         = "prod"
+  folder_path      = "/kubernetes/${local.oidc_folders.grafana}"
+  name             = "GRAFANA_MONITORING_PROJECT_ID"
+  value_wo         = zitadel_project.this["monitoring"].id
+  value_wo_version = 1
+
+  lifecycle {
+    prevent_destroy = true
+    ignore_changes  = [secret_reminder]
+  }
+}
+
 resource "infisical_secret" "oidc" {
   for_each = local.oidc_keys
 
