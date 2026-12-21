@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "6cdca25db1d351199d712744531c766c52688205",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-17T21:32:44Z",
-  "subject": "Merge pull request #798 from Nabsku/feat/hermes-default-sandbox"
+  "drySha": "122fa2eaef1a7e47d4485926a5960edbcb34571d",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-21T21:31:05Z",
+  "subject": "perf(cluster): size CPU requests from observed usage"
 }
