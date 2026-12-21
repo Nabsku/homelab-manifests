@@ -58875,6 +58875,30 @@ spec:
     control-plane: envoy-gateway
   type: ClusterIP
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    tailscale.com/hostname: inference
+    tailscale.com/proxy-group: homenet-ingress
+    tailscale.com/tags: tag:k8s-apps
+  name: inference-tailnet
+  namespace: envoy-gateway-system
+spec:
+  allocateLoadBalancerNodePorts: false
+  externalTrafficPolicy: Cluster
+  loadBalancerClass: tailscale
+  ports:
+    - name: https
+      port: 443
+      protocol: TCP
+      targetPort: 11443
+  selector:
+    app.kubernetes.io/component: proxy
+    app.kubernetes.io/name: envoy
+    gateway.envoyproxy.io/owning-gateway-name: inference
+  type: LoadBalancer
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -59242,6 +59266,40 @@ spec:
                 path: /dev/stdout
               type: File
 ---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: inference
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    kubernetes:
+      envoyDeployment:
+        container:
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:09ca6f2140a61ad8df11779a4a30d52b48433d444466328494f9188c9c35eded
+      envoyService:
+        name: inference
+        type: ClusterIP
+    type: Kubernetes
+  telemetry:
+    accessLog:
+      settings:
+        - format:
+            json:
+              bytes_received: '%BYTES_RECEIVED%'
+              bytes_sent: '%BYTES_SENT%'
+              duration: '%DURATION%'
+              method: '%REQ(:METHOD)%'
+              response_code: '%RESPONSE_CODE%'
+              response_flags: '%RESPONSE_FLAGS%'
+              route_name: '%ROUTE_NAME%'
+              start_time: '%START_TIME%'
+            type: JSON
+          sinks:
+            - file:
+                path: /dev/stdout
+              type: File
+---
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
@@ -59327,6 +59385,52 @@ spec:
                   - wanderer
       name: https
       port: 443
+      protocol: HTTPS
+      tls:
+        certificateRefs:
+          - kind: Secret
+            name: apps-wildcard-tls
+        mode: Terminate
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: inference
+  namespace: envoy-gateway-system
+spec:
+  gatewayClassName: envoy-gateway
+  infrastructure:
+    parametersRef:
+      group: gateway.envoyproxy.io
+      kind: EnvoyProxy
+      name: inference
+  listeners:
+    - allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: DoesNotExist
+      hostname: inference.apps.homeops.wahner.dev
+      name: cluster
+      port: 443
+      protocol: HTTPS
+      tls:
+        certificateRefs:
+          - kind: Secret
+            name: apps-wildcard-tls
+        mode: Terminate
+    - allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: DoesNotExist
+      hostname: inference.apps.homeops.wahner.dev
+      name: tailnet
+      port: 11443
       protocol: HTTPS
       tls:
         certificateRefs:

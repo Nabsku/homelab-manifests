@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "8473ba3669e25f616703e4cfb151abef0bd4ef6f",
+  "drySha": "83aa5161d4a9ae23d7656f5a8ffb91912b70a54e",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-20T01:14:05Z",
-  "subject": "chore(deps): Update docker.io/library/docker:29.10.2-dind Docker digest to 2e5afaf"
+  "date": "2026-12-21T13:13:39Z",
+  "subject": "chore(deps): Update docker.io/nousresearch/hermes-agent Docker tag to v1.0.8"
 }
