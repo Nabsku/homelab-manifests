@@ -1,0 +1,31 @@
+fullnameOverride: amd-gpu-dra
+image:
+  repository: docker.io/rocm/k8s-gpu-dra-driver
+  tag: v1.0.1@sha256:f173c8e78bc819e2b8adc15192afefaf69a11307d49fca5382bda82885975830
+# Publish ResourceSlices, not an allocation path alongside the existing plugins.
+deviceClass:
+  create: false
+webhook:
+  enabled: false
+kubeletPlugin:
+  nodeSelector:
+    kubernetes.io/hostname: worker-pve3
+    feature.node.kubernetes.io/pci-0300_1002.present: "true"
+  containers:
+    init:
+      image: docker.io/library/busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+      securityContext:
+        privileged: false
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: [ALL]
+      resources:
+        requests:
+          cpu: 5m
+          memory: 8Mi
+    plugin:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 96Mi
