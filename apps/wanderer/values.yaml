@@ -2,6 +2,9 @@ commonLabels:
   helm.sh/chart: wanderer-0.4.3
 web:
   replicaCount: 1
+  resources:
+    requests:
+      cpu: 25m
   origin: https://wanderer.apps.homeops.wahner.dev
   image:
     repository: docker.io/flomp/wanderer-web
@@ -21,6 +24,9 @@ web:
     size: 20Gi
 database:
   replicaCount: 1
+  resources:
+    requests:
+      cpu: 25m
   image:
     repository: docker.io/flomp/wanderer-db
     tag: v0.21.2
@@ -39,6 +45,9 @@ database:
       size: 2Gi
 search:
   replicaCount: 1
+  resources:
+    requests:
+      cpu: 75m
   # Review database migration and rollback before upgrading the search image.
   image:
     repository: docker.io/getmeili/meilisearch

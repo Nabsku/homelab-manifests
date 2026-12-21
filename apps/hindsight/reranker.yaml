@@ -58,7 +58,7 @@ spec:
             - {name: http, containerPort: 8080}
           securityContext: *locked
           resources:
-            requests: {cpu: 500m, memory: 2Gi}
+            requests: {cpu: 250m, memory: 2Gi}
             limits: {cpu: "2", memory: 4Gi, devic.es/rocm: "1"}
           startupProbe:
             httpGet: {path: /info, port: http}

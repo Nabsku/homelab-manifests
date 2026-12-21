@@ -43,7 +43,7 @@ spec:
               value: "3600"
           resources:
             requests:
-              cpu: 10m
+              cpu: 20m
               memory: 32Mi
             limits:
               memory: 128Mi

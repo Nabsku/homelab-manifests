@@ -4,6 +4,9 @@ image:
 # Label cleanup on retirement is explicit; do not install a node-patching hook.
 postDeleteCleanup: false
 master:
+  resources:
+    requests:
+      cpu: 25m
   tolerations: []
   podSecurityContext:
     seccompProfile:

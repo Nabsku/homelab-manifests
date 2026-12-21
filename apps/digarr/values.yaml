@@ -31,7 +31,7 @@ controllers:
           tag: 2.5.0@sha256:03b34dec7ac69a2cf5311db21ea2ade649e14a50d573d87a545199783d6c973f
         resources:
           requests:
-            cpu: 15m
+            cpu: 20m
             memory: 464Mi
         command:
           - /bin/sh

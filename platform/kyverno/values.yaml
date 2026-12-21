@@ -39,6 +39,9 @@ admissionController:
       release: kube-prometheus-stack
 backgroundController:
   replicas: 1
+  resources:
+    requests:
+      cpu: 25m
   image:
     registry: ghcr.io
     repository: kyverno/background-controller
@@ -49,6 +52,9 @@ backgroundController:
       release: kube-prometheus-stack
 cleanupController:
   replicas: 1
+  resources:
+    requests:
+      cpu: 50m
   image:
     registry: ghcr.io
     repository: kyverno/cleanup-controller
@@ -59,6 +65,9 @@ cleanupController:
       release: kube-prometheus-stack
 reportsController:
   replicas: 1
+  resources:
+    requests:
+      cpu: 200m
   image:
     registry: ghcr.io
     repository: kyverno/reports-controller

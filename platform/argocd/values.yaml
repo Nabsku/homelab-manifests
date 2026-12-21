@@ -81,7 +81,7 @@ commitServer:
     tag: v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
   resources:
     requests:
-      cpu: 380m
+      cpu: 250m
       memory: 416Mi
 redisSecretInit:
   image:
@@ -516,7 +516,7 @@ notifications:
     tag: v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
   resources:
     requests:
-      cpu: 5m
+      cpu: 10m
       memory: 80Mi
   argocdUrl: https://argocd.apps.homeops.wahner.dev
   # notifications-external-secret.yaml provides the secret.
