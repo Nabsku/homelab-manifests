@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "f65c3c5829ccdc7eab29fb99185c356b3a0fa80d",
+  "drySha": "2d59871c81285b7d3d27366361c0d6d145590cd7",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-18T14:33:58Z",
-  "subject": "chore(deps): Update hindsight Docker tag to v1.3.3"
+  "date": "2026-12-20T13:35:06Z",
+  "subject": "chore(deps): Update docker.io/library/python:3.12-slim Docker digest to d348349"
 }
