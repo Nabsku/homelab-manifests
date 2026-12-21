@@ -18,6 +18,9 @@ spec:
     - group: rbac.authorization.k8s.io
       kind: ClusterRoleBinding
       name: hermes-default-observer
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: hermes-default-view
   namespaceResourceWhitelist:
     - group: ""
       kind: ConfigMap

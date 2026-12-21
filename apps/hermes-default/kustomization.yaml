@@ -13,6 +13,7 @@ resources:
   - kubernetes/account.yaml
   - kubernetes/role.yaml
   - kubernetes/binding.yaml
+  - kubernetes/view-binding.yaml
   - kubernetes/egress.yaml
   - rollout/account.yaml
   - rollout/role.yaml
