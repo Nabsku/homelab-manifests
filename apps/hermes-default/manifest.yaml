@@ -251,7 +251,7 @@ data:
                 - name: runtime
                   mountPath: /mnt
             - name: prepare-tools
-              image: ghcr.io/jdx/mise:2026.12.13-debian@sha256:a70bf25316d630d25e00690016676ae7118261db92d662d19e6cd63780e76886
+              image: ghcr.io/jdx/mise:2026.12.14-debian@sha256:a323a0b3e5dd11d9ac5c7002277136b5f84eed26718e726b51be2c3409cac8e7
               workingDir: /config
               command: ["mise", "install", "--locked"]
               env:
@@ -546,7 +546,7 @@ kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-k79f95bh74
+  name: hermes-revision-8f89bbtt44
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -823,7 +823,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-k79f95bh74
+              value: hermes-revision-8f89bbtt44
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -994,7 +994,7 @@ spec:
               value: /tmp/cache
             - name: MISE_STATE_DIR
               value: /tmp/state
-          image: ghcr.io/jdx/mise:2026.12.13-debian@sha256:a70bf25316d630d25e00690016676ae7118261db92d662d19e6cd63780e76886
+          image: ghcr.io/jdx/mise:2026.12.14-debian@sha256:a323a0b3e5dd11d9ac5c7002277136b5f84eed26718e726b51be2c3409cac8e7
           name: prepare-tools
           resources:
             limits:
@@ -1192,7 +1192,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-k79f95bh74
+              value: hermes-revision-8f89bbtt44
           image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
           name: rollout
           resources:
