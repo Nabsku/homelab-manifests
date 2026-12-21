@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9d7d3c69b9f8bd3bcd03366de3a6396e355b7692",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-21T16:13:51Z",
-  "subject": "feat(cert-manager): use the chart ServiceMonitor for metrics discovery"
+  "drySha": "b1c3f5abd1db160bbae3e97f255340b649ab3b0f",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2026-12-21T14:59:04Z",
+  "subject": "feat(gpu-dra): select Intel and AMD drivers by PCI display and kernel module"
 }
