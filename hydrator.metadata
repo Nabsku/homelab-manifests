@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "8eaf991cf13b4d7f3c849a5f512add5c8c18ee45",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T21:56:59Z",
-  "subject": "feat(argocd): add health checks for custom resources"
+  "drySha": "79ad942fb51f4430fc03dd283b7cc9056e6a4782",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-21T21:08:31Z",
+  "subject": "feat(vmauth): validate Grafana access tokens from ZITADEL on health checks"
 }
