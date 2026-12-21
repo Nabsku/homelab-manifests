@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e168676467b9664b5f571282ffea74e84828d49d",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-20T13:35:14Z",
-  "subject": "chore(deps): Update ghcr.io/pglayers/pgx-pgvectorscale:18-0.9.1 Docker digest to e421a5f"
+  "drySha": "9d7d3c69b9f8bd3bcd03366de3a6396e355b7692",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-21T16:13:51Z",
+  "subject": "feat(cert-manager): use the chart ServiceMonitor for metrics discovery"
 }
