@@ -1,0 +1,7 @@
+{
+  "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
+  "drySha": "9c3f1f3674a224e4f172d5c3f1152160f24a2d62",
+  "commands": [
+    "kustomize build ./apps/whisper-check --enable-helm"
+  ]
+}
