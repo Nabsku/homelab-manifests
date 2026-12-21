@@ -432,6 +432,14 @@
       "automerge": false
     },
     {
+      "description": "Review External Secrets chart and upstream image major upgrades together",
+      "matchFileNames": ["platform/external-secrets/**"],
+      "matchDepNames": ["external-secrets", "ghcr.io/external-secrets/external-secrets"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "External Secrets",
+      "automerge": false
+    },
+    {
       "description": "Update the cluster foundation providers across Terraform roots together",
       "matchManagers": ["terraform"],
       "matchPackageNames": ["bpg/proxmox", "siderolabs/talos"],
