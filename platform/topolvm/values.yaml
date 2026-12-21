@@ -1,0 +1,60 @@
+storageClasses:
+  - name: local-lvm
+    storageClass:
+      fsType: ext4
+      reclaimPolicy: Retain
+      volumeBindingMode: WaitForFirstConsumer
+      allowVolumeExpansion: true
+
+lvmd:
+  deviceClasses:
+    - name: local
+      volume-group: local-lvm
+      default: true
+      # Thick LVs cannot overcommit the dedicated VG.
+      spare-gb: 0
+  affinity: &storageWorkers
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+          - matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: In
+                values: [worker-pve1, worker-pve2, worker-pve3]
+  # Talos may leave LVs inactive after a reboot. Never initialize or wipe disks here.
+  initContainers:
+    - name: activate-local-lvm
+      command: [/usr/bin/nsenter, -t, "1", -m, --, /sbin/lvm, vgchange, -ay, local-lvm]
+      securityContext:
+        privileged: true
+      resources: &lvmResources
+        requests:
+          cpu: 50m
+          memory: 64Mi
+
+node:
+  affinity: *storageWorkers
+
+controller:
+  nodeFinalize:
+    skipped: true
+
+snapshot:
+  enabled: false
+priorityClass:
+  enabled: false
+
+resources:
+  lvmd: *lvmResources
+  topolvm_node: *lvmResources
+  topolvm_controller:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+  csi_provisioner: *lvmResources
+  csi_resizer: *lvmResources
+  csi_registrar: &sidecarResources
+    requests:
+      cpu: 5m
+      memory: 16Mi
+  liveness_probe: *sidecarResources

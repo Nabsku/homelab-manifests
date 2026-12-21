@@ -1,0 +1,7 @@
+name: topolvm
+spec:
+  destination:
+    namespace: topolvm-system
+  syncPolicy:
+    syncOptions:
+      - ServerSideApply=true
