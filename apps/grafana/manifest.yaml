@@ -78,7 +78,7 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/name: grafana
     app.kubernetes.io/version: 13.4.0
-    helm.sh/chart: grafana-14.8.0
+    helm.sh/chart: grafana-15.0.0
   name: kube-prometheus-stack-grafana
   namespace: monitoring
 ---
@@ -89,7 +89,7 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/name: grafana
     app.kubernetes.io/version: 13.4.0
-    helm.sh/chart: grafana-14.8.0
+    helm.sh/chart: grafana-15.0.0
   name: kube-prometheus-stack-grafana
   namespace: monitoring
 spec:
@@ -127,7 +127,7 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/name: grafana
     app.kubernetes.io/version: 13.4.0
-    helm.sh/chart: grafana-14.8.0
+    helm.sh/chart: grafana-15.0.0
   name: kube-prometheus-stack-grafana
   namespace: monitoring
 spec:
@@ -364,11 +364,14 @@ metadata:
 spec:
   data:
     - remoteRef:
+        key: /kubernetes/Grafana/GRAFANA_MONITORING_PROJECT_ID
+      secretKey: monitoringProject
+    - remoteRef:
         key: /kubernetes/Grafana/GRAFANA_OIDC_CLIENT_ID
-      secretKey: GF_AUTH_GENERIC_OAUTH_CLIENT_ID
+      secretKey: clientID
     - remoteRef:
         key: /kubernetes/Grafana/GRAFANA_OIDC_CLIENT_SECRET
-      secretKey: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
+      secretKey: clientSecret
   refreshInterval: 1h
   refreshPolicy: Periodic
   secretStoreRef:
@@ -379,6 +382,11 @@ spec:
     deletionPolicy: Retain
     name: grafana-oidc
     template:
+      data:
+        GF_AUTH_GENERIC_OAUTH_CLIENT_ID: '{{ .clientID }}'
+        GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: '{{ .clientSecret }}'
+        GF_AUTH_GENERIC_OAUTH_SCOPES: openid profile email offline_access urn:zitadel:iam:org:project:id:{{ .monitoringProject }}:aud
+      engineVersion: v2
       type: Opaque
 ---
 apiVersion: gateway.networking.k8s.io/v1
@@ -492,6 +500,17 @@ spec:
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaFolder
 metadata:
+  name: gitops
+  namespace: monitoring
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.homeops.wahner.dev/instance: grafana
+  title: GitOps
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaFolder
+metadata:
   name: kubernetes
   namespace: monitoring
 spec:
@@ -529,7 +548,7 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/name: grafana
     app.kubernetes.io/version: 13.4.0
-    helm.sh/chart: grafana-14.8.0
+    helm.sh/chart: grafana-15.0.0
     release: kube-prometheus-stack
   name: kube-prometheus-stack-grafana
   namespace: monitoring
