@@ -1,3 +1,4 @@
 [tools]
 "github:pimalaya/himalaya" = "3.0.0"
 "github:cli/cli" = "2.108.0"
+"github:mikefarah/yq" = "4.55.1"

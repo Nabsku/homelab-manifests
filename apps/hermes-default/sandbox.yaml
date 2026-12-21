@@ -292,6 +292,10 @@ spec:
               mountPath: /etc/hermes-mail
               readOnly: true
             - name: tools
+              mountPath: /usr/local/bin/yq
+              subPath: installs/github-mikefarah-yq/latest/yq
+              readOnly: true
+            - name: tools
               mountPath: /usr/local/bin/himalaya
               subPath: installs/github-pimalaya-himalaya/latest/himalaya
               readOnly: true
