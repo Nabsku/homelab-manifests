@@ -57,5 +57,4 @@ extraVolumeMounts:
   - name: tls
     mountPath: /tls
     readOnly: true
-# Suppress the chart Secret. Kustomize supplies the public policy as a ConfigMap.
 secretName: vmauth-policy

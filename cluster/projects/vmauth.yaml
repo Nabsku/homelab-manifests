@@ -14,8 +14,6 @@ spec:
   clusterResourceWhitelist: []
   namespaceResourceWhitelist:
     - group: ""
-      kind: ConfigMap
-    - group: ""
       kind: Service
     - group: ""
       kind: ServiceAccount
@@ -27,6 +25,8 @@ spec:
       kind: Issuer
     - group: cilium.io
       kind: CiliumNetworkPolicy
+    - group: external-secrets.io
+      kind: ExternalSecret
     - group: monitoring.coreos.com
       kind: PodMonitor
     - group: monitoring.coreos.com
