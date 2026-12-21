@@ -1,0 +1,15 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - network-policy.yaml
+  - class-intel.yaml
+  - claim-intel.yaml
+  - job-intel.yaml
+  - class-amd.yaml
+  - claim-amd.yaml
+  - job-amd.yaml
+  - downloads.yaml
+configMapGenerator:
+  - name: probe
+    namespace: whisper-check
+    files: [benchmark.sh]

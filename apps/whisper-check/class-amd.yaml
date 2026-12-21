@@ -1,0 +1,12 @@
+apiVersion: resource.k8s.io/v1
+kind: DeviceClass
+metadata:
+  name: whisper-amd
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded,HookFailed
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  selectors:
+    - cel:
+        expression: 'device.driver == "gpu.amd.com"'
