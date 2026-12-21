@@ -8,4 +8,5 @@ spec:
   length: 64
   digits: 12
   symbols: 0
+  noUpper: false
   allowRepeat: true
