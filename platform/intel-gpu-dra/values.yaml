@@ -1,7 +1,10 @@
 kubeletPlugin:
   nodeSelector:
-    kubernetes.io/hostname: worker-pve1
-    feature.node.kubernetes.io/vaapi-candidate: "true"
+    feature.node.kubernetes.io/intel-gpu-dra: "true"
+  tolerations:
+    - key: node.kubernetes.io/gpu
+      operator: Exists
+      effect: NoSchedule
   privileged: false
   healthMonitoring:
     enabled: false
