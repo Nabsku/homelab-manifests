@@ -1,0 +1,442 @@
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/instance: chaski
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: chaski
+    app.kubernetes.io/version: 0.5.5
+    helm.sh/chart: chaski-0.5.5
+  name: chaski
+  namespace: chaski
+---
+apiVersion: v1
+data:
+  chaski.yaml: |
+    routes:
+      github:
+        headers:
+          X-GitHub-Delivery: '{{ index .headers "x-github-delivery" }}'
+          X-GitHub-Event: push
+          X-Hub-Signature: '{{ index .headers "x-hub-signature" }}'
+          X-Hub-Signature-256: '{{ index .headers "x-hub-signature-256" }}'
+        target:
+        - name: argocd
+          whenExpr: payload.ref in ['refs/heads/main', 'refs/heads/environments/prod']
+        - name: burrito
+          whenExpr: payload.ref == 'refs/heads/main'
+        - name: promoter
+          whenExpr: payload.ref.matches('^refs/heads/environments/prod-next/(apps|platform)/[^/]+$')
+        verify:
+          github:
+            secret: '{{ env "GITHUB_MANIFESTS_WEBHOOK_SECRET" }}'
+        whenExpr: size(query) == 0 && 'x-github-event' in headers && headers['x-github-event']
+          == 'push' && payload.repository.id == 1474745526.0 && payload.repository.full_name
+          == 'Nabsku/homelab-manifests' && !payload.deleted
+    targets:
+      argocd:
+        http:
+          url: http://argocd-server.argocd.svc.cluster.local/api/webhook
+      burrito:
+        http:
+          url: http://burrito-server.burrito-system.svc.cluster.local/api/webhook
+      promoter:
+        http:
+          url: http://gitops-promoter-webhook-receiver.promoter-system.svc.cluster.local:3333/
+    templates: {}
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/instance: chaski
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: chaski
+    app.kubernetes.io/version: 0.5.5
+    helm.sh/chart: chaski-0.5.5
+  name: chaski
+  namespace: chaski
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: chaski
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: chaski
+    app.kubernetes.io/version: 0.5.5
+    helm.sh/chart: chaski-0.5.5
+  name: chaski
+  namespace: chaski
+spec:
+  ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/instance: chaski
+    app.kubernetes.io/name: chaski
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: chaski-canary
+  namespace: chaski
+spec:
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+  selector:
+    app.kubernetes.io/instance: chaski
+    app.kubernetes.io/name: chaski
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: chaski
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: chaski
+    app.kubernetes.io/version: 0.5.5
+    helm.sh/chart: chaski-0.5.5
+  name: chaski
+  namespace: chaski
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: chaski
+      app.kubernetes.io/name: chaski
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        checksum/config: 3ce3dbd9ffabf865a7157d01c1bb416fdecaf4a02f60a054eefc9dd6b4bd8546
+      labels:
+        app.kubernetes.io/instance: chaski
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: chaski
+        app.kubernetes.io/version: 0.5.5
+        helm.sh/chart: chaski-0.5.5
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: CHASKI_PORT
+              value: "8080"
+            - name: CHASKI_METRICS_ENABLED
+              value: "false"
+            - name: CHASKI_METRICS_PORT
+              value: "8081"
+            - name: CHASKI_CONFIG
+              value: /config/chaski.yaml
+            - name: CHASKI_LOG_LEVEL
+              value: info
+            - name: CHASKI_LOG_FORMAT
+              value: json
+            - name: CHASKI_LOG_UNKNOWN_ROUTES
+              value: "false"
+            - name: CHASKI_MAX_BODY_BYTES
+              value: "1048576"
+            - name: CHASKI_REQUEST_TIMEOUT
+              value: 8s
+            - name: CHASKI_RETRY_ATTEMPTS
+              value: "3"
+            - name: CHASKI_RETRY_BACKOFF
+              value: 200ms
+            - name: GITHUB_MANIFESTS_WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: github
+                  name: chaski
+          image: ghcr.io/home-operations/chaski:0.5.5@sha256:b8be163339db52bac7ecc8e0714bd9d677d1aad0441add2b28c9e48f9a67266b
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+          name: chaski
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+          startupProbe:
+            failureThreshold: 30
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 2
+          volumeMounts:
+            - mountPath: /config
+              name: config
+              readOnly: true
+      securityContext:
+        fsGroup: 65532
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: chaski
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - configMap:
+            name: chaski
+          name: config
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: canary-health
+  namespace: chaski
+spec:
+  metrics:
+    - count: 3
+      interval: 10s
+      name: direct-health
+      provider:
+        web:
+          jsonPath: '{$.status}'
+          url: http://chaski-canary.chaski.svc.cluster.local:8080/readyz
+      successCondition: result == "ok"
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: chaski
+  namespace: chaski
+spec:
+  replicas: 1
+  strategy:
+    canary:
+      canaryService: chaski-canary
+      stableService: chaski
+      steps:
+        - setCanaryScale:
+            replicas: 1
+        - analysis:
+            templates:
+              - templateName: canary-health
+        - setWeight: 10
+        - analysis:
+            args:
+              - name: namespace
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.namespace
+              - name: rollout
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.name
+              - name: envoy-cluster
+                value: httproute/chaski/github/rule/0
+              - name: hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+            templates:
+              - templateName: canary-health
+              - clusterScope: true
+                templateName: canary-metrics
+        - setWeight: 50
+        - analysis:
+            args:
+              - name: namespace
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.namespace
+              - name: rollout
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.name
+              - name: envoy-cluster
+                value: httproute/chaski/github/rule/0
+              - name: hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+            templates:
+              - templateName: canary-health
+              - clusterScope: true
+                templateName: canary-metrics
+      trafficRouting:
+        plugins:
+          argoproj-labs/gatewayAPI:
+            httpRoutes:
+              - name: github
+            namespace: chaski
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: chaski
+    scaleDown: onsuccess
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: chaski
+  namespace: chaski
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: argocd-server
+            k8s:io.kubernetes.pod.namespace: argocd
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: POST
+                path: /api/webhook
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: burrito-server
+            k8s:io.kubernetes.pod.namespace: burrito-system
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: POST
+                path: /api/webhook
+    - toEndpoints:
+        - matchLabels:
+            k8s:control-plane: controller-manager
+            k8s:io.kubernetes.pod.namespace: promoter-system
+      toPorts:
+        - ports:
+            - port: "3333"
+              protocol: TCP
+          rules:
+            http:
+              - method: POST
+                path: /
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/name: argo-rollouts
+            k8s:io.kubernetes.pod.namespace: argo-rollouts
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: /readyz
+    - fromEndpoints:
+        - matchLabels:
+            k8s:gateway.envoyproxy.io/owning-gateway-name: homelab-public
+            k8s:gateway.envoyproxy.io/owning-gateway-namespace: cloudflared
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  name: chaski
+  namespace: chaski
+spec:
+  data:
+    - remoteRef:
+        key: GITHUB_MANIFESTS_WEBHOOK_SECRET
+      secretKey: github
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    name: chaski
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: github
+  namespace: chaski
+spec:
+  rateLimit:
+    local:
+      rules:
+        - limit:
+            requests: 10
+            unit: Second
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: github
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: github
+  namespace: chaski
+spec:
+  hostnames:
+    - hooks.wahner.dev
+  parentRefs:
+    - name: homelab-public
+      namespace: cloudflared
+      sectionName: http
+  rules:
+    - backendRefs:
+        - group: ""
+          kind: Service
+          name: chaski
+          port: 8080
+          weight: 100
+        - group: ""
+          kind: Service
+          name: chaski-canary
+          port: 8080
+          weight: 0
+      matches:
+        - method: POST
+          path:
+            type: Exact
+            value: /hooks/github
