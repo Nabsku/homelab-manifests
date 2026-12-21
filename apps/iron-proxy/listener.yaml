@@ -14,7 +14,7 @@ spec:
   usages: [digital signature, server auth]
   privateKey:
     algorithm: ECDSA
-    size: 256
+    size: 384
     rotationPolicy: Always
   issuerRef:
     name: iron-ca
