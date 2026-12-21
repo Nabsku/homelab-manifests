@@ -329,7 +329,7 @@ metadata:
 spec:
   opentofu:
     enabled: true
-    version: 1.13.11
+    version: 1.13.12
   overrideRunnerSpec:
     podSecurityContext:
       runAsNonRoot: true
@@ -418,10 +418,10 @@ metadata:
 spec:
   data:
     - remoteRef:
-        key: /kubernetes/Burrito/FOUNDATION_B2_KEY_ID
+        key: /kubernetes/Burrito/TOFU_STATE_FOUNDATION_SCW_ACCESS_KEY_ID
       secretKey: AWS_ACCESS_KEY_ID
     - remoteRef:
-        key: /kubernetes/Burrito/FOUNDATION_B2_APPLICATION_KEY
+        key: /kubernetes/Burrito/TOFU_STATE_FOUNDATION_SCW_SECRET_ACCESS_KEY
       secretKey: AWS_SECRET_ACCESS_KEY
     - remoteRef:
         key: /kubernetes/Burrito/TF_VAR_foundation_state_passphrase
