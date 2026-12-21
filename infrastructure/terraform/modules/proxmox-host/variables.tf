@@ -16,6 +16,7 @@ variable "nodes" {
     memory_mb      = number
     disk_size_gb   = number
     longhorn       = optional(bool, false)
+    local_lvm      = optional(bool, false)
     disk_boot_only = optional(bool, false)
     pci_mapping    = optional(string)
     pci_rom_file   = optional(string)
