@@ -217,6 +217,126 @@ apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   annotations:
+    policies.kyverno.io/description: Limit Executor to its own Zitadel client credentials.
+  name: executor-external-secrets
+spec:
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  failurePolicy: Fail
+  matchConditions:
+    - expression: request.namespace == 'executor'
+      name: executor-namespace
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - external-secrets.io
+        apiVersions:
+          - '*'
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - externalsecrets
+        scope: Namespaced
+  validationActions:
+    - Deny
+  validations:
+    - expression: object.metadata.name == 'executor-oidc' && has(object.spec.secretStoreRef) && object.spec.secretStoreRef.kind == 'ClusterSecretStore' && object.spec.secretStoreRef.name == 'homelab-infisical' && has(object.spec.target) && object.spec.target.name == object.metadata.name && object.spec.target.creationPolicy == 'Owner' && object.spec.target.deletionPolicy == 'Retain' && !has(object.spec.target.template) && !has(object.spec.target.manifest)
+      message: Only the untemplated Executor OIDC Secret is allowed.
+    - expression: |-
+        !has(object.spec.dataFrom) && has(object.spec.data) && size(object.spec.data) == 2 && ['CLIENT_ID', 'CLIENT_SECRET'].all(k, object.spec.data.exists(d,
+
+          d.secretKey == 'SSO_' + k && d.remoteRef.key == 'Executor/EXECUTOR_OIDC_' + k &&
+          !has(d.sourceRef) && !has(d.remoteRef.property) && !has(d.remoteRef.version)))
+      message: Supply both Executor OIDC fields without source overrides or bulk reads.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  annotations:
+    policies.kyverno.io/description: Bind each Hermes Secret to its approved Infisical keys.
+  name: hermes-external-secrets
+spec:
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  failurePolicy: Fail
+  matchConditions:
+    - expression: request.namespace in ['hermes-default', 'iron-proxy']
+      name: hermes-namespace
+    - expression: |-
+        !(request.operation == 'UPDATE' && request.namespace == 'hermes-default' &&
+
+          object.metadata.name == 'hermes-runtime' &&
+          request.userInfo.username == 'system:serviceaccount:external-secrets:external-secrets' &&
+          oldObject != null && has(oldObject.metadata.deletionTimestamp) &&
+          oldObject.metadata.finalizers == ['externalsecrets.external-secrets.io/externalsecret-cleanup'] &&
+          (!has(object.metadata.finalizers) || size(object.metadata.finalizers) == 0) &&
+          object.spec == oldObject.spec)
+      name: exclude-retired-runtime-finalization
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - external-secrets.io
+        apiVersions:
+          - '*'
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - externalsecrets
+        scope: Namespaced
+  validationActions:
+    - Deny
+  validations:
+    - expression: object.metadata.name in variables.allowed && has(object.spec.secretStoreRef) && object.spec.secretStoreRef.kind == 'ClusterSecretStore' && object.spec.secretStoreRef.name == 'homelab-infisical' && has(object.spec.target) && object.spec.target.name == object.metadata.name && object.spec.target.creationPolicy == 'Owner' && object.spec.target.deletionPolicy == 'Retain' && !has(object.spec.target.template) && !has(object.spec.target.manifest)
+      message: Each approved Hermes ExternalSecret must own its same-name untemplated Secret.
+    - expression: |-
+        object.metadata.name in variables.allowed && !has(object.spec.dataFrom) && has(object.spec.data) && size(object.spec.data) == size(variables.allowed[object.metadata.name]) && variables.allowed[object.metadata.name].all(k, object.spec.data.exists(d,
+
+          d.secretKey == k && d.remoteRef.key == variables.allowed[object.metadata.name][k] &&
+          (!(object.metadata.name in ['hermes-mail', 'iron-credentials']) || (has(d.remoteRef.decodingStrategy) && d.remoteRef.decodingStrategy == 'Base64')) &&
+          !has(d.sourceRef) && !has(d.remoteRef.property) && !has(d.remoteRef.version)))
+      message: Supply exactly the approved key mappings without overrides, bulk reads or duplicates.
+  variables:
+    - expression: |-
+        request.namespace == 'iron-proxy' ? {
+
+          'iron-credentials': {
+            'token': 'Hermes/iron/GITHUB_TOKEN_B64'
+          },
+          'iron-paperless': {
+            'token': 'Hermes/iron/PAPERLESS_API_TOKEN'
+          },
+          'iron-apis': {
+            'FIRECRAWL_API_KEY': 'Hermes/default/FIRECRAWL_API_KEY',
+            'HINDSIGHT_API_KEY': 'Hindsight/HINDSIGHT_API_KEY'
+          }
+        } : {
+
+          'hermes-eso-check': {
+            'HERMES_ESO_CHECK': 'Hermes/default/HERMES_ESO_CHECK'
+          },
+          'hermes-mail': {
+            'config.toml': 'Hermes/default/IMAP_CONFIG_B64',
+            'webde': 'Hermes/default/IMAP_WEBDE_B64',
+            'gmx': 'Hermes/default/IMAP_GMX_B64',
+            'wahnerdev': 'Hermes/default/IMAP_WAHNERDEV_B64'
+          },
+          'hermes-telegram': {
+            'TELEGRAM_ALLOWED_USERS': 'Hermes/default/TELEGRAM_ALLOWED_USERS',
+            'TELEGRAM_BOT_TOKEN': 'Hermes/default/TELEGRAM_BOT_TOKEN',
+            'TELEGRAM_HOME_CHANNEL': 'Hermes/default/TELEGRAM_HOME_CHANNEL',
+            'TELEGRAM_HOME_CHANNEL_THREAD_ID': 'Hermes/default/TELEGRAM_HOME_CHANNEL_THREAD_ID'
+          }
+        }
+      name: allowed
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  annotations:
     policies.kyverno.io/description: Only the GitHub webhook may attach to homelab-public.
   name: httproute-gateways
 spec:
@@ -403,3 +523,53 @@ spec:
       name: writeBack
     - expression: 'object.kind in [''Role'', ''ClusterRole''] && has(object.rules) && object.rules != null ? object.rules : []'
       name: rules
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  annotations:
+    policies.kyverno.io/description: Prevent other namespaces from importing Hermes credentials through the shared store.
+  name: protect-hermes-keys
+spec:
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  failurePolicy: Fail
+  matchConditions:
+    - expression: '!(request.namespace in [''hermes-default'', ''iron-proxy''])'
+      name: other-namespaces
+    - expression: |-
+        (has(object.spec.secretStoreRef) && object.spec.secretStoreRef.kind == 'ClusterSecretStore' &&
+
+          object.spec.secretStoreRef.name == 'homelab-infisical') ||
+        (has(object.spec.data) && object.spec.data.exists(d, has(d.sourceRef) &&
+
+          has(d.sourceRef.storeRef) && d.sourceRef.storeRef.name == 'homelab-infisical')) ||
+        (has(object.spec.dataFrom) && object.spec.dataFrom.exists(d, has(d.sourceRef) &&
+
+          has(d.sourceRef.storeRef) && d.sourceRef.storeRef.name == 'homelab-infisical'))
+      name: shared-store
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - external-secrets.io
+        apiVersions:
+          - '*'
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - externalsecrets
+        scope: Namespaced
+  validationActions:
+    - Deny
+  validations:
+    - expression: |-
+        !has(object.spec.dataFrom) && has(object.spec.data) && object.spec.data.all(d,
+
+          d.remoteRef.key.matches('^(/kubernetes/)?[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$') &&
+          !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hermes/') &&
+          (request.namespace == 'executor' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?executor/')) &&
+          (request.namespace == 'hindsight' ||
+            !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hindsight/hindsight_api_key$')))
+      message: Use explicit canonical keys. Hermes and Executor keys are private and the Hindsight API key is reserved.
