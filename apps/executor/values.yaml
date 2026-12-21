@@ -28,8 +28,7 @@ controllers:
           repository: ghcr.io/usefulsoftwareco/executor-selfhost
           tag: 2.0.0-beta.97@sha256:add127d7edc935a350d205c0dacec003b5243afc798a3c800b3ef4c3ecee8dcf
         env:
-          # First-run setup grants ownership to the first successful caller.
-          BETTER_AUTH_URL: http://localhost:4400
+          BETTER_AUTH_URL: https://executor.apps.homeops.wahner.dev
           SSO_DISCOVERY_URL: https://zitadel.apps.homeops.wahner.dev/.well-known/openid-configuration
           SSO_ALLOWED_DOMAINS: wahner.dev
           SSO_CLIENT_ID:
