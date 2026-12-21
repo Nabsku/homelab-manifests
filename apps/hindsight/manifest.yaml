@@ -147,7 +147,7 @@ spec:
           volumeMounts:
             - mountPath: /model
               name: model
-        - image: ghcr.io/nabsku/hindsight-rocm-runtime:0.19.1@sha256:3bb95af1feb372c511bd0862ac190208bcc88b21724092b47a4290d27b26d436
+        - image: ghcr.io/nabsku/hindsight-rocm-runtime:0.21.1@sha256:ab6ef099206fad48aa974e9438bd5a3b9dfaec1aab2ff494dae61920c4a17c03
           name: runtime
           resources:
             limits:
