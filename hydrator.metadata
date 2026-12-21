@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "bd7e30811f960756bb0b9a4698e3b50aa8f51f21",
+  "drySha": "508f82d9e37fc72f37643160d0e442022edf3432",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-19T14:51:14Z",
-  "subject": "chore(deps): Update docker.io/apache/tika Docker tag to v3.4.0.0"
+  "date": "2026-12-21T05:31:13Z",
+  "subject": "chore(deps): Update docker.io/amazon/aws-cli Docker tag to v2.44.3"
 }
