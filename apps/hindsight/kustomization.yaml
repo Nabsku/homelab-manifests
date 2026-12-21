@@ -3,7 +3,7 @@ kind: Kustomization
 helmCharts:
   - name: hindsight
     repo: oci://images.hindsight.ai/charts
-    version: 1.3.3
+    version: 1.4.0
     releaseName: hindsight
     namespace: hindsight
     valuesFile: values.yaml
