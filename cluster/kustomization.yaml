@@ -49,6 +49,7 @@ resources:
   - namespaces/wanderer.yaml
   - namespaces/zitadel.yaml
   - projects/agent-sandbox.yaml
+  - projects/amd-gpu-dra.yaml
   - projects/arc-controller.yaml
   - projects/argo-rollouts.yaml
   - projects/argocd.yaml

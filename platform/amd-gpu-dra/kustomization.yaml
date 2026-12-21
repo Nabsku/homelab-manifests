@@ -1,0 +1,36 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - network-policy.yaml
+helmCharts:
+  - name: k8s-gpu-dra-driver
+    repo: https://rocm.github.io/k8s-gpu-dra-driver
+    version: v1.0.1
+    releaseName: amd-gpu-dra
+    namespace: amd-gpu-dra
+    valuesFile: values.yaml
+    apiVersions:
+      - resource.k8s.io/v1
+    skipTests: true
+patches:
+  # The upstream policy still targets the retired v1beta1 API.
+  - target:
+      kind: ValidatingAdmissionPolicy
+      name: resourceslices-policy-amd-gpu-dra
+    patch: |-
+      - op: replace
+        path: /spec/matchConstraints/resourceRules/0/apiVersions
+        value: [v1]
+      - op: add
+        path: /spec/validations/-
+        value:
+          expression: >-
+            (request.operation == "DELETE" ? oldObject : object).spec.driver == "gpu.amd.com"
+          message: The AMD plugin may only manage its own ResourceSlices.
+  - target:
+      group: rbac.authorization.k8s.io
+      kind: ClusterRole(Binding)?
+    patch: |-
+      - op: remove
+        path: /metadata/namespace

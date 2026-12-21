@@ -1,0 +1,36 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: amd-gpu-dra
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  sourceRepos:
+    - https://github.com/Nabsku/homelab-manifests.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: amd-gpu-dra
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+      name: amd-gpu-dra
+    - group: admissionregistration.k8s.io
+      kind: ValidatingAdmissionPolicy
+      name: resourceslices-policy-amd-gpu-dra
+    - group: admissionregistration.k8s.io
+      kind: ValidatingAdmissionPolicyBinding
+      name: resourceslices-policy-amd-gpu-dra
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: amd-gpu-dra-role
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: amd-gpu-dra-role-binding
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ServiceAccount
+    - group: apps
+      kind: DaemonSet
+    - group: cilium.io
+      kind: CiliumNetworkPolicy
