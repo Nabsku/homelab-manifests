@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "8770072f7989aee0fdd8d0b567aebd360a55c615",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-21T19:24:34Z",
-  "subject": "feat(cert-manager): enable ML-DSA certificate issuance"
+  "drySha": "d24b551efd14ca308ddd995f15643f0e9cf1f7d4",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2026-12-21T16:43:25Z",
+  "subject": "fix(gpu): match Kubernetes defaults in probe claim templates"
 }
