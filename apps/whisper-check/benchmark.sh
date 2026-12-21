@@ -32,6 +32,20 @@ ffmpeg -v error -f lavfi -i anullsrc=r=16000:cl=mono -t 8 silence.wav
 ffmpeg -v error -i de.wav -i en.wav -filter_complex 'concat=n=2:v=0:a=1' mixed.wav
 ffmpeg -v error -i de.wav -f lavfi -i anoisesrc=seed=42:amplitude=0.03:r=16000 -filter_complex 'amix=duration=first:normalize=0' noise.wav
 
+printf "file '%s.wav'\n" de en de1 en1 de3 en4 de4 en6 noise de5 en3 >cycle.txt
+ffmpeg -nostdin -v error -f concat -safe 1 -i cycle.txt -af apad -t 60 cycle.wav
+make_recording() {
+  local minutes=$1 output=$2
+  {
+    for ((i=1; i<minutes; i++)); do echo 'file cycle.wav'; done
+    echo 'file de6.wav'
+    echo 'file en5.wav'
+    echo 'file cycle.wav'
+  } >recording.txt
+  ffmpeg -nostdin -v error -f concat -safe 1 -i recording.txt -t "$((minutes * 60))" "$output.wav"
+}
+make_recording 5 five
+
 engine_ns() {
   awk '/^drm-engine-(render|compute|gfx):/ {total += $2} END {printf "%.0f", total}' /proc/"$pid"/fdinfo/*
 }
@@ -52,9 +66,39 @@ request() {
   fi
 }
 
+long_request() {
+  local clip=$1 minutes=$2 elapsed
+  elapsed=$(curl -fsS --max-time 2700 -F language=auto -F response_format=text -F chunk_seconds=30 \
+    -F "file=@$clip.wav" -o transcript -w '%{time_total}' "$url/v1/audio/transcriptions")
+  printf 'long model=%s minutes=%s elapsed_s=%s ' "$model" "$minutes" "$elapsed"
+  awk '{for (i=1;i<=NF;i++) {w=tolower($i); de+=w~/regenbogen/; en+=w~/rainbow/; marker+=w~/tina/}} END {print "regenbogen="de+0,"rainbow="en+0,"tina="marker+0}' transcript
+  tail -c 1024 transcript
+  echo
+  if ! grep -qi tina transcript || ! grep -qi rainbow transcript || ! grep -qi regenbogen transcript; then
+    echo "incomplete language or end marker coverage: $clip"
+    missed=1
+  fi
+}
+
+endurance() {
+  local api=$url/v1/audio/transcriptions
+  curl --parallel --parallel-max 2 --fail-early \
+    -fsS --max-time 120 -F language=de -F response_format=text -F file=@de.wav -o concurrent-de -w 'concurrent de %{time_total}\n' "$api" --next \
+    -fsS --max-time 120 -F language=en -F response_format=text -F file=@en.wav -o concurrent-en -w 'concurrent en %{time_total}\n' "$api"
+  grep -qi regenbogen concurrent-de
+  grep -qi rainbow concurrent-en
+  long_request five 5
+  if [[ $driver == radeon && $model == nano ]]; then
+    make_recording 240 fourhours
+    long_request fourhours 240
+    rm -f fourhours.wav
+  fi
+}
+
 benchmark() {
+  export HOME=$work XDG_CACHE_HOME=$work/cache TMPDIR=$work
   echo "start model=$model backend=$backend"
-  file=${path##*/}
+  file=$work/${path##*/}
   fetch "$file" "https://huggingface.co/$path" "$sha"
   launched=$SECONDS
   start=$EPOCHREALTIME
@@ -85,19 +129,30 @@ benchmark() {
   request stress noise de
   request stress mixed auto
   request stress silence auto
+  case $model in
+    nano|parakeet) endurance ;;
+  esac
+  du -sh "$work"
   grep -E '^(VmHWM|VmRSS):' "/proc/$pid/status"
   grep -hE '^drm-(driver|engine-|memory-|resident-)' /proc/"$pid"/fdinfo/* || true
   (( after > before && missed == 0 ))
 }
 
+shift
+remaining=$#
+(( remaining > 0 ))
 failed=0
 while read -r model backend path sha; do
+  [[ " $* " == *" $model "* ]] || continue
+  work=$(mktemp -d /tmp/model.XXXXXXXX)
+  remaining=$((remaining - 1))
   set +e
   (set -e; benchmark) </dev/null
   status=$?
   set -e
-  rm -f "${path##*/}"
+  rm -rf -- "$work"
   echo "finish model=$model status=$status"
   if (( status != 0 )); then failed=1; fi
 done </probe/models.txt
+(( remaining == 0 ))
 exit "$failed"
