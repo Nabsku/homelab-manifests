@@ -31,6 +31,9 @@ resources:
   - http-redirect.yaml
   - gateway.yaml
   - gateway-tailscale.yaml
+  - envoy-proxy-inference.yaml
+  - gateway-inference.yaml
+  - service-inference-tailnet.yaml
   - tailscale-routes/httproute-argocd-tailscale.yaml
   - tailscale-routes/httproute-burrito.yaml
   - tailscale-routes/referencegrant-argocd-tailscale-gateway.yaml

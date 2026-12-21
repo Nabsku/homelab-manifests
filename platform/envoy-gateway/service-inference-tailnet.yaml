@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: inference-tailnet
+  namespace: envoy-gateway-system
+  annotations:
+    tailscale.com/hostname: inference
+    tailscale.com/proxy-group: homenet-ingress
+    tailscale.com/tags: tag:k8s-apps
+spec:
+  type: LoadBalancer
+  loadBalancerClass: tailscale
+  allocateLoadBalancerNodePorts: false
+  externalTrafficPolicy: Cluster
+  selector:
+    app.kubernetes.io/name: envoy
+    app.kubernetes.io/component: proxy
+    gateway.envoyproxy.io/owning-gateway-name: inference
+  ports:
+    - name: https
+      protocol: TCP
+      port: 443
+      targetPort: 11443
