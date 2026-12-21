@@ -1,0 +1,72 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - network-policy.yaml
+helmCharts:
+  - name: intel-gpu-resource-driver-chart
+    repo: oci://ghcr.io/intel
+    version: 0.12.1
+    releaseName: intel-gpu-dra
+    namespace: intel-gpu-dra
+    valuesFile: values.yaml
+    skipTests: true
+images:
+  - name: ghcr.io/intel/intel-gpu-resource-driver
+    newTag: v0.12.1@sha256:1479956240397c7207c3d38c0d296bd591cd66f26d432452f9a2d75336843776
+patches:
+  # Discover the GPU without exposing container or VM allocations.
+  - patch: |-
+      $patch: delete
+      apiVersion: resource.k8s.io/v1
+      kind: DeviceClass
+      metadata:
+        name: gpu.intel.com
+  - patch: |-
+      $patch: delete
+      apiVersion: resource.k8s.io/v1
+      kind: DeviceClass
+      metadata:
+        name: gpu-vfio.intel.com
+  - patch: |-
+      apiVersion: apps/v1
+      kind: DaemonSet
+      metadata:
+        name: intel-gpu-resource-driver-kubelet-plugin
+        namespace: intel-gpu-dra
+      spec:
+        template:
+          spec:
+            containers:
+              - name: kubelet-plugin
+                securityContext:
+                  allowPrivilegeEscalation: false
+                volumeMounts:
+                  - mountPath: /etc/cdi
+                    $patch: delete
+                  - mountPath: /sysfs
+                    name: sysfs
+                    readOnly: true
+            volumes:
+              - name: cdi
+                $patch: delete
+              - name: varruncdi
+                hostPath:
+                  path: /var/run/cdi
+                  type: DirectoryOrCreate
+  - target:
+      kind: ValidatingAdmissionPolicy
+      name: resourceslices-policy-dra-kubelet-plugin-gpu
+    patch: |-
+      - op: add
+        path: /spec/validations/-
+        value:
+          expression: >-
+            (request.operation == "DELETE" ? oldObject : object).spec.driver == "gpu.intel.com"
+          message: The Intel plugin may only manage its own ResourceSlices.
+  - target:
+      group: rbac.authorization.k8s.io
+      kind: ClusterRole(Binding)?
+    patch: |-
+      - op: remove
+        path: /metadata/namespace

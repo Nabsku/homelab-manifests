@@ -77,6 +77,7 @@ resources:
   - projects/grafana-operator.yaml
   - projects/grafana.yaml
   - projects/hermes-default.yaml
+  - projects/intel-gpu-dra.yaml
   - projects/iron-proxy.yaml
   - projects/hindsight.yaml
   - projects/homelab-etcd-backup.yaml

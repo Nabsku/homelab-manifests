@@ -1,0 +1,15 @@
+kubeletPlugin:
+  nodeSelector:
+    kubernetes.io/hostname: worker-pve1
+    feature.node.kubernetes.io/vaapi-candidate: "true"
+  privileged: false
+  healthMonitoring:
+    enabled: false
+  manageBinding:
+    enabled: false
+  # Chart 0.12.1 emits the binding flag only when health monitoring is enabled.
+  extraArgs: --manage-binding=false --cdi-root=/var/run/cdi
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
