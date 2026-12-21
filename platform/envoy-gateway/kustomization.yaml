@@ -22,7 +22,22 @@ helmCharts:
         envoyGateway:
           enabled: true
     skipTests: true
+  - name: ai-gateway-crds-helm
+    repo: oci://docker.io/envoyproxy
+    version: v1.3.0
+    releaseName: aieg-crds
+    namespace: envoy-gateway-system
+    skipTests: true
+  - name: ai-gateway-helm
+    repo: oci://docker.io/envoyproxy
+    version: v1.3.0
+    releaseName: aieg
+    namespace: envoy-gateway-system
+    valuesFile: ai/values.yaml
+    skipTests: true
 resources:
+  - ai/rbac.yaml
+  - ai/seeds.yaml
   - namespace.yaml
   - envoy-proxy.yaml
   - envoy-proxy-tailscale.yaml
@@ -40,6 +55,19 @@ resources:
   - tailscale-routes/referencegrant-monitoring-tailscale-gateway.yaml
   - tailscale-routes/referencegrant-burrito-system-tailscale-gateway.yaml
 patches:
+  # No InferencePool API or pool reader on the shared controller.
+  - patch: |-
+      $patch: delete
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: ClusterRole
+      metadata:
+        name: envoy-ai-gateway-inference-pool-reader:envoy-gateway-system
+  - patch: |-
+      $patch: delete
+      apiVersion: rbac.authorization.k8s.io/v1
+      kind: ClusterRoleBinding
+      metadata:
+        name: envoy-ai-gateway-inference-pool-reader-binding:envoy-gateway-system
   - target:
       group: apiextensions.k8s.io
       version: v1
