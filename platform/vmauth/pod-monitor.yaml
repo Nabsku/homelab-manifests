@@ -1,0 +1,21 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: vmauth
+  labels:
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: vmauth
+  podMetricsEndpoints:
+    - port: metrics
+      scheme: https
+      path: /metrics
+      interval: 30s
+      tlsConfig:
+        serverName: vmauth.monitoring.svc
+        ca:
+          secret:
+            name: vmauth-tls
+            key: ca.crt

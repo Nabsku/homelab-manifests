@@ -122,6 +122,7 @@ resources:
   - projects/vaultsmith.yaml
   - projects/vector.yaml
   - projects/victorialogs.yaml
+  - projects/vmauth.yaml
   - projects/wanderer.yaml
   - projects/zitadel.yaml
   - policies/victorialogs-internal-services.yaml

@@ -1,0 +1,61 @@
+fullnameOverride: vmauth
+replicaCount: 2
+image:
+  registry: docker.io
+  repository: victoriametrics/vmauth
+  tag: v1.159.0@sha256:67f64c6321c1703cb9c0f80e65c5ba337ff620c2b995c9feb3ccf75281ae3666
+serviceAccount:
+  automountToken: false
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+deployment:
+  spec:
+    strategy:
+      type: RollingUpdate
+      rollingUpdate:
+        maxUnavailable: 0
+        maxSurge: 1
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app.kubernetes.io/instance: vmauth
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  runAsGroup: 65534
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: [ALL]
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+http:
+  - name: https
+    value: :8427
+    primary: true
+extraArgs:
+  httpInternalListenAddr: :8428
+  configCheckInterval: 30s
+  tls: true
+  tlsMinVersion: TLS12
+  tlsCertFile: /tls/tls.crt
+  tlsKeyFile: /tls/tls.key
+extraVolumes:
+  - name: tls
+    secret:
+      secretName: vmauth-tls
+extraVolumeMounts:
+  - name: tls
+    mountPath: /tls
+    readOnly: true
+# Suppress the chart Secret. Kustomize supplies the public policy as a ConfigMap.
+secretName: vmauth-policy

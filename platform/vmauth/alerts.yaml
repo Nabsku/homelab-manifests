@@ -1,0 +1,24 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: vmauth
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: vmauth.health
+      rules:
+        - alert: VMAuthConfigReloadFailed
+          expr: vmauth_config_last_reload_successful{job="monitoring/vmauth"} == 0
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'vmauth on {{ $labels.pod }} retained its previous access policy'
+        - alert: VMAuthReplicasUnavailable
+          expr: (sum(up{job="monitoring/vmauth"}) or vector(0)) < 2
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Fewer than two vmauth replicas respond to scrapes
