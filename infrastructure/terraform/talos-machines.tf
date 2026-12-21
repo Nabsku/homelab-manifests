@@ -43,24 +43,6 @@ data "talos_image_factory_urls" "worker_pve1_i915" {
   architecture  = "amd64"
 }
 
-resource "talos_image_factory_schematic" "worker_pve2_soci" {
-  schematic = yamlencode({
-    customization = {
-      extraKernelArgs = concat(local.talos_longhorn_boot_args, local.talos_serial_boot_args)
-      systemExtensions = {
-        officialExtensions = concat(local.talos_base_extensions, ["siderolabs/soci-snapshotter"])
-      }
-    }
-  })
-}
-
-data "talos_image_factory_urls" "worker_pve2_soci" {
-  talos_version = local.bom.talos_version
-  schematic_id  = talos_image_factory_schematic.worker_pve2_soci.id
-  platform      = "metal"
-  architecture  = "amd64"
-}
-
 resource "talos_image_factory_schematic" "worker_pve3_amdgpu" {
   schematic = yamlencode({
     customization = {
@@ -115,7 +97,7 @@ locals {
     "cp-pve2"          = data.talos_image_factory_urls.os.urls.installer
     "cp-pve3"          = data.talos_image_factory_urls.os.urls.installer
     "worker-pve1"      = data.talos_image_factory_urls.worker_pve1_i915.urls.installer
-    "worker-pve2"      = data.talos_image_factory_urls.worker_pve2_soci.urls.installer
+    "worker-pve2"      = data.talos_image_factory_urls.worker_pve1_i915.urls.installer
     "worker-pve3"      = data.talos_image_factory_urls.worker_pve3_amdgpu.urls.installer
     "worker-kata-pve1" = data.talos_image_factory_urls.worker_kata_pve3_serial.urls.installer
     "worker-kata-pve3" = data.talos_image_factory_urls.worker_kata_pve3_serial.urls.installer
