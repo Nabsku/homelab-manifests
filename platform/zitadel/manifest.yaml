@@ -198,6 +198,22 @@ spec:
     app.kubernetes.io/name: zitadel-login
   type: ClusterIP
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: zitadel-login-preview
+  namespace: zitadel
+spec:
+  ports:
+    - appProtocol: kubernetes.io/http
+      name: http-server
+      port: 3000
+      targetPort: 3000
+  selector:
+    app.kubernetes.io/component: login
+    app.kubernetes.io/instance: zitadel
+    app.kubernetes.io/name: zitadel-login
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -537,6 +553,45 @@ spec:
       app.kubernetes.io/instance: zitadel
       app.kubernetes.io/name: zitadel-login
 ---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  name: zitadel-login
+  namespace: zitadel
+spec:
+  replicas: 2
+  strategy:
+    blueGreen:
+      activeService: zitadel-login
+      prePromotionAnalysis:
+        args:
+          - name: namespace
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          - name: rollout
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: hash
+            valueFrom:
+              podTemplateHashValue: Latest
+          - name: port
+            value: "3000"
+          - name: path
+            value: /ui/v2/login/ready
+        templates:
+          - clusterScope: true
+            templateName: preview-health
+      previewService: zitadel-login-preview
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: zitadel-login
+    scaleDown: onsuccess
+---
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
 metadata:
@@ -608,7 +663,7 @@ spec:
                 --selector='app.kubernetes.io/managed-by=Zitadel,app.kubernetes.io/instance=zitadel' \
                 --ignore-not-found=true
               echo "Cleanup completed"
-          image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
+          image: docker.io/alpine/k8s:1.38.0@sha256:458c9a0c7d1d2b41405b932f03a55d0564b303d29ef65b6e7fbfdd0c989b47a9
           imagePullPolicy: IfNotPresent
           name: zitadel-cleanup
           resources:
@@ -853,7 +908,7 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
-          image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
+          image: docker.io/alpine/k8s:1.38.0@sha256:458c9a0c7d1d2b41405b932f03a55d0564b303d29ef65b6e7fbfdd0c989b47a9
           imagePullPolicy: IfNotPresent
           name: zitadel-machinekey
           resources:
@@ -901,7 +956,7 @@ spec:
               valueFrom:
                 fieldRef:
                   fieldPath: metadata.name
-          image: docker.io/alpine/k8s:1.37.4@sha256:cab28545efcaa712d0493994d01040683f625ee4db65aa43c37d8e666a65a887
+          image: docker.io/alpine/k8s:1.38.0@sha256:458c9a0c7d1d2b41405b932f03a55d0564b303d29ef65b6e7fbfdd0c989b47a9
           imagePullPolicy: IfNotPresent
           name: zitadel-machine-pat
           resources:

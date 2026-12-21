@@ -88549,7 +88549,7 @@ spec:
             limits:
               memory: 128Mi
             requests:
-              cpu: 100m
+              cpu: 25m
               memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -88706,7 +88706,7 @@ spec:
             limits:
               memory: 128Mi
             requests:
-              cpu: 100m
+              cpu: 50m
               memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -88858,7 +88858,7 @@ spec:
             limits:
               memory: 128Mi
             requests:
-              cpu: 100m
+              cpu: 200m
               memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
