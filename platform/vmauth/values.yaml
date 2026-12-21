@@ -46,7 +46,7 @@ extraArgs:
   httpInternalListenAddr: :8428
   configCheckInterval: 30s
   tls: true
-  tlsMinVersion: TLS12
+  tlsMinVersion: TLS13
   tlsCertFile: /tls/tls.crt
   tlsKeyFile: /tls/tls.key
 extraVolumes:
@@ -58,3 +58,18 @@ extraVolumeMounts:
     mountPath: /tls
     readOnly: true
 secretName: vmauth-policy
+serviceMonitor:
+  enabled: true
+  namespace: monitoring
+  extraLabels:
+    release: kube-prometheus-stack
+  port: metrics
+  scheme: https
+  interval: 30s
+  tlsConfig:
+    minVersion: TLS13
+    serverName: vmauth.monitoring.svc
+    ca:
+      secret:
+        name: vmauth-tls
+        key: ca.crt

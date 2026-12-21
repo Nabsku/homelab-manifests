@@ -13,8 +13,8 @@ spec:
   renewBefore: 2160h
   usages: [cert sign, crl sign, digital signature]
   privateKey:
-    algorithm: RSA
-    size: 3072
+    algorithm: MLDSA
+    size: 65
     encoding: PKCS8
     # Clients pin the public CA. Change its key only with a coordinated trust update.
     rotationPolicy: Never
