@@ -123,6 +123,7 @@ resources:
   - projects/vaultsmith.yaml
   - projects/vector.yaml
   - projects/victorialogs.yaml
+  - projects/vmauth.yaml
   - projects/wanderer.yaml
   - projects/whisper-check.yaml
   - projects/zitadel.yaml

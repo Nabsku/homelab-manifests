@@ -1,0 +1,4 @@
+name: vmauth
+spec:
+  destination:
+    namespace: monitoring
