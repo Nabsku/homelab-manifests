@@ -47,6 +47,13 @@
       "groupName": "{{parentDir}}"
     },
     {
+      "description": "Clear routine groups for major upgrades before applying component groups",
+      "matchUpdateTypes": ["major"],
+      "groupName": null,
+      "groupSlug": null,
+      "automerge": false
+    },
+    {
       "description": "Update the Agent Sandbox manifests and controller together",
       "matchFileNames": ["platform/agent-sandbox/**"],
       "groupName": "Agent Sandbox"
@@ -425,25 +432,37 @@
       "dependencyDashboardApproval": true
     },
     {
-      "description": "Keep major upgrades out of routine update groups",
+      "description": "Review independently versioned tools, sidecars and custom builds outside component major upgrades",
       "matchUpdateTypes": ["major"],
+      "matchDepNames": [
+        "docker", "docker.io/amazon/aws-cli", "docker.io/curlimages/curl", "docker.io/valkey/valkey",
+        "ghcr.io/actions/actions-runner", "ghcr.io/nabsku/**",
+        "longhornio/csi-*", "longhornio/livenessprobe", "longhornio/support-bundle-kit",
+        "quay.io/cilium/cilium-envoy", "registry.k8s.io/coredns/coredns"
+      ],
       "groupName": null,
-      "groupSlug": null,
-      "automerge": false
+      "groupSlug": null
     },
     {
-      "description": "Review External Secrets chart and upstream image major upgrades together",
-      "matchFileNames": ["platform/external-secrets/**"],
-      "matchDepNames": ["external-secrets", "ghcr.io/external-secrets/external-secrets"],
+      "description": "Only group Prometheus Operator and its config reloader for major upgrades",
       "matchUpdateTypes": ["major"],
-      "groupName": "External Secrets",
-      "automerge": false
+      "matchFileNames": ["platform/kube-prometheus-stack/**"],
+      "matchDepNames": ["!quay.io/prometheus-operator/**"],
+      "groupName": null,
+      "groupSlug": null
     },
     {
       "description": "Update the cluster foundation providers across Terraform roots together",
       "matchManagers": ["terraform"],
       "matchPackageNames": ["bpg/proxmox", "siderolabs/talos"],
       "groupName": "Talos infrastructure"
+    },
+    {
+      "description": "Review Terraform provider majors independently",
+      "matchDatasources": ["terraform-provider"],
+      "matchUpdateTypes": ["major"],
+      "groupName": null,
+      "groupSlug": null
     },
     {
       "description": "Require dashboard approval before opening Terraform provider PRs",
