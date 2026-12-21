@@ -29,6 +29,9 @@ spec:
         - monitoring
         - homepage
         - digarr
+        - executor
+        - hermes-default
+        - iron-proxy
         - hindsight
         - jellystat
         - paperless
