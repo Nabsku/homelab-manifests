@@ -30,6 +30,7 @@ spec:
         - homepage
         - digarr
         - hermes-default
+        - iron-proxy
         - hindsight
         - jellystat
         - paperless
