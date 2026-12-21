@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "84635a860d46a1379f3d22ecca4b56f122703240",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-15T21:01:09Z",
-  "subject": "Merge pull request #575 from Nabsku/fix/burrito-management-egress",
-  "body": "fix(burrito): restrict worker access to UniFi and Proxmox management APIs\n"
+  "drySha": "cd65185a204d21f7f05d0ddbf0396488814beb19",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2026-12-21T13:08:30Z",
+  "subject": "feat(envoy-gateway): isolate inference traffic on a dedicated proxy"
 }
