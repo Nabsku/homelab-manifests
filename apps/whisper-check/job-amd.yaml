@@ -30,7 +30,7 @@ spec:
           resourceClaimTemplateName: amd
       containers:
         - name: probe
-          image: ghcr.io/ggml-org/whisper.cpp:main-vulkan@sha256:42e4f8e71c56040f54ee91b207ea2bdc46289f17a9543604c9a6f35ed3a18c4d
+          image: ghcr.io/crispstrobe/crispasr:main-vulkan@sha256:92be8ca7f271e1aefcc0869f25a55abd72e4ad94807ca98ee40a14a9b72543eb
           command: ["bash", "/probe/benchmark.sh", "amd"]
           env:
             - {name: HOME, value: /tmp}
