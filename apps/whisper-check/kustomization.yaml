@@ -3,8 +3,10 @@ kind: Kustomization
 resources:
   - network-policy.yaml
   - class-intel.yaml
-  - claim-intel.yaml
-  - job-intel.yaml
+  - claim-intel-cml.yaml
+  - job-intel-cml.yaml
+  - claim-intel-adl.yaml
+  - job-intel-adl.yaml
   - class-amd.yaml
   - claim-amd.yaml
   - job-amd.yaml
