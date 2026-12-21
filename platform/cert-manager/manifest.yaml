@@ -14188,7 +14188,7 @@ spec:
             - --cluster-resource-namespace=$(POD_NAMESPACE)
             - --leader-election-namespace=kube-system
             - --acme-http01-solver-image=quay.io/jetstack/cert-manager-acmesolver:v1.22.0@sha256:e2ee200a9dbff9adc03965c64177513412deae42f7a5b838f75567b58c5b9cbb
-            - --feature-gates=ACMEUseARI=true
+            - --feature-gates=ACMEUseARI=true,MLDSAPrivateKeys=true
             - --max-concurrent-challenges=60
           env:
             - name: POD_NAMESPACE
@@ -14335,6 +14335,7 @@ spec:
         - args:
             - --v=2
             - --secure-port=10250
+            - --feature-gates=MLDSAPrivateKeys=true
             - --dynamic-serving-ca-secret-namespace=$(POD_NAMESPACE)
             - --dynamic-serving-ca-secret-name=cert-manager-webhook-ca
             - --dynamic-serving-dns-names=cert-manager-webhook
