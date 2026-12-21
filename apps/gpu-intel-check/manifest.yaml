@@ -143,10 +143,12 @@ metadata:
   name: probe
   namespace: gpu-intel-check
 spec:
+  metadata: {}
   spec:
     devices:
       requests:
         - exactly:
+            allocationMode: ExactCount
             count: 1
             deviceClassName: gpu-intel-check
           name: gpu
