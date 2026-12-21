@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e168676467b9664b5f571282ffea74e84828d49d",
+  "drySha": "5d2e0d43fa3bc22ccf648e2616257942cf0bded6",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-20T13:35:14Z",
-  "subject": "chore(deps): Update ghcr.io/pglayers/pgx-pgvectorscale:18-0.9.1 Docker digest to e421a5f"
+  "date": "2026-12-21T17:36:37Z",
+  "subject": "chore(deps): Update Hindsight to v1.4.0"
 }
