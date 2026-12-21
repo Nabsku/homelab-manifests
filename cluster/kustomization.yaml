@@ -45,6 +45,7 @@ resources:
   - namespaces/system-upgrade.yaml
   - namespaces/tailscale-relay.yaml
   - namespaces/tailscale.yaml
+  - namespaces/topolvm.yaml
   - namespaces/vaapi-device-plugin.yaml
   - namespaces/vaultsmith.yaml
   - namespaces/vector-logs.yaml
@@ -117,6 +118,7 @@ resources:
   - projects/tailscale-config.yaml
   - projects/tailscale-operator.yaml
   - projects/tailscale-peer-relay.yaml
+  - projects/topolvm.yaml
   - projects/trust-manager-config.yaml
   - projects/trust-manager.yaml
   - projects/tuppr-upgrades.yaml
