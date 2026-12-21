@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e338194d4033c1845d1dec4368f04181bc55a78f",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-21T21:07:42Z",
-  "subject": "test(whisper-check): compare five speech models on Vulkan"
+  "drySha": "a701d57abeba8cb1c19515d4d203cad38a945e34",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2026-12-21T21:24:02Z",
+  "subject": "fix(homepage): add the Executor monitor icon"
 }
