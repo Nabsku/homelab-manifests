@@ -2,7 +2,7 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   namespace: whisper-check
-  name: whisper-intel
+  name: whisper-intel-cml
   annotations:
     argocd.argoproj.io/hook: PostSync
     argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
@@ -27,7 +27,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       resourceClaims:
         - name: gpu
-          resourceClaimTemplateName: intel
+          resourceClaimTemplateName: intel-cml
       containers:
         - name: probe
           image: ghcr.io/ggml-org/whisper.cpp:main-vulkan@sha256:42e4f8e71c56040f54ee91b207ea2bdc46289f17a9543604c9a6f35ed3a18c4d
