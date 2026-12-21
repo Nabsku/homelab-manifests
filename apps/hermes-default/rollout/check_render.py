@@ -20,7 +20,7 @@ def changed(*paths: str) -> bool:
 
 
 def check_tools(installer: dict, data: dict) -> None:
-    if not changed("tools/mise.toml", "tools/mise.lock", "cilium-network-policy.yaml"):
+    if not changed("tools-cache.yaml", "tools/mise.toml", "tools/mise.lock", "cilium-network-policy.yaml"):
         return
     with tempfile.TemporaryDirectory() as directory:
         config = Path(directory)
@@ -32,7 +32,11 @@ def check_tools(installer: dict, data: dict) -> None:
             ["docker", "run", "--rm", "--read-only", "--user", "10000:10000", "--cap-drop=ALL",
              "--tmpfs", "/tmp:mode=1777", "--tmpfs", "/tools:exec,mode=1777", "-v", f"{config}:/config:ro",
              "-w", "/config", *env, "--entrypoint", "/bin/sh", installer["image"], "-ec",
-             "mise install --locked && /tools/installs/kubectl/latest/kubectl version --client"],
+             'sh -ec "$1"; /tools/mise/installs/kubectl/latest/kubectl version --client; '
+             # A hit must not invoke mise; a corrupt binary must force a reinstall.
+             'probe="mise() { exit 91; }; $1"; sh -ec "$probe"; '
+             'bin=/tools/mise/installs/kubectl/latest/kubectl; chmod u+w "$bin"; truncate -s 0 "$bin"; '
+             'if sh -ec "$probe"; then exit 1; else test "$?" = 91; fi', "check-tools", installer["args"][0]],
             check=True, timeout=180,
         )
 
@@ -65,10 +69,15 @@ def render(root: Path, *, smoke: bool = False) -> str:
     gateway, = [c for c in containers if c["name"] == "gateway"]
     assert [c["name"] for c in pod["initContainers"]] == ["prepare-tools", "preflight", "iron-client"]
     installer = pod["initContainers"][0]
-    assert installer["command"] == ["mise", "install", "--locked"]
+    assert installer["command"] == ["/bin/sh", "-ec"] and "mise install --locked" in installer["args"][0]
+    assert {"name": "tools", "persistentVolumeClaim": {"claimName": "tools"}} in pod["volumes"]
+    assert any(o["kind"] == "PersistentVolumeClaim" and o["metadata"]["name"] == "tools" for o in objects)
+    binaries = [m for name, m in mounts if name == "gateway" and m["name"] == "tools"]
+    assert len(binaries) == 4 and all(m["readOnly"] and "/tools/" + m["subPath"] in installer["args"][0]
+                                      for m in binaries)
     assert {m["name"] for m in installer["volumeMounts"]} == {"tools", "tools-config", "tools-tmp"}
     assert {"name": "tools", "mountPath": "/usr/local/bin/kubectl", "readOnly": True,
-            "subPath": "installs/kubectl/latest/kubectl"} in gateway["volumeMounts"]
+            "subPath": "mise/installs/kubectl/latest/kubectl"} in gateway["volumeMounts"]
     assert {"name": "runtime", "mountPath": "/mnt"} in preflight["volumeMounts"]
     assert {"name": "runtime", "mountPath": "/run", "subPath": "private"} in gateway["volumeMounts"]
     policy, = [o for o in objects if o["kind"] == "CiliumNetworkPolicy" and o["metadata"]["name"] == "hermes-gateway"]

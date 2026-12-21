@@ -9,6 +9,7 @@ resources:
   - mail-secret.yaml
   - workspace.yaml
   - state.yaml
+  - tools-cache.yaml
   - sandbox.yaml
   - kubernetes/account.yaml
   - kubernetes/role.yaml

@@ -32,7 +32,30 @@ spec:
         - name: prepare-tools
           image: ghcr.io/jdx/mise:2026.12.14-debian@sha256:a323a0b3e5dd11d9ac5c7002277136b5f84eed26718e726b51be2c3409cac8e7
           workingDir: /config
-          command: ["mise", "install", "--locked"]
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              set -- /tools/mise/installs/kubectl/latest/kubectl \
+                /tools/mise/installs/github-mikefarah-yq/latest/yq \
+                /tools/mise/installs/github-pimalaya-himalaya/latest/himalaya \
+                /tools/mise/installs/github-cli-cli/latest/bin/gh
+              checksums=/tools/mise/.complete
+              manifest() {
+                for tool do test -x "$tool" || return 1; done
+                sha256sum mise.toml mise.lock "$@"
+              }
+              if [ -f "$checksums" ] && manifest "$@" > /tmp/current && cmp -s /tmp/current "$checksums"; then
+                echo 'Reusing locked tools'
+                exit 0
+              fi
+
+              # Start clean so a rollback cannot resolve latest to a newer version.
+              rm -rf /tools/mise
+              sha256sum mise.toml mise.lock > /tmp/inputs
+              mise install --locked
+              manifest "$@" > "$checksums.tmp"
+              sha256sum --status -c /tmp/inputs
+              mv "$checksums.tmp" "$checksums"
           env:
             - name: HOME
               value: /tmp
@@ -41,7 +64,7 @@ spec:
             - name: MISE_TRUSTED_CONFIG_PATHS
               value: /config
             - name: MISE_DATA_DIR
-              value: /tools
+              value: /tools/mise
             - name: MISE_CACHE_DIR
               value: /tmp/cache
             - name: MISE_STATE_DIR
@@ -246,7 +269,7 @@ spec:
           volumeMounts:
             - name: tools
               mountPath: /usr/local/bin/kubectl
-              subPath: installs/kubectl/latest/kubectl
+              subPath: mise/installs/kubectl/latest/kubectl
               readOnly: true
             - name: apiserver-identity
               mountPath: /var/run/secrets/kubernetes.io/serviceaccount
@@ -270,15 +293,15 @@ spec:
               readOnly: true
             - name: tools
               mountPath: /usr/local/bin/yq
-              subPath: installs/github-mikefarah-yq/latest/yq
+              subPath: mise/installs/github-mikefarah-yq/latest/yq
               readOnly: true
             - name: tools
               mountPath: /usr/local/bin/himalaya
-              subPath: installs/github-pimalaya-himalaya/latest/himalaya
+              subPath: mise/installs/github-pimalaya-himalaya/latest/himalaya
               readOnly: true
             - name: tools
               mountPath: /usr/local/libexec/gh
-              subPath: installs/github-cli-cli/latest/bin/gh
+              subPath: mise/installs/github-cli-cli/latest/bin/gh
               readOnly: true
             - name: stage2
               mountPath: /opt/hermes/docker/stage2-hook.sh
@@ -362,7 +385,8 @@ spec:
         - name: tools-tmp
           emptyDir: {}
         - name: tools
-          emptyDir: {}
+          persistentVolumeClaim:
+            claimName: tools
         - name: stage2
           emptyDir: {}
         - name: runtime
