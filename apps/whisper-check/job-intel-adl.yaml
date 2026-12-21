@@ -41,7 +41,7 @@ spec:
           resources:
             claims:
               - name: gpu
-            requests: {cpu: 500m, memory: 1Gi, ephemeral-storage: 1Gi}
+            requests: {cpu: 100m, memory: 1Gi, ephemeral-storage: 1Gi}
             limits: {cpu: "2", memory: 4Gi, ephemeral-storage: 3Gi}
           volumeMounts:
             - {name: probe, mountPath: /probe, readOnly: true}
