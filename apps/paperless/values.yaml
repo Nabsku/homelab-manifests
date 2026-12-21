@@ -87,7 +87,7 @@ controllers:
         args: [redis-server, --bind, 127.0.0.1, --appendonly, "yes"]
         resources:
           requests:
-            cpu: 5m
+            cpu: 15m
             memory: 288Mi
         securityContext:
           allowPrivilegeEscalation: false
