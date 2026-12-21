@@ -315,7 +315,30 @@ data:
             - name: prepare-tools
               image: ghcr.io/jdx/mise:2026.12.14-debian@sha256:a323a0b3e5dd11d9ac5c7002277136b5f84eed26718e726b51be2c3409cac8e7
               workingDir: /config
-              command: ["mise", "install", "--locked"]
+              command: ["/bin/sh", "-ec"]
+              args:
+                - |
+                  set -- /tools/mise/installs/kubectl/latest/kubectl \
+                    /tools/mise/installs/github-mikefarah-yq/latest/yq \
+                    /tools/mise/installs/github-pimalaya-himalaya/latest/himalaya \
+                    /tools/mise/installs/github-cli-cli/latest/bin/gh
+                  checksums=/tools/mise/.complete
+                  manifest() {
+                    for tool do test -x "$tool" || return 1; done
+                    sha256sum mise.toml mise.lock "$@"
+                  }
+                  if [ -f "$checksums" ] && manifest "$@" > /tmp/current && cmp -s /tmp/current "$checksums"; then
+                    echo 'Reusing locked tools'
+                    exit 0
+                  fi
+
+                  # Start clean so a rollback cannot resolve latest to a newer version.
+                  rm -rf /tools/mise
+                  sha256sum mise.toml mise.lock > /tmp/inputs
+                  mise install --locked
+                  manifest "$@" > "$checksums.tmp"
+                  sha256sum --status -c /tmp/inputs
+                  mv "$checksums.tmp" "$checksums"
               env:
                 - name: HOME
                   value: /tmp
@@ -324,7 +347,7 @@ data:
                 - name: MISE_TRUSTED_CONFIG_PATHS
                   value: /config
                 - name: MISE_DATA_DIR
-                  value: /tools
+                  value: /tools/mise
                 - name: MISE_CACHE_DIR
                   value: /tmp/cache
                 - name: MISE_STATE_DIR
@@ -529,7 +552,7 @@ data:
               volumeMounts:
                 - name: tools
                   mountPath: /usr/local/bin/kubectl
-                  subPath: installs/kubectl/latest/kubectl
+                  subPath: mise/installs/kubectl/latest/kubectl
                   readOnly: true
                 - name: apiserver-identity
                   mountPath: /var/run/secrets/kubernetes.io/serviceaccount
@@ -553,15 +576,15 @@ data:
                   readOnly: true
                 - name: tools
                   mountPath: /usr/local/bin/yq
-                  subPath: installs/github-mikefarah-yq/latest/yq
+                  subPath: mise/installs/github-mikefarah-yq/latest/yq
                   readOnly: true
                 - name: tools
                   mountPath: /usr/local/bin/himalaya
-                  subPath: installs/github-pimalaya-himalaya/latest/himalaya
+                  subPath: mise/installs/github-pimalaya-himalaya/latest/himalaya
                   readOnly: true
                 - name: tools
                   mountPath: /usr/local/libexec/gh
-                  subPath: installs/github-cli-cli/latest/bin/gh
+                  subPath: mise/installs/github-cli-cli/latest/bin/gh
                   readOnly: true
                 - name: stage2
                   mountPath: /opt/hermes/docker/stage2-hook.sh
@@ -645,7 +668,8 @@ data:
             - name: tools-tmp
               emptyDir: {}
             - name: tools
-              emptyDir: {}
+              persistentVolumeClaim:
+                claimName: tools
             - name: stage2
               emptyDir: {}
             - name: runtime
@@ -729,7 +753,7 @@ kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-c78h8t8242
+  name: hermes-revision-tg8g2d56th
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -1062,6 +1086,19 @@ spec:
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
+  name: tools
+  namespace: hermes-default
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: longhorn-v2
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
   annotations:
     argocd.argoproj.io/sync-options: Prune=false,Delete=false
   name: workspace
@@ -1094,7 +1131,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-c78h8t8242
+              value: hermes-revision-tg8g2d56th
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -1178,7 +1215,7 @@ spec:
             - mountPath: /usr/local/bin/kubectl
               name: tools
               readOnly: true
-              subPath: installs/kubectl/latest/kubectl
+              subPath: mise/installs/kubectl/latest/kubectl
             - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
               name: apiserver-identity
               readOnly: true
@@ -1202,15 +1239,15 @@ spec:
             - mountPath: /usr/local/bin/yq
               name: tools
               readOnly: true
-              subPath: installs/github-mikefarah-yq/latest/yq
+              subPath: mise/installs/github-mikefarah-yq/latest/yq
             - mountPath: /usr/local/bin/himalaya
               name: tools
               readOnly: true
-              subPath: installs/github-pimalaya-himalaya/latest/himalaya
+              subPath: mise/installs/github-pimalaya-himalaya/latest/himalaya
             - mountPath: /usr/local/libexec/gh
               name: tools
               readOnly: true
-              subPath: installs/github-cli-cli/latest/bin/gh
+              subPath: mise/installs/github-cli-cli/latest/bin/gh
             - mountPath: /opt/hermes/docker/stage2-hook.sh
               name: stage2
               readOnly: true
@@ -1240,10 +1277,32 @@ spec:
             value: "1"
       enableServiceLinks: false
       initContainers:
-        - command:
-            - mise
-            - install
-            - --locked
+        - args:
+            - |
+              set -- /tools/mise/installs/kubectl/latest/kubectl \
+                /tools/mise/installs/github-mikefarah-yq/latest/yq \
+                /tools/mise/installs/github-pimalaya-himalaya/latest/himalaya \
+                /tools/mise/installs/github-cli-cli/latest/bin/gh
+              checksums=/tools/mise/.complete
+              manifest() {
+                for tool do test -x "$tool" || return 1; done
+                sha256sum mise.toml mise.lock "$@"
+              }
+              if [ -f "$checksums" ] && manifest "$@" > /tmp/current && cmp -s /tmp/current "$checksums"; then
+                echo 'Reusing locked tools'
+                exit 0
+              fi
+
+              # Start clean so a rollback cannot resolve latest to a newer version.
+              rm -rf /tools/mise
+              sha256sum mise.toml mise.lock > /tmp/inputs
+              mise install --locked
+              manifest "$@" > "$checksums.tmp"
+              sha256sum --status -c /tmp/inputs
+              mv "$checksums.tmp" "$checksums"
+          command:
+            - /bin/sh
+            - -ec
           env:
             - name: HOME
               value: /tmp
@@ -1252,7 +1311,7 @@ spec:
             - name: MISE_TRUSTED_CONFIG_PATHS
               value: /config
             - name: MISE_DATA_DIR
-              value: /tools
+              value: /tools/mise
             - name: MISE_CACHE_DIR
               value: /tmp/cache
             - name: MISE_STATE_DIR
@@ -1453,8 +1512,9 @@ spec:
           name: tools-config
         - emptyDir: {}
           name: tools-tmp
-        - emptyDir: {}
-          name: tools
+        - name: tools
+          persistentVolumeClaim:
+            claimName: tools
         - emptyDir: {}
           name: stage2
         - emptyDir: {}
@@ -1491,7 +1551,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-c78h8t8242
+              value: hermes-revision-tg8g2d56th
           image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
           name: rollout
           resources:
