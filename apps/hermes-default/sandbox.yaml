@@ -29,30 +29,6 @@ spec:
           type: RuntimeDefault
       terminationGracePeriodSeconds: 60
       initContainers:
-        - name: prepare-run
-          image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
-          command: ["/bin/sh", "-ec"]
-          args:
-            - |
-              # s6 needs an owned /run. Clear the setgid bit inherited from fsGroup.
-              umask 077
-              mkdir -p /mnt/private
-              chmod 00700 /mnt/private
-              test "$(stat -c '%u:%g:%a' /mnt/private)" = '10000:10000:700'
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
-          resources:
-            requests:
-              cpu: "1"
-              memory: 2Gi
-            limits:
-              memory: 8Gi
-          volumeMounts:
-            - name: runtime
-              mountPath: /mnt
         - name: prepare-tools
           image: ghcr.io/jdx/mise:2026.12.14-debian@sha256:a323a0b3e5dd11d9ac5c7002277136b5f84eed26718e726b51be2c3409cac8e7
           workingDir: /config
@@ -89,27 +65,19 @@ spec:
               readOnly: true
             - name: tools-tmp
               mountPath: /tmp
-        - name: prepare-kubectl
-          image: docker.io/alpine/kubectl:1.38.0@sha256:e76e68c8b9f3423f08ac5b601bccf1b15c7e1cc9e02bab147ac3fb064d7f4569
-          command: ["/bin/cp", "/usr/local/bin/kubectl", "/out/kubectl"]
-          securityContext:
-            allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: true
-            capabilities:
-              drop: ["ALL"]
-          resources:
-            requests:
-              cpu: 10m
-              memory: 32Mi
-          volumeMounts:
-            - name: kubectl
-              mountPath: /out
         - name: preflight
           image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
           workingDir: /opt/hermes
           command: ["/bin/sh", "-ec"]
           args:
             - |
+              # Keep the private s6 runtime umask local to this step.
+              (
+                umask 077
+                mkdir -p /mnt/private
+                chmod 00700 /mnt/private
+                test "$(stat -c '%u:%g:%a' /mnt/private)" = '10000:10000:700'
+              )
               # Never bootstrap an empty profile over an unprepared or partial restore.
               test "$(stat -c '%u:%g:%a' /opt/data)" = '10000:10000:700' || {
                 echo 'Expected state/hermes-home owned by 10000:10000 with mode 0700; check the offline restore' >&2
@@ -159,6 +127,8 @@ spec:
             limits:
               memory: 8Gi
           volumeMounts:
+            - name: runtime
+              mountPath: /mnt
             - name: state
               mountPath: /opt/data
               subPath: hermes-home
@@ -274,9 +244,9 @@ spec:
             limits:
               memory: 8Gi
           volumeMounts:
-            - name: kubectl
+            - name: tools
               mountPath: /usr/local/bin/kubectl
-              subPath: kubectl
+              subPath: installs/kubectl/latest/kubectl
               readOnly: true
             - name: apiserver-identity
               mountPath: /var/run/secrets/kubernetes.io/serviceaccount
@@ -333,8 +303,6 @@ spec:
             - name: tmp
               mountPath: /tmp
       volumes:
-        - name: kubectl
-          emptyDir: {}
         - name: apiserver-identity
           projected:
             defaultMode: 288

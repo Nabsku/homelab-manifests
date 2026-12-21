@@ -10,13 +10,35 @@ from pathlib import Path
 from rollout import revision
 
 
-def check_image(image: str, script: str) -> None:
-    # Only pull the large image for PRs that can change the hook or its inputs.
+def changed(*paths: str) -> bool:
     base = os.environ.get("BASE")
     if not base or base == "HEAD":
+        return False
+    inputs = ("sandbox.yaml", "rollout/check_render.py", "kustomization.yaml", *paths)
+    files = ["apps/hermes-default/" + p for p in inputs]
+    return bool(subprocess.check_output(["git", "diff", "--name-only", base, "--", *files]))
+
+
+def check_tools(installer: dict, data: dict) -> None:
+    if not changed("tools/mise.toml", "tools/mise.lock", "cilium-network-policy.yaml"):
         return
-    paths = ["apps/hermes-default/" + p for p in ("sandbox.yaml", "tools/stage2.py", "rollout/check_render.py", "rollout/check_poll.py", "kustomization.yaml")]
-    if not subprocess.check_output(["git", "diff", "--name-only", base, "--", *paths]):
+    with tempfile.TemporaryDirectory() as directory:
+        config = Path(directory)
+        config.chmod(0o755)
+        for name in ("mise.toml", "mise.lock"):
+            (config / name).write_text(data[name])
+        env = [arg for var in installer["env"] for arg in ("--env", f"{var['name']}={var['value']}")]
+        subprocess.run(
+            ["docker", "run", "--rm", "--read-only", "--user", "10000:10000", "--cap-drop=ALL",
+             "--tmpfs", "/tmp:mode=1777", "--tmpfs", "/tools:exec,mode=1777", "-v", f"{config}:/config:ro",
+             "-w", "/config", *env, "--entrypoint", "/bin/sh", installer["image"], "-ec",
+             "mise install --locked && /tools/installs/kubectl/latest/kubectl version --client"],
+            check=True, timeout=180,
+        )
+
+
+def check_image(image: str, script: str) -> None:
+    if not changed("tools/stage2.py", "rollout/check_poll.py"):
         return
     print(f"Checking Hermes stage2 compatibility: {image}", flush=True)
     subprocess.run(
@@ -41,6 +63,22 @@ def render(root: Path, *, smoke: bool = False) -> str:
     assert [name for name, m in mounts if m["name"] == "apiserver-identity"] == ["gateway"]
     preflight, = [c for c in containers if c["name"] == "preflight"]
     gateway, = [c for c in containers if c["name"] == "gateway"]
+    assert [c["name"] for c in pod["initContainers"]] == ["prepare-tools", "preflight", "iron-client"]
+    installer = pod["initContainers"][0]
+    assert installer["command"] == ["mise", "install", "--locked"]
+    assert {m["name"] for m in installer["volumeMounts"]} == {"tools", "tools-config", "tools-tmp"}
+    assert {"name": "tools", "mountPath": "/usr/local/bin/kubectl", "readOnly": True,
+            "subPath": "installs/kubectl/latest/kubectl"} in gateway["volumeMounts"]
+    assert {"name": "runtime", "mountPath": "/mnt"} in preflight["volumeMounts"]
+    assert {"name": "runtime", "mountPath": "/run", "subPath": "private"} in gateway["volumeMounts"]
+    policy, = [o for o in objects if o["kind"] == "CiliumNetworkPolicy" and o["metadata"]["name"] == "hermes-gateway"]
+    rules = policy["spec"]["egress"]
+    hosts = {"dl.k8s.io", "cdn.dl.k8s.io"}
+    assert hosts <= {d.get("matchName") for rule in rules for port in rule.get("toPorts", [])
+                     for d in port.get("rules", {}).get("dns", [])}
+    assert any(hosts <= {d.get("matchName") for d in rule.get("toFQDNs", [])}
+               and hosts <= set(port.get("serverNames", [])) and {"port": "443", "protocol": "TCP"} in port["ports"]
+               for rule in rules for port in rule.get("toPorts", []))
     assert preflight["image"] == gateway["image"]
     assert pod["securityContext"]["runAsUser"] == 10000
     assert {"name": "stage2", "emptyDir": {}} in pod["volumes"]
@@ -59,6 +97,7 @@ def render(root: Path, *, smoke: bool = False) -> str:
     script = tools["data"]["stage2.py"]
     assert script == (root / "tools/stage2.py").read_text()
     if smoke:
+        check_tools(installer, tools["data"])
         check_image(gateway["image"], script)
     bindings = [obj for obj in objects if obj["kind"] == "ClusterRoleBinding"]
     assert sorted(b["roleRef"]["name"] for b in bindings) == [observer, "view"]

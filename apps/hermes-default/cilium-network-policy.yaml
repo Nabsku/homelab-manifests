@@ -31,6 +31,8 @@ spec:
               - matchName: codeload.github.com
               - matchName: release-assets.githubusercontent.com
               - matchName: ghcr.io
+              - matchName: dl.k8s.io
+              - matchName: cdn.dl.k8s.io
               - matchName: pkg-containers.githubusercontent.com
               - matchName: pypi.org
               - matchName: files.pythonhosted.org
@@ -60,6 +62,8 @@ spec:
         - matchName: codeload.github.com
         - matchName: release-assets.githubusercontent.com
         - matchName: ghcr.io
+        - matchName: dl.k8s.io
+        - matchName: cdn.dl.k8s.io
         - matchName: pkg-containers.githubusercontent.com
         - matchName: pypi.org
         - matchName: files.pythonhosted.org
@@ -81,6 +85,8 @@ spec:
             - codeload.github.com
             - release-assets.githubusercontent.com
             - ghcr.io
+            - dl.k8s.io
+            - cdn.dl.k8s.io
             - pkg-containers.githubusercontent.com
             - pypi.org
             - files.pythonhosted.org
