@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "932fd7d20f6b7ae68f4111ef32f673dec793151d",
+  "drySha": "4751df19850124f9de5152406f634ccfa1eb716e",
   "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2026-12-21T14:45:55Z",
-  "subject": "feat(hermes-default): allow GitHub Container Registry egress"
+  "date": "2026-12-21T15:54:08Z",
+  "subject": "feat(hermes-default): add checksum-pinned yq to the gateway"
 }
