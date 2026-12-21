@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "13a9fbed73e4c57987ffa885de3649ac6a788a12",
+  "drySha": "e168676467b9664b5f571282ffea74e84828d49d",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-18T20:20:37Z",
-  "subject": "chore(deps): Update Helm release cert-manager to v1.22.0"
+  "date": "2026-12-20T13:35:14Z",
+  "subject": "chore(deps): Update ghcr.io/pglayers/pgx-pgvectorscale:18-0.9.1 Docker digest to e421a5f"
 }
