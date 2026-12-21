@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "6c611563bc7aad1d966db07f8250ca40e24ed614",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T11:08:47Z",
-  "subject": "feat(hermes-default): allow PyPI and GitHub release downloads"
+  "drySha": "13a9fbed73e4c57987ffa885de3649ac6a788a12",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-18T20:20:37Z",
+  "subject": "chore(deps): Update Helm release cert-manager to v1.22.0"
 }
