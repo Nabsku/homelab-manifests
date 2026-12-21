@@ -1,0 +1,52 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  namespace: gpu-amd-check
+  name: gpu-amd-check
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 900
+  ttlSecondsAfterFinished: 1800
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+      resourceClaims:
+        - name: gpu
+          resourceClaimTemplateName: probe
+      containers:
+        - name: probe
+          image: docker.io/rocm/pytorch:rocm10.2.0_ubuntu24.04_py3.12_pytorch_release_2.13.0@sha256:642b42c05e341cacbc118232407fbc3f7455f56e0e5d6954344d09912aef5470
+          command: ["python3", "-Bu", "/probe/probe.py"]
+          env:
+            - {name: HOME, value: /tmp}
+            - {name: OMP_NUM_THREADS, value: "1"}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            claims:
+              - name: gpu
+            requests: {cpu: 250m, memory: 1Gi}
+            limits: {cpu: "1", memory: 3Gi}
+          volumeMounts:
+            - {name: probe, mountPath: /probe, readOnly: true}
+            - {name: scratch, mountPath: /tmp}
+      volumes:
+        - name: probe
+          configMap:
+            name: probe
+        - name: scratch
+          emptyDir:
+            sizeLimit: 512Mi
