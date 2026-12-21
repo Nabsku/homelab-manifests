@@ -1,0 +1,103 @@
+global:
+  nameOverride: executor
+  fullnameOverride: executor
+  createDefaultServiceAccount: false
+controllers:
+  main:
+    type: deployment
+    replicas: 1
+    strategy: Recreate
+    pod:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 90
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+    containers:
+      executor:
+        image:
+          repository: ghcr.io/usefulsoftwareco/executor-selfhost
+          tag: 2.0.0-beta.97@sha256:add127d7edc935a350d205c0dacec003b5243afc798a3c800b3ef4c3ecee8dcf
+        env:
+          # First-run setup grants ownership to the first successful caller.
+          BETTER_AUTH_URL: http://localhost:4400
+          SSO_DISCOVERY_URL: https://zitadel.apps.homeops.wahner.dev/.well-known/openid-configuration
+          SSO_ALLOWED_DOMAINS: wahner.dev
+          SSO_CLIENT_ID:
+            valueFrom:
+              secretKeyRef:
+                name: executor-oidc
+                key: SSO_CLIENT_ID
+          SSO_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: executor-oidc
+                key: SSO_CLIENT_SECRET
+        ports:
+          - name: http
+            containerPort: 4400
+        probes:
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /health
+                port: http
+              periodSeconds: 10
+              timeoutSeconds: 10
+              failureThreshold: 36
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /health
+                port: http
+              periodSeconds: 30
+              timeoutSeconds: 30
+        resources:
+          requests:
+            cpu: 100m
+            memory: 512Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - ALL
+service:
+  main:
+    controller: main
+    type: ClusterIP
+    ports:
+      http:
+        port: 4400
+        targetPort: http
+persistence:
+  data:
+    type: persistentVolumeClaim
+    existingClaim: executor-data
+    globalMounts:
+      - path: /app/data
+  motel:
+    type: emptyDir
+    globalMounts:
+      - path: /app/motel-data
+  tmp:
+    type: emptyDir
+    globalMounts:
+      - path: /tmp
+  home:
+    type: emptyDir
+    globalMounts:
+      - path: /home/executor

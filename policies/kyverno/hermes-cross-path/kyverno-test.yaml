@@ -4,6 +4,7 @@ metadata:
   name: hermes-cross-path
 policies:
   - ../../../platform/kyverno-policies/hermes-external-secrets.yaml
+  - ../../../platform/kyverno-policies/executor-external-secrets.yaml
 resources:
   - external-secret.yaml
   - runtime.yaml
@@ -12,7 +13,13 @@ resources:
   - mail.yaml
   - iron-cross.yaml
   - iron-wrong-key.yaml
+  - ../executor-cross-path.yaml
 results:
+  - policy: executor-external-secrets
+    isValidatingPolicy: true
+    kind: ExternalSecret
+    resources: [executor-oidc]
+    result: fail
   - policy: hermes-external-secrets
     isValidatingPolicy: true
     kind: ExternalSecret

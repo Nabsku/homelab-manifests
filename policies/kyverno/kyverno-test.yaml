@@ -5,6 +5,7 @@ metadata:
 policies:
   - ../../platform/kyverno-policies/application-source.yaml
   - ../../platform/kyverno-policies/container-requests.yaml
+  - ../../platform/kyverno-policies/executor-external-secrets.yaml
   - ../../platform/kyverno-policies/hermes-external-secrets.yaml
   - ../../platform/kyverno-policies/protect-hermes-keys.yaml
   - ../../platform/kyverno-policies/httproute-gateways.yaml
@@ -24,8 +25,20 @@ resources:
   - ../../apps/iron-proxy/credentials.yaml
   - iron-foreign.yaml
   - ../../apps/hindsight/external-secret.yaml
+  - ../../apps/executor/external-secret.yaml
+  - executor-foreign.yaml
   - ../../platform/chaski/httproute.yaml
 results:
+  - policy: executor-external-secrets
+    isValidatingPolicy: true
+    kind: ExternalSecret
+    resources: [executor-oidc]
+    result: pass
+  - policy: protect-hermes-keys
+    isValidatingPolicy: true
+    kind: ExternalSecret
+    resources: [executor-oidc]
+    result: pass
   - policy: application-source
     isValidatingPolicy: true
     kind: Application
@@ -114,7 +127,7 @@ results:
   - policy: protect-hermes-keys
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [cross-namespace, iron-foreign]
+    resources: [cross-namespace, iron-foreign, executor-foreign]
     result: fail
   - policy: protect-hermes-keys
     isValidatingPolicy: true
