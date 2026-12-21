@@ -28,7 +28,7 @@ spec:
     - group: external-secrets.io
       kind: ExternalSecret
     - group: monitoring.coreos.com
-      kind: PodMonitor
+      kind: ServiceMonitor
     - group: monitoring.coreos.com
       kind: PrometheusRule
     - group: policy
