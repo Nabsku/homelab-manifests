@@ -27,7 +27,7 @@ metadata:
     app.kubernetes.io/instance: kubiosity-ci-store
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: seaweedfs
-    helm.sh/chart: seaweedfs-4.57.0
+    helm.sh/chart: seaweedfs-4.58.0
   name: kubiosity-ci-store
   namespace: kubiosity-ci-store
 ---
@@ -85,7 +85,7 @@ metadata:
     app.kubernetes.io/instance: kubiosity-ci-store
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: seaweedfs
-    helm.sh/chart: seaweedfs-4.57.0
+    helm.sh/chart: seaweedfs-4.58.0
   name: kubiosity-ci-store-seaweedfs-master-config
   namespace: kubiosity-ci-store
 ---
@@ -113,7 +113,7 @@ metadata:
     app.kubernetes.io/instance: kubiosity-ci-store
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: seaweedfs
-    helm.sh/chart: seaweedfs-4.57.0
+    helm.sh/chart: seaweedfs-4.58.0
   name: kubiosity-ci-store-seaweedfs-all-in-one
   namespace: kubiosity-ci-store
 spec:
@@ -179,7 +179,7 @@ metadata:
     app.kubernetes.io/instance: kubiosity-ci-store
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: seaweedfs
-    helm.sh/chart: seaweedfs-4.57.0
+    helm.sh/chart: seaweedfs-4.58.0
   name: kubiosity-ci-store-seaweedfs-all-in-one
   namespace: kubiosity-ci-store
 spec:
@@ -194,13 +194,13 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/master-config: 1725478dffff93de0db727d1b7a507b35e8f03736ac34146853de269d8b50d7c
+        checksum/master-config: e5796a5a3296b04de6db3dff11a321898e4de8e31d6ee5c8b9ad747d53dcf276
         checksum/s3config: 44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a
       labels:
         app.kubernetes.io/component: seaweedfs-all-in-one
         app.kubernetes.io/instance: kubiosity-ci-store
         app.kubernetes.io/name: seaweedfs
-        helm.sh/chart: seaweedfs-4.57.0
+        helm.sh/chart: seaweedfs-4.58.0
     spec:
       containers:
         - command:
@@ -254,7 +254,7 @@ spec:
               value: kubiosity-ci-store-seaweedfs-all-in-one.kubiosity-ci-store:9333
             - name: WEED_CLUSTER_SW_FILER
               value: kubiosity-ci-store-seaweedfs-all-in-one.kubiosity-ci-store:8888
-          image: docker.io/chrislusf/seaweedfs:4.57@sha256:565d076faa982b4bf170651ca9431c9d5a55340b557a195c36bb8f0540027580
+          image: docker.io/chrislusf/seaweedfs:4.58@sha256:58259df0b7271a0143c8e98f0faf0326a6049d8791cb26bb93457d13fab8c485
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 5
@@ -328,7 +328,7 @@ spec:
             - -lance.port=0
           command:
             - /usr/bin/weed
-          image: docker.io/chrislusf/seaweedfs:4.57@sha256:565d076faa982b4bf170651ca9431c9d5a55340b557a195c36bb8f0540027580
+          image: docker.io/chrislusf/seaweedfs:4.58@sha256:58259df0b7271a0143c8e98f0faf0326a6049d8791cb26bb93457d13fab8c485
           name: lifecycle-admin
           resources:
             limits:
@@ -357,7 +357,7 @@ spec:
             - -metricsIp=127.0.0.1
           command:
             - /usr/bin/weed
-          image: docker.io/chrislusf/seaweedfs:4.57@sha256:565d076faa982b4bf170651ca9431c9d5a55340b557a195c36bb8f0540027580
+          image: docker.io/chrislusf/seaweedfs:4.58@sha256:58259df0b7271a0143c8e98f0faf0326a6049d8791cb26bb93457d13fab8c485
           name: lifecycle-worker
           resources:
             limits:
@@ -450,7 +450,7 @@ spec:
               value: ""
             - name: HOME
               value: /tmp
-          image: docker.io/amazon/aws-cli:2.44.0@sha256:7a48a38c9de3443ebd717f4ff90dcc8cad699a0f40c047e7929fbc6dd83d8e9e
+          image: docker.io/amazon/aws-cli:2.44.3@sha256:4e4689ee4dfcff48683243316e1855a92f5aa157a94007a5e4105e339c5c0b90
           name: bootstrap
           resources:
             limits:
