@@ -64,6 +64,10 @@ prometheus:
     replicas: 1
     retention: 15d
     retentionSize: 40GB
+    query:
+      maxConcurrency: 8
+      maxSamples: 20000000
+      timeout: 60s
     walCompression: true
     resources:
       requests:
