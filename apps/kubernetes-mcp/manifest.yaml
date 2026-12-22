@@ -1,0 +1,274 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: pilot
+  namespace: kubernetes-mcp
+spec:
+  hard:
+    pods: "4"
+---
+apiVersion: v1
+automountServiceAccountToken: true
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/instance: kubernetes-mcp
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kubernetes-mcp-server
+    app.kubernetes.io/version: 0.2.0
+    helm.sh/chart: kubernetes-mcp-server-0.2.0
+  name: kubernetes-mcp
+  namespace: kubernetes-mcp
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: scale-probe
+  namespace: kubernetes-mcp
+rules:
+  - apiGroups:
+      - apps
+    resourceNames:
+      - scale-probe
+    resources:
+      - deployments/scale
+    verbs:
+      - get
+      - update
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: scale-probe
+  namespace: kubernetes-mcp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: scale-probe
+subjects:
+  - kind: ServiceAccount
+    name: kubernetes-mcp
+    namespace: kubernetes-mcp
+---
+apiVersion: v1
+data:
+  config.toml: |
+    cluster_provider_strategy = "in-cluster"
+    confirmation_fallback = "deny"
+    enabled_tools = ["resources_scale"]
+    port = "8080"
+    toolsets = ["core"]
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/instance: kubernetes-mcp
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kubernetes-mcp-server
+    app.kubernetes.io/version: 0.2.0
+    helm.sh/chart: kubernetes-mcp-server-0.2.0
+  name: kubernetes-mcp
+  namespace: kubernetes-mcp
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: kubernetes-mcp
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kubernetes-mcp-server
+    app.kubernetes.io/version: 0.2.0
+    helm.sh/chart: kubernetes-mcp-server-0.2.0
+  name: kubernetes-mcp
+  namespace: kubernetes-mcp
+spec:
+  ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/instance: kubernetes-mcp
+    app.kubernetes.io/name: kubernetes-mcp-server
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: kubernetes-mcp
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kubernetes-mcp-server
+    app.kubernetes.io/version: 0.2.0
+    helm.sh/chart: kubernetes-mcp-server-0.2.0
+  name: kubernetes-mcp
+  namespace: kubernetes-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kubernetes-mcp
+      app.kubernetes.io/name: kubernetes-mcp-server
+  template:
+    metadata:
+      annotations:
+        checksum/config: 19e399441ef3ff1ec678a03b85f6b98afea51d353867fe587cbad30f2148fffc
+      labels:
+        app.kubernetes.io/instance: kubernetes-mcp
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: kubernetes-mcp-server
+        app.kubernetes.io/version: 0.2.0
+        helm.sh/chart: kubernetes-mcp-server-0.2.0
+    spec:
+      automountServiceAccountToken: true
+      containers:
+        - args:
+            - --config
+            - /etc/kubernetes-mcp-server/config.toml
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          image: ghcr.io/containers/kubernetes-mcp-server:v0.2.0@sha256:2435ffc744a763df4df29369b222ff4dac98a23ac10493ecf464b7ececd483e0
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          name: kubernetes-mcp-server
+          ports:
+            - containerPort: 8080
+              name: http
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            limits:
+              cpu: 100m
+              memory: 256Mi
+            requests:
+              cpu: 10m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          volumeMounts:
+            - mountPath: /tmp
+              name: tmp
+            - mountPath: /etc/kubernetes-mcp-server
+              name: config
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: kubernetes-mcp
+      volumes:
+        - emptyDir: {}
+          name: tmp
+        - configMap:
+            name: kubernetes-mcp
+          name: config
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: scale-probe
+  namespace: kubernetes-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: scale-probe
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: scale-probe
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - sleep
+            - infinity
+          image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
+          name: probe
+          resources:
+            limits:
+              memory: 32Mi
+            requests:
+              cpu: 5m
+              memory: 16Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+      enableServiceLinks: false
+      securityContext:
+        runAsGroup: 65532
+        runAsNonRoot: true
+        runAsUser: 65532
+        seccompProfile:
+          type: RuntimeDefault
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: kubernetes-mcp
+  namespace: kubernetes-mcp
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: kubernetes.default.svc.cluster.local
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      k8s:io.cilium.k8s.policy.serviceaccount: kubernetes-mcp
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: executor
+            app.kubernetes.io/name: executor
+            k8s:io.kubernetes.pod.namespace: executor
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: default-deny
+  namespace: kubernetes-mcp
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
