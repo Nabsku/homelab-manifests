@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "b24722c928ce4d45c1c4267f057c5d2b3ee1723f",
+  "drySha": "3558a169abda705d3826393c43e0eee1c016fb27",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T15:33:22Z",
-  "subject": "Merge pull request #1187 from Nabsku/renovate/hindsight"
+  "date": "2026-12-22T14:16:26Z",
+  "subject": "Merge pull request #1189 from Nabsku/feat/grafana-no-direct-alertmanager"
 }
