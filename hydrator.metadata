@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "a9a85b1dd5ded8b5d96ee2fdd410805068571174",
+  "drySha": "9a5cf09db3f98fef3e48383aeebc5799ad34709b",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-21T22:10:57Z",
-  "subject": "Merge pull request #1046 from Nabsku/renovate/ghcr.io-jdx-mise-2026.x"
+  "date": "2026-12-22T07:42:38Z",
+  "subject": "Merge pull request #1101 from Nabsku/feat/hermes-huggingface"
 }
