@@ -151,6 +151,14 @@ def render(root: Path, *, smoke: bool = False) -> str:
     assert "/opt/hermes/.venv/bin/python -I /config/stage2.py /stage2" in preflight["args"][0]
     assert {"name": "tools-config", "configMap": {"name": "hermes-tools"}} in pod["volumes"]
     tools, = [obj for obj in objects if obj["kind"] == "ConfigMap" and obj["metadata"]["name"] == "hermes-tools"]
+    assert tools["data"]["monitor"] == (root / "tools/monitor").read_text()
+    cli, = [v for v in pod["volumes"] if v["name"] == "github-tools"]
+    assert cli["configMap"]["name"] == "hermes-tools"
+    assert {"key": "monitor", "path": "monitor", "mode": 365} in cli["configMap"]["items"]
+    assert [(name, m) for name, m in mounts if m.get("subPath") == "monitor"] == [
+        ("gateway", {"name": "github-tools", "mountPath": "/usr/local/bin/monitor",
+                     "subPath": "monitor", "readOnly": True}),
+    ]
     script = tools["data"]["stage2.py"]
     assert script == (root / "tools/stage2.py").read_text()
     managed, = [v for v in pod["volumes"] if v["name"] == "managed-config"]

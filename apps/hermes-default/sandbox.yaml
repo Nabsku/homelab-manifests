@@ -291,6 +291,10 @@ spec:
               mountPath: /var/run/secrets/kubernetes.io/serviceaccount
               readOnly: true
             - name: github-tools
+              mountPath: /usr/local/bin/monitor
+              subPath: monitor
+              readOnly: true
+            - name: github-tools
               mountPath: /usr/local/bin/gh
               subPath: gh
               readOnly: true
@@ -394,6 +398,9 @@ spec:
             items:
               - key: gh
                 path: gh
+                mode: 365
+              - key: monitor
+                path: monitor
                 mode: 365
               - key: gitconfig
                 path: gitconfig
