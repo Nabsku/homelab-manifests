@@ -1640,6 +1640,9 @@ spec:
               - matchName: auth.docker.io
               - matchName: registry-1.docker.io
               - matchName: production.cloudfront.docker.com
+              - matchName: huggingface.co
+              - matchName: cas-bridge.xethub.hf.co
+              - matchName: us.aws.cdn.hf.co
     - toFQDNs:
         - matchName: imap.web.de
         - matchName: imap.gmx.net
@@ -1671,6 +1674,9 @@ spec:
         - matchName: auth.docker.io
         - matchName: registry-1.docker.io
         - matchName: production.cloudfront.docker.com
+        - matchName: huggingface.co
+        - matchName: cas-bridge.xethub.hf.co
+        - matchName: us.aws.cdn.hf.co
       toPorts:
         - ports:
             - port: "443"
@@ -1694,6 +1700,9 @@ spec:
             - auth.docker.io
             - registry-1.docker.io
             - production.cloudfront.docker.com
+            - huggingface.co
+            - cas-bridge.xethub.hf.co
+            - us.aws.cdn.hf.co
     - toEndpoints:
         - matchLabels:
             app.kubernetes.io/component: proxy
