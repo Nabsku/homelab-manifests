@@ -10,10 +10,17 @@ metadata:
     argocd.argoproj.io/sync-wave: "-1"
 spec:
   instances: 2
+  affinity:
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
   imageName: ghcr.io/cloudnative-pg/postgresql:18.7-202612140810-minimal-trixie@sha256:219bfbb7aba55a5bb19af7e4969aed6c8c88d1b6e86439a38df66ff3ce84fdcd
   primaryUpdateStrategy: unsupervised
   primaryUpdateMethod: switchover
   postgresql:
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: preferred
     extensions:
       - name: pgvector
         image:
@@ -44,5 +51,5 @@ spec:
       cpu: 100m
       memory: 256Mi
   storage:
-    storageClass: longhorn-v2
+    storageClass: local-lvm
     size: 10Gi
