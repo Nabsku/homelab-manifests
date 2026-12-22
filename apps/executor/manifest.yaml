@@ -1,0 +1,308 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: executor
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: executor
+    app.kubernetes.io/service: executor
+    helm.sh/chart: app-template-5.4.0
+  name: executor
+  namespace: executor
+spec:
+  ports:
+    - name: http
+      port: 4400
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/controller: main
+    app.kubernetes.io/instance: executor
+    app.kubernetes.io/name: executor
+  type: ClusterIP
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: executor-data
+  namespace: executor
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+  storageClassName: longhorn-v2
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/controller: main
+    app.kubernetes.io/instance: executor
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: executor
+    helm.sh/chart: app-template-5.4.0
+  name: executor
+  namespace: executor
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/controller: main
+      app.kubernetes.io/instance: executor
+      app.kubernetes.io/name: executor
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/controller: main
+        app.kubernetes.io/instance: executor
+        app.kubernetes.io/name: executor
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: BETTER_AUTH_URL
+              value: https://executor.apps.homeops.wahner.dev
+            - name: SSO_ALLOWED_DOMAINS
+              value: wahner.dev
+            - name: SSO_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  key: SSO_CLIENT_ID
+                  name: executor-oidc
+            - name: SSO_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  key: SSO_CLIENT_SECRET
+                  name: executor-oidc
+            - name: SSO_DISCOVERY_URL
+              value: https://zitadel.apps.homeops.wahner.dev/.well-known/openid-configuration
+          image: ghcr.io/usefulsoftwareco/executor-selfhost:2.0.0-beta.97@sha256:add127d7edc935a350d205c0dacec003b5243afc798a3c800b3ef4c3ecee8dcf
+          name: executor
+          ports:
+            - containerPort: 4400
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          startupProbe:
+            failureThreshold: 36
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 10
+          volumeMounts:
+            - mountPath: /app/data
+              name: data
+            - mountPath: /home/executor
+              name: home
+            - mountPath: /app/motel-data
+              name: motel
+            - mountPath: /tmp
+              name: tmp
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      hostIPC: false
+      hostNetwork: false
+      hostPID: false
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: default
+      terminationGracePeriodSeconds: 90
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: executor-data
+        - emptyDir: {}
+          name: home
+        - emptyDir: {}
+          name: motel
+        - emptyDir: {}
+          name: tmp
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: executor
+  namespace: executor
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: zitadel.apps.homeops.wahner.dev
+              - matchName: catalog.executor.sh
+              - matchName: registry.npmjs.org
+    - toFQDNs:
+        - matchName: catalog.executor.sh
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - catalog.executor.sh
+    - toFQDNs:
+        - matchName: registry.npmjs.org
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - registry.npmjs.org
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/component: proxy
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: homelab
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+          serverNames:
+            - zitadel.apps.homeops.wahner.dev
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: executor
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: executor-oidc
+  namespace: executor
+spec:
+  data:
+    - remoteRef:
+        key: Executor/EXECUTOR_OIDC_CLIENT_ID
+      secretKey: SSO_CLIENT_ID
+    - remoteRef:
+        key: Executor/EXECUTOR_OIDC_CLIENT_SECRET
+      secretKey: SSO_CLIENT_SECRET
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: executor-oidc
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: executor
+  namespace: envoy-gateway-system
+spec:
+  hostnames:
+    - executor.apps.homeops.wahner.dev
+  parentRefs:
+    - name: homelab
+      namespace: envoy-gateway-system
+      sectionName: https
+    - name: homelab-tailscale
+      namespace: envoy-gateway-system
+      sectionName: https
+  rules:
+    - backendRefs:
+        - name: executor
+          namespace: executor
+          port: 4400
+      filters:
+        - requestHeaderModifier:
+            set:
+              - name: X-Forwarded-Host
+                value: executor.apps.homeops.wahner.dev
+              - name: X-Forwarded-Proto
+                value: https
+          type: RequestHeaderModifier
+      matches:
+        - path:
+            type: PathPrefix
+            value: /
+      timeouts:
+        request: 0s
+---
+apiVersion: gateway.networking.k8s.io/v1beta1
+kind: ReferenceGrant
+metadata:
+  name: executor-gateway
+  namespace: executor
+spec:
+  from:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      namespace: envoy-gateway-system
+  to:
+    - group: ""
+      kind: Service
+      name: executor
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: executor
+  namespace: executor
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchExpressions:
+              - key: gateway.envoyproxy.io/owning-gateway-name
+                operator: In
+                values:
+                  - homelab
+                  - homelab-tailscale
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+      ports:
+        - port: 4400
+          protocol: TCP
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress

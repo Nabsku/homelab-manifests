@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1a6fc0ae63c3072dad45c53f257e375f42856029",
+  "drySha": "14baeded3c5f196996545c7fd2c3a3d68fde3504",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-22T08:22:48Z",
-  "subject": "test(grafana): compare vmauth with and without OAuth forwarding"
+  "date": "2026-12-22T07:45:57Z",
+  "subject": "perf(hermes-default): reuse gateway bytecode by image digest"
 }
