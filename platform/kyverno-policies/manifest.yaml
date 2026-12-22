@@ -528,7 +528,7 @@ apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   annotations:
-    policies.kyverno.io/description: Prevent other namespaces from importing Hermes credentials through the shared store.
+    policies.kyverno.io/description: Restrict shared Infisical imports by namespace and path.
   name: protect-hermes-keys
 spec:
   autogen:
@@ -565,11 +565,27 @@ spec:
     - Deny
   validations:
     - expression: |-
-        !has(object.spec.dataFrom) && has(object.spec.data) && object.spec.data.all(d,
+        request.namespace == 'envoy-gateway-system' ? (
 
-          d.remoteRef.key.matches('^(/kubernetes/)?[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$') &&
-          !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hermes/') &&
-          (request.namespace == 'executor' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?executor/')) &&
-          (request.namespace == 'hindsight' ||
-            !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hindsight/hindsight_api_key$')))
-      message: Use explicit canonical keys. Hermes and Executor keys are private and the Hindsight API key is reserved.
+          object.metadata.name == 'inference-clients' &&
+          has(object.spec.secretStoreRef) && object.spec.secretStoreRef.kind == 'ClusterSecretStore' &&
+          object.spec.secretStoreRef.name == 'homelab-infisical' &&
+          has(object.spec.target) && object.spec.target.name == 'inference-clients' &&
+          object.spec.target.creationPolicy == 'Owner' && object.spec.target.deletionPolicy == 'Delete' &&
+          !has(object.spec.target.template) && !has(object.spec.target.manifest) &&
+          !has(object.spec.data) && has(object.spec.dataFrom) && size(object.spec.dataFrom) == 1 &&
+          object.spec.dataFrom.all(d,
+            has(d.find) && !has(d.extract) && !has(d.sourceRef) && !has(d.rewrite) &&
+            d.find.path == '/kubernetes/Inference/Clients' && !has(d.find.tags) &&
+            has(d.find.name) && d.find.name.regexp == '^INFERENCE_[A-Z0-9_]+$')
+        ) : (
+
+          !has(object.spec.dataFrom) && has(object.spec.data) && object.spec.data.all(d,
+            d.remoteRef.key.matches('^(/kubernetes/)?[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$') &&
+            !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hermes/') &&
+            !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?inference/') &&
+            (request.namespace == 'executor' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?executor/')) &&
+            (request.namespace == 'hindsight' ||
+              !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hindsight/hindsight_api_key$')))
+        )
+      message: Only the gateway may discover inference clients. Other shared imports require explicit canonical keys outside reserved paths.

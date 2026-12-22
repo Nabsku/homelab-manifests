@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "4b11d754e7ef2bb91843a258eb6f286b17a6cdbb",
+  "drySha": "e7e9c7c714fceafee832007a6ffb5ede57f88372",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T13:19:47Z",
-  "subject": "Merge pull request #1177 from Nabsku/fix/executor-private-fetch"
+  "date": "2026-12-22T12:19:40Z",
+  "subject": "Merge pull request #1172 from Nabsku/fix/kubernetes-mcp-dns"
 }
