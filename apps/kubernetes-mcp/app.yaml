@@ -1,0 +1,11 @@
+name: kubernetes-mcp
+spec:
+  syncPolicy:
+    syncOptions:
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: scale-probe
+      jsonPointers:
+        - /spec/replicas

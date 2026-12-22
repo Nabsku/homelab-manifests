@@ -1,0 +1,28 @@
+fullnameOverride: kubernetes-mcp
+image:
+  registry: ghcr.io
+  repository: containers/kubernetes-mcp-server
+ingress:
+  enabled: false
+rbac:
+  create: false
+serviceAccount:
+  name: kubernetes-mcp
+  automountToken: true
+config:
+  port: "8080"
+  cluster_provider_strategy: in-cluster
+  toolsets: [core]
+  enabled_tools: [resources_scale]
+  confirmation_fallback: deny
+  confirmation_rules:
+    - tool: resources_scale
+      message: >-
+        Scale kubernetes-mcp/scale-probe. Decline unless the exact target and
+        requested replica count are visible and match your request.
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 256Mi

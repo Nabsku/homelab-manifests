@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+helmCharts:
+  - name: kubernetes-mcp-server
+    repo: oci://ghcr.io/containers/charts
+    version: 0.2.0
+    releaseName: kubernetes-mcp
+    namespace: kubernetes-mcp
+    valuesFile: values.yaml
+    skipTests: true
+resources:
+  - network-policy.yaml
+  - cilium-network-policy.yaml
+  - quota.yaml
+  - probe.yaml
+  - role.yaml
+  - binding.yaml
+images:
+  - name: ghcr.io/containers/kubernetes-mcp-server
+    newTag: v0.2.0
+    digest: sha256:2435ffc744a763df4df29369b222ff4dac98a23ac10493ecf464b7ececd483e0

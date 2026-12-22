@@ -28,6 +28,7 @@ resources:
   - namespaces/hindsight.yaml
   - namespaces/homepage.yaml
   - namespaces/jellystat.yaml
+  - namespaces/kubernetes-mcp.yaml
   - namespaces/kubiosity-ci-store.yaml
   - namespaces/kubiosity-runners.yaml
   - namespaces/kyverno.yaml
@@ -94,6 +95,7 @@ resources:
   - projects/jellystat.yaml
   - projects/kube-prometheus-stack.yaml
   - projects/kubelet-serving-cert-approver.yaml
+  - projects/kubernetes-mcp.yaml
   - projects/kubiosity-ci-runners.yaml
   - projects/kubiosity-ci-store.yaml
   - projects/kubiosity-runners.yaml
