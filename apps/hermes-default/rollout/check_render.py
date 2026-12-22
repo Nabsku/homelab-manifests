@@ -130,7 +130,10 @@ def render(root: Path, *, smoke: bool = False) -> str:
         "ports": [{"port": "10443", "protocol": "TCP"}],
         "serverNames": ["inference.apps.homeops.wahner.dev"],
     }]
-    hosts = {"dl.k8s.io", "cdn.dl.k8s.io", "get.helm.sh"}
+    hosts = {
+        "dl.k8s.io", "cdn.dl.k8s.io", "get.helm.sh", "charts.jetstack.io", "quay.io", "cdn.quay.io",
+        "cdn01.quay.io", "cdn02.quay.io", "cdn03.quay.io", "cdn04.quay.io", "cdn05.quay.io", "cdn06.quay.io",
+    }
     assert hosts <= {d.get("matchName") for rule in rules for port in rule.get("toPorts", [])
                      for d in port.get("rules", {}).get("dns", [])}
     assert any(hosts <= {d.get("matchName") for d in rule.get("toFQDNs", [])}
