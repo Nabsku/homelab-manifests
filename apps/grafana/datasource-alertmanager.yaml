@@ -8,11 +8,24 @@ spec:
     matchLabels:
       grafana.homeops.wahner.dev/instance: grafana
   uid: alertmanager
+  valuesFrom:
+    - targetPath: secureJsonData.tlsCACert
+      valueFrom:
+        secretKeyRef:
+          name: vmauth-tls
+          key: ca.crt
   datasource:
     name: Alertmanager
     type: alertmanager
     access: proxy
-    url: http://kube-prometheus-stack-alertmanager.monitoring:9093/
+    url: https://vmauth.monitoring.svc.cluster.local:8427/alertmanager
+    isDefault: false
+    editable: false
     jsonData:
-      handleGrafanaManagedAlerts: false
       implementation: prometheus
+      handleGrafanaManagedAlerts: false
+      oauthPassThru: true
+      tlsAuthWithCACert: true
+      tlsSkipVerify: false
+    secureJsonData:
+      tlsCACert: '${ca.crt}'
