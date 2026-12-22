@@ -18,6 +18,7 @@ variable "nodes" {
     longhorn       = optional(bool, false)
     local_lvm      = optional(bool, false)
     disk_boot_only = optional(bool, false)
+    empty_cdrom    = optional(bool, false)
     pci_mapping    = optional(string)
     pci_rom_file   = optional(string)
   }))

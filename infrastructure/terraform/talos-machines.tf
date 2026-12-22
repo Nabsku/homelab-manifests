@@ -175,7 +175,13 @@ resource "talos_machine" "worker_kata_pve3" {
   node                            = local.nodes["worker-kata-pve3"].address
   ignore_kubernetes_upgrade_drift = true
 }
-# First install uses the verified maintenance IP, not the final static address.
+
+ephemeral "talos_cluster_kubeconfig" "worker_kata_pve1" {
+  cluster_name    = "homenet"
+  endpoint        = local.network.api_endpoint
+  machine_secrets = talos_machine_secrets.cluster.machine_secrets
+}
+
 resource "talos_machine" "worker_kata_pve1" {
   client_configuration  = talos_machine_secrets.cluster.client_configuration
   machine_configuration = data.talos_machine_configuration.node["worker-kata-pve1"].machine_configuration
@@ -183,4 +189,13 @@ resource "talos_machine" "worker_kata_pve1" {
   endpoint                        = local.control_plane_nodes[local.bootstrap_node_name].address
   node                            = local.nodes["worker-kata-pve1"].address
   ignore_kubernetes_upgrade_drift = true
+
+  # Provider 0.12.0 treats an unknown image as an upgrade target on create.
+  image         = local.talos_installer_images["worker-kata-pve1"]
+  kubeconfig_wo = ephemeral.talos_cluster_kubeconfig.worker_kata_pve1.kubeconfig_raw
+
+  lifecycle {
+    # tuppr owns upgrades after the initial configuration.
+    ignore_changes = [image]
+  }
 }
