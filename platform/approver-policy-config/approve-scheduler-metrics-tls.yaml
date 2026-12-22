@@ -1,0 +1,19 @@
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-scheduler-metrics-tls
+spec:
+  selector:
+    issuerRef:
+      name: letsencrypt-cloudflare
+      kind: ClusterIssuer
+      group: cert-manager.io
+    namespace:
+      matchNames: [control-plane-metrics]
+  allowed:
+    isCA: false
+    dnsNames:
+      required: true
+      values:
+        - scheduler.metrics.homeops.wahner.dev
+    usages: [digital signature, key encipherment, server auth]

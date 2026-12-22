@@ -1,0 +1,22 @@
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-apps-wildcard-tls
+spec:
+  selector:
+    issuerRef:
+      name: letsencrypt-cloudflare
+      kind: ClusterIssuer
+      group: cert-manager.io
+    namespace:
+      matchNames: [envoy-gateway-system]
+  allowed:
+    isCA: false
+    dnsNames:
+      required: true
+      values:
+        - "*.apps.homeops.wahner.dev"
+      validations:
+        - rule: self == '*.apps.homeops.wahner.dev'
+          message: Only the shared apps wildcard is allowed.
+    usages: [digital signature, key encipherment]

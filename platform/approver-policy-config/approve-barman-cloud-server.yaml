@@ -1,0 +1,22 @@
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-barman-cloud-server
+spec:
+  selector:
+    issuerRef:
+      name: plugin-barman-cloud-selfsigned-issuer
+      kind: Issuer
+      group: cert-manager.io
+    namespace:
+      matchNames: [cnpg-system]
+  allowed:
+    isCA: false
+    commonName:
+      required: true
+      value: barman-cloud
+    dnsNames:
+      required: true
+      values:
+        - barman-cloud
+    usages: [server auth]

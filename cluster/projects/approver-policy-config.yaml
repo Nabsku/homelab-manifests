@@ -1,0 +1,71 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: approver-policy-config
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  sourceRepos:
+    - https://github.com/Nabsku/homelab-manifests.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: cert-manager
+  clusterResourceWhitelist:
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: approve-apps-wildcard-tls
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: approve-barman-cloud-client
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: approve-barman-cloud-server
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: approve-burrito-ca
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: approve-burrito-datastore
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: approve-controller-manager-metrics-tls
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: approve-iron-ca
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: approve-iron-listener
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: approve-iron-root-ca
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: approve-metrics-server
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: approve-monitoring-ca
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: approve-monitoring-root-ca
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: approve-scheduler-metrics-tls
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: approve-self-signed-cert-for-mutating-webhook
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: approve-trust-manager
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: approve-vmauth-tls
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: cert-manager:use-approval-policies
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: cert-manager:use-approval-policies
+  namespaceResourceBlacklist:
+    - group: "*"
+      kind: "*"

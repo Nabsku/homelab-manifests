@@ -1,0 +1,25 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cert-manager:use-approval-policies
+rules:
+  - apiGroups: [policy.cert-manager.io]
+    resources: [certificaterequestpolicies]
+    resourceNames:
+      - approve-apps-wildcard-tls
+      - approve-barman-cloud-client
+      - approve-barman-cloud-server
+      - approve-burrito-ca
+      - approve-burrito-datastore
+      - approve-controller-manager-metrics-tls
+      - approve-iron-ca
+      - approve-iron-listener
+      - approve-iron-root-ca
+      - approve-metrics-server
+      - approve-monitoring-ca
+      - approve-monitoring-root-ca
+      - approve-scheduler-metrics-tls
+      - approve-self-signed-cert-for-mutating-webhook
+      - approve-trust-manager
+      - approve-vmauth-tls
+    verbs: [use]

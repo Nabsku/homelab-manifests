@@ -1,0 +1,22 @@
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-self-signed-cert-for-mutating-webhook
+spec:
+  selector:
+    issuerRef:
+      name: self-signed-issuer-for-mutating-webhook
+      kind: Issuer
+      group: cert-manager.io
+    namespace:
+      matchNames: [envoy-gateway-system]
+  allowed:
+    isCA: false
+    commonName:
+      required: true
+      value: ai-gateway-controller.envoy-gateway-system.svc
+    dnsNames:
+      required: true
+      values:
+        - ai-gateway-controller.envoy-gateway-system.svc
+    usages: [digital signature, key encipherment]

@@ -67,6 +67,8 @@ resources:
   - projects/bookshelf.yaml
   - projects/burrito-services.yaml
   - projects/burrito.yaml
+  - projects/approver-policy-config.yaml
+  - projects/approver-policy.yaml
   - projects/cert-manager-config.yaml
   - projects/cert-manager.yaml
   - projects/chaski.yaml
