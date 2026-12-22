@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c7f128b6a4089386f99a97d381f8d9941e2f0aa4",
+  "drySha": "af48ad356ddb090ad92964d838be704789c9cf78",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T16:58:36Z",
-  "subject": "Merge pull request #1198 from Nabsku/feat/kubernetes-mcp-routine"
+  "date": "2026-12-22T16:58:09Z",
+  "subject": "Merge pull request #1197 from Nabsku/fix/inference-extproc-requests"
 }
