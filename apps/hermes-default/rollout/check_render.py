@@ -91,13 +91,15 @@ def render(root: Path, *, smoke: bool = False) -> str:
     containers = pod["initContainers"] + pod["containers"]
     mounts = [(c["name"], m) for c in containers for m in c.get("volumeMounts", [])]
     assert [name for name, m in mounts if m["name"] == "apiserver-identity"] == ["gateway"]
-    assert [(name, m["mountPath"], m["readOnly"]) for name, m in mounts if m["name"] == "monitoring-identity"] == [
-        ("gateway", "/var/run/secrets/monitoring", True),
-    ]
-    monitoring, = [v for v in pod["volumes"] if v["name"] == "monitoring-identity"]
-    assert monitoring["projected"]["sources"] == [{"serviceAccountToken": {
-        "audience": "vmauth.monitoring.svc", "expirationSeconds": 600, "path": "token",
-    }}]
+    for target, audience in [("monitoring", "vmauth.monitoring.svc"), ("inference", "inference.envoy-gateway-system.svc")]:
+        identity = f"{target}-identity"
+        assert [(name, m["mountPath"], m["readOnly"]) for name, m in mounts if m["name"] == identity] == [
+            ("gateway", f"/var/run/secrets/{target}", True),
+        ]
+        volume, = [v for v in pod["volumes"] if v["name"] == identity]
+        assert volume["projected"]["sources"] == [{"serviceAccountToken": {
+            "audience": audience, "expirationSeconds": 600, "path": "token",
+        }}]
     preflight, = [c for c in containers if c["name"] == "preflight"]
     gateway, = [c for c in containers if c["name"] == "gateway"]
     assert [c["name"] for c in pod["initContainers"]] == ["prepare-tools", "preflight", "iron-client"]
@@ -115,6 +117,16 @@ def render(root: Path, *, smoke: bool = False) -> str:
     assert {"name": "runtime", "mountPath": "/run", "subPath": "private"} in gateway["volumeMounts"]
     policy, = [o for o in objects if o["kind"] == "CiliumNetworkPolicy" and o["metadata"]["name"] == "hermes-gateway"]
     rules = policy["spec"]["egress"]
+    assert any(d.get("matchName") == "inference.envoy-gateway-system.svc.cluster.local"
+               for rule in rules for port in rule.get("toPorts", []) for d in port.get("rules", {}).get("dns", []))
+    inference, = [rule for rule in rules if any(
+        endpoint["matchLabels"].get("gateway.envoyproxy.io/owning-gateway-name") == "inference"
+        for endpoint in rule.get("toEndpoints", [])
+    )]
+    assert inference["toPorts"] == [{
+        "ports": [{"port": "10443", "protocol": "TCP"}],
+        "serverNames": ["inference.apps.homeops.wahner.dev"],
+    }]
     hosts = {"dl.k8s.io", "cdn.dl.k8s.io"}
     assert hosts <= {d.get("matchName") for rule in rules for port in rule.get("toPorts", [])
                      for d in port.get("rules", {}).get("dns", [])}
