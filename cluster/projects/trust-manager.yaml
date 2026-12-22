@@ -15,6 +15,8 @@ spec:
       namespace: hermes-default
     - server: https://kubernetes.default.svc
       namespace: iron-proxy
+    - server: https://kubernetes.default.svc
+      namespace: monitoring
   clusterResourceWhitelist:
     - group: admissionregistration.k8s.io
       kind: ValidatingWebhookConfiguration

@@ -1,5 +1,10 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+resources:
+  - retired-iron-source.yaml
+  - retired-iron-source-binding.yaml
+  - retired-iron-target.yaml
+  - retired-iron-target-binding.yaml
 helmCharts:
   - name: trust-manager
     repo: https://charts.jetstack.io
@@ -9,24 +14,34 @@ helmCharts:
     valuesFile: values.yaml
     skipTests: true
 patches:
-  # The chart grants ConfigMap writes in its own and source namespaces too.
   - target:
       kind: Role
       name: trust-manager-role
-      namespace: cert-manager|iron-proxy
+      namespace: cert-manager
     patch: |-
       - op: replace
         path: /rules/0/verbs
         value: [get, list, watch]
-  # The target cache lists ConfigMaps, but only the bundle needs writes.
+  - target:
+      kind: Role
+      name: trust-manager-role
+      namespace: hermes-default|monitoring
+    patch: |-
+      - op: replace
+        path: /rules/0/verbs
+        value: [get, list, watch, create]
+      - op: add
+        path: /rules/-
+        value:
+          apiGroups: [""]
+          resources: [configmaps]
+          resourceNames: [monitoring-trust]
+          verbs: [patch, delete]
   - target:
       kind: Role
       name: trust-manager-role
       namespace: hermes-default
     patch: |-
-      - op: replace
-        path: /rules/0/verbs
-        value: [get, list, watch, create]
       - op: add
         path: /rules/-
         value:
