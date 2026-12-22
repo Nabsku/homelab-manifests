@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "3558a169abda705d3826393c43e0eee1c016fb27",
+  "drySha": "c7f128b6a4089386f99a97d381f8d9941e2f0aa4",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T14:16:26Z",
-  "subject": "Merge pull request #1189 from Nabsku/feat/grafana-no-direct-alertmanager"
+  "date": "2026-12-22T16:58:36Z",
+  "subject": "Merge pull request #1198 from Nabsku/feat/kubernetes-mcp-routine"
 }

@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout e1352c2a1efd91485026eadbfead9e07035b1ba2
+git checkout c7f128b6a4089386f99a97d381f8d9941e2f0aa4
 kustomize build ./apps/kubernetes-mcp --enable-helm
 ```
