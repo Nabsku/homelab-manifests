@@ -670,6 +670,9 @@ metadata:
   name: hindsight-db
   namespace: hindsight
 spec:
+  affinity:
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
   bootstrap:
     initdb:
       dataChecksums: true
@@ -698,6 +701,10 @@ spec:
       hot_standby_feedback: "on"
     shared_preload_libraries:
       - pg_textsearch
+    synchronous:
+      dataDurability: preferred
+      method: any
+      number: 1
   primaryUpdateMethod: switchover
   primaryUpdateStrategy: unsupervised
   resources:
@@ -706,7 +713,7 @@ spec:
       memory: 256Mi
   storage:
     size: 10Gi
-    storageClass: longhorn-v2
+    storageClass: local-lvm
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: Database
