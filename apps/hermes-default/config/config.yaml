@@ -1,0 +1,51 @@
+model:
+  provider: openai-codex
+  default: gpt-6.3-astra
+auxiliary:
+  compression:
+    provider: openai-codex
+    model: gpt-6-luna
+  title_generation:
+    provider: openai-codex
+    model: gpt-6-luna
+agent:
+  reasoning_effort: medium
+terminal:
+  lifetime_seconds: 300
+code_execution:
+  timeout: 300
+  max_tool_calls: 50
+skills:
+  creation_nudge_interval: 15
+display:
+  cleanup_progress: false
+group_sessions_per_user: true
+plugins:
+  enabled: [hindsight]
+  disabled: []
+  entries:
+    hindsight:
+      allow_tool_override: false
+memory:
+  provider: hindsight
+platform_toolsets:
+  cli: [hermes-cli]
+  telegram: [hermes-telegram]
+  discord: [hermes-discord]
+  whatsapp: [hermes-whatsapp]
+  slack: [hermes-slack]
+  signal: [hermes-signal]
+mcp_servers:
+  executor:
+    # The connection URL belongs to the authenticated profile.
+    enabled: true
+    auth: oauth
+    oauth:
+      flow: device
+      scope: mcp offline_access
+    sampling:
+      enabled: false
+    elicitation:
+      enabled: true
+    tools:
+      include: [search, describe, skills, execute]

@@ -121,16 +121,11 @@ spec:
                 echo 'Bytecode preparation failed; continuing with source imports' >&2
               # v1.0.6 stage2 tries to switch groups even when already running as hermes.
               py=/opt/hermes/.venv/bin/python
-              backend=$("$py" -c 'from pathlib import Path; from hermes_cli.env_loader import selected_config_backend_name; print(selected_config_backend_name(Path("/opt/data")))')
-              case "$backend" in file|remote) ;; *) echo "Unsupported config backend" >&2; exit 1 ;; esac
-              if [ "$backend" = file ] && [ -f "$HERMES_HOME/config.yaml" ]; then
-                "$py" scripts/docker_config_migrate.py
-              fi
+              "$py" -B - < /etc/hermes/validate.py
+              "$py" scripts/docker_config_migrate.py
               "$py" -c 'from pathlib import Path; from pm.recovery import refresh_dependencies; print("dependency refresh", refresh_dependencies(Path("/opt/hermes")))'
-              if [ "$backend" = file ]; then
-                # Exit 4 means fetching is disabled by policy, not an install failure.
-                "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
-              fi
+              # Exit 4 means fetching is disabled by policy, not an install failure.
+              "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
           env:
             - name: HOME
               value: /opt/data
@@ -156,6 +151,9 @@ spec:
           volumeMounts:
             - name: runtime
               mountPath: /mnt
+            - name: managed-config
+              mountPath: /etc/hermes
+              readOnly: true
             - name: state
               mountPath: /opt/data
               subPath: hermes-home
@@ -333,6 +331,9 @@ spec:
             - name: runtime
               mountPath: /run
               subPath: private
+            - name: managed-config
+              mountPath: /etc/hermes
+              readOnly: true
             - name: state
               mountPath: /opt/data
               subPath: hermes-home
@@ -362,6 +363,9 @@ spec:
                     - path: namespace
                       fieldRef:
                         fieldPath: metadata.namespace
+        - name: managed-config
+          configMap:
+            name: hermes-managed
         - name: hindsight-config
           configMap:
             name: hermes-hindsight
