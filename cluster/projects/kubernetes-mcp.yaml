@@ -11,7 +11,13 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: kubernetes-mcp
-  clusterResourceWhitelist: []
+  clusterResourceWhitelist:
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: kubernetes-mcp-routine
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: kubernetes-mcp-routine
   namespaceResourceWhitelist:
     - group: ""
       kind: ConfigMap
