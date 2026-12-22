@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "88f7941e568e599b2d6ac362c1f2e7b71dd669ae",
+  "drySha": "af48ad356ddb090ad92964d838be704789c9cf78",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T19:55:41Z",
-  "subject": "Merge pull request #1219 from Nabsku/feat/iron-trust-bridge"
+  "date": "2026-12-22T16:58:09Z",
+  "subject": "Merge pull request #1197 from Nabsku/fix/inference-extproc-requests"
 }

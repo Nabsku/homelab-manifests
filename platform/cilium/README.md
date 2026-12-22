@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout df3d5e768af44c896a4cbdfa098731e96ef563df
+git checkout 40e0ccac054f8d1e54171a0fe7689839cd862fac
 kustomize build ./platform/cilium --enable-helm
 ```

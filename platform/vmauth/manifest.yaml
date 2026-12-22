@@ -1,0 +1,816 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/instance: vmauth
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-auth
+    app.kubernetes.io/version: v1.159.0
+    helm.sh/chart: victoria-metrics-auth-0.49.0
+  name: vmauth
+  namespace: monitoring
+---
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  name: vmauth-probe
+  namespace: monitoring
+---
+apiVersion: v1
+data:
+  verify.py: |
+    """Check each freshly scraped vmauth replica with audience-bound tokens."""
+
+    import json
+    import socket
+    import ssl
+    import time
+    from http.client import HTTPConnection, HTTPException
+    from ipaddress import ip_address
+    from pathlib import Path
+    from urllib.parse import urlencode
+
+    PROMETHEUS = "kube-prometheus-stack-prometheus.monitoring.svc.cluster.local."
+    QUERY = 'timestamp(up{job="vmauth",namespace="monitoring"}==1)'
+    SERVER = "vmauth.monitoring.svc"
+    IDENTITY = Path("/identity")
+
+
+    def targets(start: float) -> dict[str, str]:
+        conn = HTTPConnection(PROMETHEUS, 9090, timeout=5)
+        try:
+            conn.request("GET", "/api/v1/query?" + urlencode({"query": QUERY}))
+            response = conn.getresponse()
+            if response.status != 200:
+                raise RuntimeError(f"Prometheus returned HTTP {response.status}")
+            result = json.load(response)
+        finally:
+            conn.close()
+        if result["status"] != "success" or result.get("warnings"):
+            raise RuntimeError("Prometheus did not return a complete query result")
+
+        replicas: dict[str, str] = {}
+        for row in result["data"]["result"]:
+            # timestamp(up) returns the scrape time as the value, not the evaluation time.
+            if float(row["value"][1]) < max(start, time.time() - 60):
+                continue
+            host, _, port = row["metric"]["instance"].rpartition(":")
+            if port != "8428":
+                raise RuntimeError("Unexpected vmauth scrape port")
+            replicas[row["metric"]["pod"]] = str(ip_address(host.strip("[]")))
+        return replicas
+
+
+    def verify(pod: str, address: str, context: ssl.SSLContext) -> None:
+        checks = [
+            ("/health", None, 401),
+            ("/health", "wrong-audience", 401),
+            ("/health", "valid", 200),
+            ("/metrics", "valid", 400),
+            ("/api/v1/query", "valid", 400),
+            ("/prometheus/api/v1/query", "valid", 400),
+            ("/victorialogs/select/logsql/query", "valid", 400),
+            ("/alertmanager/api/v2/alerts", "valid", 400),
+        ]
+        for path, credential, expected in checks:
+            headers = {"Host": SERVER}
+            if credential:
+                token = (IDENTITY / credential).read_text().strip()
+                if not token:
+                    raise RuntimeError(f"Empty projected token: {credential}")
+                headers["Authorization"] = f"Bearer {token}"
+            # Address the scraped Pod directly, but authenticate it against the Service SAN.
+            with socket.create_connection((address, 8427), timeout=5) as raw:
+                with context.wrap_socket(raw, server_hostname=SERVER) as tls:
+                    conn = HTTPConnection(SERVER, 8427, timeout=5)
+                    conn.sock = tls
+                    conn.request("GET", path, headers=headers)
+                    with conn.getresponse() as response:
+                        if response.status != expected:
+                            raise RuntimeError(f"{pod} {path} {credential}: expected {expected}, got {response.status}")
+        print(f"{pod}: fresh scrape, TLS, JWT and route checks passed", flush=True)
+
+
+    def main() -> None:
+        start = time.time()
+        deadline = time.monotonic() + 180
+        context = ssl.create_default_context(cafile=str(IDENTITY / "ca.crt"))
+        context.minimum_version = ssl.TLSVersion.TLSv1_3
+        while time.monotonic() < deadline:
+            try:
+                replicas = targets(start)
+                if len(replicas) == 2 and len(set(replicas.values())) == 2:
+                    for pod, address in replicas.items():
+                        verify(pod, address, context)
+                    return
+                print(f"Waiting for two distinct healthy scrape targets; found {len(replicas)}", flush=True)
+            except (OSError, HTTPException) as exc:
+                print(f"Connection failed: {type(exc).__name__}; retrying", flush=True)
+            time.sleep(5)
+        raise SystemExit("Timed out waiting for two healthy vmauth replicas")
+
+
+    if __name__ == "__main__":
+        main()
+kind: ConfigMap
+metadata:
+  name: vmauth-probe-hdth6885tg
+  namespace: monitoring
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: vmauth
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-auth
+    app.kubernetes.io/version: v1.159.0
+    helm.sh/chart: victoria-metrics-auth-0.49.0
+  name: vmauth
+  namespace: monitoring
+spec:
+  ports:
+    - name: https
+      port: 8427
+      protocol: TCP
+      targetPort: https
+    - name: metrics
+      port: 8428
+      protocol: TCP
+      targetPort: 8428
+  selector:
+    app.kubernetes.io/instance: vmauth
+    app.kubernetes.io/name: victoria-metrics-auth
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: vmauth
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-auth
+    app.kubernetes.io/version: v1.159.0
+    helm.sh/chart: victoria-metrics-auth-0.49.0
+  name: vmauth
+  namespace: monitoring
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: vmauth
+      app.kubernetes.io/name: victoria-metrics-auth
+  strategy:
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        checksum/config: 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b
+      labels:
+        app.kubernetes.io/instance: vmauth
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: victoria-metrics-auth
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - --auth.config=/config/auth.yml
+            - --configCheckInterval=30s
+            - --envflag.enable
+            - --envflag.prefix=VM_
+            - --httpInternalListenAddr=:8428
+            - --httpListenAddr=:8427
+            - --loggerFormat=json
+            - --tls
+            - --tlsCertFile=/tls/tls.crt
+            - --tlsKeyFile=/tls/tls.key
+            - --tlsMinVersion=TLS13
+          image: docker.io/victoriametrics/vmauth:v1.159.0@sha256:67f64c6321c1703cb9c0f80e65c5ba337ff620c2b995c9feb3ccf75281ae3666
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            tcpSocket:
+              port: https
+            timeoutSeconds: 5
+          name: vmauth
+          ports:
+            - containerPort: 8427
+              name: https
+          readinessProbe:
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            tcpSocket:
+              port: https
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /config
+              name: config-out
+            - mountPath: /tls
+              name: tls
+              readOnly: true
+          workingDir: /
+      securityContext:
+        runAsGroup: 65534
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: vmauth
+      topologySpreadConstraints:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/instance: vmauth
+          maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+      volumes:
+        - name: config-out
+          secret:
+            secretName: vmauth-policy
+        - name: tls
+          secret:
+            secretName: vmauth-tls
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  labels:
+    app.kubernetes.io/instance: vmauth
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-auth
+    app.kubernetes.io/version: v1.159.0
+    helm.sh/chart: victoria-metrics-auth-0.49.0
+  name: vmauth
+  namespace: monitoring
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: vmauth
+      app.kubernetes.io/name: victoria-metrics-auth
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+  name: vmauth-probe
+  namespace: monitoring
+spec:
+  activeDeadlineSeconds: 240
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vmauth-probe
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - python3
+            - -I
+            - -B
+            - /check/verify.py
+          image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
+          name: verify
+          resources:
+            limits:
+              memory: 96Mi
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /check
+              name: script
+              readOnly: true
+            - mountPath: /identity
+              name: identity
+              readOnly: true
+      enableServiceLinks: false
+      restartPolicy: Never
+      securityContext:
+        runAsGroup: 10000
+        runAsNonRoot: true
+        runAsUser: 10000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: vmauth-probe
+      volumes:
+        - configMap:
+            name: vmauth-probe-hdth6885tg
+          name: script
+        - name: identity
+          projected:
+            sources:
+              - secret:
+                  items:
+                    - key: ca.crt
+                      path: ca.crt
+                  name: vmauth-tls
+              - serviceAccountToken:
+                  audience: vmauth.monitoring.svc
+                  expirationSeconds: 600
+                  path: valid
+              - serviceAccountToken:
+                  audience: vmauth-probe.invalid
+                  expirationSeconds: 600
+                  path: wrong-audience
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-6"
+  name: monitoring-ca
+  namespace: monitoring
+spec:
+  commonName: Monitoring CA
+  duration: 43800h
+  isCA: true
+  issuerRef:
+    group: cert-manager.io
+    kind: Issuer
+    name: monitoring-bootstrap
+  privateKey:
+    algorithm: MLDSA
+    encoding: PKCS8
+    rotationPolicy: Never
+    size: 65
+  renewBefore: 2160h
+  secretName: monitoring-ca
+  usages:
+    - cert sign
+    - crl sign
+    - digital signature
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+  name: vmauth-tls
+  namespace: monitoring
+spec:
+  dnsNames:
+    - vmauth.monitoring.svc.cluster.local
+    - vmauth.monitoring.svc
+  duration: 2160h
+  issuerRef:
+    group: cert-manager.io
+    kind: Issuer
+    name: monitoring-ca
+  privateKey:
+    algorithm: MLDSA
+    encoding: PKCS8
+    rotationPolicy: Always
+    size: 65
+  renewBefore: 720h
+  secretName: vmauth-tls
+  usages:
+    - digital signature
+    - server auth
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-7"
+  name: monitoring-bootstrap
+  namespace: monitoring
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-5"
+  name: monitoring-ca
+  namespace: monitoring
+spec:
+  ca:
+    secretName: monitoring-ca
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: grafana-no-direct-alertmanager
+  namespace: monitoring
+spec:
+  egressDeny:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-alertmanager
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-grafana
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: grafana-no-direct-prometheus
+  namespace: monitoring
+spec:
+  egressDeny:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-prometheus
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-grafana
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  name: vmauth
+  namespace: monitoring
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: zitadel.apps.homeops.wahner.dev
+              - matchName: kube-prometheus-stack-alertmanager.monitoring.svc.cluster.local
+              - matchName: victorialogs.victorialogs.svc.cluster.local
+              - matchName: kube-prometheus-stack-prometheus.monitoring.svc.cluster.local
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-prometheus
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^(GET|POST)$
+                path: ^/api/v1/(query|query_range|query_exemplars|series|labels)(\?.*)?$
+              - method: ^GET$
+                path: ^/api/v1/(label/[^/?]+/values|metadata|status/buildinfo)(\?.*)?$
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: victorialogs
+            k8s:app.kubernetes.io/name: victoria-logs-single
+            k8s:io.kubernetes.pod.namespace: victorialogs
+      toPorts:
+        - ports:
+            - port: "9428"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^(GET|POST)$
+                path: ^/select/logsql/(query|hits|stats_query|stats_query_range|field_names|field_values|facets|streams|stream_field_names|stream_field_values|tail)(\?.*)?$
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-alertmanager
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^GET$
+                path: ^/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)(\?.*)?$
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/component: proxy
+            gateway.envoyproxy.io/owning-gateway-name: homelab
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+          serverNames:
+            - zitadel.apps.homeops.wahner.dev
+  enableDefaultDeny:
+    egress: true
+    ingress: true
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/instance: vmauth
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: hermes-default-observer
+            k8s:io.kubernetes.pod.namespace: hermes-default
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-grafana
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: vmauth-probe
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-prometheus
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "8428"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  name: vmauth-probe
+  namespace: monitoring
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: kube-prometheus-stack-prometheus.monitoring.svc.cluster.local
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: vmauth
+            k8s:io.cilium.k8s.policy.serviceaccount: vmauth
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-prometheus
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^GET$
+                path: ^/api/v1/query\?query=timestamp%28up%7Bjob%3D%22vmauth%22%2Cnamespace%3D%22monitoring%22%7D%3D%3D1%29$
+  endpointSelector:
+    matchLabels:
+      k8s:io.cilium.k8s.policy.serviceaccount: vmauth-probe
+  ingressDeny:
+    - fromEntities:
+        - all
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: vmauth-policy
+  namespace: monitoring
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/Grafana/GRAFANA_MONITORING_PROJECT_ID
+      secretKey: monitoringProject
+    - remoteRef:
+        key: /kubernetes/Grafana/GRAFANA_OIDC_CLIENT_ID
+      secretKey: grafanaClient
+    - remoteRef:
+        key: /kubernetes/Monitoring/KUBERNETES_JWT_PUBLIC_KEY
+      secretKey: issuerPublicKey
+  refreshInterval: 5m
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: vmauth-policy
+    template:
+      data:
+        auth.yml: |
+          users:
+            - name: vmauth-probe
+              jwt:
+                default_vm_access_claim: {}
+                match_claims:
+                  iss: '^https://10\.10\.10\.10:6443$'
+                  aud: '^vmauth\.monitoring\.svc$'
+                  sub: '^system:serviceaccount:monitoring:vmauth-probe$'
+                public_keys:
+                  - {{ .issuerPublicKey | toJson }}
+              tls_ca_file: /tls/ca.crt
+              tls_server_name: vmauth.monitoring.svc
+              url_map:
+                - src_paths: ["/health"]
+                  headers: &strip_credentials
+                    - "Authorization:"
+                    - "X-ID-Token:"
+                    - "X-Grafana-Id:"
+                    - "Cookie:"
+                  url_prefix: https://127.0.0.1:8428
+            - name: grafana-oidc
+              jwt:
+                oidc:
+                  issuer: https://zitadel.apps.homeops.wahner.dev
+                default_vm_access_claim: {}
+                match_claims:
+                  iss: '^https://zitadel\.apps\.homeops\.wahner\.dev$'
+                  aud: {{ printf "^%s$" (regexQuoteMeta .monitoringProject) | toJson }}
+                  client_id: {{ printf "^%s$" (regexQuoteMeta .grafanaClient) | toJson }}
+                  # ZITADEL sets a token ID on access tokens but not ID tokens.
+                  jti: '^.+$'
+                  groups: '^(grafana_admin|grafana_viewer)$'
+              tls_ca_file: /tls/ca.crt
+              tls_server_name: vmauth.monitoring.svc
+              url_map:
+                - src_paths: ["/health"]
+                  headers: *strip_credentials
+                  url_prefix: https://127.0.0.1:8428
+                - &prometheus_read
+                  src_paths:
+                    - /prometheus/api/v1/query
+                    - /prometheus/api/v1/query_range
+                    - /prometheus/api/v1/query_exemplars
+                    - /prometheus/api/v1/series
+                    - /prometheus/api/v1/labels
+                    - '/prometheus/api/v1/label/[^/]+/values'
+                    - /prometheus/api/v1/metadata
+                    - /prometheus/api/v1/status/buildinfo
+                  headers: *strip_credentials
+                  drop_src_path_prefix_parts: 1
+                  url_prefix: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+                - &victorialogs_read
+                  src_paths:
+                    - '/victorialogs/select/logsql/(query|hits|stats_query|stats_query_range|field_names|field_values|facets|streams|stream_field_names|stream_field_values|tail)'
+                  headers:
+                    - "Authorization:"
+                    - "X-ID-Token:"
+                    - "X-Grafana-Id:"
+                    - "Cookie:"
+                    - "AccountID: 0"
+                    - "ProjectID: 0"
+                  drop_src_path_prefix_parts: 1
+                  url_prefix: http://victorialogs.victorialogs.svc.cluster.local:9428
+                # The egress policy enforces GET: reads and writes share URLs.
+                - &alertmanager_read
+                  src_paths:
+                    - '/alertmanager/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)'
+                  headers: *strip_credentials
+                  drop_src_path_prefix_parts: 1
+                  url_prefix: http://kube-prometheus-stack-alertmanager.monitoring.svc.cluster.local:9093
+            - name: hermes-default-observer
+              # Per replica, across all observer routes. Leave capacity for Grafana.
+              max_concurrent_requests: 1
+              jwt:
+                default_vm_access_claim: {}
+                match_claims:
+                  iss: '^https://10\.10\.10\.10:6443$'
+                  aud: '^vmauth\.monitoring\.svc$'
+                  sub: '^system:serviceaccount:hermes-default:hermes-default-observer$'
+                public_keys:
+                  - {{ .issuerPublicKey | toJson }}
+              url_map:
+                - *prometheus_read
+                - *victorialogs_read
+                - *alertmanager_read
+      engineVersion: v2
+      mergePolicy: Replace
+      type: Opaque
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    release: kube-prometheus-stack
+  name: vmauth
+  namespace: monitoring
+spec:
+  groups:
+    - name: vmauth.health
+      rules:
+        - alert: VMAuthConfigReloadFailed
+          annotations:
+            summary: vmauth on {{ $labels.pod }} retained its previous access policy
+          expr: vmauth_config_last_reload_successful{job="vmauth",namespace="monitoring"} == 0
+          for: 1m
+          labels:
+            severity: warning
+        - alert: VMAuthReplicasUnavailable
+          annotations:
+            summary: Fewer than two vmauth replicas respond to scrapes
+          expr: (sum(up{job="vmauth",namespace="monitoring"}) or vector(0)) < 2
+          for: 5m
+          labels:
+            severity: warning
+        - alert: VMAuthAuthenticationFailures
+          annotations:
+            summary: Repeated invalid credentials at the monitoring gateway
+          expr: sum(increase(vmauth_http_request_errors_total{job="vmauth",namespace="monitoring",reason="invalid_auth_token"}[10m])) > 10
+          for: 2m
+          labels:
+            severity: warning
+        - alert: VMAuthBackendErrors
+          annotations:
+            summary: Repeated vmauth backend errors for {{ $labels.username }}
+          expr: sum by (username) (increase(vmauth_user_request_backend_errors_total{job="vmauth",namespace="monitoring"}[10m])) >= 3
+          for: 2m
+          labels:
+            severity: warning
+        - alert: VMAuthCertificateExpiring
+          annotations:
+            summary: Monitoring certificate {{ $labels.name }} expires in less than 14 days
+          expr: min by (name) (certmanager_certificate_expiration_timestamp_seconds{exported_namespace="monitoring",name=~"vmauth-tls|monitoring-ca"}) - time() < 14 * 86400
+          for: 15m
+          labels:
+            severity: warning
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  labels:
+    app.kubernetes.io/instance: vmauth
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: victoria-metrics-auth
+    app.kubernetes.io/version: v1.159.0
+    helm.sh/chart: victoria-metrics-auth-0.49.0
+    release: kube-prometheus-stack
+  name: vmauth
+  namespace: monitoring
+spec:
+  endpoints:
+    - interval: 30s
+      port: metrics
+      scheme: https
+      tlsConfig:
+        ca:
+          secret:
+            key: ca.crt
+            name: vmauth-tls
+        minVersion: TLS13
+        serverName: vmauth.monitoring.svc
+  namespaceSelector:
+    matchNames:
+      - monitoring
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: vmauth
+      app.kubernetes.io/name: victoria-metrics-auth
