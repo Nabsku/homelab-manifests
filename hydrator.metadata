@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "b26ef42db761cebf0272e0201f752149b76bc352",
+  "drySha": "14baeded3c5f196996545c7fd2c3a3d68fde3504",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-22T08:26:20Z",
-  "subject": "test(whisper-check): compare six challengers on single-language recordings"
+  "date": "2026-12-22T07:45:57Z",
+  "subject": "perf(hermes-default): reuse gateway bytecode by image digest"
 }

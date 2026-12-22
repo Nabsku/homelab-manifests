@@ -1,0 +1,1157 @@
+allowVolumeExpansion: true
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: local-lvm
+parameters:
+  csi.storage.k8s.io/fstype: ext4
+provisioner: topolvm.io
+reclaimPolicy: Retain
+volumeBindingMode: WaitForFirstConsumer
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  annotations:
+    controller-gen.kubebuilder.io/version: v0.21.0
+  name: logicalvolumes.topolvm.io
+spec:
+  group: topolvm.io
+  names:
+    kind: LogicalVolume
+    listKind: LogicalVolumeList
+    plural: logicalvolumes
+    singular: logicalvolume
+  scope: Cluster
+  versions:
+    - name: v1
+      schema:
+        openAPIV3Schema:
+          description: LogicalVolume is the Schema for the logicalvolumes API
+          properties:
+            apiVersion:
+              description: |-
+                APIVersion defines the versioned schema of this representation of an object.
+                Servers should convert recognized schemas to the latest internal value, and
+                may reject unrecognized values.
+                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#resources
+              type: string
+            kind:
+              description: |-
+                Kind is a string value representing the REST resource this object represents.
+                Servers may infer this from the endpoint the client submits requests to.
+                Cannot be updated.
+                In CamelCase.
+                More info: https://git.k8s.io/community/contributors/devel/sig-architecture/api-conventions.md#types-kinds
+              type: string
+            metadata:
+              type: object
+            spec:
+              description: LogicalVolumeSpec defines the desired state of LogicalVolume
+              properties:
+                accessType:
+                  description: |-
+                    'accessType' specifies how the user intends to consume the snapshot logical volume.
+                    Set to "ro" when creating a snapshot and to "rw" when restoring a snapshot or creating a clone.
+                    This field is populated only when LogicalVolume has a source.
+                  type: string
+                deviceClass:
+                  type: string
+                lvcreateOptionClass:
+                  type: string
+                name:
+                  type: string
+                nodeName:
+                  type: string
+                size:
+                  anyOf:
+                    - type: integer
+                    - type: string
+                  pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                  x-kubernetes-int-or-string: true
+                source:
+                  description: |-
+                    'source' specifies the logicalvolume name of the source; if present.
+                    This field is populated only when LogicalVolume has a source.
+                  type: string
+              required:
+                - name
+                - nodeName
+                - size
+              type: object
+            status:
+              description: LogicalVolumeStatus defines the observed state of LogicalVolume
+              properties:
+                code:
+                  description: |-
+                    A Code is a status code defined according to the [gRPC documentation].
+
+                    Only the codes defined as consts in this package are valid codes. Do not use
+                    other code values.  Behavior of other codes is implementation-specific and
+                    interoperability between implementations is not guaranteed.
+
+                    [gRPC documentation]: https://github.com/grpc/grpc/blob/master/doc/statuscodes.md
+                  format: int32
+                  type: integer
+                currentSize:
+                  anyOf:
+                    - type: integer
+                    - type: string
+                  pattern: ^(\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\+|-)?(([0-9]+(\.[0-9]*)?)|(\.[0-9]+))))?$
+                  x-kubernetes-int-or-string: true
+                message:
+                  type: string
+                volumeID:
+                  description: |-
+                    INSERT ADDITIONAL STATUS FIELD - define observed state of cluster
+                    Important: Run "make" to regenerate code after modifying this file
+                  type: string
+              type: object
+          type: object
+      served: true
+      storage: true
+      subresources:
+        status: {}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: topolvm-controller
+  namespace: topolvm-system
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: topolvm-lvmd
+  namespace: topolvm-system
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: topolvm-node
+  namespace: topolvm-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: external-provisioner-cfg
+  namespace: topolvm-system
+rules:
+  - apiGroups:
+      - coordination.k8s.io
+    resources:
+      - leases
+    verbs:
+      - get
+      - watch
+      - list
+      - delete
+      - update
+      - create
+  - apiGroups:
+      - storage.k8s.io
+    resources:
+      - csistoragecapacities
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+    verbs:
+      - get
+  - apiGroups:
+      - apps
+    resources:
+      - replicasets
+    verbs:
+      - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: external-resizer-cfg
+  namespace: topolvm-system
+rules:
+  - apiGroups:
+      - coordination.k8s.io
+    resources:
+      - leases
+    verbs:
+      - get
+      - watch
+      - list
+      - delete
+      - update
+      - create
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: leader-election
+  namespace: topolvm-system
+rules:
+  - apiGroups:
+      - ""
+      - coordination.k8s.io
+    resources:
+      - configmaps
+      - leases
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - ""
+    resources:
+      - events
+    verbs:
+      - create
+      - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: topolvm-system-external-provisioner-runner
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - persistentvolumes
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - patch
+      - delete
+  - apiGroups:
+      - ""
+    resources:
+      - persistentvolumeclaims
+    verbs:
+      - get
+      - list
+      - watch
+      - update
+  - apiGroups:
+      - storage.k8s.io
+    resources:
+      - storageclasses
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - events
+    verbs:
+      - list
+      - watch
+      - create
+      - update
+      - patch
+  - apiGroups:
+      - snapshot.storage.k8s.io
+    resources:
+      - volumesnapshots
+    verbs:
+      - get
+      - list
+      - watch
+      - update
+  - apiGroups:
+      - snapshot.storage.k8s.io
+    resources:
+      - volumesnapshotcontents
+    verbs:
+      - get
+      - list
+  - apiGroups:
+      - storage.k8s.io
+    resources:
+      - csinodes
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - nodes
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - storage.k8s.io
+    resources:
+      - volumeattachments
+    verbs:
+      - get
+      - list
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: topolvm-system-external-resizer-runner
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - persistentvolumes
+    verbs:
+      - get
+      - list
+      - watch
+      - patch
+  - apiGroups:
+      - ""
+    resources:
+      - persistentvolumeclaims
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - persistentvolumeclaims/status
+    verbs:
+      - patch
+  - apiGroups:
+      - ""
+    resources:
+      - events
+    verbs:
+      - list
+      - watch
+      - create
+      - update
+      - patch
+  - apiGroups:
+      - storage.k8s.io
+    resources:
+      - volumeattributesclasses
+    verbs:
+      - get
+      - list
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: topolvm-system:controller
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - nodes
+    verbs:
+      - get
+      - list
+      - patch
+      - update
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - persistentvolumeclaims
+    verbs:
+      - delete
+      - get
+      - list
+      - update
+      - watch
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+    verbs:
+      - get
+      - list
+      - update
+      - watch
+  - apiGroups:
+      - storage.k8s.io
+    resources:
+      - csidrivers
+      - storageclasses
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - topolvm.io
+    resources:
+      - logicalvolumes
+    verbs:
+      - create
+      - delete
+      - get
+      - list
+      - patch
+      - update
+      - watch
+  - apiGroups:
+      - topolvm.io
+    resources:
+      - logicalvolumes/status
+    verbs:
+      - get
+      - patch
+      - update
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: topolvm-system:node
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - nodes
+    verbs:
+      - get
+      - list
+      - watch
+      - update
+      - patch
+  - apiGroups:
+      - topolvm.io
+    resources:
+      - logicalvolumes
+      - logicalvolumes/status
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - delete
+      - patch
+  - apiGroups:
+      - storage.k8s.io
+    resources:
+      - csidrivers
+    verbs:
+      - get
+      - list
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: csi-provisioner-role-cfg
+  namespace: topolvm-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: external-provisioner-cfg
+subjects:
+  - kind: ServiceAccount
+    name: topolvm-controller
+    namespace: topolvm-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: csi-resizer-role-cfg
+  namespace: topolvm-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: external-resizer-cfg
+subjects:
+  - kind: ServiceAccount
+    name: topolvm-controller
+    namespace: topolvm-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: leader-election
+  namespace: topolvm-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: leader-election
+subjects:
+  - kind: ServiceAccount
+    name: topolvm-controller
+    namespace: topolvm-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: topolvm-system-csi-provisioner-role
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: topolvm-system-external-provisioner-runner
+subjects:
+  - kind: ServiceAccount
+    name: topolvm-controller
+    namespace: topolvm-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: topolvm-system-csi-resizer-role
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: topolvm-system-external-resizer-runner
+subjects:
+  - kind: ServiceAccount
+    name: topolvm-controller
+    namespace: topolvm-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: topolvm-system:controller
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: topolvm-system:controller
+subjects:
+  - kind: ServiceAccount
+    name: topolvm-controller
+    namespace: topolvm-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: topolvm-system:node
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: topolvm-system:node
+subjects:
+  - kind: ServiceAccount
+    name: topolvm-node
+    namespace: topolvm-system
+---
+apiVersion: v1
+data:
+  lvmd.yaml: "socket-name: /run/topolvm/lvmd.sock\ndevice-classes: \n  - default: true\n    name: local\n    spare-gb: 0\n    volume-group: local-lvm\n"
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+    idx: "0"
+  name: topolvm-lvmd-0
+  namespace: topolvm-system
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: topolvm-controller
+  namespace: topolvm-system
+spec:
+  ports:
+    - name: webhook
+      port: 443
+      protocol: TCP
+      targetPort: webhook
+  selector:
+    app.kubernetes.io/component: controller
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/name: topolvm
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: topolvm-controller
+  namespace: topolvm-system
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: controller
+      app.kubernetes.io/instance: topolvm
+      app.kubernetes.io/name: topolvm
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/component: controller
+        app.kubernetes.io/instance: topolvm
+        app.kubernetes.io/name: topolvm
+    spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchExpressions:
+                  - key: app.kubernetes.io/component
+                    operator: In
+                    values:
+                      - controller
+                  - key: app.kubernetes.io/name
+                    operator: In
+                    values:
+                      - topolvm
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - command:
+            - /topolvm-controller
+            - --leader-election-namespace=topolvm-system
+            - --enable-webhooks=false
+            - --skip-node-finalize
+          image: ghcr.io/topolvm/topolvm-with-sidecar:0.43.0@sha256:a64761f0f070d9f2f4f20358c7e2b2eb59cbfbdc02815fb6398dd4393a940984
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: healthz
+            initialDelaySeconds: 10
+            periodSeconds: 60
+            timeoutSeconds: 3
+          name: topolvm-controller
+          ports:
+            - containerPort: 9443
+              name: webhook
+              protocol: TCP
+            - containerPort: 9808
+              name: healthz
+              protocol: TCP
+            - containerPort: 8081
+              name: readyz
+              protocol: TCP
+            - containerPort: 8080
+              name: metrics
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: readyz
+              scheme: HTTP
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - mountPath: /run/topolvm
+              name: socket-dir
+        - command:
+            - /csi-provisioner
+            - --csi-address=/run/topolvm/csi-topolvm.sock
+            - --feature-gates=Topology=true
+            - --leader-election
+            - --leader-election-namespace=topolvm-system
+            - --http-endpoint=:9809
+            - --enable-capacity
+            - --capacity-ownerref-level=2
+          env:
+            - name: NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          image: ghcr.io/topolvm/topolvm-with-sidecar:0.43.0@sha256:a64761f0f070d9f2f4f20358c7e2b2eb59cbfbdc02815fb6398dd4393a940984
+          name: csi-provisioner
+          ports:
+            - containerPort: 9809
+              name: csi-provisioner
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - mountPath: /run/topolvm
+              name: socket-dir
+        - command:
+            - /csi-resizer
+            - --csi-address=/run/topolvm/csi-topolvm.sock
+            - --leader-election
+            - --leader-election-namespace=topolvm-system
+            - --http-endpoint=:9810
+          image: ghcr.io/topolvm/topolvm-with-sidecar:0.43.0@sha256:a64761f0f070d9f2f4f20358c7e2b2eb59cbfbdc02815fb6398dd4393a940984
+          name: csi-resizer
+          ports:
+            - containerPort: 9810
+              name: csi-resizer
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - mountPath: /run/topolvm
+              name: socket-dir
+        - command:
+            - /livenessprobe
+            - --csi-address=/run/topolvm/csi-topolvm.sock
+            - --http-endpoint=:9808
+          image: ghcr.io/topolvm/topolvm-with-sidecar:0.43.0@sha256:a64761f0f070d9f2f4f20358c7e2b2eb59cbfbdc02815fb6398dd4393a940984
+          name: liveness-probe
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - mountPath: /run/topolvm
+              name: socket-dir
+      securityContext:
+        runAsGroup: 10000
+        runAsUser: 10000
+      serviceAccountName: topolvm-controller
+      volumes:
+        - emptyDir: {}
+          name: socket-dir
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: topolvm-controller
+  namespace: topolvm-system
+spec:
+  maxUnavailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: controller
+      app.kubernetes.io/instance: topolvm
+      app.kubernetes.io/name: topolvm
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+    idx: "0"
+  name: topolvm-lvmd-0
+  namespace: topolvm-system
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: lvmd
+      app.kubernetes.io/instance: topolvm
+      app.kubernetes.io/name: topolvm
+      idx: "0"
+  template:
+    metadata:
+      annotations:
+        checksum/config: b4c4cd2bf19f3b16e508f9f06eb02bf0e59b2153156c9c30a3ad8c2f0fcdee3f
+        prometheus.io/port: metrics
+      labels:
+        app.kubernetes.io/component: lvmd
+        app.kubernetes.io/instance: topolvm
+        app.kubernetes.io/name: topolvm
+        idx: "0"
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - worker-pve1
+                      - worker-pve2
+                      - worker-pve3
+      containers:
+        - command:
+            - /lvmd
+          image: ghcr.io/topolvm/topolvm-with-sidecar:0.43.0@sha256:a64761f0f070d9f2f4f20358c7e2b2eb59cbfbdc02815fb6398dd4393a940984
+          livenessProbe:
+            exec:
+              command:
+                - /lvmd
+                - health
+            initialDelaySeconds: 10
+            periodSeconds: 60
+            timeoutSeconds: 3
+          name: lvmd
+          ports:
+            - containerPort: 8080
+              name: metrics
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - mountPath: /dev
+              name: devices-dir
+            - mountPath: /etc/topolvm
+              name: config
+            - mountPath: /run/topolvm
+              name: lvmd-socket-dir
+      hostPID: true
+      initContainers:
+        - command:
+            - /usr/bin/nsenter
+            - -t
+            - "1"
+            - -m
+            - --
+            - /sbin/lvm
+            - vgchange
+            - -ay
+            - local-lvm
+          image: ghcr.io/topolvm/topolvm-with-sidecar:0.43.0@sha256:a64761f0f070d9f2f4f20358c7e2b2eb59cbfbdc02815fb6398dd4393a940984
+          name: activate-local-lvm
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            privileged: true
+      serviceAccountName: topolvm-lvmd
+      volumes:
+        - hostPath:
+            path: /dev
+            type: Directory
+          name: devices-dir
+        - configMap:
+            name: topolvm-lvmd-0
+          name: config
+        - hostPath:
+            path: /run/topolvm
+            type: DirectoryOrCreate
+          name: lvmd-socket-dir
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: topolvm-node
+  namespace: topolvm-system
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: node
+      app.kubernetes.io/instance: topolvm
+      app.kubernetes.io/name: topolvm
+  template:
+    metadata:
+      annotations:
+        prometheus.io/port: metrics
+      labels:
+        app.kubernetes.io/component: node
+        app.kubernetes.io/instance: topolvm
+        app.kubernetes.io/name: topolvm
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - worker-pve1
+                      - worker-pve2
+                      - worker-pve3
+      containers:
+        - command:
+            - /topolvm-node
+            - --csi-socket=/var/lib/kubelet/plugins/topolvm.io/node/csi-topolvm.sock
+            - --lvmd-socket=/run/topolvm/lvmd.sock
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+          image: ghcr.io/topolvm/topolvm-with-sidecar:0.43.0@sha256:a64761f0f070d9f2f4f20358c7e2b2eb59cbfbdc02815fb6398dd4393a940984
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: healthz
+            initialDelaySeconds: 10
+            periodSeconds: 60
+            timeoutSeconds: 3
+          name: topolvm-node
+          ports:
+            - containerPort: 9808
+              name: healthz
+              protocol: TCP
+            - containerPort: 8080
+              name: metrics
+              protocol: TCP
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - mountPath: /var/lib/kubelet/plugins/topolvm.io/node/
+              name: node-plugin-dir
+            - mountPath: /run/topolvm
+              name: lvmd-socket-dir
+            - mountPath: /var/lib/kubelet/pods
+              mountPropagation: Bidirectional
+              name: pod-volumes-dir
+            - mountPath: /var/lib/kubelet/plugins/kubernetes.io/csi
+              mountPropagation: Bidirectional
+              name: csi-plugin-dir
+            - mountPath: /dev
+              name: devices-dir
+        - command:
+            - /csi-node-driver-registrar
+            - --csi-address=/var/lib/kubelet/plugins/topolvm.io/node/csi-topolvm.sock
+            - --kubelet-registration-path=/var/lib/kubelet/plugins/topolvm.io/node/csi-topolvm.sock
+            - --http-endpoint=:9809
+          image: ghcr.io/topolvm/topolvm-with-sidecar:0.43.0@sha256:a64761f0f070d9f2f4f20358c7e2b2eb59cbfbdc02815fb6398dd4393a940984
+          lifecycle:
+            preStop:
+              exec:
+                command:
+                  - /bin/sh
+                  - -c
+                  - rm -rf /registration/topolvm.io /registration/topolvm.io-reg.sock
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: reg-healthz
+            initialDelaySeconds: 10
+            periodSeconds: 60
+            timeoutSeconds: 3
+          name: csi-registrar
+          ports:
+            - containerPort: 9809
+              name: reg-healthz
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+          volumeMounts:
+            - mountPath: /var/lib/kubelet/plugins/topolvm.io/node/
+              name: node-plugin-dir
+            - mountPath: /registration
+              name: registration-dir
+        - command:
+            - /livenessprobe
+            - --csi-address=/var/lib/kubelet/plugins/topolvm.io/node/csi-topolvm.sock
+            - --http-endpoint=:9808
+          image: ghcr.io/topolvm/topolvm-with-sidecar:0.43.0@sha256:a64761f0f070d9f2f4f20358c7e2b2eb59cbfbdc02815fb6398dd4393a940984
+          name: liveness-probe
+          resources:
+            requests:
+              cpu: 5m
+              memory: 16Mi
+          volumeMounts:
+            - mountPath: /var/lib/kubelet/plugins/topolvm.io/node/
+              name: node-plugin-dir
+      serviceAccountName: topolvm-node
+      volumes:
+        - hostPath:
+            path: /dev
+            type: Directory
+          name: devices-dir
+        - hostPath:
+            path: /var/lib/kubelet/plugins_registry/
+            type: Directory
+          name: registration-dir
+        - hostPath:
+            path: /var/lib/kubelet/plugins/topolvm.io/node
+            type: DirectoryOrCreate
+          name: node-plugin-dir
+        - hostPath:
+            path: /var/lib/kubelet/plugins/kubernetes.io/csi
+            type: DirectoryOrCreate
+          name: csi-plugin-dir
+        - hostPath:
+            path: /var/lib/kubelet/pods/
+            type: DirectoryOrCreate
+          name: pod-volumes-dir
+        - hostPath:
+            path: /run/topolvm
+            type: DirectoryOrCreate
+          name: lvmd-socket-dir
+---
+apiVersion: storage.k8s.io/v1
+kind: CSIDriver
+metadata:
+  labels:
+    app.kubernetes.io/instance: topolvm
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: topolvm
+    app.kubernetes.io/version: 0.43.0
+    helm.sh/chart: topolvm-17.4.0
+  name: topolvm.io
+spec:
+  attachRequired: false
+  podInfoOnMount: true
+  storageCapacity: true
+  volumeLifecycleModes:
+    - Persistent
