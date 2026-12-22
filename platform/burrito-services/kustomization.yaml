@@ -15,6 +15,12 @@ resources:
   - terraform-repository.yaml
   - terraform-layer.yaml
 configMapGenerator:
+  - name: zitadel-prerequisites
+    namespace: burrito-services
+    files:
+      - prerequisites.py
+    options:
+      disableNameSuffixHash: true
   - name: proxmox-ca
     namespace: burrito-services
     files:
