@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "446d3d956ad1dba5534de7ab64e4fa48214072b2",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-22T07:20:16Z",
-  "subject": "feat(jellystat): use local LVM for new PostgreSQL claims"
+  "drySha": "a9a85b1dd5ded8b5d96ee2fdd410805068571174",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-21T22:10:57Z",
+  "subject": "Merge pull request #1046 from Nabsku/renovate/ghcr.io-jdx-mise-2026.x"
 }

@@ -123,7 +123,7 @@ metadata:
     actions.github.com/cleanup-manager-role-binding: kubiosity-amd64-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: kubiosity-amd64-gha-rs-manager
     actions.github.com/cleanup-no-permission-service-account-name: kubiosity-amd64-gha-rs-no-permission
-    actions.github.com/values-hash: 48de3eff7be9c09e658f8a32a6c5e555afc560709e077f108943775223a7251
+    actions.github.com/values-hash: 1d417a18ee5b9b6ac1993f1e19940ec3108a6f720a19e9f96bbcd8687ad0905
   labels:
     actions.github.com/scale-set-name: kubiosity-amd64
     actions.github.com/scale-set-namespace: kubiosity-runners
@@ -185,7 +185,7 @@ spec:
               cpu: 250m
               memory: 256Mi
             requests:
-              cpu: 50m
+              cpu: 25m
               memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -288,7 +288,7 @@ spec:
               value: "123"
             - name: DOCKER_TLS_CERTDIR
               value: ""
-          image: docker:29.10.1-dind@sha256:7cf9bd36769c77fbcdad6eb3d272dff7036ce951202b264ff24918e361d68671
+          image: docker:29.10.2-dind@sha256:d4d8c35cb1c8c6a6ca8e6d964ae88b30e6b47046eb433f2a86397702e056850c
           name: dind
           resources:
             limits:
@@ -296,9 +296,9 @@ spec:
               ephemeral-storage: 60Gi
               memory: 4Gi
             requests:
-              cpu: 500m
+              cpu: 400m
               ephemeral-storage: 50Gi
-              memory: 2Gi
+              memory: 768Mi
           restartPolicy: Always
           securityContext:
             privileged: true

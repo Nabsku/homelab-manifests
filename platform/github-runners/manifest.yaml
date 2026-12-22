@@ -123,7 +123,7 @@ metadata:
     actions.github.com/cleanup-manager-role-binding: homelab-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: homelab-gha-rs-manager
     actions.github.com/cleanup-no-permission-service-account-name: homelab-gha-rs-no-permission
-    actions.github.com/values-hash: 94a2c974f10af24c877fb9888367d1a53b8f6235d94928cccace13a9e436fe3
+    actions.github.com/values-hash: a1f056b3f51cfbf9e75a5ab2e63d4d3f09782bf2ca6d009659233960b8f7ea2
   labels:
     actions.github.com/scale-set-name: homelab
     actions.github.com/scale-set-namespace: github-runners
@@ -175,7 +175,7 @@ spec:
               cpu: 250m
               memory: 256Mi
             requests:
-              cpu: 50m
+              cpu: 25m
               memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -195,7 +195,7 @@ spec:
       containers:
         - command:
             - /home/runner/run.sh
-          image: ghcr.io/actions/actions-runner:2.339.0@sha256:10b27a808cadac719f97ba54e0aad3f97de2809fae33a9d7c0e7173147952359
+          image: ghcr.io/actions/actions-runner:2.339.1@sha256:c42d2486c3e48af611257202bf1616cceaa916d5b56d5a1c84a5a138d206e84f
           name: runner
           resources:
             limits:

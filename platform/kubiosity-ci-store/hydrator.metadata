@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d1f20e863312ff35331863811f7c05328c152779",
+  "drySha": "eb70114c6d1373b9f14bec33be79451305e42179",
   "commands": [
     "kustomize build ./platform/kubiosity-ci-store --enable-helm"
   ]
