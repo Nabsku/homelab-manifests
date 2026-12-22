@@ -15,6 +15,10 @@ server:
       cpu: 15m
       memory: 240Mi
   retentionPeriod: 15d
+  extraArgs:
+    search.maxConcurrentRequests: "6"
+    search.maxQueryDuration: 20s
+    search.maxQueryTimeRange: 15d
   persistentVolume:
     existingClaim: victorialogs-data-v2
   podSecurityContext:
