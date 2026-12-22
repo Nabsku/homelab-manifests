@@ -1,0 +1,21 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: inference-route-approved
+policies:
+  - ../../../../platform/kyverno-policies/httproute-gateways.yaml
+  - ../../../../platform/kyverno-policies/inference-route-writer.yaml
+resources:
+  - ../route.yaml
+userinfo: ../ai-gateway-controller.yaml
+results:
+  - policy: httproute-gateways
+    isValidatingPolicy: true
+    kind: HTTPRoute
+    resources: [speech-to-text]
+    result: pass
+  - policy: inference-route-writer
+    isValidatingPolicy: true
+    kind: HTTPRoute
+    resources: [speech-to-text]
+    result: pass

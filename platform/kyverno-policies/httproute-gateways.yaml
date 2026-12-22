@@ -22,6 +22,17 @@ spec:
         has(object.spec.parentRefs) ? object.spec.parentRefs.map(p, p.name) : []
   validations:
     - expression: >-
+        'inference' in variables.parents ?
+        variables.parents == ['inference'] &&
+        object.metadata.namespace == 'envoy-gateway-system' && object.metadata.name == 'speech-to-text' &&
+        object.spec.?hostnames.orValue([]) == ['inference.apps.homeops.wahner.dev'] &&
+        object.spec.parentRefs.all(p,
+          p.?group.orValue('gateway.networking.k8s.io') == 'gateway.networking.k8s.io' &&
+          p.?kind.orValue('Gateway') == 'Gateway' &&
+          p.?namespace.orValue(object.metadata.namespace) == object.metadata.namespace) &&
+        object.metadata.?ownerReferences.orValue([]).exists(o,
+          o.?controller.orValue(false) && o.apiVersion == 'aigateway.envoyproxy.io/v1beta1' &&
+          o.kind == 'AIGatewayRoute' && o.name == object.metadata.name) :
         'homelab-public' in variables.parents ?
         variables.parents == ['homelab-public'] &&
         object.metadata.namespace == 'chaski' && object.metadata.name == 'github' &&
@@ -42,5 +53,6 @@ spec:
         variables.scope == 'lan-only' ? 'homelab' in variables.parents :
         variables.scope == 'tailnet-only' ? 'homelab-tailscale' in variables.parents : false
       messageExpression: >-
+        'inference' in variables.parents ? 'Only the AI Gateway controller may attach the generated speech-to-text route to inference.' :
         'homelab-public' in variables.parents ? 'Only chaski/github may route POST /hooks/github on hooks.wahner.dev to the Chaski Services.' :
         'An HTTPRoute attaches to homelab and homelab-tailscale, or sets homelab.wahner.dev/route-scope to lan-only or tailnet-only. Scope: "' + variables.scope + '", parents: ' + variables.parents.join(', ')
