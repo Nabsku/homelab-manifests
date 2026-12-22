@@ -37,6 +37,15 @@ spec:
               - matchName: dl.k8s.io
               - matchName: cdn.dl.k8s.io
               - matchName: get.helm.sh
+              - matchName: charts.jetstack.io
+              - matchName: quay.io
+              - matchName: cdn.quay.io
+              - matchName: cdn01.quay.io
+              - matchName: cdn02.quay.io
+              - matchName: cdn03.quay.io
+              - matchName: cdn04.quay.io
+              - matchName: cdn05.quay.io
+              - matchName: cdn06.quay.io
               - matchName: pkg-containers.githubusercontent.com
               - matchName: pypi.org
               - matchName: files.pythonhosted.org
@@ -72,6 +81,15 @@ spec:
         - matchName: dl.k8s.io
         - matchName: cdn.dl.k8s.io
         - matchName: get.helm.sh
+        - matchName: charts.jetstack.io
+        - matchName: quay.io
+        - matchName: cdn.quay.io
+        - matchName: cdn01.quay.io
+        - matchName: cdn02.quay.io
+        - matchName: cdn03.quay.io
+        - matchName: cdn04.quay.io
+        - matchName: cdn05.quay.io
+        - matchName: cdn06.quay.io
         - matchName: pkg-containers.githubusercontent.com
         - matchName: pypi.org
         - matchName: files.pythonhosted.org
@@ -99,6 +117,15 @@ spec:
             - dl.k8s.io
             - cdn.dl.k8s.io
             - get.helm.sh
+            - charts.jetstack.io
+            - quay.io
+            - cdn.quay.io
+            - cdn01.quay.io
+            - cdn02.quay.io
+            - cdn03.quay.io
+            - cdn04.quay.io
+            - cdn05.quay.io
+            - cdn06.quay.io
             - pkg-containers.githubusercontent.com
             - pypi.org
             - files.pythonhosted.org
