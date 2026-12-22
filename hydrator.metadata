@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "97560784a8863149cd3985af48cc7671e91089d0",
+  "drySha": "e7e9c7c714fceafee832007a6ffb5ede57f88372",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T13:19:29Z",
-  "subject": "Merge pull request #1175 from Nabsku/feat/inference-auth"
+  "date": "2026-12-22T12:19:40Z",
+  "subject": "Merge pull request #1172 from Nabsku/fix/kubernetes-mcp-dns"
 }

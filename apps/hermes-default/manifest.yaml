@@ -741,6 +741,9 @@ data:
                   mountPath: /usr/local/bin/kubectl
                   subPath: mise/installs/kubectl/latest/kubectl
                   readOnly: true
+                - name: monitoring-identity
+                  mountPath: /var/run/secrets/monitoring
+                  readOnly: true
                 - name: apiserver-identity
                   mountPath: /var/run/secrets/kubernetes.io/serviceaccount
                   readOnly: true
@@ -785,6 +788,10 @@ data:
                   mountPath: /opt/hermes/plugins/platforms/telegram/adapter.py
                   subPath: adapter.py
                   readOnly: true
+                - name: stage2
+                  mountPath: /opt/hermes/gateway/run_bootstrap.py
+                  subPath: run_bootstrap.py
+                  readOnly: true
                 - name: runtime
                   mountPath: /run
                   subPath: private
@@ -803,6 +810,14 @@ data:
                 - name: tmp
                   mountPath: /tmp
           volumes:
+            - name: monitoring-identity
+              projected:
+                defaultMode: 288
+                sources:
+                  - serviceAccountToken:
+                      audience: vmauth.monitoring.svc
+                      expirationSeconds: 600
+                      path: token
             - name: apiserver-identity
               projected:
                 defaultMode: 288
@@ -906,6 +921,47 @@ data:
     '''
 
 
+    BOOTSTRAP = Path("/opt/hermes/gateway/run_bootstrap.py")
+    BOOTSTRAP_SHA = "9a618849fd2ad14d58b89b158bb653ca76a298fb7322f27a11b8302321e99f72"
+    # End-of-phase checkpoints in the reviewed bootstrap. No arguments or profile data.
+    CHECKPOINTS = {
+        994: "entry", 1048: "environment", 1052: "fingerprint", 1056: "platform_baseline",
+        1057: "config", 1061: "environment_probe", 1073: "host_attach", 1098: "ownership",
+        186: "skills_sync", 190: "logging", 202: "security_audit", 1108: "plugin_recovery",
+        1113: "store_pin", 1115: "runner_init", 1120: "runtime_init", 1170: "control_socket",
+        1175: "host_record", 874: "runtime_api", 909: "ledger_keepalive", 911: "stop_preload",
+        931: "runner_start", 1194: "ready",
+    }
+    TIMER = b'''
+
+    _boot_last = None
+
+
+    def _boot_mark(phase):
+        global _boot_last
+        now = time.monotonic_ns()
+        elapsed = 0 if _boot_last is None else (now - _boot_last) // 1_000_000
+        _boot_last = now
+        try:
+            print(f"[gateway-boot] through={phase} delta_ms={elapsed}", file=sys.stderr, flush=True)
+        except (OSError, ValueError):
+            pass
+    '''
+
+
+    def prepare_bootstrap(source: bytes) -> bytes:
+        if hashlib.sha256(source).hexdigest() != BOOTSTRAP_SHA:
+            return source
+        lines = source.splitlines(keepends=True)
+        for number, phase in CHECKPOINTS.items():
+            line = lines[number - 1]
+            indent = line[:len(line) - len(line.lstrip())]
+            lines[number - 1] += indent + f'_boot_mark("{phase}")\n'.encode()
+        # Outside the discovery exception handler, including when a provider fails.
+        lines[930] = b'        _boot_mark("mcp_discovery")\n' + lines[930]
+        return b"".join(lines) + TIMER
+
+
     def prepare_adapter(source: bytes) -> bytes:
         if hashlib.sha256(source).hexdigest() != ADAPTER_SHA or source.count(START) != 1 or source.count(SEND) != 1:
             return source
@@ -929,12 +985,24 @@ data:
         output = Path(sys.argv[1]) / HOOK.name
         original = HOOK.read_bytes()
         applied = prepare(original, output)
+        bootstrap = BOOTSTRAP.read_bytes()
+        timed = prepare_bootstrap(bootstrap)
+        if timed == bootstrap:
+            print("Unrecognized gateway bootstrap; skipping timings", file=sys.stderr)
+        (output.parent / BOOTSTRAP.name).write_bytes(timed)
         adapter = ADAPTER.read_bytes()
         patched = prepare_adapter(adapter)
         if patched == adapter:
             print("Unrecognized Telegram adapter; keeping upstream polling", file=sys.stderr)
         (output.parent / ADAPTER.name).write_bytes(patched)
         if sys.argv[2:] == ["--check"]:
+            assert timed != bootstrap, "Review or remove the startup timing checkpoints"
+            assert prepare_bootstrap(bootstrap + b"\n") == bootstrap + b"\n"
+            compile(timed, str(BOOTSTRAP), "exec")
+            # Removing only the diagnostic statements must recover upstream byte-for-byte.
+            clean = b"".join(line for line in timed.removesuffix(TIMER).splitlines(keepends=True)
+                             if not line.lstrip().startswith(b'_boot_mark("'))
+            assert clean == bootstrap
             assert patched != adapter, "Review the Telegram adapter or remove the first-poll override"
             assert prepare_adapter(adapter + b"\n") == adapter + b"\n"
             if not applied:
@@ -966,7 +1034,7 @@ kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-kf9tf9m797
+  name: hermes-revision-cct794dcd4
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -1283,6 +1351,47 @@ data:
     '''
 
 
+    BOOTSTRAP = Path("/opt/hermes/gateway/run_bootstrap.py")
+    BOOTSTRAP_SHA = "9a618849fd2ad14d58b89b158bb653ca76a298fb7322f27a11b8302321e99f72"
+    # End-of-phase checkpoints in the reviewed bootstrap. No arguments or profile data.
+    CHECKPOINTS = {
+        994: "entry", 1048: "environment", 1052: "fingerprint", 1056: "platform_baseline",
+        1057: "config", 1061: "environment_probe", 1073: "host_attach", 1098: "ownership",
+        186: "skills_sync", 190: "logging", 202: "security_audit", 1108: "plugin_recovery",
+        1113: "store_pin", 1115: "runner_init", 1120: "runtime_init", 1170: "control_socket",
+        1175: "host_record", 874: "runtime_api", 909: "ledger_keepalive", 911: "stop_preload",
+        931: "runner_start", 1194: "ready",
+    }
+    TIMER = b'''
+
+    _boot_last = None
+
+
+    def _boot_mark(phase):
+        global _boot_last
+        now = time.monotonic_ns()
+        elapsed = 0 if _boot_last is None else (now - _boot_last) // 1_000_000
+        _boot_last = now
+        try:
+            print(f"[gateway-boot] through={phase} delta_ms={elapsed}", file=sys.stderr, flush=True)
+        except (OSError, ValueError):
+            pass
+    '''
+
+
+    def prepare_bootstrap(source: bytes) -> bytes:
+        if hashlib.sha256(source).hexdigest() != BOOTSTRAP_SHA:
+            return source
+        lines = source.splitlines(keepends=True)
+        for number, phase in CHECKPOINTS.items():
+            line = lines[number - 1]
+            indent = line[:len(line) - len(line.lstrip())]
+            lines[number - 1] += indent + f'_boot_mark("{phase}")\n'.encode()
+        # Outside the discovery exception handler, including when a provider fails.
+        lines[930] = b'        _boot_mark("mcp_discovery")\n' + lines[930]
+        return b"".join(lines) + TIMER
+
+
     def prepare_adapter(source: bytes) -> bytes:
         if hashlib.sha256(source).hexdigest() != ADAPTER_SHA or source.count(START) != 1 or source.count(SEND) != 1:
             return source
@@ -1306,12 +1415,24 @@ data:
         output = Path(sys.argv[1]) / HOOK.name
         original = HOOK.read_bytes()
         applied = prepare(original, output)
+        bootstrap = BOOTSTRAP.read_bytes()
+        timed = prepare_bootstrap(bootstrap)
+        if timed == bootstrap:
+            print("Unrecognized gateway bootstrap; skipping timings", file=sys.stderr)
+        (output.parent / BOOTSTRAP.name).write_bytes(timed)
         adapter = ADAPTER.read_bytes()
         patched = prepare_adapter(adapter)
         if patched == adapter:
             print("Unrecognized Telegram adapter; keeping upstream polling", file=sys.stderr)
         (output.parent / ADAPTER.name).write_bytes(patched)
         if sys.argv[2:] == ["--check"]:
+            assert timed != bootstrap, "Review or remove the startup timing checkpoints"
+            assert prepare_bootstrap(bootstrap + b"\n") == bootstrap + b"\n"
+            compile(timed, str(BOOTSTRAP), "exec")
+            # Removing only the diagnostic statements must recover upstream byte-for-byte.
+            clean = b"".join(line for line in timed.removesuffix(TIMER).splitlines(keepends=True)
+                             if not line.lstrip().startswith(b'_boot_mark("'))
+            assert clean == bootstrap
             assert patched != adapter, "Review the Telegram adapter or remove the first-poll override"
             assert prepare_adapter(adapter + b"\n") == adapter + b"\n"
             if not applied:
@@ -1391,7 +1512,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-kf9tf9m797
+              value: hermes-revision-cct794dcd4
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -1480,6 +1601,9 @@ spec:
               name: tools
               readOnly: true
               subPath: mise/installs/kubectl/latest/kubectl
+            - mountPath: /var/run/secrets/monitoring
+              name: monitoring-identity
+              readOnly: true
             - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
               name: apiserver-identity
               readOnly: true
@@ -1524,6 +1648,10 @@ spec:
               name: stage2
               readOnly: true
               subPath: adapter.py
+            - mountPath: /opt/hermes/gateway/run_bootstrap.py
+              name: stage2
+              readOnly: true
+              subPath: run_bootstrap.py
             - mountPath: /run
               name: runtime
               subPath: private
@@ -1734,6 +1862,14 @@ spec:
       serviceAccountName: hermes-default-observer
       terminationGracePeriodSeconds: 60
       volumes:
+        - name: monitoring-identity
+          projected:
+            defaultMode: 288
+            sources:
+              - serviceAccountToken:
+                  audience: vmauth.monitoring.svc
+                  expirationSeconds: 600
+                  path: token
         - name: apiserver-identity
           projected:
             defaultMode: 288
@@ -1834,7 +1970,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-kf9tf9m797
+              value: hermes-revision-cct794dcd4
           image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
           name: rollout
           resources:
@@ -1873,6 +2009,15 @@ metadata:
   namespace: hermes-default
 spec:
   egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: vmauth
+            k8s:io.cilium.k8s.policy.serviceaccount: vmauth
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
     - toEntities:
         - kube-apiserver
       toPorts:
@@ -1901,6 +2046,7 @@ spec:
           rules:
             dns:
               - matchName: iron-proxy.iron-proxy.svc.cluster.local
+              - matchName: vmauth.monitoring.svc.cluster.local
               - matchName: executor.apps.homeops.wahner.dev
               - matchName: imap.web.de
               - matchName: imap.gmx.net

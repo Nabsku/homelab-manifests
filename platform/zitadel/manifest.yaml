@@ -1175,6 +1175,9 @@ metadata:
   name: zitadel-db-v2
   namespace: zitadel
 spec:
+  affinity:
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
   bootstrap:
     initdb:
       dataChecksums: true
@@ -1203,7 +1206,7 @@ spec:
       memory: 256Mi
   storage:
     size: 20Gi
-    storageClass: longhorn-v2
+    storageClass: local-lvm
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
