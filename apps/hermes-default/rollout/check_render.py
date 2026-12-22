@@ -41,17 +41,22 @@ def check_tools(installer: dict, data: dict) -> None:
         )
 
 
-def check_image(image: str, script: str) -> None:
-    if not changed("tools/stage2.py", "rollout/check_poll.py"):
+def check_image(image: str, script: str, bytecode: str) -> None:
+    if not changed("tools/stage2.py", "rollout/check_poll.py", "tools/bytecode.py", "rollout/check_bytecode.py"):
         return
     print(f"Checking Hermes stage2 compatibility: {image}", flush=True)
-    subprocess.run(
-        ["docker", "run", "--rm", "-i", "--network=none", "--read-only", "--tmpfs", "/stage2:mode=1777",
-         "--env", "HOME=/stage2", "--env", "HERMES_HOME=/stage2", "--env", "TMPDIR=/stage2",
-         "--user", "10000:10000", "--cap-drop=ALL", "--entrypoint", "/opt/hermes/.venv/bin/python",
-         image, "-IB", "-", "/stage2", "--check"],
-        input=(script + "\n" + Path(__file__).with_name("check_poll.py").read_text()).encode(), check=True,
-    )
+    for source, probe, args in [
+        (script, "check_poll.py", ["--check"]),
+        (bytecode, "check_bytecode.py", []),
+    ]:
+        subprocess.run(
+            ["docker", "run", "--rm", "-i", "--network=none", "--read-only", "--tmpfs", "/stage2:mode=1777",
+             "--env", "HOME=/stage2", "--env", "HERMES_HOME=/stage2", "--env", "TMPDIR=/stage2",
+             "--env", f"IMAGE_DIGEST={image.split('@sha256:')[1]}",
+             "--user", "10000:10000", "--cap-drop=ALL", "--entrypoint", "/opt/hermes/.venv/bin/python",
+             image, "-IB", "-", "/stage2", *args],
+            input=(source + "\n" + Path(__file__).with_name(probe).read_text()).encode(), check=True,
+        )
 
 
 def render(root: Path, *, smoke: bool = False) -> str:
@@ -89,6 +94,17 @@ def render(root: Path, *, smoke: bool = False) -> str:
                and hosts <= set(port.get("serverNames", [])) and {"port": "443", "protocol": "TCP"} in port["ports"]
                for rule in rules for port in rule.get("toPorts", []))
     assert preflight["image"] == gateway["image"]
+    digest = gateway["image"].split("@sha256:")[1]
+    for container in (preflight, gateway):
+        values = {e["name"]: e.get("value") for e in container["env"]}
+        assert values["IMAGE_DIGEST"] == digest and values["PYTHONDONTWRITEBYTECODE"] == "1"
+    assert values["PYTHONPYCACHEPREFIX"] == "/bytecode/v1-$(IMAGE_DIGEST)"
+    assert [(name, m.get("readOnly", False)) for name, m in mounts
+            if m["name"] == "state" and m.get("subPath") == "hermes-bytecode" and m["mountPath"] == "/bytecode"] == [
+        ("preflight", False), ("gateway", True),
+    ]
+    assert all(m.get("subPath") in {"hermes-home", "hermes-bytecode"} for _, m in mounts if m["name"] == "state")
+    assert "/opt/hermes/.venv/bin/python -IB /config/bytecode.py /bytecode" in preflight["args"][0]
     assert pod["securityContext"]["runAsUser"] == 10000
     assert {"name": "stage2", "emptyDir": {}} in pod["volumes"]
     assert [(name, m) for name, m in mounts if m["name"] == "stage2"] == [
@@ -107,7 +123,7 @@ def render(root: Path, *, smoke: bool = False) -> str:
     assert script == (root / "tools/stage2.py").read_text()
     if smoke:
         check_tools(installer, tools["data"])
-        check_image(gateway["image"], script)
+        check_image(gateway["image"], script, tools["data"]["bytecode.py"])
     bindings = [obj for obj in objects if obj["kind"] == "ClusterRoleBinding"]
     assert sorted(b["roleRef"]["name"] for b in bindings) == [observer, "view"]
     for binding in bindings:

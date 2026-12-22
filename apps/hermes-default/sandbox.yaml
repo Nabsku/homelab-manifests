@@ -117,6 +117,8 @@ spec:
                 exit 1
               }
               /opt/hermes/.venv/bin/python -I /config/stage2.py /stage2
+              /opt/hermes/.venv/bin/python -IB /config/bytecode.py /bytecode ||
+                echo 'Bytecode preparation failed; continuing with source imports' >&2
               # v1.0.6 stage2 tries to switch groups even when already running as hermes.
               py=/opt/hermes/.venv/bin/python
               backend=$("$py" -c 'from pathlib import Path; from hermes_cli.env_loader import selected_config_backend_name; print(selected_config_backend_name(Path("/opt/data")))')
@@ -134,6 +136,8 @@ spec:
               value: /opt/data
             - name: HERMES_HOME
               value: /opt/data
+            - name: IMAGE_DIGEST
+              value: replaced-by-kustomize
             - name: PYTHONDONTWRITEBYTECODE
               value: "1"
             - name: HERMES_DISABLE_LAZY_INSTALLS
@@ -159,6 +163,13 @@ spec:
               mountPath: /config/stage2.py
               subPath: stage2.py
               readOnly: true
+            - name: tools-config
+              mountPath: /config/bytecode.py
+              subPath: bytecode.py
+              readOnly: true
+            - name: state
+              mountPath: /bytecode
+              subPath: hermes-bytecode
             - name: stage2
               mountPath: /stage2
             - name: tmp
@@ -226,10 +237,14 @@ spec:
               value: /opt/data
             - name: HERMES_HOME
               value: /opt/data
+            - name: IMAGE_DIGEST
+              value: replaced-by-kustomize
             - name: PYTHONDONTWRITEBYTECODE
               value: "1"
             - name: HERMES_DISABLE_LAZY_INSTALLS
               value: "1"
+            - name: PYTHONPYCACHEPREFIX
+              value: /bytecode/v1-$(IMAGE_DIGEST)
             - name: HERMES_GATEWAY_BOOTSTRAP_STATE
               value: running
             - name: HERMES_DASHBOARD
@@ -302,6 +317,10 @@ spec:
             - name: tools
               mountPath: /usr/local/libexec/gh
               subPath: mise/installs/github-cli-cli/latest/bin/gh
+              readOnly: true
+            - name: state
+              mountPath: /bytecode
+              subPath: hermes-bytecode
               readOnly: true
             - name: stage2
               mountPath: /opt/hermes/docker/stage2-hook.sh
