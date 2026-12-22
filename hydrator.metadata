@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5ccbea5d72ef0ac4b014b462176f0fa8b60e2f4d",
+  "drySha": "e7e9c7c714fceafee832007a6ffb5ede57f88372",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T13:40:42Z",
-  "subject": "Merge pull request #1182 from Nabsku/feat/vmauth-alertmanager"
+  "date": "2026-12-22T12:19:40Z",
+  "subject": "Merge pull request #1172 from Nabsku/fix/kubernetes-mcp-dns"
 }

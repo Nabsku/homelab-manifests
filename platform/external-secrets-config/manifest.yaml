@@ -22,6 +22,7 @@ spec:
         - cloudflared
         - burrito-system
         - descheduler
+        - envoy-gateway-system
         - github-runners
         - kubiosity-runners
         - kubiosity-ci-store
