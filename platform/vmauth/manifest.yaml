@@ -417,9 +417,29 @@ metadata:
   name: vmauth
   namespace: monitoring
 spec:
-  egressDeny:
-    - toEntities:
-        - all
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: zitadel.apps.homeops.wahner.dev
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/component: proxy
+            gateway.envoyproxy.io/owning-gateway-name: homelab
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+          serverNames:
+            - zitadel.apps.homeops.wahner.dev
   enableDefaultDeny:
     egress: true
     ingress: true
@@ -427,6 +447,14 @@ spec:
     matchLabels:
       app.kubernetes.io/instance: vmauth
   ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-grafana
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
     - fromEndpoints:
         - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: vmauth-probe
@@ -502,6 +530,12 @@ metadata:
 spec:
   data:
     - remoteRef:
+        key: /kubernetes/Grafana/GRAFANA_MONITORING_PROJECT_ID
+      secretKey: monitoringProject
+    - remoteRef:
+        key: /kubernetes/Grafana/GRAFANA_OIDC_CLIENT_ID
+      secretKey: grafanaClient
+    - remoteRef:
         key: /kubernetes/Monitoring/KUBERNETES_JWT_PUBLIC_KEY
       secretKey: issuerPublicKey
   refreshInterval: 5m
@@ -530,6 +564,26 @@ spec:
               tls_server_name: vmauth.monitoring.svc
               headers:
                 - "Authorization:"
+              url_map:
+                - src_paths: ["/health"]
+                  url_prefix: https://127.0.0.1:8428
+            - name: grafana-oidc
+              jwt:
+                oidc:
+                  issuer: https://zitadel.apps.homeops.wahner.dev
+                default_vm_access_claim: {}
+                match_claims:
+                  iss: '^https://zitadel\.apps\.homeops\.wahner\.dev$'
+                  aud: {{ printf "^%s$" (regexQuoteMeta .monitoringProject) | toJson }}
+                  client_id: {{ printf "^%s$" (regexQuoteMeta .grafanaClient) | toJson }}
+                  # ZITADEL sets a token ID on access tokens but not ID tokens.
+                  jti: '^.+$'
+                  groups: '^(grafana_admin|grafana_viewer)$'
+              tls_ca_file: /tls/ca.crt
+              tls_server_name: vmauth.monitoring.svc
+              headers:
+                - "Authorization:"
+                - "X-ID-Token:"
               url_map:
                 - src_paths: ["/health"]
                   url_prefix: https://127.0.0.1:8428
