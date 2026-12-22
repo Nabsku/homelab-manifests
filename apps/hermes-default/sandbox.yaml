@@ -335,6 +335,10 @@ spec:
               mountPath: /opt/hermes/gateway/run_bootstrap.py
               subPath: run_bootstrap.py
               readOnly: true
+            - name: stage2
+              mountPath: /opt/hermes/gateway/run_platform_reconcile.py
+              subPath: run_platform_reconcile.py
+              readOnly: true
             - name: runtime
               mountPath: /run
               subPath: private

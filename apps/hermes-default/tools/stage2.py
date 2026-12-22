@@ -73,10 +73,27 @@ def prepare_adapter(source: bytes) -> bytes:
     return source.replace(START, arm + START).replace(SEND, FIRST_POLL + SEND)
 
 
-def prepare(source: bytes, destination: Path) -> bool:
+RECONCILE = BOOTSTRAP.with_name("run_platform_reconcile.py")
+RECONCILE_SHA = "34a8ca103e3202b20beb626c5fbbfb51e32b28380ea3066c68e8264b4ceb8818"
+HEAD_START = b"_RECOVERY_HEAD_START_SECS = 5.0\n"
+SYNC = b"# --- Sync bundled skills ---"
+AFTER_SYNC = b"# --- Check the pinned Chromium binary ---"
+
+
+def prepare_recovery(source: bytes) -> bytes:
+    # Keep upstream recovery and late platform reconciliation, not its five-second head start.
+    if hashlib.sha256(source).hexdigest() != RECONCILE_SHA or source.count(HEAD_START) != 1:
+        return source
+    return source.replace(HEAD_START, b"_RECOVERY_HEAD_START_SECS = 0\n")
+
+
+def prepare(source: bytes, destination: Path, bootstrap: bytes) -> bool:
     matched = hashlib.sha256(source).hexdigest() == REVIEWED and source.count(LOOP) == 1
     if matched:
         source = source.replace(LOOP, LOOP.replace(b" installs cache/uv", b""))
+        # Only the reviewed gateway is known to run sync_skills itself before connecting.
+        if hashlib.sha256(bootstrap).hexdigest() == BOOTSTRAP_SHA and source.count(SYNC) == source.count(AFTER_SYNC) == 1:
+            source = source[:source.index(SYNC)] + source[source.index(AFTER_SYNC):]
     else:
         print("Unrecognized Hermes stage2 hook; keeping upstream ownership checks", file=sys.stderr)
     destination.write_bytes(source)
@@ -87,9 +104,14 @@ def prepare(source: bytes, destination: Path) -> bool:
 if __name__ == "__main__":
     output = Path(sys.argv[1]) / HOOK.name
     original = HOOK.read_bytes()
-    applied = prepare(original, output)
     bootstrap = BOOTSTRAP.read_bytes()
+    applied = prepare(original, output, bootstrap)
     timed = prepare_bootstrap(bootstrap)
+    reconcile = RECONCILE.read_bytes()
+    recovery = prepare_recovery(reconcile) if applied and timed != bootstrap else reconcile
+    if recovery == reconcile:
+        print("Unrecognized startup sources; keeping plugin recovery head start", file=sys.stderr)
+    (output.parent / RECONCILE.name).write_bytes(recovery)
     if timed == bootstrap:
         print("Unrecognized gateway bootstrap; skipping timings", file=sys.stderr)
     (output.parent / BOOTSTRAP.name).write_bytes(timed)
@@ -112,8 +134,17 @@ if __name__ == "__main__":
             sys.exit("Review the updated hook or remove the workaround")
         launcher = Path("/etc/cont-init.d/01-hermes-setup").read_text()
         assert f"exec {HOOK}" in launcher.splitlines()
-        assert output.read_bytes() == original.replace(b"cron installs cache/uv platforms", b"cron platforms", 1)
+        assert recovery != reconcile, "Review the plugin recovery head start"
+        assert prepare_recovery(reconcile + b"\n") == reconcile + b"\n"
+        assert bootstrap.count(b"sync_skills(quiet=True)") == 1 and b"_best_effort(_sync_skills)" in bootstrap
+        ownership_only = original.replace(b"cron installs cache/uv platforms", b"cron platforms", 1)
+        assert SYNC not in output.read_bytes()
+        assert b"skills_sync.py" not in output.read_bytes()
+        assert output.read_bytes() == ownership_only.split(SYNC)[0] + ownership_only[ownership_only.index(AFTER_SYNC):]
         subprocess.run(["/bin/sh", "-n", str(output)], check=True)
         changed = original + b"\n# upstream change\n"
-        assert not prepare(changed, output)
-        assert output.read_bytes() == changed
+        fallback = output.with_suffix(".fallback")
+        assert prepare(original, fallback, bootstrap + b"\n")
+        assert fallback.read_bytes() == ownership_only
+        assert not prepare(changed, fallback, bootstrap)
+        assert fallback.read_bytes() == changed
