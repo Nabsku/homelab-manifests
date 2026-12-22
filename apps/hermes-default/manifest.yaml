@@ -137,6 +137,53 @@ metadata:
 ---
 apiVersion: v1
 data:
+  bytecode.py: |
+    """Seed bytecode from the pinned image only, never from a live profile."""
+
+    import os
+    import re
+    import shutil
+    import subprocess
+    import sys
+    import tempfile
+    from pathlib import Path
+
+
+    def warm(root: Path, revision: str) -> None:
+        if not re.fullmatch(r"[a-f0-9]{64}", revision):
+            raise ValueError("Invalid image digest")
+        target = root / ("v1-" + revision)
+        for old in root.iterdir():
+            if old != target and old.name.startswith(("v1-", "pending-")):
+                shutil.rmtree(old)
+        if target.is_dir():
+            print("Reusing gateway bytecode", revision)
+            return
+
+        with tempfile.TemporaryDirectory(dir=root, prefix="pending-") as tmp:
+            work = Path(tmp)
+            cache = work / "cache"
+            subprocess.run(
+                [sys.executable, "-I", "-X", f"pycache_prefix={cache}", "-c",
+                 "import gateway.run, hermes_cli.main, telegram.ext"],
+                env={"HOME": tmp, "HERMES_HOME": tmp, "TMPDIR": tmp, "PATH": "/usr/bin:/bin",
+                     "HERMES_DISABLE_LAZY_INSTALLS": "1"}, cwd=tmp, check=True, timeout=45,
+            )
+            # Publish only image paths. Plugin sources can be overmounted by stage2.
+            image = cache / "opt/hermes"
+            if (image / "plugins").exists():
+                shutil.rmtree(image / "plugins")
+            if not any((image / "gateway").glob("run.*.pyc")):
+                raise RuntimeError("Gateway import did not produce bytecode")
+            output = work / "output"
+            (output / "opt").mkdir(parents=True)
+            image.rename(output / "opt/hermes")
+            output.rename(target)
+            print("Prepared gateway bytecode", revision)
+
+
+    if __name__ == "__main__":
+        warm(Path(sys.argv[1]), os.environ["IMAGE_DIGEST"])
   gh: |
     #!/bin/sh
     set -eu
@@ -400,6 +447,8 @@ data:
                     exit 1
                   }
                   /opt/hermes/.venv/bin/python -I /config/stage2.py /stage2
+                  /opt/hermes/.venv/bin/python -IB /config/bytecode.py /bytecode ||
+                    echo 'Bytecode preparation failed; continuing with source imports' >&2
                   # v1.0.6 stage2 tries to switch groups even when already running as hermes.
                   py=/opt/hermes/.venv/bin/python
                   backend=$("$py" -c 'from pathlib import Path; from hermes_cli.env_loader import selected_config_backend_name; print(selected_config_backend_name(Path("/opt/data")))')
@@ -417,6 +466,8 @@ data:
                   value: /opt/data
                 - name: HERMES_HOME
                   value: /opt/data
+                - name: IMAGE_DIGEST
+                  value: replaced-by-kustomize
                 - name: PYTHONDONTWRITEBYTECODE
                   value: "1"
                 - name: HERMES_DISABLE_LAZY_INSTALLS
@@ -442,6 +493,13 @@ data:
                   mountPath: /config/stage2.py
                   subPath: stage2.py
                   readOnly: true
+                - name: tools-config
+                  mountPath: /config/bytecode.py
+                  subPath: bytecode.py
+                  readOnly: true
+                - name: state
+                  mountPath: /bytecode
+                  subPath: hermes-bytecode
                 - name: stage2
                   mountPath: /stage2
                 - name: tmp
@@ -509,10 +567,14 @@ data:
                   value: /opt/data
                 - name: HERMES_HOME
                   value: /opt/data
+                - name: IMAGE_DIGEST
+                  value: replaced-by-kustomize
                 - name: PYTHONDONTWRITEBYTECODE
                   value: "1"
                 - name: HERMES_DISABLE_LAZY_INSTALLS
                   value: "1"
+                - name: PYTHONPYCACHEPREFIX
+                  value: /bytecode/v1-$(IMAGE_DIGEST)
                 - name: HERMES_GATEWAY_BOOTSTRAP_STATE
                   value: running
                 - name: HERMES_DASHBOARD
@@ -585,6 +647,10 @@ data:
                 - name: tools
                   mountPath: /usr/local/libexec/gh
                   subPath: mise/installs/github-cli-cli/latest/bin/gh
+                  readOnly: true
+                - name: state
+                  mountPath: /bytecode
+                  subPath: hermes-bytecode
                   readOnly: true
                 - name: stage2
                   mountPath: /opt/hermes/docker/stage2-hook.sh
@@ -753,7 +819,7 @@ kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-822b9dhdfk
+  name: hermes-revision-fcgmmh2k9m
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -867,6 +933,53 @@ metadata:
 ---
 apiVersion: v1
 data:
+  bytecode.py: |
+    """Seed bytecode from the pinned image only, never from a live profile."""
+
+    import os
+    import re
+    import shutil
+    import subprocess
+    import sys
+    import tempfile
+    from pathlib import Path
+
+
+    def warm(root: Path, revision: str) -> None:
+        if not re.fullmatch(r"[a-f0-9]{64}", revision):
+            raise ValueError("Invalid image digest")
+        target = root / ("v1-" + revision)
+        for old in root.iterdir():
+            if old != target and old.name.startswith(("v1-", "pending-")):
+                shutil.rmtree(old)
+        if target.is_dir():
+            print("Reusing gateway bytecode", revision)
+            return
+
+        with tempfile.TemporaryDirectory(dir=root, prefix="pending-") as tmp:
+            work = Path(tmp)
+            cache = work / "cache"
+            subprocess.run(
+                [sys.executable, "-I", "-X", f"pycache_prefix={cache}", "-c",
+                 "import gateway.run, hermes_cli.main, telegram.ext"],
+                env={"HOME": tmp, "HERMES_HOME": tmp, "TMPDIR": tmp, "PATH": "/usr/bin:/bin",
+                     "HERMES_DISABLE_LAZY_INSTALLS": "1"}, cwd=tmp, check=True, timeout=45,
+            )
+            # Publish only image paths. Plugin sources can be overmounted by stage2.
+            image = cache / "opt/hermes"
+            if (image / "plugins").exists():
+                shutil.rmtree(image / "plugins")
+            if not any((image / "gateway").glob("run.*.pyc")):
+                raise RuntimeError("Gateway import did not produce bytecode")
+            output = work / "output"
+            (output / "opt").mkdir(parents=True)
+            image.rename(output / "opt/hermes")
+            output.rename(target)
+            print("Prepared gateway bytecode", revision)
+
+
+    if __name__ == "__main__":
+        warm(Path(sys.argv[1]), os.environ["IMAGE_DIGEST"])
   gh: |
     #!/bin/sh
     set -eu
@@ -1131,7 +1244,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-822b9dhdfk
+              value: hermes-revision-fcgmmh2k9m
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -1168,10 +1281,14 @@ spec:
               value: /opt/data
             - name: HERMES_HOME
               value: /opt/data
+            - name: IMAGE_DIGEST
+              value: 9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
             - name: PYTHONDONTWRITEBYTECODE
               value: "1"
             - name: HERMES_DISABLE_LAZY_INSTALLS
               value: "1"
+            - name: PYTHONPYCACHEPREFIX
+              value: /bytecode/v1-$(IMAGE_DIGEST)
             - name: HERMES_GATEWAY_BOOTSTRAP_STATE
               value: running
             - name: HERMES_DASHBOARD
@@ -1248,6 +1365,10 @@ spec:
               name: tools
               readOnly: true
               subPath: mise/installs/github-cli-cli/latest/bin/gh
+            - mountPath: /bytecode
+              name: state
+              readOnly: true
+              subPath: hermes-bytecode
             - mountPath: /opt/hermes/docker/stage2-hook.sh
               name: stage2
               readOnly: true
@@ -1364,6 +1485,8 @@ spec:
                 exit 1
               }
               /opt/hermes/.venv/bin/python -I /config/stage2.py /stage2
+              /opt/hermes/.venv/bin/python -IB /config/bytecode.py /bytecode ||
+                echo 'Bytecode preparation failed; continuing with source imports' >&2
               # v1.0.6 stage2 tries to switch groups even when already running as hermes.
               py=/opt/hermes/.venv/bin/python
               backend=$("$py" -c 'from pathlib import Path; from hermes_cli.env_loader import selected_config_backend_name; print(selected_config_backend_name(Path("/opt/data")))')
@@ -1384,6 +1507,8 @@ spec:
               value: /opt/data
             - name: HERMES_HOME
               value: /opt/data
+            - name: IMAGE_DIGEST
+              value: 9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
             - name: PYTHONDONTWRITEBYTECODE
               value: "1"
             - name: HERMES_DISABLE_LAZY_INSTALLS
@@ -1412,6 +1537,13 @@ spec:
               name: tools-config
               readOnly: true
               subPath: stage2.py
+            - mountPath: /config/bytecode.py
+              name: tools-config
+              readOnly: true
+              subPath: bytecode.py
+            - mountPath: /bytecode
+              name: state
+              subPath: hermes-bytecode
             - mountPath: /stage2
               name: stage2
             - mountPath: /tmp
@@ -1551,7 +1683,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-822b9dhdfk
+              value: hermes-revision-fcgmmh2k9m
           image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
           name: rollout
           resources:

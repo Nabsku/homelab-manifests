@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e5b4cf2d81bdb09210454cd9ee553ee395c67033",
-  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2026-12-22T08:42:00Z",
-  "subject": "fix(ci): validate CiliumNetworkPolicy against the chart version"
+  "drySha": "14baeded3c5f196996545c7fd2c3a3d68fde3504",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-22T07:45:57Z",
+  "subject": "perf(hermes-default): reuse gateway bytecode by image digest"
 }
