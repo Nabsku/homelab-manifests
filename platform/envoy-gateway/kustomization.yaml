@@ -53,6 +53,7 @@ resources:
   - gateway.yaml
   - gateway-tailscale.yaml
   - envoy-proxy-inference.yaml
+  - ai/gateway-config.yaml
   - gateway-inference.yaml
   - ai/inference-clients.yaml
   - ai/inference-cluster.yaml

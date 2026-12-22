@@ -137,6 +137,8 @@ spec:
       kind: AIGatewayRoute
     - group: aigateway.envoyproxy.io
       kind: AIServiceBackend
+    - group: aigateway.envoyproxy.io
+      kind: GatewayConfig
     - group: apps
       kind: Deployment
     - group: batch
