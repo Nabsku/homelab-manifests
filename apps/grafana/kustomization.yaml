@@ -22,6 +22,8 @@ resources:
   - datasource-prometheus.yaml
   - datasource-alertmanager.yaml
   - datasource-victorialogs.yaml
+  - datasource-vmauth-test.yaml
+  - datasource-vmauth-test-no-oauth.yaml
   - folder-kubernetes.yaml
   - folder-monitoring.yaml
   - folder-backups.yaml
