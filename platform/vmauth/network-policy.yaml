@@ -11,6 +11,14 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": hermes-default
+            "k8s:io.cilium.k8s.policy.serviceaccount": hermes-default-observer
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
             "k8s:io.kubernetes.pod.namespace": monitoring
             "k8s:io.cilium.k8s.policy.serviceaccount": kube-prometheus-stack-grafana
       toPorts:
@@ -48,6 +56,7 @@ spec:
           rules:
             dns:
               - matchName: zitadel.apps.homeops.wahner.dev
+              - matchName: victorialogs.victorialogs.svc.cluster.local
               - matchName: kube-prometheus-stack-prometheus.monitoring.svc.cluster.local
     - toEndpoints:
         - matchLabels:
@@ -63,6 +72,19 @@ spec:
                 path: '^/api/v1/(query|query_range|query_exemplars|series|labels)(\?.*)?$'
               - method: '^GET$'
                 path: '^/api/v1/(label/[^/?]+/values|metadata|status/buildinfo)(\?.*)?$'
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": victorialogs
+            "k8s:app.kubernetes.io/instance": victorialogs
+            "k8s:app.kubernetes.io/name": victoria-logs-single
+      toPorts:
+        - ports:
+            - port: "9428"
+              protocol: TCP
+          rules:
+            http:
+              - method: "^(GET|POST)$"
+                path: '^/select/logsql/(query|hits|stats_query|stats_query_range|field_names|field_values|facets|streams|stream_field_names|stream_field_values|tail)(\?.*)?$'
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": envoy-gateway-system

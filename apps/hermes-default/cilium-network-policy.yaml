@@ -19,6 +19,7 @@ spec:
           rules:
             dns:
               - matchName: iron-proxy.iron-proxy.svc.cluster.local
+              - matchName: vmauth.monitoring.svc.cluster.local
               - matchName: executor.apps.homeops.wahner.dev
               - matchName: imap.web.de
               - matchName: imap.gmx.net
