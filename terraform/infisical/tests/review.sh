@@ -26,3 +26,20 @@ for actions in '["delete"]' '["delete","create"]' '["create","delete"]'; do
   APPROVED_PLAN="" check ok "$plan"
   APPROVE_DESTROY=true check ok "$plan"
 done
+
+export TF_VAR_project_id=homelab
+preview='{"resource_changes":[{"address":"folder","change":{
+  "importing":{"id":"a"},"actions":["update"],
+  "before":{"id":"a","project_id":"homelab","environment_slug":"prod","path":"/kubernetes/Executor","force_delete":null},
+  "after":{"id":"a","project_id":"homelab","environment_slug":"prod","force_delete":false}
+}}]}'
+review_import() {
+  jq -ceS --arg folder folder -f executor-import.jq
+}
+review_import <<<"$preview" | jq -e '.changes[0].change.importing.id == "a"' >/dev/null
+for mutation in '.change.after.force_delete=true' '.change.after.name="other"' '.change.importing.id="b"' '.change.before.path="/other"'; do
+  if jq ".resource_changes[0] |= ($mutation)" <<<"$preview" | review_import 2>/dev/null; then
+    echo "Unexpected import accepted: $mutation" >&2
+    exit 1
+  fi
+done
