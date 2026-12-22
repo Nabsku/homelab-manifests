@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "b1e511f4e78187409a4115164264bf8ce10a386c",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T08:14:02Z",
-  "subject": "Merge pull request #1111 from Nabsku/feat/paperless-local-lvm"
+  "drySha": "14baeded3c5f196996545c7fd2c3a3d68fde3504",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-22T07:45:57Z",
+  "subject": "perf(hermes-default): reuse gateway bytecode by image digest"
 }
