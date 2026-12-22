@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "226d51412125c990323f145b25477df4a1e88568",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T15:22:59Z",
-  "subject": "refactor(hermes-default): install locked gateway tools with mise"
+  "drySha": "0dbf01e147dd7d59625224b5601a4e9c22476335",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-22T07:06:01Z",
+  "subject": "Merge pull request #1088 from Nabsku/fix/zitadel-infisical-prerequisites"
 }
