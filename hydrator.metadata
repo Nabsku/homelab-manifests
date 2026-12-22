@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "9a5cf09db3f98fef3e48383aeebc5799ad34709b",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T07:42:38Z",
-  "subject": "Merge pull request #1101 from Nabsku/feat/hermes-huggingface"
+  "drySha": "e5b4cf2d81bdb09210454cd9ee553ee395c67033",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2026-12-22T08:42:00Z",
+  "subject": "fix(ci): validate CiliumNetworkPolicy against the chart version"
 }
