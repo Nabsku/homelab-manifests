@@ -171,7 +171,7 @@ spec:
               value: http://paperless-gotenberg:3000
             - name: PAPERLESS_URL
               value: https://paperless.apps.homeops.wahner.dev
-          image: ghcr.io/paperless-ngx/paperless-ngx:3.6.2@sha256:c73251886e7a45378371a3995a8dd29868e2e0473b02caf8c1da40f24df52628
+          image: ghcr.io/paperless-ngx/paperless-ngx:3.6.3@sha256:51992fd0d2b070a52c55b389025ee13d80991f05828f3c07b360e15d6a58b517
           name: paperless
           ports:
             - containerPort: 8000
@@ -218,7 +218,7 @@ spec:
                 - ping
           resources:
             requests:
-              cpu: 5m
+              cpu: 15m
               memory: 288Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -791,6 +791,9 @@ metadata:
   name: paperless-db
   namespace: paperless
 spec:
+  affinity:
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
   bootstrap:
     initdb:
       database: paperless
@@ -803,6 +806,11 @@ spec:
       parameters:
         barmanObjectName: paperless-db-b2
         serverName: paperless-db
+  postgresql:
+    synchronous:
+      dataDurability: preferred
+      method: any
+      number: 1
   primaryUpdateMethod: switchover
   primaryUpdateStrategy: unsupervised
   resources:
@@ -811,7 +819,7 @@ spec:
       memory: 256Mi
   storage:
     size: 5Gi
-    storageClass: longhorn-v2
+    storageClass: local-lvm
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
