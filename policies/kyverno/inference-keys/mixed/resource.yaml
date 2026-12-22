@@ -1,0 +1,21 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: inference-clients
+  namespace: envoy-gateway-system
+spec:
+  refreshInterval: 1m
+  secretStoreRef:
+    name: homelab-infisical
+    kind: ClusterSecretStore
+  target:
+    name: inference-clients
+    creationPolicy: Owner
+    deletionPolicy: Delete
+  dataFrom:
+    - find:
+        path: /kubernetes/Inference/Clients
+        name:
+          regexp: ^INFERENCE_[A-Z0-9_]+$
+    - extract:
+        key: Other/KEY
