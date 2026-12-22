@@ -8,9 +8,22 @@ spec:
     matchLabels:
       grafana.homeops.wahner.dev/instance: grafana
   uid: victorialogs
+  valuesFrom:
+    - targetPath: secureJsonData.tlsCACert
+      valueFrom:
+        secretKeyRef:
+          name: vmauth-tls
+          key: ca.crt
   datasource:
     name: VictoriaLogs
     type: victoriametrics-logs-datasource
     access: proxy
-    url: http://victorialogs.victorialogs.svc.cluster.local:9428
+    url: https://vmauth.monitoring.svc.cluster.local:8427/victorialogs
     isDefault: false
+    editable: false
+    jsonData:
+      oauthPassThru: true
+      tlsAuthWithCACert: true
+      tlsSkipVerify: false
+    secureJsonData:
+      tlsCACert: '${ca.crt}'
