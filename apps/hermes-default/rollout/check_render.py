@@ -59,6 +59,26 @@ def check_image(image: str, script: str, bytecode: str) -> None:
         )
 
 
+def check_managed(image: str, data: dict) -> None:
+    if not changed("config/config.yaml", "config/validate.py"):
+        return
+    with tempfile.TemporaryDirectory() as directory:
+        config = Path(directory)
+        config.chmod(0o755)
+        policy = config / "config.yaml"
+        policy.write_text(data["config.yaml"])
+        policy.chmod(0o644)
+        command = ["docker", "run", "--rm", "-i", "--network=none", "--read-only", "--tmpfs", "/stage2:mode=1777",
+                   "--env", "HOME=/stage2", "--env", "HERMES_HOME=/stage2", "--env", "TMPDIR=/stage2",
+                   "--user", "10000:10000", "--cap-drop=ALL", "-v", f"{config}:/etc/hermes:ro", "-w", "/opt/hermes",
+                   "--entrypoint", "/opt/hermes/.venv/bin/python", image, "-B", "-"]
+        probe = data["validate.py"].encode()
+        subprocess.run(command, input=probe, check=True)
+        policy.write_text("mcp_servers: [")
+        result = subprocess.run(command, input=probe, capture_output=True)
+        assert result.returncode == 1 and b"load_managed_config" in result.stderr
+
+
 def render(root: Path, *, smoke: bool = False) -> str:
     data = subprocess.check_output(["kustomize", "build", str(root)])
     objects = json.loads(subprocess.check_output(["yq", "eval-all", "-o=json", "[.]", "-"], input=data))
@@ -121,7 +141,16 @@ def render(root: Path, *, smoke: bool = False) -> str:
     tools, = [obj for obj in objects if obj["kind"] == "ConfigMap" and obj["metadata"]["name"] == "hermes-tools"]
     script = tools["data"]["stage2.py"]
     assert script == (root / "tools/stage2.py").read_text()
+    managed, = [v for v in pod["volumes"] if v["name"] == "managed-config"]
+    config_name = managed["configMap"]["name"]
+    assert config_name.startswith("hermes-managed-")
+    config, = [o for o in objects if o["kind"] == "ConfigMap" and o["metadata"]["name"] == config_name]
+    assert config["data"] == {k: (root / "config" / k).read_text() for k in ("config.yaml", "validate.py")}
+    for container in (preflight, gateway):
+        assert {"name": "managed-config", "mountPath": "/etc/hermes", "readOnly": True} in container["volumeMounts"]
+    assert '"$py" -B - < /etc/hermes/validate.py' in preflight["args"][0]
     if smoke:
+        check_managed(gateway["image"], config["data"])
         check_tools(installer, tools["data"])
         check_image(gateway["image"], script, tools["data"]["bytecode.py"])
     bindings = [obj for obj in objects if obj["kind"] == "ClusterRoleBinding"]

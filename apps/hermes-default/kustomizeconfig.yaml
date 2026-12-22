@@ -4,5 +4,7 @@ nameReference:
     fieldSpecs:
       - kind: Sandbox
         path: spec/podTemplate/spec/containers/env/value
+      - kind: Sandbox
+        path: spec/podTemplate/spec/volumes/configMap/name
       - kind: Job
         path: spec/template/spec/containers/env/value

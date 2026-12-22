@@ -29,6 +29,8 @@ configMapGenerator:
     files:
       - sandbox.yaml
       - config/hindsight.json
+      - config/config.yaml
+      - config/validate.py
       - tools/mise.toml
       - tools/mise.lock
       - tools/gh
@@ -44,6 +46,10 @@ configMapGenerator:
       - rollout/rollout.py
     options:
       disableNameSuffixHash: true
+  - name: hermes-managed
+    files:
+      - config/config.yaml
+      - config/validate.py
   - name: hermes-hindsight
     files:
       - config.json=config/hindsight.json
