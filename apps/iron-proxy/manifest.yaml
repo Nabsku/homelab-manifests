@@ -371,7 +371,7 @@ spec:
   privateKey:
     algorithm: ECDSA
     rotationPolicy: Always
-    size: 256
+    size: 384
   renewBefore: 720h
   secretName: iron-listener
   usages:
