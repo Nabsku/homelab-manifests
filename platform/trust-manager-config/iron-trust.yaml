@@ -29,6 +29,9 @@ spec:
         k9x9yhzua98fezbWLajuN5u7TaESQarE/CGTrDq0qjRN5WB7M1wdOeyAlZpa1yu9
         JexCc1bhZEiPwk8bP6oWrqPkH8Q=
         -----END CERTIFICATE-----
+    - secret:
+        name: iron-root-ca
+        key: tls.crt
   target:
     configMap:
       key: ca.crt
