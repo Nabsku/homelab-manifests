@@ -6,7 +6,7 @@ metadata:
 rules:
   - apiGroups: [grafana.integreatly.org]
     resources: [grafanadatasources]
-    resourceNames: [prometheus]
+    resourceNames: [prometheus, victorialogs]
     verbs: [get]
   - apiGroups: [grafana.integreatly.org]
     resources: [grafanadashboards]
