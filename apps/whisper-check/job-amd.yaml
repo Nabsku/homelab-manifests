@@ -31,7 +31,7 @@ spec:
       containers:
         - name: probe
           image: ghcr.io/crispstrobe/crispasr:main-vulkan@sha256:92be8ca7f271e1aefcc0869f25a55abd72e4ad94807ca98ee40a14a9b72543eb
-          command: ["bash", "/probe/benchmark.sh", "amd", "parakeet", "nano"]
+          command: ["bash", "/probe/benchmark.sh", "amd", "parakeet", "nano", "ultra", "fluid", "canary", "moonshine", "redux", "granite"]
           env:
             - {name: HOME, value: /tmp}
           securityContext:
