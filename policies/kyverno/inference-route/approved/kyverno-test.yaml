@@ -7,15 +7,22 @@ policies:
   - ../../../../platform/kyverno-policies/inference-route-writer.yaml
 resources:
   - ../route.yaml
+  - ../embeddings.yaml
+  - ../wrong-owner.yaml
 userinfo: ../ai-gateway-controller.yaml
 results:
   - policy: httproute-gateways
     isValidatingPolicy: true
     kind: HTTPRoute
-    resources: [speech-to-text]
+    resources: [speech-to-text, embeddings]
     result: pass
+  - policy: httproute-gateways
+    isValidatingPolicy: true
+    kind: HTTPRoute
+    resources: [wrong-owner]
+    result: fail
   - policy: inference-route-writer
     isValidatingPolicy: true
     kind: HTTPRoute
-    resources: [speech-to-text]
+    resources: [speech-to-text, embeddings, wrong-owner]
     result: pass
