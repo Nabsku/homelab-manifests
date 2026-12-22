@@ -440,6 +440,15 @@ data:
     url = "https://github.com/pimalaya/himalaya/releases/download/v3.0.0/himalaya.x86_64-linux.tgz"
     url_api = "https://api.github.com/repos/pimalaya/himalaya/releases/assets/796965050"
 
+    [[tools.helm]]
+    version = "4.3.3"
+    backend = "aqua:helm/helm"
+    specifiers = ["4.3.3"]
+
+    [tools.helm."platforms.linux-x64"]
+    checksum = "sha256:6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656"
+    url = "https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz"
+
     [[tools.kubectl]]
     version = "1.38.0"
     backend = "aqua:kubernetes/kubernetes/kubectl"
@@ -453,6 +462,7 @@ data:
     "github:pimalaya/himalaya" = "3.0.0"
     "github:cli/cli" = "2.108.0"
     "github:mikefarah/yq" = "4.55.1"
+    helm = "4.3.3"
     kubectl = "1.38.0"
   sandbox.yaml: |
     apiVersion: agents.x-k8s.io/v1beta1
@@ -493,6 +503,7 @@ data:
               args:
                 - |
                   set -- /tools/mise/installs/kubectl/latest/kubectl \
+                    /tools/mise/installs/helm/latest/linux-amd64/helm \
                     /tools/mise/installs/github-mikefarah-yq/latest/yq \
                     /tools/mise/installs/github-pimalaya-himalaya/latest/himalaya \
                     /tools/mise/installs/github-cli-cli/latest/bin/gh
@@ -740,6 +751,10 @@ data:
                 - name: tools
                   mountPath: /usr/local/bin/kubectl
                   subPath: mise/installs/kubectl/latest/kubectl
+                  readOnly: true
+                - name: tools
+                  mountPath: /usr/local/bin/helm
+                  subPath: mise/installs/helm/latest/linux-amd64/helm
                   readOnly: true
                 - name: inference-identity
                   mountPath: /var/run/secrets/inference
@@ -1080,7 +1095,7 @@ kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-hk72242h99
+  name: hermes-revision-gmg5chhbgg
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -1356,6 +1371,15 @@ data:
     url = "https://github.com/pimalaya/himalaya/releases/download/v3.0.0/himalaya.x86_64-linux.tgz"
     url_api = "https://api.github.com/repos/pimalaya/himalaya/releases/assets/796965050"
 
+    [[tools.helm]]
+    version = "4.3.3"
+    backend = "aqua:helm/helm"
+    specifiers = ["4.3.3"]
+
+    [tools.helm."platforms.linux-x64"]
+    checksum = "sha256:6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656"
+    url = "https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz"
+
     [[tools.kubectl]]
     version = "1.38.0"
     backend = "aqua:kubernetes/kubernetes/kubectl"
@@ -1369,6 +1393,7 @@ data:
     "github:pimalaya/himalaya" = "3.0.0"
     "github:cli/cli" = "2.108.0"
     "github:mikefarah/yq" = "4.55.1"
+    helm = "4.3.3"
     kubectl = "1.38.0"
   stage2.py: |
     """Prepare reviewed startup overrides for the rootless Kata gateway."""
@@ -1589,7 +1614,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-hk72242h99
+              value: hermes-revision-gmg5chhbgg
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -1678,6 +1703,10 @@ spec:
               name: tools
               readOnly: true
               subPath: mise/installs/kubectl/latest/kubectl
+            - mountPath: /usr/local/bin/helm
+              name: tools
+              readOnly: true
+              subPath: mise/installs/helm/latest/linux-amd64/helm
             - mountPath: /var/run/secrets/inference
               name: inference-identity
               readOnly: true
@@ -1763,6 +1792,7 @@ spec:
         - args:
             - |
               set -- /tools/mise/installs/kubectl/latest/kubectl \
+                /tools/mise/installs/helm/latest/linux-amd64/helm \
                 /tools/mise/installs/github-mikefarah-yq/latest/yq \
                 /tools/mise/installs/github-pimalaya-himalaya/latest/himalaya \
                 /tools/mise/installs/github-cli-cli/latest/bin/gh
@@ -2062,7 +2092,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-hk72242h99
+              value: hermes-revision-gmg5chhbgg
           image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
           name: rollout
           resources:
@@ -2155,6 +2185,7 @@ spec:
               - matchName: ghcr.io
               - matchName: dl.k8s.io
               - matchName: cdn.dl.k8s.io
+              - matchName: get.helm.sh
               - matchName: pkg-containers.githubusercontent.com
               - matchName: pypi.org
               - matchName: files.pythonhosted.org
@@ -2189,6 +2220,7 @@ spec:
         - matchName: ghcr.io
         - matchName: dl.k8s.io
         - matchName: cdn.dl.k8s.io
+        - matchName: get.helm.sh
         - matchName: pkg-containers.githubusercontent.com
         - matchName: pypi.org
         - matchName: files.pythonhosted.org
@@ -2215,6 +2247,7 @@ spec:
             - ghcr.io
             - dl.k8s.io
             - cdn.dl.k8s.io
+            - get.helm.sh
             - pkg-containers.githubusercontent.com
             - pypi.org
             - files.pythonhosted.org
