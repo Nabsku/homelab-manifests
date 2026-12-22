@@ -35,7 +35,8 @@ run = [
 
 [tasks.hermes-rollout]
 run = [
-  "ty check --error-on-warning apps/hermes-default/rollout/rollout.py",
+  "ty check --error-on-warning apps/hermes-default/rollout/rollout.py apps/hermes-default/tools/monitor.py",
+  "ruff check --extend-select ANN apps/hermes-default/tools/monitor.py",
   "python3 -B -m unittest discover -s apps/hermes-default/rollout -v",
   "python3 -B apps/hermes-default/rollout/check_render.py",
 ]
