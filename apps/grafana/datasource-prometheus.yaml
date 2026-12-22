@@ -11,8 +11,8 @@ spec:
   valuesFrom:
     - targetPath: secureJsonData.tlsCACert
       valueFrom:
-        secretKeyRef:
-          name: vmauth-tls
+        configMapKeyRef:
+          name: monitoring-trust
           key: ca.crt
   datasource:
     name: Prometheus
