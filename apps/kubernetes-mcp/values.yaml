@@ -15,11 +15,6 @@ config:
   toolsets: [core]
   enabled_tools: [resources_scale]
   confirmation_fallback: deny
-  confirmation_rules:
-    - tool: resources_scale
-      message: >-
-        Scale kubernetes-mcp/scale-probe. Decline unless the exact target and
-        requested replica count are visible and match your request.
 resources:
   requests:
     cpu: 10m
