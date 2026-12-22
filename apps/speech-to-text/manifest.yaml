@@ -535,6 +535,31 @@ spec:
     - Ingress
     - Egress
 ---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: inference-ingress
+  namespace: speech-to-text
+spec:
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: proxy
+              app.kubernetes.io/name: envoy
+              gateway.envoyproxy.io/owning-gateway-name: inference
+      ports:
+        - port: 8080
+          protocol: TCP
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/instance: speech-to-text
+  policyTypes:
+    - Ingress
+---
 apiVersion: resource.k8s.io/v1
 kind: DeviceClass
 metadata:
