@@ -49,6 +49,7 @@ def verify(pod: str, address: str, context: ssl.SSLContext) -> None:
         ("/api/v1/query", "valid", 400),
         ("/prometheus/api/v1/query", "valid", 400),
         ("/victorialogs/select/logsql/query", "valid", 400),
+        ("/alertmanager/api/v2/alerts", "valid", 400),
     ]
     for path, credential, expected in checks:
         headers = {"Host": SERVER}
