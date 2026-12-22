@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "122fa2eaef1a7e47d4485926a5960edbcb34571d",
+  "drySha": "b1e511f4e78187409a4115164264bf8ce10a386c",
   "commands": [
     "kustomize build ./apps/paperless --enable-helm"
   ]
