@@ -1,0 +1,20 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: grafana-no-direct-alertmanager
+spec:
+  endpointSelector:
+    matchLabels:
+      "k8s:io.cilium.k8s.policy.serviceaccount": kube-prometheus-stack-grafana
+  enableDefaultDeny:
+    ingress: false
+    egress: false
+  egressDeny:
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": monitoring
+            "k8s:io.cilium.k8s.policy.serviceaccount": kube-prometheus-stack-alertmanager
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
