@@ -67,6 +67,8 @@ spec:
         - env:
             - name: BETTER_AUTH_URL
               value: https://executor.apps.homeops.wahner.dev
+            - name: EXECUTOR_APPS_ALLOW_PRIVATE_FETCH
+              value: "true"
             - name: EXECUTOR_URL_ALLOW_HTTP_ORIGINS
               value: '["http://kubernetes-mcp.kubernetes-mcp.svc.cluster.local:8080"]'
             - name: SSO_ALLOWED_DOMAINS
