@@ -48,6 +48,21 @@ spec:
           rules:
             dns:
               - matchName: zitadel.apps.homeops.wahner.dev
+              - matchName: kube-prometheus-stack-prometheus.monitoring.svc.cluster.local
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": monitoring
+            "k8s:io.cilium.k8s.policy.serviceaccount": kube-prometheus-stack-prometheus
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+          rules:
+            http:
+              - method: '^(GET|POST)$'
+                path: '^/api/v1/(query|query_range|query_exemplars|series|labels)(\?.*)?$'
+              - method: '^GET$'
+                path: '^/api/v1/(label/[^/?]+/values|metadata|status/buildinfo)(\?.*)?$'
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": envoy-gateway-system
