@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "2d28ff4f5f0b543b77e24cc642c6d691cb9c2be9",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T10:59:51Z",
-  "subject": "Merge pull request #1137 from Nabsku/feat/hindsight-local-lvm"
+  "drySha": "f1ad5b1a7bd645cbbbfa2c177523ceb070ec1d6d",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-22T10:21:34Z",
+  "subject": "feat(speech-to-text): serve Cohere Transcribe Nano on Intel and AMD GPUs"
 }
