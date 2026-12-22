@@ -242,5 +242,5 @@ test_cronjob_action_job_requires_selected_project_and_cronjob if {
   any_namespace_match("descheduler", job) with input as docs
   not any_namespace_match("demo", job) with input as docs
   not any_namespace_match("descheduler", job) with input as [app_file("descheduler", {})]
-  not any_namespace_match("descheduler", {"group": "batch", "kind": "*"}) with input as docs
+  not any_namespace_match("descheduler", {"group": "*", "kind": "Job"}) with input as docs
 }
