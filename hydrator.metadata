@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "cb97f485be5d56a7f2bcba188d1f7c5cef0a8410",
+  "drySha": "678dd9dd1fbd1abdf87724e759972e8af8b0d23b",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T11:35:16Z",
-  "subject": "Merge pull request #1147 from Nabsku/feat/grafana-victorialogs-oidc"
+  "date": "2026-12-22T18:19:56Z",
+  "subject": "Merge pull request #1205 from Nabsku/feat/monitor-query-limits"
 }
