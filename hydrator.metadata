@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "2843757fefc7628d737135df7c60291e34dd0fbe",
+  "drySha": "3558a169abda705d3826393c43e0eee1c016fb27",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T15:32:21Z",
-  "subject": "Merge pull request #1192 from Nabsku/feat/transcription-routing"
+  "date": "2026-12-22T14:16:26Z",
+  "subject": "Merge pull request #1189 from Nabsku/feat/grafana-no-direct-alertmanager"
 }

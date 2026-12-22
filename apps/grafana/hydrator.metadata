@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "cb97f485be5d56a7f2bcba188d1f7c5cef0a8410",
+  "drySha": "37941bac3ae1edbc416b62683aee78adad7987a3",
   "commands": [
     "kustomize build ./apps/grafana --enable-helm"
   ]

@@ -16,6 +16,7 @@ rules:
     resourceNames:
       - prometheus
       - victorialogs
+      - alertmanager
     resources:
       - grafanadatasources
     verbs:
@@ -478,16 +479,29 @@ metadata:
 spec:
   datasource:
     access: proxy
+    editable: false
+    isDefault: false
     jsonData:
       handleGrafanaManagedAlerts: false
       implementation: prometheus
+      oauthPassThru: true
+      tlsAuthWithCACert: true
+      tlsSkipVerify: false
     name: Alertmanager
+    secureJsonData:
+      tlsCACert: ${ca.crt}
     type: alertmanager
-    url: http://kube-prometheus-stack-alertmanager.monitoring:9093/
+    url: https://vmauth.monitoring.svc.cluster.local:8427/alertmanager
   instanceSelector:
     matchLabels:
       grafana.homeops.wahner.dev/instance: grafana
   uid: alertmanager
+  valuesFrom:
+    - targetPath: secureJsonData.tlsCACert
+      valueFrom:
+        secretKeyRef:
+          key: ca.crt
+          name: vmauth-tls
 ---
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaDatasource
@@ -605,19 +619,6 @@ spec:
     matchLabels:
       grafana.homeops.wahner.dev/instance: grafana
   title: Upgrades
----
-apiVersion: grafana.integreatly.org/v1beta1
-kind: GrafanaServiceAccount
-metadata:
-  name: dashboard-check
-  namespace: monitoring
-spec:
-  instanceName: grafana
-  role: Viewer
-  tokens:
-    - expires: "2026-12-29T10:34:48Z"
-      name: prometheus-cutover
-      secretName: dashboard-check-viewer
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
