@@ -1,0 +1,30 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: internal-signers
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  evaluation:
+    background:
+      enabled: false
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [cert-manager.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [issuers, clusterissuers]
+  matchConditions:
+    - name: protected-root
+      expression: >-
+        (object.kind == 'ClusterIssuer' || request.namespace == 'cert-manager') &&
+        (object.metadata.name in ['monitoring-root-ca', 'iron-root-ca'] ||
+         (has(object.spec.ca) && object.spec.ca.secretName in ['monitoring-root-ca', 'iron-root-ca']))
+  validations:
+    - expression: >-
+        request.userInfo.username == 'system:serviceaccount:argocd:argocd-application-controller' &&
+        object.kind == 'ClusterIssuer' && has(object.spec.ca) && object.metadata.name == object.spec.ca.secretName
+      message: Only Argo CD may bind each internal root to its identically named ClusterIssuer.

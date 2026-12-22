@@ -1,0 +1,53 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: internal-approved
+policies:
+  - ../../../../platform/kyverno-policies/internal-listeners.yaml
+  - ../../../../platform/kyverno-policies/internal-signers.yaml
+  - ../../../../platform/kyverno-policies/internal-csr.yaml
+resources:
+  - ../monitoring.yaml
+  - ../iron.yaml
+  - ../monitoring-signer.yaml
+  - ../iron-signer.yaml
+  - ../alias.yaml
+  - ../local-alias.yaml
+  - ../csr.yaml
+userinfo: ../argo.yaml
+results:
+  - policy: internal-listeners
+    isValidatingPolicy: true
+    kind: Certificate
+    resources: [vmauth-tls]
+    result: pass
+  - policy: internal-listeners
+    isValidatingPolicy: true
+    kind: Certificate
+    resources: [iron-listener]
+    result: pass
+  - policy: internal-signers
+    isValidatingPolicy: true
+    kind: ClusterIssuer
+    resources: [monitoring-root-ca]
+    result: pass
+  - policy: internal-signers
+    isValidatingPolicy: true
+    kind: ClusterIssuer
+    resources: [iron-root-ca]
+    result: pass
+  - policy: internal-signers
+    isValidatingPolicy: true
+    kind: ClusterIssuer
+    resources: [alternate]
+    result: fail
+  - policy: internal-signers
+    isValidatingPolicy: true
+    kind: Issuer
+    resources: [local-alias]
+    result: fail
+  - policy: internal-csr
+    isValidatingPolicy: true
+    kind: CertificateSigningRequest
+    resources: [direct]
+    result: fail

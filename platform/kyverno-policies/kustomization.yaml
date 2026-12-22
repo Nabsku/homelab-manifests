@@ -13,6 +13,10 @@ resources:
   - httproute-gateways.yaml
   - inference-route-writer.yaml
   - image-digest.yaml
+  - internal-csr.yaml
+  - internal-listeners.yaml
+  - internal-requests.yaml
+  - internal-signers.yaml
   - namespace-pod-security.yaml
   - no-secret-write-back.yaml
   - protect-hermes-keys.yaml

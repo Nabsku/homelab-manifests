@@ -1,0 +1,22 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: iron-listener
+  namespace: iron-proxy
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  secretName: iron-listener
+  duration: 2160h
+  renewBefore: 720h
+  dnsNames:
+    - iron-proxy.iron-proxy.svc.cluster.local
+  usages: [digital signature, server auth]
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
+  issuerRef:
+    name: iron-root-ca
+    kind: ClusterIssuer
+    group: cert-manager.io
