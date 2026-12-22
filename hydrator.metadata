@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "3558a169abda705d3826393c43e0eee1c016fb27",
+  "drySha": "678dd9dd1fbd1abdf87724e759972e8af8b0d23b",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T14:16:26Z",
-  "subject": "Merge pull request #1189 from Nabsku/feat/grafana-no-direct-alertmanager"
+  "date": "2026-12-22T18:19:56Z",
+  "subject": "Merge pull request #1205 from Nabsku/feat/monitor-query-limits"
 }
