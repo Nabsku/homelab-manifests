@@ -126,8 +126,7 @@ scripts/render.sh .cache/rendered
 '''
 
 # Schemas generated from the rendered CRDs match the installed releases, including patched CRDs.
-# The catalog covers CRDs that controllers install at runtime, such as Cilium's. It is pinned because
-# later revisions use regex escapes that kubeconform cannot compile.
+# The fallback catalog is pinned because later revisions use regex escapes that kubeconform cannot compile.
 # Skipped kinds have no usable published schema.
 # Patch releases do not change the API, so the minor's .0 schemas cover every patch.
 [tasks.kubeconform]
@@ -139,6 +138,12 @@ run = '''{% raw %}
 set -euo pipefail
 rm -rf .cache/schemas
 mkdir -p .cache/schemas
+# Cilium installs its policy CRD at runtime. The catalog predates wildcard TLS SNI.
+cilium_version=$(yq -er '.helmCharts[] | select(.name == "cilium") | .version' platform/cilium/kustomization.yaml)
+[[ "$cilium_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+curl -fsSL --retry 3 --max-time 60 \
+  "https://raw.githubusercontent.com/cilium/cilium/v${cilium_version}/pkg/k8s/apis/cilium.io/client/crds/v2/ciliumnetworkpolicies.yaml" \
+  -o .cache/schemas/ciliumnetworkpolicies.yaml
 # One schema per served CRD version, with declared objects closed for strict validation.
 # x-kubernetes-group-version-kind names the file; validators ignore the extension.
 (cd .cache/schemas && yq -o=json --split-exp '."x-kubernetes-group-version-kind"[0] | .group + "_" + (.kind | downcase) + "_" + .version + ".json"' '
@@ -152,7 +157,8 @@ mkdir -p .cache/schemas
       .additionalProperties = false)
   | ."$schema" = "http://json-schema.org/draft-04/schema#"
   | ."x-kubernetes-group-version-kind" = [{"group": $crd.group, "kind": $crd.names.kind, "version": $version}]
-' ../rendered/*.yaml)
+' ../rendered/*.yaml ciliumnetworkpolicies.yaml)
+test -s .cache/schemas/cilium.io_ciliumnetworkpolicy_v2.json
 
 kubeconform \
   -strict \
