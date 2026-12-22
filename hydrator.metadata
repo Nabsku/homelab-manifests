@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "02dee8b8a336c0eefb3b3d73700e49dfced64208",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-22T10:17:13Z",
-  "subject": "feat(grafana): route Prometheus queries through vmauth with OAuth"
+  "drySha": "e97a947fd1a7076128c9ccffe22554eb88bb1c31",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-22T11:00:45Z",
+  "subject": "Merge pull request #1134 from Nabsku/feat/grafana-dashboard-verification"
 }
