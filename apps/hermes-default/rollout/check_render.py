@@ -33,6 +33,7 @@ def check_tools(installer: dict, data: dict) -> None:
              "--tmpfs", "/tmp:mode=1777", "--tmpfs", "/tools:exec,mode=1777", "-v", f"{config}:/config:ro",
              "-w", "/config", *env, "--entrypoint", "/bin/sh", installer["image"], "-ec",
              'sh -ec "$1"; /tools/mise/installs/kubectl/latest/kubectl version --client; '
+             '/tools/mise/installs/helm/latest/linux-amd64/helm version --short; '
              # A hit must not invoke mise; a corrupt binary must force a reinstall.
              'probe="mise() { exit 91; }; $1"; sh -ec "$probe"; '
              'bin=/tools/mise/installs/kubectl/latest/kubectl; chmod u+w "$bin"; truncate -s 0 "$bin"; '
@@ -108,11 +109,13 @@ def render(root: Path, *, smoke: bool = False) -> str:
     assert {"name": "tools", "persistentVolumeClaim": {"claimName": "tools"}} in pod["volumes"]
     assert any(o["kind"] == "PersistentVolumeClaim" and o["metadata"]["name"] == "tools" for o in objects)
     binaries = [m for name, m in mounts if name == "gateway" and m["name"] == "tools"]
-    assert len(binaries) == 4 and all(m["readOnly"] and "/tools/" + m["subPath"] in installer["args"][0]
+    assert len(binaries) == 5 and all(m["readOnly"] and "/tools/" + m["subPath"] in installer["args"][0]
                                       for m in binaries)
     assert {m["name"] for m in installer["volumeMounts"]} == {"tools", "tools-config", "tools-tmp"}
     assert {"name": "tools", "mountPath": "/usr/local/bin/kubectl", "readOnly": True,
             "subPath": "mise/installs/kubectl/latest/kubectl"} in gateway["volumeMounts"]
+    assert {"name": "tools", "mountPath": "/usr/local/bin/helm", "readOnly": True,
+            "subPath": "mise/installs/helm/latest/linux-amd64/helm"} in gateway["volumeMounts"]
     assert {"name": "runtime", "mountPath": "/mnt"} in preflight["volumeMounts"]
     assert {"name": "runtime", "mountPath": "/run", "subPath": "private"} in gateway["volumeMounts"]
     policy, = [o for o in objects if o["kind"] == "CiliumNetworkPolicy" and o["metadata"]["name"] == "hermes-gateway"]
@@ -127,7 +130,7 @@ def render(root: Path, *, smoke: bool = False) -> str:
         "ports": [{"port": "10443", "protocol": "TCP"}],
         "serverNames": ["inference.apps.homeops.wahner.dev"],
     }]
-    hosts = {"dl.k8s.io", "cdn.dl.k8s.io"}
+    hosts = {"dl.k8s.io", "cdn.dl.k8s.io", "get.helm.sh"}
     assert hosts <= {d.get("matchName") for rule in rules for port in rule.get("toPorts", [])
                      for d in port.get("rules", {}).get("dns", [])}
     assert any(hosts <= {d.get("matchName") for d in rule.get("toFQDNs", [])}

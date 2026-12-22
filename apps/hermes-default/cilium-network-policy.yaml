@@ -36,6 +36,7 @@ spec:
               - matchName: ghcr.io
               - matchName: dl.k8s.io
               - matchName: cdn.dl.k8s.io
+              - matchName: get.helm.sh
               - matchName: pkg-containers.githubusercontent.com
               - matchName: pypi.org
               - matchName: files.pythonhosted.org
@@ -70,6 +71,7 @@ spec:
         - matchName: ghcr.io
         - matchName: dl.k8s.io
         - matchName: cdn.dl.k8s.io
+        - matchName: get.helm.sh
         - matchName: pkg-containers.githubusercontent.com
         - matchName: pypi.org
         - matchName: files.pythonhosted.org
@@ -96,6 +98,7 @@ spec:
             - ghcr.io
             - dl.k8s.io
             - cdn.dl.k8s.io
+            - get.helm.sh
             - pkg-containers.githubusercontent.com
             - pypi.org
             - files.pythonhosted.org
