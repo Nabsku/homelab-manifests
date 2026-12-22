@@ -20,6 +20,7 @@ resources:
   - probe-network-policy.yaml
   - job.yaml
   - grafana-backends.yaml
+  - grafana-alertmanager-deny.yaml
   - external-secret.yaml
 configMapGenerator:
   - name: vmauth-probe
