@@ -1,0 +1,14 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+helmCharts:
+  - name: app-template
+    repo: oci://ghcr.io/bjw-s-labs/helm
+    version: 5.4.0
+    releaseName: argocd-mcp
+    namespace: argocd-mcp
+    valuesFile: values.yaml
+    skipTests: true
+resources:
+  - external-secret.yaml
+  - network-policy.yaml
+  - cilium-network-policy.yaml

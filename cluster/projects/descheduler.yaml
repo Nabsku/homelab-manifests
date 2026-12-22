@@ -28,3 +28,5 @@ spec:
       kind: ServiceAccount
     - group: batch
       kind: CronJob
+    - group: batch
+      kind: Job

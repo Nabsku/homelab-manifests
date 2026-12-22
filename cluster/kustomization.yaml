@@ -11,6 +11,7 @@ resources:
   - namespaces/arc-systems.yaml
   - namespaces/argo-rollouts.yaml
   - namespaces/argocd.yaml
+  - namespaces/argocd-mcp.yaml
   - namespaces/burrito-system.yaml
   - namespaces/cert-manager.yaml
   - namespaces/chaski.yaml
@@ -59,6 +60,7 @@ resources:
   - projects/arc-controller.yaml
   - projects/argo-rollouts.yaml
   - projects/argocd.yaml
+  - projects/argocd-mcp.yaml
   - projects/backblaze-metrics.yaml
   - projects/bazarr.yaml
   - projects/blackbox-exporter.yaml

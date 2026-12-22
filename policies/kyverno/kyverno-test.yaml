@@ -27,8 +27,21 @@ resources:
   - ../../apps/hindsight/external-secret.yaml
   - ../../apps/executor/external-secret.yaml
   - executor-foreign.yaml
+  - ../../apps/argocd-mcp/external-secret.yaml
+  - argocd-mcp-foreign.yaml
+  - argocd-mcp-wrong-key.yaml
   - ../../platform/chaski/httproute.yaml
 results:
+  - policy: protect-hermes-keys
+    isValidatingPolicy: true
+    kind: ExternalSecret
+    resources: [argocd-mcp]
+    result: pass
+  - policy: protect-hermes-keys
+    isValidatingPolicy: true
+    kind: ExternalSecret
+    resources: [argocd-mcp-foreign, argocd-mcp-wrong-key]
+    result: fail
   - policy: executor-external-secrets
     isValidatingPolicy: true
     kind: ExternalSecret

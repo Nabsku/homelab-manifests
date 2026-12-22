@@ -276,6 +276,14 @@ deny contains message if {
 }
 
 any_namespace_match(project_name, entry) if {
+  project_name in {"descheduler", "recyclarr", "wanderer"}
+  entry == {"group": "batch", "kind": "Job"}
+  some obj in rendered_by_project[project_name]
+  obj.apiVersion == "batch/v1"
+  obj.kind == "CronJob"
+}
+
+any_namespace_match(project_name, entry) if {
   some obj in rendered_by_project[project_name]
   namespace_entry_matches(entry, obj)
 }

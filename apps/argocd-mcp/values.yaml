@@ -1,0 +1,78 @@
+global:
+  nameOverride: argocd-mcp
+  fullnameOverride: argocd-mcp
+  createDefaultServiceAccount: false
+controllers:
+  main:
+    type: deployment
+    replicas: 1
+    strategy: Recreate
+    pod:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+    containers:
+      server:
+        image:
+          repository: ghcr.io/argoproj-labs/mcp-for-argocd
+          tag: 0.9.1@sha256:93dd25194e0d34c4364deda3c907e39049d2023f84f262005359d529e46e0ff9
+        args:
+          - http
+          - --stateless
+          - --json-response
+          - --allow-unauthenticated
+          - --allowed-host-header
+          - argocd-mcp.argocd-mcp.svc.cluster.local
+        env:
+          MCP_BIND_ADDRESS: "0.0.0.0"
+          ARGOCD_BASE_URL: http://argocd-server.argocd.svc.cluster.local
+          ARGOCD_TOKEN_REGISTRY_PATH: /credentials/registry.json
+        ports:
+          - name: http
+            containerPort: 3000
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /healthz
+                port: http
+        resources:
+          requests:
+            cpu: 20m
+            memory: 96Mi
+          limits:
+            memory: 384Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+service:
+  main:
+    controller: main
+    type: ClusterIP
+    ports:
+      http:
+        port: 3000
+        targetPort: http
+persistence:
+  credentials:
+    type: secret
+    name: argocd-mcp
+    defaultMode: 0440
+    globalMounts:
+      - path: /credentials
+        readOnly: true
