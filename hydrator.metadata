@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0a5ed3eac8545241047795f27c29afd6632ec96a",
+  "drySha": "e7e9c7c714fceafee832007a6ffb5ede57f88372",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T13:20:16Z",
-  "subject": "Merge pull request #1176 from Nabsku/renovate/argo-rollouts-2.x"
+  "date": "2026-12-22T12:19:40Z",
+  "subject": "Merge pull request #1172 from Nabsku/fix/kubernetes-mcp-dns"
 }

@@ -39,7 +39,7 @@ spec:
                 secretKeyRef:
                   key: tunnelToken
                   name: cloudflared
-          image: docker.io/cloudflare/cloudflared:2026.12.0@sha256:cfe98613e211b393c5dd7dfd7adc4d302a16d87d7601b5f193edf343cc1e0254
+          image: docker.io/cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
           name: cloudflared
           readinessProbe:
             httpGet:
@@ -157,6 +157,10 @@ spec:
       envoyDeployment:
         container:
           image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:09ca6f2140a61ad8df11779a4a30d52b48433d444466328494f9188c9c35eded
+          resources:
+            requests:
+              cpu: 50m
+              memory: 512Mi
       envoyService:
         name: homelab-public
         type: ClusterIP

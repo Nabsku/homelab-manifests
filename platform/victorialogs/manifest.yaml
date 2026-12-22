@@ -147,6 +147,18 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: vmauth
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9428"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^(GET|POST)$
+                path: ^/select/logsql/(query|hits|stats_query|stats_query_range|field_names|field_values|facets|streams|stream_field_names|stream_field_values|tail)(\?.*)?$
+    - fromEndpoints:
+        - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: vector
             k8s:io.kubernetes.pod.namespace: vector-logs
       toPorts:
@@ -159,18 +171,6 @@ spec:
                 path: ^/insert/jsonline(\?.*)?$
               - method: ^(GET|HEAD)$
                 path: ^/health$
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-grafana
-            k8s:io.kubernetes.pod.namespace: monitoring
-      toPorts:
-        - ports:
-            - port: "9428"
-              protocol: TCP
-          rules:
-            http:
-              - method: ^(GET|POST)$
-                path: ^/select/logsql/[a-z_]+(\?.*)?$
     - fromEndpoints:
         - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-prometheus

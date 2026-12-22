@@ -100,7 +100,7 @@ spec:
               value: form
             - name: DYNACONF_GENERAL__AUTO_UPDATE
               value: "false"
-          image: ghcr.io/hotio/bazarr:release-1.6.3@sha256:ba58ac67b402d13bbba92218982b8fe0ef594eac7ed0da85501d859c72f3957a
+          image: ghcr.io/hotio/bazarr:release-1.6.3@sha256:2aed9d6664cd0bd9da845b919346623cc1592883b937317a4922284e826ed331
           name: bazarr
           ports:
             - containerPort: 6767
