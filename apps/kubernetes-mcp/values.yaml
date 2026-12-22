@@ -13,7 +13,7 @@ config:
   port: "8080"
   cluster_provider_strategy: in-cluster
   toolsets: [core]
-  enabled_tools: [resources_scale]
+  enabled_tools: [resources_scale, pods_delete]
   confirmation_fallback: deny
 resources:
   requests:
