@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "34be9a3ca5baf26b012769e52f61ae007bec62ea",
+  "drySha": "275a168b82fab459f65529d2738987bc413d9506",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T11:35:06Z",
-  "subject": "Merge pull request #1146 from Nabsku/feat/vmauth-victorialogs"
+  "date": "2026-12-22T11:29:26Z",
+  "subject": "Merge pull request #1148 from Nabsku/feat/zitadel-local-lvm"
 }

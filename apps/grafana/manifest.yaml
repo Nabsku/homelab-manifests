@@ -8,6 +8,31 @@ metadata:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
+  name: hermes-grafana-observer
+  namespace: monitoring
+rules:
+  - apiGroups:
+      - grafana.integreatly.org
+    resourceNames:
+      - prometheus
+    resources:
+      - grafanadatasources
+    verbs:
+      - get
+  - apiGroups:
+      - grafana.integreatly.org
+    resourceNames:
+      - grafana-overview
+      - prometheus
+      - k8s-resources-cluster
+    resources:
+      - grafanadashboards
+    verbs:
+      - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
   name: kube-prometheus-stack-grafana
   namespace: monitoring
 rules:
@@ -19,6 +44,20 @@ rules:
       - get
       - list
       - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hermes-grafana-observer
+  namespace: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: hermes-grafana-observer
+subjects:
+  - kind: ServiceAccount
+    name: hermes-default-observer
+    namespace: hermes-default
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -552,6 +591,19 @@ spec:
     matchLabels:
       grafana.homeops.wahner.dev/instance: grafana
   title: Upgrades
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaServiceAccount
+metadata:
+  name: dashboard-check
+  namespace: monitoring
+spec:
+  instanceName: grafana
+  role: Viewer
+  tokens:
+    - expires: "2026-12-29T10:34:48Z"
+      name: prometheus-cutover
+      secretName: dashboard-check-viewer
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
