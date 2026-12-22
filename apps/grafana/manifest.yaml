@@ -497,14 +497,16 @@ spec:
     editable: false
     isDefault: false
     jsonData:
+      httpMethod: POST
       oauthPassThru: true
+      timeInterval: 30s
       tlsAuthWithCACert: true
       tlsSkipVerify: false
     name: vmauth-test
     secureJsonData:
       tlsCACert: ${ca.crt}
     type: prometheus
-    url: https://vmauth.monitoring.svc:8427
+    url: https://vmauth.monitoring.svc.cluster.local:8427/prometheus
   instanceSelector:
     matchLabels:
       grafana.homeops.wahner.dev/instance: grafana
