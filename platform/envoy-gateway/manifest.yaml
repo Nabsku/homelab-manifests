@@ -84887,6 +84887,14 @@ rules:
       - watch
   - apiGroups:
       - gateway.networking.k8s.io
+    resourceNames:
+      - inference
+    resources:
+      - gateways
+    verbs:
+      - patch
+  - apiGroups:
+      - gateway.networking.k8s.io
     resources:
       - httproutes
     verbs:
@@ -86111,6 +86119,19 @@ spec:
   schema:
     name: OpenAI
 ---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: GatewayConfig
+metadata:
+  name: inference
+  namespace: envoy-gateway-system
+spec:
+  extProc:
+    kubernetes:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
+---
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -86655,6 +86676,8 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
+  annotations:
+    aigateway.envoyproxy.io/gateway-config: inference
   name: inference
   namespace: envoy-gateway-system
 spec:
