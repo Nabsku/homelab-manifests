@@ -5,8 +5,11 @@ metadata:
   namespace: envoy-gateway-system
 rules:
   - apiGroups: [""]
-    resources: [services, pods]
+    resources: [services]
     verbs: [get, list, watch]
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch, patch]
   - apiGroups: [""]
     resources: [secrets]
     verbs: [get, list, watch, create, update, patch, delete]
