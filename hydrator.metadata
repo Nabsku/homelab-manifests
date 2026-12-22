@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "079f1dda91fac49870ee3ab6979282d925e8b82f",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-10T16:39:55Z",
-  "subject": "feat(homepage): serve the background image locally",
-  "body": "Mount the background as a WebP from a ConfigMap at /app/public/images\ninstead of loading it from Wikimedia on every page view.\n"
+  "drySha": "d55a6d34a554a1c3993c6d9fb9dfa987799f9ce2",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-22T19:42:56Z",
+  "subject": "Merge pull request #1216 from Nabsku/feat/central-pki"
 }
