@@ -86045,6 +86045,72 @@ spec:
   validationActions:
     - Deny
 ---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIGatewayRoute
+metadata:
+  name: speech-to-text
+  namespace: envoy-gateway-system
+spec:
+  hostnames:
+    - inference.apps.homeops.wahner.dev
+  parentRefs:
+    - name: inference
+  rules:
+    - backendRefs:
+        - name: speech-to-text-amd
+          weight: 71
+        - name: speech-to-text-intel-adl
+          weight: 21
+        - name: speech-to-text-intel-cml
+          weight: 8
+      matches:
+        - headers:
+            - name: x-ai-eg-model
+              type: Exact
+              value: cohere-transcribe-2-nano
+      name: transcribe
+      timeouts:
+        request: 300s
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: speech-to-text-amd
+  namespace: envoy-gateway-system
+spec:
+  backendRef:
+    group: gateway.envoyproxy.io
+    kind: Backend
+    name: speech-to-text-amd
+  schema:
+    name: OpenAI
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: speech-to-text-intel-adl
+  namespace: envoy-gateway-system
+spec:
+  backendRef:
+    group: gateway.envoyproxy.io
+    kind: Backend
+    name: speech-to-text-intel-adl
+  schema:
+    name: OpenAI
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: speech-to-text-intel-cml
+  namespace: envoy-gateway-system
+spec:
+  backendRef:
+    group: gateway.envoyproxy.io
+    kind: Backend
+    name: speech-to-text-intel-cml
+  schema:
+    name: OpenAI
+---
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -86205,6 +86271,74 @@ spec:
     name: inference-clients
 ---
 apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: speech-to-text-amd
+  namespace: envoy-gateway-system
+spec:
+  endpoints:
+    - fqdn:
+        hostname: speech-to-text-amd.speech-to-text.svc.cluster.local
+        port: 8080
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: speech-to-text-intel-adl
+  namespace: envoy-gateway-system
+spec:
+  endpoints:
+    - fqdn:
+        hostname: speech-to-text-intel-adl.speech-to-text.svc.cluster.local
+        port: 8080
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: speech-to-text-intel-cml
+  namespace: envoy-gateway-system
+spec:
+  endpoints:
+    - fqdn:
+        hostname: speech-to-text-intel-cml.speech-to-text.svc.cluster.local
+        port: 8080
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: inference-upload
+  namespace: envoy-gateway-system
+spec:
+  requestBuffer:
+    limit: 26Mi
+    mode: BufferAndLimit
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: speech-to-text
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: inference
+  namespace: envoy-gateway-system
+spec:
+  connection:
+    bufferLimit: 26Mi
+  headers:
+    earlyRequestHeaders:
+      remove:
+        - x-ai-eg-model
+        - x-inference-client
+        - x-envoy-retry-on
+        - x-envoy-retry-grpc-on
+        - x-envoy-max-retries
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: inference
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: EnvoyProxy
 metadata:
   name: homelab
@@ -86344,6 +86478,7 @@ spec:
               response_flags: '%RESPONSE_FLAGS%'
               route_name: '%ROUTE_NAME%'
               start_time: '%START_TIME%'
+              upstream_cluster: '%UPSTREAM_CLUSTER%'
             type: JSON
           sinks:
             - file:
@@ -86531,12 +86666,10 @@ spec:
       name: inference
   listeners:
     - allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
         namespaces:
-          from: Selector
-          selector:
-            matchExpressions:
-              - key: kubernetes.io/metadata.name
-                operator: DoesNotExist
+          from: Same
       hostname: inference.apps.homeops.wahner.dev
       name: cluster
       port: 443
@@ -86547,12 +86680,10 @@ spec:
             name: apps-wildcard-tls
         mode: Terminate
     - allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
         namespaces:
-          from: Selector
-          selector:
-            matchExpressions:
-              - key: kubernetes.io/metadata.name
-                operator: DoesNotExist
+          from: Same
       hostname: inference.apps.homeops.wahner.dev
       name: tailnet
       port: 11443
