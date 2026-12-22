@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "cea7018cb41700914ee447f0ddc4e2ff3179c322",
+  "drySha": "a9a85b1dd5ded8b5d96ee2fdd410805068571174",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T07:04:33Z",
-  "subject": "Merge pull request #1086 from Nabsku/renovate/patch-backblaze-metrics"
+  "date": "2026-12-21T22:10:57Z",
+  "subject": "Merge pull request #1046 from Nabsku/renovate/ghcr.io-jdx-mise-2026.x"
 }
