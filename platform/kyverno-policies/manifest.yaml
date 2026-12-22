@@ -217,6 +217,44 @@ apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   annotations:
+    policies.kyverno.io/description: Limit Executor to its own Zitadel client credentials.
+  name: executor-external-secrets
+spec:
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  failurePolicy: Fail
+  matchConditions:
+    - expression: request.namespace == 'executor'
+      name: executor-namespace
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - external-secrets.io
+        apiVersions:
+          - '*'
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - externalsecrets
+        scope: Namespaced
+  validationActions:
+    - Deny
+  validations:
+    - expression: object.metadata.name == 'executor-oidc' && has(object.spec.secretStoreRef) && object.spec.secretStoreRef.kind == 'ClusterSecretStore' && object.spec.secretStoreRef.name == 'homelab-infisical' && has(object.spec.target) && object.spec.target.name == object.metadata.name && object.spec.target.creationPolicy == 'Owner' && object.spec.target.deletionPolicy == 'Retain' && !has(object.spec.target.template) && !has(object.spec.target.manifest)
+      message: Only the untemplated Executor OIDC Secret is allowed.
+    - expression: |-
+        !has(object.spec.dataFrom) && has(object.spec.data) && size(object.spec.data) == 2 && ['CLIENT_ID', 'CLIENT_SECRET'].all(k, object.spec.data.exists(d,
+
+          d.secretKey == 'SSO_' + k && d.remoteRef.key == 'Executor/EXECUTOR_OIDC_' + k &&
+          !has(d.sourceRef) && !has(d.remoteRef.property) && !has(d.remoteRef.version)))
+      message: Supply both Executor OIDC fields without source overrides or bulk reads.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  annotations:
     policies.kyverno.io/description: Bind each Hermes Secret to its approved Infisical keys.
   name: hermes-external-secrets
 spec:
@@ -227,6 +265,16 @@ spec:
   matchConditions:
     - expression: request.namespace in ['hermes-default', 'iron-proxy']
       name: hermes-namespace
+    - expression: |-
+        !(request.operation == 'UPDATE' && request.namespace == 'hermes-default' &&
+
+          object.metadata.name == 'hermes-runtime' &&
+          request.userInfo.username == 'system:serviceaccount:external-secrets:external-secrets' &&
+          oldObject != null && has(oldObject.metadata.deletionTimestamp) &&
+          oldObject.metadata.finalizers == ['externalsecrets.external-secrets.io/externalsecret-cleanup'] &&
+          (!has(object.metadata.finalizers) || size(object.metadata.finalizers) == 0) &&
+          object.spec == oldObject.spec)
+      name: exclude-retired-runtime-finalization
   matchConstraints:
     resourceRules:
       - apiGroups:
@@ -257,6 +305,13 @@ spec:
 
           'iron-credentials': {
             'token': 'Hermes/iron/GITHUB_TOKEN_B64'
+          },
+          'iron-paperless': {
+            'token': 'Hermes/iron/PAPERLESS_API_TOKEN'
+          },
+          'iron-apis': {
+            'FIRECRAWL_API_KEY': 'Hermes/default/FIRECRAWL_API_KEY',
+            'HINDSIGHT_API_KEY': 'Hindsight/HINDSIGHT_API_KEY'
           }
         } : {
 
@@ -274,10 +329,6 @@ spec:
             'TELEGRAM_BOT_TOKEN': 'Hermes/default/TELEGRAM_BOT_TOKEN',
             'TELEGRAM_HOME_CHANNEL': 'Hermes/default/TELEGRAM_HOME_CHANNEL',
             'TELEGRAM_HOME_CHANNEL_THREAD_ID': 'Hermes/default/TELEGRAM_HOME_CHANNEL_THREAD_ID'
-          },
-          'hermes-runtime': {
-            'FIRECRAWL_API_KEY': 'Hermes/default/FIRECRAWL_API_KEY',
-            'HINDSIGHT_API_KEY': 'Hindsight/HINDSIGHT_API_KEY'
           }
         }
       name: allowed
@@ -305,6 +356,15 @@ spec:
     - Deny
   validations:
     - expression: |-
+        'inference' in variables.parents ? variables.parents.all(parent, parent == 'inference') && object.metadata.namespace == 'envoy-gateway-system' && object.spec.?hostnames.orValue([]) == ['inference.apps.homeops.wahner.dev'] && object.spec.parentRefs.all(p,
+
+          p.?group.orValue('gateway.networking.k8s.io') == 'gateway.networking.k8s.io' &&
+          p.?kind.orValue('Gateway') == 'Gateway' &&
+          p.?namespace.orValue(object.metadata.namespace) == object.metadata.namespace) &&
+        object.metadata.?ownerReferences.orValue([]).exists(o,
+
+          o.?controller.orValue(false) && o.apiVersion.startsWith('aigateway.envoyproxy.io/') &&
+          o.kind == 'AIGatewayRoute' && o.name == object.metadata.name) :
         'homelab-public' in variables.parents ? variables.parents == ['homelab-public'] && object.metadata.namespace == 'chaski' && object.metadata.name == 'github' && object.spec.parentRefs[0].?namespace.orValue('') == 'cloudflared' && object.spec.parentRefs[0].?sectionName.orValue('') == 'http' && object.spec.?hostnames.orValue([]) == ['hooks.wahner.dev'] && size(object.spec.?rules.orValue([])) == 1 && object.spec.rules.all(r,
 
           !has(r.filters) && size(r.?matches.orValue([])) == 1 && r.matches.all(m,
@@ -317,7 +377,7 @@ spec:
             !has(b.filters) && b.?group.orValue('') == '' && b.?kind.orValue('Service') == 'Service' &&
             b.?namespace.orValue(object.metadata.namespace) == object.metadata.namespace && b.?port.orValue(0) == 8080)) :
         variables.scope == '' ? ('homelab' in variables.parents && 'homelab-tailscale' in variables.parents) : variables.scope == 'lan-only' ? 'homelab' in variables.parents : variables.scope == 'tailnet-only' ? 'homelab-tailscale' in variables.parents : false
-      messageExpression: '''homelab-public'' in variables.parents ? ''Only chaski/github may route POST /hooks/github on hooks.wahner.dev to the Chaski Services.'' : ''An HTTPRoute attaches to homelab and homelab-tailscale, or sets homelab.wahner.dev/route-scope to lan-only or tailnet-only. Scope: "'' + variables.scope + ''", parents: '' + variables.parents.join('', '')'
+      messageExpression: '''inference'' in variables.parents ? ''The HTTPRoute must be controlled by a same-name AIGatewayRoute and target only the inference Gateway and hostname.'' : ''homelab-public'' in variables.parents ? ''Only chaski/github may route POST /hooks/github on hooks.wahner.dev to the Chaski Services.'' : ''An HTTPRoute attaches to homelab and homelab-tailscale, or sets homelab.wahner.dev/route-scope to lan-only or tailnet-only. Scope: "'' + variables.scope + ''", parents: '' + variables.parents.join('', '')'
   variables:
     - expression: 'has(object.metadata.annotations) ? object.metadata.annotations[?''homelab.wahner.dev/route-scope''].orValue('''') : '''''
       name: scope
@@ -401,6 +461,38 @@ spec:
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
+  name: inference-route-writer
+spec:
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  evaluation:
+    background:
+      enabled: false
+  failurePolicy: Fail
+  matchConditions:
+    - expression: has(object.spec.parentRefs) && object.spec.parentRefs.exists(p, p.name == 'inference')
+      name: inference-parent
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - gateway.networking.k8s.io
+        apiVersions:
+          - '*'
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - httproutes
+  validationActions:
+    - Deny
+  validations:
+    - expression: request.userInfo.username == 'system:serviceaccount:envoy-gateway-system:ai-gateway-controller'
+      message: Only the AI Gateway controller may attach HTTPRoutes to inference.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
   annotations:
     policies.kyverno.io/description: Every Namespace sets a Pod Security level, and a privileged one states why.
   name: namespace-pod-security
@@ -477,7 +569,7 @@ apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   annotations:
-    policies.kyverno.io/description: Prevent other namespaces from importing Hermes credentials through the shared store.
+    policies.kyverno.io/description: Restrict shared Infisical imports by namespace and path.
   name: protect-hermes-keys
 spec:
   autogen:
@@ -514,10 +606,27 @@ spec:
     - Deny
   validations:
     - expression: |-
-        !has(object.spec.dataFrom) && has(object.spec.data) && object.spec.data.all(d,
+        request.namespace == 'envoy-gateway-system' ? (
 
-          d.remoteRef.key.matches('^(/kubernetes/)?[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$') &&
-          !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hermes/') &&
-          (request.namespace == 'hindsight' ||
-            !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hindsight/hindsight_api_key$')))
-      message: Use explicit canonical keys. Hermes keys are private and the Hindsight API key is reserved.
+          object.metadata.name == 'inference-clients' &&
+          has(object.spec.secretStoreRef) && object.spec.secretStoreRef.kind == 'ClusterSecretStore' &&
+          object.spec.secretStoreRef.name == 'homelab-infisical' &&
+          has(object.spec.target) && object.spec.target.name == 'inference-clients' &&
+          object.spec.target.creationPolicy == 'Owner' && object.spec.target.deletionPolicy == 'Delete' &&
+          !has(object.spec.target.template) && !has(object.spec.target.manifest) &&
+          !has(object.spec.data) && has(object.spec.dataFrom) && size(object.spec.dataFrom) == 1 &&
+          object.spec.dataFrom.all(d,
+            has(d.find) && !has(d.extract) && !has(d.sourceRef) && !has(d.rewrite) &&
+            d.find.path == '/kubernetes/Inference/Clients' && !has(d.find.tags) &&
+            has(d.find.name) && d.find.name.regexp == '^INFERENCE_[A-Z0-9_]+$')
+        ) : (
+
+          !has(object.spec.dataFrom) && has(object.spec.data) && object.spec.data.all(d,
+            d.remoteRef.key.matches('^(/kubernetes/)?[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$') &&
+            !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hermes/') &&
+            !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?inference/') &&
+            (request.namespace == 'executor' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?executor/')) &&
+            (request.namespace == 'hindsight' ||
+              !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hindsight/hindsight_api_key$')))
+        )
+      message: Only the gateway may discover inference clients. Other shared imports require explicit canonical keys outside reserved paths.
