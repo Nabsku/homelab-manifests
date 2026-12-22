@@ -71,18 +71,12 @@ jobs:
           # An address filter fails when the folder is not yet in state.
           tracked=$(tofu state list | awk -v folder="$folder" '$0 == folder')
           if [[ -z "$tracked" ]]; then
-            tofu plan -input=false -target="$folder" -out=access.tfplan
+            # The provider plans a force_delete default on import. Never apply this preview.
+            tofu plan -input=false -target="$folder" -out=preview.tfplan
+            review=$(tofu show -json preview.tfplan | jq -ceS --arg folder "$folder" -f executor-import.jq)
           else
             tofu plan -input=false -out=access.tfplan
-          fi
-
-          # Bind approval to the commit and changes, not the randomized plan ciphertext.
-          review=$(tofu show -json access.tfplan | jq -ceS -f review.jq)
-          if [[ -z "$tracked" ]]; then
-            jq -e --arg folder "$folder" '
-              [.changes[] | select(.change.importing or .previous_address or .change.actions != ["no-op"]) | .address] == [$folder]
-              and any(.changes[]; .address == $folder and .change.importing != null)
-            ' <<<"$review" >/dev/null || { echo "::error::Expected only the Executor folder import"; exit 1; }
+            review=$(tofu show -json access.tfplan | jq -ceS -f review.jq)
           fi
           digest=$(sha256sum <<<"$review" | cut -d " " -f1)
           echo "Plan digest: $digest"
@@ -108,11 +102,13 @@ jobs:
             echo "::error::main has advanced. Run a fresh plan on main."
             exit 1
           fi
-          tofu apply -input=false access.tfplan
           if [[ -z "$tracked" ]]; then
+            folder_id=$(jq -er '.changes[0].change.importing.id' <<<"$review")
+            tofu import -input=false "$folder" "$folder_id"
             echo "Folder imported. Run the full Infisical workflow on main to review remaining changes."
             exit 0
           fi
+          tofu apply -input=false access.tfplan
           echo "ready=true" >> "$GITHUB_OUTPUT"
       # A successful preview of a deletion is not an applied configuration.
       - name: Infisical prerequisites ready
