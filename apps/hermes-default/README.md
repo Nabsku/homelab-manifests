@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout 35bd7924998ead2abc87dc7dcbfabb76e96dc09a
+git checkout 48218ab39f598342408b07f3882e8fe57c5cc7e2
 kustomize build ./apps/hermes-default --enable-helm
 ```
