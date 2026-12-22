@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "275a168b82fab459f65529d2738987bc413d9506",
+  "drySha": "bd4171c5d93f6d25dfcdd9bfc5ea5c2465b1a221",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T11:29:26Z",
-  "subject": "Merge pull request #1148 from Nabsku/feat/zitadel-local-lvm"
+  "date": "2026-12-22T12:15:46Z",
+  "subject": "Merge pull request #1166 from Nabsku/feat/enforce-monitoring-auth"
 }
