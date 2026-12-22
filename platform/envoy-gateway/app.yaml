@@ -10,3 +10,10 @@ spec:
       prune: true
     syncOptions:
       - PruneLast=true
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:
+    - group: ""
+      kind: ConfigMap
+      namespace: envoy-gateway-system
+      name: inference-jwks
+      jsonPointers: [/data/jwks]

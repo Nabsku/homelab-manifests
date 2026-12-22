@@ -1,0 +1,41 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: inference-cluster
+  namespace: envoy-gateway-system
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: inference
+      sectionName: cluster
+  jwt:
+    providers:
+      - name: kubernetes
+        issuer: https://10.10.10.10:6443
+        audiences: [inference.envoy-gateway-system.svc]
+        extractFrom:
+          headers:
+            - name: Authorization
+              valuePrefix: "Bearer "
+        localJWKS:
+          type: ValueRef
+          valueRef:
+            group: ""
+            kind: ConfigMap
+            name: inference-jwks
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: hermes-transcription
+        action: Allow
+        operation:
+          methods: [POST]
+          path: {type: Exact, value: /v1/audio/transcriptions}
+        principal:
+          jwt:
+            provider: kubernetes
+            claims:
+              - name: sub
+                valueType: String
+                values: ["system:serviceaccount:hermes-default:hermes-default-observer"]
