@@ -506,6 +506,9 @@ configs:
     policy.csv: |
       g, admin, role:admin
       p, argocd-mcp, applications, get, */*, allow
+      p, argocd-mcp, applications, sync, */*, allow
+      p, argocd-mcp, projects, get, *, allow
+      p, argocd-mcp, clusters, get, *, allow
       p, argocd-mcp, logs, get, */*, allow
       p, argocd-mcp, applications, action/apps/Deployment/restart, */*, allow
       p, argocd-mcp, applications, action/apps/StatefulSet/restart, */*, allow
