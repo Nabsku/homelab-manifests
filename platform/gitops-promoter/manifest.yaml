@@ -10848,7 +10848,7 @@ spec:
             periodSeconds: 10
           resources:
             requests:
-              cpu: 10m
+              cpu: 15m
               memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -10959,8 +10959,8 @@ spec:
             periodSeconds: 10
           resources:
             requests:
-              cpu: 10m
-              memory: 128Mi
+              cpu: 600m
+              memory: 320Mi
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -11111,7 +11111,7 @@ spec:
       requeueDuration: 5m
   changeTransferPolicy:
     workQueue:
-      maxConcurrentReconciles: 10
+      maxConcurrentReconciles: 3
       rateLimiter:
         maxOf:
           - bucket:
@@ -11121,7 +11121,7 @@ spec:
               fastDelay: 1s
               maxFastAttempts: 3
               slowDelay: 5m
-      requeueDuration: 1m15s
+      requeueDuration: 5m
   changeTransferPolicyHistory:
     workQueue:
       maxConcurrentReconciles: 5

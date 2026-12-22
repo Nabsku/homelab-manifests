@@ -155,6 +155,7 @@ data:
         "ZITADEL": "<svg fill=\"#81c5ed\" xmlns=\"http://www.w3.org/2000/svg\" id=\"mdi-shield-account\" viewBox=\"0 0 24 24\"><path d=\"M12,1L3,5V11C3,16.55 6.84,21.74 12,23C17.16,21.74 21,16.55 21,11V5L12,1M12,5A3,3 0 0,1 15,8A3,3 0 0,1 12,11A3,3 0 0,1 9,8A3,3 0 0,1 12,5M17.13,17C15.92,18.85 14.11,20.24 12,20.92C9.89,20.24 8.08,18.85 6.87,17C6.53,16.5 6.24,16 6,15.47C6,13.82 8.71,12.47 12,12.47C15.29,12.47 18,13.79 18,15.47C17.76,16 17.47,16.5 17.13,17Z\" /></svg>",
         "Vaultsmith": "<svg fill=\"#e4c585\" xmlns=\"http://www.w3.org/2000/svg\" id=\"mdi-key-variant\" viewBox=\"0 0 24 24\"><path d=\"M22,18V22H18V19H15V16H12L9.74,13.74C9.19,13.91 8.61,14 8,14A6,6 0 0,1 2,8A6,6 0 0,1 8,2A6,6 0 0,1 14,8C14,8.61 13.91,9.19 13.74,9.74L22,18M7,5A2,2 0 0,0 5,7A2,2 0 0,0 7,9A2,2 0 0,0 9,7A2,2 0 0,0 7,5Z\" /></svg>",
         "Burrito": "<svg fill=\"#b7a2f5\" xmlns=\"http://www.w3.org/2000/svg\" id=\"mdi-cube-send\" viewBox=\"0 0 24 24\"><path d=\"M16,4L9,8.04V15.96L16,20L23,15.96V8.04M16,6.31L19.8,8.5L16,10.69L12.21,8.5M0,7V9H7V7M11,10.11L15,12.42V17.11L11,14.81M21,10.11V14.81L17,17.11V12.42M2,11V13H7V11M4,15V17H7V15\" /></svg>",
+        "Executor": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#81c5ed\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"3\"/><path d=\"m7 9 3 3-3 3m6 0h4\"/></svg>",
       };
 
       const style = document.createElement("style");
@@ -373,6 +374,10 @@ data:
             href: https://burrito.apps.homeops.wahner.dev
             siteMonitor: https://burrito.apps.homeops.wahner.dev/
             description: Infrastructure automation
+        - Executor:
+            href: https://executor.apps.homeops.wahner.dev
+            siteMonitor: https://executor.apps.homeops.wahner.dev/health
+            description: MCP gateway
   settings.yaml: |2-
 
     title: Homelab
@@ -1896,6 +1901,19 @@ spec:
     app.kubernetes.io/name: homepage
   type: ClusterIP
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: homepage-canary
+  namespace: homepage
+spec:
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+  selector:
+    app.kubernetes.io/name: homepage
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -1928,7 +1946,7 @@ spec:
             - name: HOME
               value: /tmp
             - name: HOMEPAGE_ALLOWED_HOSTS
-              value: homepage.apps.homeops.wahner.dev
+              value: homepage.apps.homeops.wahner.dev,homepage-canary.homepage.svc.cluster.local:3000
             - name: HOMEPAGE_AUTH_ENABLED
               value: "true"
             - name: HOMEPAGE_AUTH_SECRET
@@ -2040,6 +2058,90 @@ spec:
         - emptyDir: {}
           name: tmp
 ---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: canary-health
+  namespace: homepage
+spec:
+  metrics:
+    - count: 3
+      interval: 10s
+      name: direct-health
+      provider:
+        web:
+          url: http://homepage-canary.homepage.svc.cluster.local:3000/api/healthcheck
+      successCondition: result == "up"
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: homepage
+  namespace: homepage
+spec:
+  replicas: 1
+  strategy:
+    canary:
+      canaryService: homepage-canary
+      stableService: homepage
+      steps:
+        - setCanaryScale:
+            replicas: 1
+        - analysis:
+            templates:
+              - templateName: canary-health
+        - setWeight: 10
+        - analysis:
+            args:
+              - name: namespace
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.namespace
+              - name: rollout
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.name
+              - name: envoy-cluster
+                value: httproute/envoy-gateway-system/homepage/rule/0
+              - name: hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+            templates:
+              - templateName: canary-health
+              - clusterScope: true
+                templateName: canary-metrics
+        - setWeight: 50
+        - analysis:
+            args:
+              - name: namespace
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.namespace
+              - name: rollout
+                valueFrom:
+                  fieldRef:
+                    fieldPath: metadata.name
+              - name: envoy-cluster
+                value: httproute/envoy-gateway-system/homepage/rule/0
+              - name: hash
+                valueFrom:
+                  podTemplateHashValue: Latest
+            templates:
+              - templateName: canary-health
+              - clusterScope: true
+                templateName: canary-metrics
+      trafficRouting:
+        plugins:
+          argoproj-labs/gatewayAPI:
+            httpRoutes:
+              - name: homepage
+            namespace: envoy-gateway-system
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: homepage
+    scaleDown: onsuccess
+---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
@@ -2145,7 +2247,13 @@ spec:
           name: homepage
           namespace: homepage
           port: 3000
-          weight: 1
+          weight: 100
+        - group: ""
+          kind: Service
+          name: homepage-canary
+          namespace: homepage
+          port: 3000
+          weight: 0
       filters:
         - requestHeaderModifier:
             set:
@@ -2180,6 +2288,9 @@ spec:
     - group: ""
       kind: Service
       name: homepage
+    - group: ""
+      kind: Service
+      name: homepage-canary
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -2230,6 +2341,12 @@ spec:
               operator.prometheus.io/name: kube-prometheus-stack-prometheus
   ingress:
     - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: argo-rollouts
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: argo-rollouts
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: envoy-gateway-system
