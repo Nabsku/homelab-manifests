@@ -35,6 +35,7 @@ configMapGenerator:
       - tools/gitconfig
       - tools/iron.yaml
       - tools/stage2.py
+      - tools/bytecode.py
     options:
       annotations:
         argocd.argoproj.io/hook: Skip
@@ -56,5 +57,20 @@ configMapGenerator:
       - tools/gitconfig
       - tools/iron.yaml
       - tools/stage2.py
+      - tools/bytecode.py
     options:
       disableNameSuffixHash: true
+replacements:
+  - source:
+      kind: Sandbox
+      name: hermes-default
+      fieldPath: spec.podTemplate.spec.containers.[name=gateway].image
+      options:
+        delimiter: ":"
+        index: 2
+    targets:
+      - select:
+          kind: Sandbox
+        fieldPaths:
+          - spec.podTemplate.spec.initContainers.[name=preflight].env.[name=IMAGE_DIGEST].value
+          - spec.podTemplate.spec.containers.[name=gateway].env.[name=IMAGE_DIGEST].value
