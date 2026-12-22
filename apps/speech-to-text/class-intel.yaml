@@ -1,0 +1,10 @@
+apiVersion: resource.k8s.io/v1
+kind: DeviceClass
+metadata:
+  name: speech-to-text-intel
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  selectors:
+    - cel:
+        expression: 'device.driver == "gpu.intel.com"'

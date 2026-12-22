@@ -1,0 +1,97 @@
+global:
+  fullnameOverride: speech-to-text
+  createDefaultServiceAccount: false
+controllers:
+  amd: &worker
+    type: deployment
+    strategy: Recreate
+    replicas: 1
+    pod:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      dnsConfig:
+        options: [{name: ndots, value: "1"}]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: {type: RuntimeDefault}
+    initContainers:
+      model:
+        image: &image
+          repository: ghcr.io/crispstrobe/crispasr
+          tag: main-vulkan@sha256:92be8ca7f271e1aefcc0869f25a55abd72e4ad94807ca98ee40a14a9b72543eb
+        securityContext: &security
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+        command: [bash, -ec]
+        args:
+          - |-
+            curl -fsSL --proto '=https' --retry 2 --connect-timeout 15 --max-time 600 \
+              -o /models/nano.gguf https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/e6ea048e799a67d0d41085ccb48d72f34a6aaecb/cohere-transcribe-2-nano-q8_0.gguf
+            echo '190d17c4cc5eb57cea55d4b8dae41ec1c033c6f7e8a7bd1efcd526d0cc4e9037  /models/nano.gguf' | sha256sum -c -
+        resources:
+          requests: {cpu: 100m, memory: 64Mi, ephemeral-storage: 1Gi}
+          limits: {cpu: "1", memory: 256Mi, ephemeral-storage: 2Gi}
+    containers:
+      server: &server
+        image: *image
+        securityContext: *security
+        workingDir: /tmp
+        command: [bash, -ec]
+        args:
+          - |-
+            icds=(/usr/share/vulkan/icd.d/"${DRIVER}_icd"*.json)
+            test -r "${icds[0]}"
+            export VK_DRIVER_FILES="${icds[0]}"
+            exec crispasr --server --backend cohere_v2 --gpu-backend vulkan -m /models/nano.gguf \
+              --host 0.0.0.0 --port 8080 -t 2 -nt -nf -bo 1
+        env: {HOME: /tmp, DRIVER: radeon}
+        ports: [{name: http, containerPort: 8080}]
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet: {path: /health, port: http}
+              periodSeconds: 10
+              timeoutSeconds: 5
+        resources:
+          claims: [{name: gpu}]
+          requests: {cpu: 100m, memory: 1Gi, ephemeral-storage: 1Gi}
+          limits: {cpu: "2", memory: 4Gi, ephemeral-storage: 3Gi}
+  intel-adl: &intel
+    <<: *worker
+    containers:
+      server:
+        <<: *server
+        env: {HOME: /tmp, DRIVER: intel}
+  intel-cml: *intel
+service:
+  amd: &service
+    controller: amd
+    type: ClusterIP
+    ports:
+      http: {port: 8080, targetPort: http}
+  intel-adl:
+    <<: *service
+    controller: intel-adl
+  intel-cml:
+    <<: *service
+    controller: intel-cml
+persistence:
+  models:
+    type: emptyDir
+    sizeLimit: 1Gi
+    advancedMounts:
+      amd: &download
+        model: [{path: /models}]
+        server: [{path: /models, readOnly: true}]
+      intel-adl: *download
+      intel-cml: *download
+  tmp:
+    type: emptyDir
+    sizeLimit: 1Gi
+    globalMounts: [{path: /tmp}]

@@ -1,0 +1,40 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+helmCharts:
+  - name: app-template
+    repo: oci://ghcr.io/bjw-s-labs/helm
+    version: 5.4.0
+    releaseName: speech-to-text
+    namespace: speech-to-text
+    valuesFile: values.yaml
+    skipTests: true
+resources:
+  - network-policy.yaml
+  - downloads.yaml
+  - class-amd.yaml
+  - class-intel.yaml
+  - claim-amd.yaml
+  - claim-intel-adl.yaml
+  - claim-intel-cml.yaml
+patches:
+  - target:
+      kind: Deployment
+      name: speech-to-text-amd
+    patch: |-
+      - op: add
+        path: /spec/template/spec/resourceClaims
+        value: [{name: gpu, resourceClaimTemplateName: amd}]
+  - target:
+      kind: Deployment
+      name: speech-to-text-intel-adl
+    patch: |-
+      - op: add
+        path: /spec/template/spec/resourceClaims
+        value: [{name: gpu, resourceClaimTemplateName: intel-adl}]
+  - target:
+      kind: Deployment
+      name: speech-to-text-intel-cml
+    patch: |-
+      - op: add
+        path: /spec/template/spec/resourceClaims
+        value: [{name: gpu, resourceClaimTemplateName: intel-cml}]
