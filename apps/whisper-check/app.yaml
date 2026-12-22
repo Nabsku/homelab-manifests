@@ -1,2 +1,6 @@
 name: whisper-check
 promotion: manual
+spec:
+  syncPolicy:
+    automated:
+      enabled: false
