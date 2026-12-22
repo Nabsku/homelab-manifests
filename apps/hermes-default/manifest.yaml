@@ -265,11 +265,21 @@ data:
     checksum_source = "mise-versions"
     url = "https://github.com/pimalaya/himalaya/releases/download/v3.0.0/himalaya.x86_64-linux.tgz"
     url_api = "https://api.github.com/repos/pimalaya/himalaya/releases/assets/796965050"
+
+    [[tools.kubectl]]
+    version = "1.38.0"
+    backend = "aqua:kubernetes/kubernetes/kubectl"
+    specifiers = ["1.38.0"]
+
+    [tools.kubectl."platforms.linux-x64"]
+    checksum = "sha256:1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd"
+    url = "https://dl.k8s.io/v1.38.0/bin/linux/amd64/kubectl"
   mise.toml: |
     [tools]
     "github:pimalaya/himalaya" = "3.0.0"
     "github:cli/cli" = "2.108.0"
     "github:mikefarah/yq" = "4.55.1"
+    kubectl = "1.38.0"
   sandbox.yaml: |
     apiVersion: agents.x-k8s.io/v1beta1
     kind: Sandbox
@@ -302,30 +312,6 @@ data:
               type: RuntimeDefault
           terminationGracePeriodSeconds: 60
           initContainers:
-            - name: prepare-run
-              image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
-              command: ["/bin/sh", "-ec"]
-              args:
-                - |
-                  # s6 needs an owned /run. Clear the setgid bit inherited from fsGroup.
-                  umask 077
-                  mkdir -p /mnt/private
-                  chmod 00700 /mnt/private
-                  test "$(stat -c '%u:%g:%a' /mnt/private)" = '10000:10000:700'
-              securityContext:
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop: ["ALL"]
-              resources:
-                requests:
-                  cpu: "1"
-                  memory: 2Gi
-                limits:
-                  memory: 8Gi
-              volumeMounts:
-                - name: runtime
-                  mountPath: /mnt
             - name: prepare-tools
               image: ghcr.io/jdx/mise:2026.12.14-debian@sha256:a323a0b3e5dd11d9ac5c7002277136b5f84eed26718e726b51be2c3409cac8e7
               workingDir: /config
@@ -362,27 +348,19 @@ data:
                   readOnly: true
                 - name: tools-tmp
                   mountPath: /tmp
-            - name: prepare-kubectl
-              image: docker.io/alpine/kubectl:1.38.0@sha256:e76e68c8b9f3423f08ac5b601bccf1b15c7e1cc9e02bab147ac3fb064d7f4569
-              command: ["/bin/cp", "/usr/local/bin/kubectl", "/out/kubectl"]
-              securityContext:
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop: ["ALL"]
-              resources:
-                requests:
-                  cpu: 10m
-                  memory: 32Mi
-              volumeMounts:
-                - name: kubectl
-                  mountPath: /out
             - name: preflight
               image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
               workingDir: /opt/hermes
               command: ["/bin/sh", "-ec"]
               args:
                 - |
+                  # Keep the private s6 runtime umask local to this step.
+                  (
+                    umask 077
+                    mkdir -p /mnt/private
+                    chmod 00700 /mnt/private
+                    test "$(stat -c '%u:%g:%a' /mnt/private)" = '10000:10000:700'
+                  )
                   # Never bootstrap an empty profile over an unprepared or partial restore.
                   test "$(stat -c '%u:%g:%a' /opt/data)" = '10000:10000:700' || {
                     echo 'Expected state/hermes-home owned by 10000:10000 with mode 0700; check the offline restore' >&2
@@ -432,6 +410,8 @@ data:
                 limits:
                   memory: 8Gi
               volumeMounts:
+                - name: runtime
+                  mountPath: /mnt
                 - name: state
                   mountPath: /opt/data
                   subPath: hermes-home
@@ -547,9 +527,9 @@ data:
                 limits:
                   memory: 8Gi
               volumeMounts:
-                - name: kubectl
+                - name: tools
                   mountPath: /usr/local/bin/kubectl
-                  subPath: kubectl
+                  subPath: installs/kubectl/latest/kubectl
                   readOnly: true
                 - name: apiserver-identity
                   mountPath: /var/run/secrets/kubernetes.io/serviceaccount
@@ -606,8 +586,6 @@ data:
                 - name: tmp
                   mountPath: /tmp
           volumes:
-            - name: kubectl
-              emptyDir: {}
             - name: apiserver-identity
               projected:
                 defaultMode: 288
@@ -751,7 +729,7 @@ kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-gbdgb88b94
+  name: hermes-revision-c78h8t8242
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -979,11 +957,21 @@ data:
     checksum_source = "mise-versions"
     url = "https://github.com/pimalaya/himalaya/releases/download/v3.0.0/himalaya.x86_64-linux.tgz"
     url_api = "https://api.github.com/repos/pimalaya/himalaya/releases/assets/796965050"
+
+    [[tools.kubectl]]
+    version = "1.38.0"
+    backend = "aqua:kubernetes/kubernetes/kubectl"
+    specifiers = ["1.38.0"]
+
+    [tools.kubectl."platforms.linux-x64"]
+    checksum = "sha256:1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd"
+    url = "https://dl.k8s.io/v1.38.0/bin/linux/amd64/kubectl"
   mise.toml: |
     [tools]
     "github:pimalaya/himalaya" = "3.0.0"
     "github:cli/cli" = "2.108.0"
     "github:mikefarah/yq" = "4.55.1"
+    kubectl = "1.38.0"
   stage2.py: |
     """Prepare reviewed startup overrides for the rootless Kata gateway."""
 
@@ -1106,7 +1094,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-gbdgb88b94
+              value: hermes-revision-c78h8t8242
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -1188,9 +1176,9 @@ spec:
             readOnlyRootFilesystem: false
           volumeMounts:
             - mountPath: /usr/local/bin/kubectl
-              name: kubectl
+              name: tools
               readOnly: true
-              subPath: kubectl
+              subPath: installs/kubectl/latest/kubectl
             - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
               name: apiserver-identity
               readOnly: true
@@ -1252,33 +1240,6 @@ spec:
             value: "1"
       enableServiceLinks: false
       initContainers:
-        - args:
-            - |
-              # s6 needs an owned /run. Clear the setgid bit inherited from fsGroup.
-              umask 077
-              mkdir -p /mnt/private
-              chmod 00700 /mnt/private
-              test "$(stat -c '%u:%g:%a' /mnt/private)" = '10000:10000:700'
-          command:
-            - /bin/sh
-            - -ec
-          image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
-          name: prepare-run
-          resources:
-            limits:
-              memory: 8Gi
-            requests:
-              cpu: "1"
-              memory: 2Gi
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-            readOnlyRootFilesystem: true
-          volumeMounts:
-            - mountPath: /mnt
-              name: runtime
         - command:
             - mise
             - install
@@ -1319,27 +1280,15 @@ spec:
             - mountPath: /tmp
               name: tools-tmp
           workingDir: /config
-        - command:
-            - /bin/cp
-            - /usr/local/bin/kubectl
-            - /out/kubectl
-          image: docker.io/alpine/kubectl:1.38.0@sha256:e76e68c8b9f3423f08ac5b601bccf1b15c7e1cc9e02bab147ac3fb064d7f4569
-          name: prepare-kubectl
-          resources:
-            requests:
-              cpu: 10m
-              memory: 32Mi
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-            readOnlyRootFilesystem: true
-          volumeMounts:
-            - mountPath: /out
-              name: kubectl
         - args:
             - |
+              # Keep the private s6 runtime umask local to this step.
+              (
+                umask 077
+                mkdir -p /mnt/private
+                chmod 00700 /mnt/private
+                test "$(stat -c '%u:%g:%a' /mnt/private)" = '10000:10000:700'
+              )
               # Never bootstrap an empty profile over an unprepared or partial restore.
               test "$(stat -c '%u:%g:%a' /opt/data)" = '10000:10000:700' || {
                 echo 'Expected state/hermes-home owned by 10000:10000 with mode 0700; check the offline restore' >&2
@@ -1395,6 +1344,8 @@ spec:
                 - ALL
             readOnlyRootFilesystem: true
           volumeMounts:
+            - mountPath: /mnt
+              name: runtime
             - mountPath: /opt/data
               name: state
               subPath: hermes-home
@@ -1444,8 +1395,6 @@ spec:
       serviceAccountName: hermes-default-observer
       terminationGracePeriodSeconds: 60
       volumes:
-        - emptyDir: {}
-          name: kubectl
         - name: apiserver-identity
           projected:
             defaultMode: 288
@@ -1542,7 +1491,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-gbdgb88b94
+              value: hermes-revision-c78h8t8242
           image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
           name: rollout
           resources:
@@ -1621,6 +1570,8 @@ spec:
               - matchName: codeload.github.com
               - matchName: release-assets.githubusercontent.com
               - matchName: ghcr.io
+              - matchName: dl.k8s.io
+              - matchName: cdn.dl.k8s.io
               - matchName: pkg-containers.githubusercontent.com
               - matchName: pypi.org
               - matchName: files.pythonhosted.org
@@ -1650,6 +1601,8 @@ spec:
         - matchName: codeload.github.com
         - matchName: release-assets.githubusercontent.com
         - matchName: ghcr.io
+        - matchName: dl.k8s.io
+        - matchName: cdn.dl.k8s.io
         - matchName: pkg-containers.githubusercontent.com
         - matchName: pypi.org
         - matchName: files.pythonhosted.org
@@ -1671,6 +1624,8 @@ spec:
             - codeload.github.com
             - release-assets.githubusercontent.com
             - ghcr.io
+            - dl.k8s.io
+            - cdn.dl.k8s.io
             - pkg-containers.githubusercontent.com
             - pypi.org
             - files.pythonhosted.org
