@@ -328,6 +328,10 @@ spec:
               mountPath: /opt/hermes/plugins/platforms/telegram/adapter.py
               subPath: adapter.py
               readOnly: true
+            - name: stage2
+              mountPath: /opt/hermes/gateway/run_bootstrap.py
+              subPath: run_bootstrap.py
+              readOnly: true
             - name: runtime
               mountPath: /run
               subPath: private
