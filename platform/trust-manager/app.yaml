@@ -2,3 +2,12 @@ name: trust-manager
 spec:
   destination:
     namespace: cert-manager
+  syncPolicy:
+    syncOptions:
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:
+    - group: ""
+      kind: ConfigMap
+      namespace: iron-proxy
+      name: monitoring-public-ca
+      jsonPointers: [/data/ca.crt]

@@ -36,6 +36,13 @@ spec:
             severity: warning
           annotations:
             summary: 'Repeated vmauth backend errors for {{ $labels.username }}'
+        - alert: MonitoringCAPublicationStale
+          expr: time() - (max(kube_cronjob_status_last_successful_time{namespace="monitoring",cronjob="publish-monitoring-ca"}) or vector(0)) > 10800
+          for: 70m
+          labels:
+            severity: warning
+          annotations:
+            summary: Monitoring CA publication has no recent successful run
         - alert: VMAuthCertificateExpiring
           expr: min by (name) (certmanager_certificate_expiration_timestamp_seconds{exported_namespace="monitoring",name=~"vmauth-tls|monitoring-ca"}) - time() < 14 * 86400
           for: 15m

@@ -1,0 +1,15 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: publish-monitoring-ca
+  namespace: monitoring
+spec:
+  endpointSelector:
+    matchLabels:
+      "k8s:io.cilium.k8s.policy.serviceaccount": publish-monitoring-ca
+  ingress: []
+  egress:
+    - toEntities: [kube-apiserver]
+      toPorts:
+        - ports:
+            - {port: "6443", protocol: TCP}

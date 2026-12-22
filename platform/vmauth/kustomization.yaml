@@ -22,7 +22,12 @@ resources:
   - grafana-backends.yaml
   - grafana-alertmanager-deny.yaml
   - external-secret.yaml
+  - publish-account.yaml
+  - publish-egress.yaml
+  - publish-job.yaml
 configMapGenerator:
+  - name: publish-monitoring-ca-script
+    files: [publish_ca.py]
   - name: vmauth-probe
     files: [verify.py]
 patches:

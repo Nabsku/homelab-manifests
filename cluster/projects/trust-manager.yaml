@@ -30,6 +30,8 @@ spec:
       name: trust-manager
   namespaceResourceWhitelist:
     - group: ""
+      kind: ConfigMap
+    - group: ""
       kind: Service
     - group: ""
       kind: ServiceAccount
