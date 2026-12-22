@@ -31,6 +31,8 @@ controllers:
           BETTER_AUTH_URL: https://executor.apps.homeops.wahner.dev
           SSO_DISCOVERY_URL: https://zitadel.apps.homeops.wahner.dev/.well-known/openid-configuration
           SSO_ALLOWED_DOMAINS: wahner.dev
+          # App fetches check private addresses separately from HTTP origins. Cilium limits egress.
+          EXECUTOR_APPS_ALLOW_PRIVATE_FETCH: "true"
           EXECUTOR_URL_ALLOW_HTTP_ORIGINS: '["http://kubernetes-mcp.kubernetes-mcp.svc.cluster.local:8080"]'
           SSO_CLIENT_ID:
             valueFrom:
