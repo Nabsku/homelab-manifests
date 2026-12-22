@@ -69,6 +69,7 @@ data:
             ("/health", "valid", 200),
             ("/metrics", "valid", 400),
             ("/api/v1/query", "valid", 400),
+            ("/prometheus/api/v1/query", "valid", 400),
         ]
         for path, credential, expected in checks:
             headers = {"Host": SERVER}
@@ -112,7 +113,7 @@ data:
         main()
 kind: ConfigMap
 metadata:
-  name: vmauth-probe-47dt95d5hc
+  name: vmauth-probe-h75fhtbm62
   namespace: monitoring
 ---
 apiVersion: v1
@@ -315,7 +316,7 @@ spec:
       serviceAccountName: vmauth-probe
       volumes:
         - configMap:
-            name: vmauth-probe-47dt95d5hc
+            name: vmauth-probe-h75fhtbm62
           name: script
         - name: identity
           projected:
@@ -429,6 +430,21 @@ spec:
           rules:
             dns:
               - matchName: zitadel.apps.homeops.wahner.dev
+              - matchName: kube-prometheus-stack-prometheus.monitoring.svc.cluster.local
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-prometheus
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^(GET|POST)$
+                path: ^/api/v1/(query|query_range|query_exemplars|series|labels)(\?.*)?$
+              - method: ^GET$
+                path: ^/api/v1/(label/[^/?]+/values|metadata|status/buildinfo)(\?.*)?$
     - toEndpoints:
         - matchLabels:
             app.kubernetes.io/component: proxy
@@ -562,10 +578,13 @@ spec:
                   - {{ .issuerPublicKey | toJson }}
               tls_ca_file: /tls/ca.crt
               tls_server_name: vmauth.monitoring.svc
-              headers:
-                - "Authorization:"
               url_map:
                 - src_paths: ["/health"]
+                  headers: &strip_credentials
+                    - "Authorization:"
+                    - "X-ID-Token:"
+                    - "X-Grafana-Id:"
+                    - "Cookie:"
                   url_prefix: https://127.0.0.1:8428
             - name: grafana-oidc
               jwt:
@@ -581,12 +600,22 @@ spec:
                   groups: '^(grafana_admin|grafana_viewer)$'
               tls_ca_file: /tls/ca.crt
               tls_server_name: vmauth.monitoring.svc
-              headers:
-                - "Authorization:"
-                - "X-ID-Token:"
               url_map:
                 - src_paths: ["/health"]
+                  headers: *strip_credentials
                   url_prefix: https://127.0.0.1:8428
+                - src_paths:
+                    - /prometheus/api/v1/query
+                    - /prometheus/api/v1/query_range
+                    - /prometheus/api/v1/query_exemplars
+                    - /prometheus/api/v1/series
+                    - /prometheus/api/v1/labels
+                    - '/prometheus/api/v1/label/[^/]+/values'
+                    - /prometheus/api/v1/metadata
+                    - /prometheus/api/v1/status/buildinfo
+                  headers: *strip_credentials
+                  drop_src_path_prefix_parts: 1
+                  url_prefix: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
       engineVersion: v2
       mergePolicy: Replace
       type: Opaque
