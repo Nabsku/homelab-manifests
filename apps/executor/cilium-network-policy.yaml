@@ -21,6 +21,15 @@ spec:
           rules:
             dns:
               - matchName: zitadel.apps.homeops.wahner.dev
+              - matchName: catalog.executor.sh
+    - toFQDNs:
+        - matchName: catalog.executor.sh
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - catalog.executor.sh
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": envoy-gateway-system
