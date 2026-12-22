@@ -741,6 +741,9 @@ data:
                   mountPath: /usr/local/bin/kubectl
                   subPath: mise/installs/kubectl/latest/kubectl
                   readOnly: true
+                - name: monitoring-identity
+                  mountPath: /var/run/secrets/monitoring
+                  readOnly: true
                 - name: apiserver-identity
                   mountPath: /var/run/secrets/kubernetes.io/serviceaccount
                   readOnly: true
@@ -807,6 +810,14 @@ data:
                 - name: tmp
                   mountPath: /tmp
           volumes:
+            - name: monitoring-identity
+              projected:
+                defaultMode: 288
+                sources:
+                  - serviceAccountToken:
+                      audience: vmauth.monitoring.svc
+                      expirationSeconds: 600
+                      path: token
             - name: apiserver-identity
               projected:
                 defaultMode: 288
@@ -1023,7 +1034,7 @@ kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-mb9km95724
+  name: hermes-revision-cct794dcd4
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -1501,7 +1512,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-mb9km95724
+              value: hermes-revision-cct794dcd4
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -1590,6 +1601,9 @@ spec:
               name: tools
               readOnly: true
               subPath: mise/installs/kubectl/latest/kubectl
+            - mountPath: /var/run/secrets/monitoring
+              name: monitoring-identity
+              readOnly: true
             - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
               name: apiserver-identity
               readOnly: true
@@ -1848,6 +1862,14 @@ spec:
       serviceAccountName: hermes-default-observer
       terminationGracePeriodSeconds: 60
       volumes:
+        - name: monitoring-identity
+          projected:
+            defaultMode: 288
+            sources:
+              - serviceAccountToken:
+                  audience: vmauth.monitoring.svc
+                  expirationSeconds: 600
+                  path: token
         - name: apiserver-identity
           projected:
             defaultMode: 288
@@ -1948,7 +1970,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-mb9km95724
+              value: hermes-revision-cct794dcd4
           image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
           name: rollout
           resources:
@@ -1987,6 +2009,15 @@ metadata:
   namespace: hermes-default
 spec:
   egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: vmauth
+            k8s:io.cilium.k8s.policy.serviceaccount: vmauth
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
     - toEntities:
         - kube-apiserver
       toPorts:
@@ -2015,6 +2046,7 @@ spec:
           rules:
             dns:
               - matchName: iron-proxy.iron-proxy.svc.cluster.local
+              - matchName: vmauth.monitoring.svc.cluster.local
               - matchName: executor.apps.homeops.wahner.dev
               - matchName: imap.web.de
               - matchName: imap.gmx.net
