@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "14baeded3c5f196996545c7fd2c3a3d68fde3504",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-22T07:45:57Z",
-  "subject": "perf(hermes-default): reuse gateway bytecode by image digest"
+  "drySha": "e97a947fd1a7076128c9ccffe22554eb88bb1c31",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-22T11:00:45Z",
+  "subject": "Merge pull request #1134 from Nabsku/feat/grafana-dashboard-verification"
 }
