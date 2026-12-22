@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "04373155b54c8705cfc0648969da6215facac989",
+  "drySha": "02dee8b8a336c0eefb3b3d73700e49dfced64208",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-22T09:18:37Z",
-  "subject": "feat(vmauth): allow read-only Prometheus queries from the Grafana test datasource"
+  "date": "2026-12-22T10:17:13Z",
+  "subject": "feat(grafana): route Prometheus queries through vmauth with OAuth"
 }
