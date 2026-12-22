@@ -60,10 +60,6 @@ data:
     enabled_tools = ["resources_scale"]
     port = "8080"
     toolsets = ["core"]
-
-    [[confirmation_rules]]
-      message = "Scale kubernetes-mcp/scale-probe. Decline unless the exact target and requested replica count are visible and match your request."
-      tool = "resources_scale"
 kind: ConfigMap
 metadata:
   labels:
@@ -117,7 +113,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 2b561c5b80f357e5009fed9713dccb44861a042d71e1fe321fb6a6dc2d9e1264
+        checksum/config: 19e399441ef3ff1ec678a03b85f6b98afea51d353867fe587cbad30f2148fffc
       labels:
         app.kubernetes.io/instance: kubernetes-mcp
         app.kubernetes.io/managed-by: Helm
@@ -233,6 +229,17 @@ metadata:
   namespace: kubernetes-mcp
 spec:
   egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: kubernetes.default.svc.cluster.local
     - toEntities:
         - kube-apiserver
       toPorts:

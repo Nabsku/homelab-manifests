@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "678dd9dd1fbd1abdf87724e759972e8af8b0d23b",
+  "drySha": "af48ad356ddb090ad92964d838be704789c9cf78",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T18:19:56Z",
-  "subject": "Merge pull request #1205 from Nabsku/feat/monitor-query-limits"
+  "date": "2026-12-22T16:58:09Z",
+  "subject": "Merge pull request #1197 from Nabsku/fix/inference-extproc-requests"
 }
