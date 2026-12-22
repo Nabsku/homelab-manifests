@@ -606,19 +606,6 @@ spec:
       grafana.homeops.wahner.dev/instance: grafana
   title: Upgrades
 ---
-apiVersion: grafana.integreatly.org/v1beta1
-kind: GrafanaServiceAccount
-metadata:
-  name: dashboard-check
-  namespace: monitoring
-spec:
-  instanceName: grafana
-  role: Viewer
-  tokens:
-    - expires: "2026-12-29T10:34:48Z"
-      name: prometheus-cutover
-      secretName: dashboard-check-viewer
----
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
