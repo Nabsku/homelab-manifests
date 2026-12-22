@@ -39,6 +39,27 @@ rules:
       - update
 ---
 apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubernetes-mcp-routine
+rules:
+  - apiGroups:
+      - apps
+    resources:
+      - deployments/scale
+      - statefulsets/scale
+    verbs:
+      - get
+      - update
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+    verbs:
+      - get
+      - delete
+---
+apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: scale-probe
@@ -52,18 +73,27 @@ subjects:
     name: kubernetes-mcp
     namespace: kubernetes-mcp
 ---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kubernetes-mcp-routine
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kubernetes-mcp-routine
+subjects:
+  - kind: ServiceAccount
+    name: kubernetes-mcp
+    namespace: kubernetes-mcp
+---
 apiVersion: v1
 data:
   config.toml: |
     cluster_provider_strategy = "in-cluster"
     confirmation_fallback = "deny"
-    enabled_tools = ["resources_scale"]
+    enabled_tools = ["resources_scale", "pods_delete"]
     port = "8080"
     toolsets = ["core"]
-
-    [[confirmation_rules]]
-      message = "Scale kubernetes-mcp/scale-probe. Decline unless the exact target and requested replica count are visible and match your request."
-      tool = "resources_scale"
 kind: ConfigMap
 metadata:
   labels:
@@ -117,7 +147,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 2b561c5b80f357e5009fed9713dccb44861a042d71e1fe321fb6a6dc2d9e1264
+        checksum/config: 2a0cb76b5835fc7ce66139f550abc80c62aefb40b3fb111410aacc1a98cfd74c
       labels:
         app.kubernetes.io/instance: kubernetes-mcp
         app.kubernetes.io/managed-by: Helm
@@ -233,6 +263,17 @@ metadata:
   namespace: kubernetes-mcp
 spec:
   egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: kubernetes.default.svc.cluster.local
     - toEntities:
         - kube-apiserver
       toPorts:

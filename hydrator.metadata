@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "fb761b68d3cfe8c789cd4e9e8b308a5e25629570",
+  "drySha": "af48ad356ddb090ad92964d838be704789c9cf78",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T18:48:00Z",
-  "subject": "Merge pull request #1213 from Nabsku/feat/hermes-inference-access"
+  "date": "2026-12-22T16:58:09Z",
+  "subject": "Merge pull request #1197 from Nabsku/fix/inference-extproc-requests"
 }
