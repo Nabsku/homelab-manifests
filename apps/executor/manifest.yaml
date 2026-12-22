@@ -67,6 +67,10 @@ spec:
         - env:
             - name: BETTER_AUTH_URL
               value: https://executor.apps.homeops.wahner.dev
+            - name: EXECUTOR_APPS_ALLOW_PRIVATE_FETCH
+              value: "true"
+            - name: EXECUTOR_URL_ALLOW_HTTP_ORIGINS
+              value: '["http://kubernetes-mcp.kubernetes-mcp.svc.cluster.local:8080"]'
             - name: SSO_ALLOWED_DOMAINS
               value: wahner.dev
             - name: SSO_CLIENT_ID
@@ -158,6 +162,14 @@ spec:
   egress:
     - toEndpoints:
         - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kubernetes-mcp
+            k8s:io.kubernetes.pod.namespace: kubernetes-mcp
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: kube-system
             k8s:k8s-app: kube-dns
       toPorts:
@@ -166,7 +178,32 @@ spec:
               protocol: ANY
           rules:
             dns:
-              - matchName: zitadel.apps.homeops.wahner.dev
+              - matchPattern: '*'
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 0.0.0.0/8
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 127.0.0.0/8
+            - 168.63.129.16/32
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.0.0.0/24
+            - 192.0.2.0/24
+            - 192.88.99.0/24
+            - 192.168.0.0/16
+            - 198.18.0.0/15
+            - 198.51.100.0/24
+            - 203.0.113.0/24
+            - 224.0.0.0/4
+            - 240.0.0.0/4
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - '*'
     - toEndpoints:
         - matchLabels:
             app.kubernetes.io/component: proxy
