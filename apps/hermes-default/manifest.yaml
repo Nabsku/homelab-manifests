@@ -137,6 +137,81 @@ metadata:
 ---
 apiVersion: v1
 data:
+  config.yaml: |
+    model:
+      provider: openai-codex
+      default: gpt-6.3-astra
+    auxiliary:
+      compression:
+        provider: openai-codex
+        model: gpt-6-luna
+      title_generation:
+        provider: openai-codex
+        model: gpt-6-luna
+    agent:
+      reasoning_effort: medium
+    terminal:
+      lifetime_seconds: 300
+    code_execution:
+      timeout: 300
+      max_tool_calls: 50
+    skills:
+      creation_nudge_interval: 15
+    display:
+      cleanup_progress: false
+    group_sessions_per_user: true
+    plugins:
+      enabled: [hindsight]
+      disabled: []
+      entries:
+        hindsight:
+          allow_tool_override: false
+    memory:
+      provider: hindsight
+    platform_toolsets:
+      cli: [hermes-cli]
+      telegram: [hermes-telegram]
+      discord: [hermes-discord]
+      whatsapp: [hermes-whatsapp]
+      slack: [hermes-slack]
+      signal: [hermes-signal]
+    mcp_servers:
+      executor:
+        # The connection URL belongs to the authenticated profile.
+        enabled: true
+        auth: oauth
+        oauth:
+          flow: device
+          scope: mcp offline_access
+        sampling:
+          enabled: false
+        elicitation:
+          enabled: true
+        tools:
+          include: [search, describe, skills, execute]
+  validate.py: |
+    """Reject missing managed policy before Hermes can fall back to local settings."""
+
+    from pathlib import Path
+
+    from hermes_cli.env_loader import selected_config_backend_name
+    from hermes_cli.managed_scope import load_managed_config
+
+    if selected_config_backend_name(Path.home()) != "file":
+        raise SystemExit("Managed configuration requires the file backend")
+
+    executor = load_managed_config(strict=True)["mcp_servers"]["executor"]
+    if executor["tools"]["include"] != ["search", "describe", "skills", "execute"]:
+        raise SystemExit("Invalid Executor tool policy")
+    if executor["elicitation"]["enabled"] is not True or executor["sampling"]["enabled"] is not False:
+        raise SystemExit("Invalid Executor interaction policy")
+kind: ConfigMap
+metadata:
+  name: hermes-managed-c5cgk48k9f
+  namespace: hermes-default
+---
+apiVersion: v1
+data:
   bytecode.py: |
     """Seed bytecode from the pinned image only, never from a live profile."""
 
@@ -184,6 +259,58 @@ data:
 
     if __name__ == "__main__":
         warm(Path(sys.argv[1]), os.environ["IMAGE_DIGEST"])
+  config.yaml: |
+    model:
+      provider: openai-codex
+      default: gpt-6.3-astra
+    auxiliary:
+      compression:
+        provider: openai-codex
+        model: gpt-6-luna
+      title_generation:
+        provider: openai-codex
+        model: gpt-6-luna
+    agent:
+      reasoning_effort: medium
+    terminal:
+      lifetime_seconds: 300
+    code_execution:
+      timeout: 300
+      max_tool_calls: 50
+    skills:
+      creation_nudge_interval: 15
+    display:
+      cleanup_progress: false
+    group_sessions_per_user: true
+    plugins:
+      enabled: [hindsight]
+      disabled: []
+      entries:
+        hindsight:
+          allow_tool_override: false
+    memory:
+      provider: hindsight
+    platform_toolsets:
+      cli: [hermes-cli]
+      telegram: [hermes-telegram]
+      discord: [hermes-discord]
+      whatsapp: [hermes-whatsapp]
+      slack: [hermes-slack]
+      signal: [hermes-signal]
+    mcp_servers:
+      executor:
+        # The connection URL belongs to the authenticated profile.
+        enabled: true
+        auth: oauth
+        oauth:
+          flow: device
+          scope: mcp offline_access
+        sampling:
+          enabled: false
+        elicitation:
+          enabled: true
+        tools:
+          include: [search, describe, skills, execute]
   gh: |
     #!/bin/sh
     set -eu
@@ -451,16 +578,11 @@ data:
                     echo 'Bytecode preparation failed; continuing with source imports' >&2
                   # v1.0.6 stage2 tries to switch groups even when already running as hermes.
                   py=/opt/hermes/.venv/bin/python
-                  backend=$("$py" -c 'from pathlib import Path; from hermes_cli.env_loader import selected_config_backend_name; print(selected_config_backend_name(Path("/opt/data")))')
-                  case "$backend" in file|remote) ;; *) echo "Unsupported config backend" >&2; exit 1 ;; esac
-                  if [ "$backend" = file ] && [ -f "$HERMES_HOME/config.yaml" ]; then
-                    "$py" scripts/docker_config_migrate.py
-                  fi
+                  "$py" -B - < /etc/hermes/validate.py
+                  "$py" scripts/docker_config_migrate.py
                   "$py" -c 'from pathlib import Path; from pm.recovery import refresh_dependencies; print("dependency refresh", refresh_dependencies(Path("/opt/hermes")))'
-                  if [ "$backend" = file ]; then
-                    # Exit 4 means fetching is disabled by policy, not an install failure.
-                    "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
-                  fi
+                  # Exit 4 means fetching is disabled by policy, not an install failure.
+                  "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
               env:
                 - name: HOME
                   value: /opt/data
@@ -486,6 +608,9 @@ data:
               volumeMounts:
                 - name: runtime
                   mountPath: /mnt
+                - name: managed-config
+                  mountPath: /etc/hermes
+                  readOnly: true
                 - name: state
                   mountPath: /opt/data
                   subPath: hermes-home
@@ -663,6 +788,9 @@ data:
                 - name: runtime
                   mountPath: /run
                   subPath: private
+                - name: managed-config
+                  mountPath: /etc/hermes
+                  readOnly: true
                 - name: state
                   mountPath: /opt/data
                   subPath: hermes-home
@@ -692,6 +820,9 @@ data:
                         - path: namespace
                           fieldRef:
                             fieldPath: metadata.namespace
+            - name: managed-config
+              configMap:
+                name: hermes-managed
             - name: hindsight-config
               configMap:
                 name: hermes-hindsight
@@ -815,11 +946,27 @@ data:
             changed = original + b"\n# upstream change\n"
             assert not prepare(changed, output)
             assert output.read_bytes() == changed
+  validate.py: |
+    """Reject missing managed policy before Hermes can fall back to local settings."""
+
+    from pathlib import Path
+
+    from hermes_cli.env_loader import selected_config_backend_name
+    from hermes_cli.managed_scope import load_managed_config
+
+    if selected_config_backend_name(Path.home()) != "file":
+        raise SystemExit("Managed configuration requires the file backend")
+
+    executor = load_managed_config(strict=True)["mcp_servers"]["executor"]
+    if executor["tools"]["include"] != ["search", "describe", "skills", "execute"]:
+        raise SystemExit("Invalid Executor tool policy")
+    if executor["elicitation"]["enabled"] is not True or executor["sampling"]["enabled"] is not False:
+        raise SystemExit("Invalid Executor interaction policy")
 kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-fcgmmh2k9m
+  name: hermes-revision-kf9tf9m797
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -1244,7 +1391,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-fcgmmh2k9m
+              value: hermes-revision-kf9tf9m797
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -1380,6 +1527,9 @@ spec:
             - mountPath: /run
               name: runtime
               subPath: private
+            - mountPath: /etc/hermes
+              name: managed-config
+              readOnly: true
             - mountPath: /opt/data
               name: state
               subPath: hermes-home
@@ -1489,16 +1639,11 @@ spec:
                 echo 'Bytecode preparation failed; continuing with source imports' >&2
               # v1.0.6 stage2 tries to switch groups even when already running as hermes.
               py=/opt/hermes/.venv/bin/python
-              backend=$("$py" -c 'from pathlib import Path; from hermes_cli.env_loader import selected_config_backend_name; print(selected_config_backend_name(Path("/opt/data")))')
-              case "$backend" in file|remote) ;; *) echo "Unsupported config backend" >&2; exit 1 ;; esac
-              if [ "$backend" = file ] && [ -f "$HERMES_HOME/config.yaml" ]; then
-                "$py" scripts/docker_config_migrate.py
-              fi
+              "$py" -B - < /etc/hermes/validate.py
+              "$py" scripts/docker_config_migrate.py
               "$py" -c 'from pathlib import Path; from pm.recovery import refresh_dependencies; print("dependency refresh", refresh_dependencies(Path("/opt/hermes")))'
-              if [ "$backend" = file ]; then
-                # Exit 4 means fetching is disabled by policy, not an install failure.
-                "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
-              fi
+              # Exit 4 means fetching is disabled by policy, not an install failure.
+              "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
           command:
             - /bin/sh
             - -ec
@@ -1530,6 +1675,9 @@ spec:
           volumeMounts:
             - mountPath: /mnt
               name: runtime
+            - mountPath: /etc/hermes
+              name: managed-config
+              readOnly: true
             - mountPath: /opt/data
               name: state
               subPath: hermes-home
@@ -1603,6 +1751,9 @@ spec:
                     - fieldRef:
                         fieldPath: metadata.namespace
                       path: namespace
+        - configMap:
+            name: hermes-managed-c5cgk48k9f
+          name: managed-config
         - configMap:
             name: hermes-hindsight
           name: hindsight-config
@@ -1683,7 +1834,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-fcgmmh2k9m
+              value: hermes-revision-kf9tf9m797
           image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
           name: rollout
           resources:
