@@ -84,7 +84,7 @@ resource "proxmox_virtual_environment_vm" "node" {
     }
   }
 
-  # One local VG per storage worker: two 5 GiB claims plus LVM metadata and rounding.
+  # One claim per database (5 + 5 + 10 + 20 GiB), plus LVM metadata and rounding.
   dynamic "disk" {
     for_each = each.value.local_lvm ? [true] : []
     content {
@@ -92,7 +92,7 @@ resource "proxmox_virtual_environment_vm" "node" {
       interface    = "virtio2"
       serial       = "local-lvm-${each.value.vm_id}"
       file_format  = "raw"
-      size         = 11
+      size         = 41
       discard      = "on"
       iothread     = true
     }
