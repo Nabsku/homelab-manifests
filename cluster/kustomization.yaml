@@ -42,6 +42,7 @@ resources:
   - namespaces/prowlarr.yaml
   - namespaces/sabnzbd.yaml
   - namespaces/soci-image-repair.yaml
+  - namespaces/speech-to-text.yaml
   - namespaces/system-upgrade.yaml
   - namespaces/tailscale-relay.yaml
   - namespaces/tailscale.yaml
@@ -114,6 +115,7 @@ resources:
   - projects/seerr.yaml
   - projects/soci-image-repair.yaml
   - projects/sonarr.yaml
+  - projects/speech-to-text.yaml
   - projects/tailscale-config.yaml
   - projects/tailscale-operator.yaml
   - projects/tailscale-peer-relay.yaml

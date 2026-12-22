@@ -1,0 +1,31 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: speech-to-text
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  sourceRepos:
+    - https://github.com/Nabsku/homelab-manifests.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: speech-to-text
+  clusterResourceWhitelist:
+    - group: resource.k8s.io
+      kind: DeviceClass
+      name: speech-to-text-intel
+    - group: resource.k8s.io
+      kind: DeviceClass
+      name: speech-to-text-amd
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: Service
+    - group: apps
+      kind: Deployment
+    - group: cilium.io
+      kind: CiliumNetworkPolicy
+    - group: networking.k8s.io
+      kind: NetworkPolicy
+    - group: resource.k8s.io
+      kind: ResourceClaimTemplate
