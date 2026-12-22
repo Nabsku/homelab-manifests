@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "4ab9a4365da8d500dda6e03a4df7e29949696501",
+  "drySha": "cb97f485be5d56a7f2bcba188d1f7c5cef0a8410",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T11:59:50Z",
-  "subject": "Merge pull request #1156 from Nabsku/feat/kubernetes-mcp"
+  "date": "2026-12-22T11:35:16Z",
+  "subject": "Merge pull request #1147 from Nabsku/feat/grafana-victorialogs-oidc"
 }

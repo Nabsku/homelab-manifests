@@ -8,6 +8,32 @@ metadata:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
+  name: hermes-grafana-observer
+  namespace: monitoring
+rules:
+  - apiGroups:
+      - grafana.integreatly.org
+    resourceNames:
+      - prometheus
+      - victorialogs
+    resources:
+      - grafanadatasources
+    verbs:
+      - get
+  - apiGroups:
+      - grafana.integreatly.org
+    resourceNames:
+      - grafana-overview
+      - prometheus
+      - k8s-resources-cluster
+    resources:
+      - grafanadashboards
+    verbs:
+      - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
   name: kube-prometheus-stack-grafana
   namespace: monitoring
 rules:
@@ -19,6 +45,20 @@ rules:
       - get
       - list
       - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hermes-grafana-observer
+  namespace: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: hermes-grafana-observer
+subjects:
+  - kind: ServiceAccount
+    name: hermes-default-observer
+    namespace: hermes-default
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -457,58 +497,23 @@ metadata:
 spec:
   datasource:
     access: proxy
+    editable: false
     isDefault: true
     jsonData:
       httpMethod: POST
+      oauthPassThru: true
       timeInterval: 30s
+      tlsAuthWithCACert: true
+      tlsSkipVerify: false
     name: Prometheus
+    secureJsonData:
+      tlsCACert: ${ca.crt}
     type: prometheus
-    url: http://kube-prometheus-stack-prometheus.monitoring:9090/
+    url: https://vmauth.monitoring.svc.cluster.local:8427/prometheus
   instanceSelector:
     matchLabels:
       grafana.homeops.wahner.dev/instance: grafana
   uid: prometheus
----
-apiVersion: grafana.integreatly.org/v1beta1
-kind: GrafanaDatasource
-metadata:
-  name: victorialogs
-  namespace: monitoring
-spec:
-  datasource:
-    access: proxy
-    isDefault: false
-    name: VictoriaLogs
-    type: victoriametrics-logs-datasource
-    url: http://victorialogs.victorialogs.svc.cluster.local:9428
-  instanceSelector:
-    matchLabels:
-      grafana.homeops.wahner.dev/instance: grafana
-  uid: victorialogs
----
-apiVersion: grafana.integreatly.org/v1beta1
-kind: GrafanaDatasource
-metadata:
-  name: vmauth-test
-  namespace: monitoring
-spec:
-  datasource:
-    access: proxy
-    editable: false
-    isDefault: false
-    jsonData:
-      oauthPassThru: true
-      tlsAuthWithCACert: true
-      tlsSkipVerify: false
-    name: vmauth-test
-    secureJsonData:
-      tlsCACert: ${ca.crt}
-    type: prometheus
-    url: https://vmauth.monitoring.svc:8427
-  instanceSelector:
-    matchLabels:
-      grafana.homeops.wahner.dev/instance: grafana
-  uid: vmauth-test
   valuesFrom:
     - targetPath: secureJsonData.tlsCACert
       valueFrom:
@@ -519,7 +524,7 @@ spec:
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaDatasource
 metadata:
-  name: vmauth-test-no-oauth
+  name: victorialogs
   namespace: monitoring
 spec:
   datasource:
@@ -527,18 +532,18 @@ spec:
     editable: false
     isDefault: false
     jsonData:
-      oauthPassThru: false
+      oauthPassThru: true
       tlsAuthWithCACert: true
       tlsSkipVerify: false
-    name: vmauth-test-no-oauth
+    name: VictoriaLogs
     secureJsonData:
       tlsCACert: ${ca.crt}
-    type: prometheus
-    url: https://vmauth.monitoring.svc:8427
+    type: victoriametrics-logs-datasource
+    url: https://vmauth.monitoring.svc.cluster.local:8427/victorialogs
   instanceSelector:
     matchLabels:
       grafana.homeops.wahner.dev/instance: grafana
-  uid: vmauth-test-no-oauth
+  uid: victorialogs
   valuesFrom:
     - targetPath: secureJsonData.tlsCACert
       valueFrom:
@@ -600,6 +605,19 @@ spec:
     matchLabels:
       grafana.homeops.wahner.dev/instance: grafana
   title: Upgrades
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaServiceAccount
+metadata:
+  name: dashboard-check
+  namespace: monitoring
+spec:
+  instanceName: grafana
+  role: Viewer
+  tokens:
+    - expires: "2026-12-29T10:34:48Z"
+      name: prometheus-cutover
+      secretName: dashboard-check-viewer
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor

@@ -137,6 +137,81 @@ metadata:
 ---
 apiVersion: v1
 data:
+  config.yaml: |
+    model:
+      provider: openai-codex
+      default: gpt-6.3-astra
+    auxiliary:
+      compression:
+        provider: openai-codex
+        model: gpt-6-luna
+      title_generation:
+        provider: openai-codex
+        model: gpt-6-luna
+    agent:
+      reasoning_effort: medium
+    terminal:
+      lifetime_seconds: 300
+    code_execution:
+      timeout: 300
+      max_tool_calls: 50
+    skills:
+      creation_nudge_interval: 15
+    display:
+      cleanup_progress: false
+    group_sessions_per_user: true
+    plugins:
+      enabled: [hindsight]
+      disabled: []
+      entries:
+        hindsight:
+          allow_tool_override: false
+    memory:
+      provider: hindsight
+    platform_toolsets:
+      cli: [hermes-cli]
+      telegram: [hermes-telegram]
+      discord: [hermes-discord]
+      whatsapp: [hermes-whatsapp]
+      slack: [hermes-slack]
+      signal: [hermes-signal]
+    mcp_servers:
+      executor:
+        # The connection URL belongs to the authenticated profile.
+        enabled: true
+        auth: oauth
+        oauth:
+          flow: device
+          scope: mcp offline_access
+        sampling:
+          enabled: false
+        elicitation:
+          enabled: true
+        tools:
+          include: [search, describe, skills, execute]
+  validate.py: |
+    """Reject missing managed policy before Hermes can fall back to local settings."""
+
+    from pathlib import Path
+
+    from hermes_cli.env_loader import selected_config_backend_name
+    from hermes_cli.managed_scope import load_managed_config
+
+    if selected_config_backend_name(Path.home()) != "file":
+        raise SystemExit("Managed configuration requires the file backend")
+
+    executor = load_managed_config(strict=True)["mcp_servers"]["executor"]
+    if executor["tools"]["include"] != ["search", "describe", "skills", "execute"]:
+        raise SystemExit("Invalid Executor tool policy")
+    if executor["elicitation"]["enabled"] is not True or executor["sampling"]["enabled"] is not False:
+        raise SystemExit("Invalid Executor interaction policy")
+kind: ConfigMap
+metadata:
+  name: hermes-managed-c5cgk48k9f
+  namespace: hermes-default
+---
+apiVersion: v1
+data:
   bytecode.py: |
     """Seed bytecode from the pinned image only, never from a live profile."""
 
@@ -184,6 +259,58 @@ data:
 
     if __name__ == "__main__":
         warm(Path(sys.argv[1]), os.environ["IMAGE_DIGEST"])
+  config.yaml: |
+    model:
+      provider: openai-codex
+      default: gpt-6.3-astra
+    auxiliary:
+      compression:
+        provider: openai-codex
+        model: gpt-6-luna
+      title_generation:
+        provider: openai-codex
+        model: gpt-6-luna
+    agent:
+      reasoning_effort: medium
+    terminal:
+      lifetime_seconds: 300
+    code_execution:
+      timeout: 300
+      max_tool_calls: 50
+    skills:
+      creation_nudge_interval: 15
+    display:
+      cleanup_progress: false
+    group_sessions_per_user: true
+    plugins:
+      enabled: [hindsight]
+      disabled: []
+      entries:
+        hindsight:
+          allow_tool_override: false
+    memory:
+      provider: hindsight
+    platform_toolsets:
+      cli: [hermes-cli]
+      telegram: [hermes-telegram]
+      discord: [hermes-discord]
+      whatsapp: [hermes-whatsapp]
+      slack: [hermes-slack]
+      signal: [hermes-signal]
+    mcp_servers:
+      executor:
+        # The connection URL belongs to the authenticated profile.
+        enabled: true
+        auth: oauth
+        oauth:
+          flow: device
+          scope: mcp offline_access
+        sampling:
+          enabled: false
+        elicitation:
+          enabled: true
+        tools:
+          include: [search, describe, skills, execute]
   gh: |
     #!/bin/sh
     set -eu
@@ -451,16 +578,11 @@ data:
                     echo 'Bytecode preparation failed; continuing with source imports' >&2
                   # v1.0.6 stage2 tries to switch groups even when already running as hermes.
                   py=/opt/hermes/.venv/bin/python
-                  backend=$("$py" -c 'from pathlib import Path; from hermes_cli.env_loader import selected_config_backend_name; print(selected_config_backend_name(Path("/opt/data")))')
-                  case "$backend" in file|remote) ;; *) echo "Unsupported config backend" >&2; exit 1 ;; esac
-                  if [ "$backend" = file ] && [ -f "$HERMES_HOME/config.yaml" ]; then
-                    "$py" scripts/docker_config_migrate.py
-                  fi
+                  "$py" -B - < /etc/hermes/validate.py
+                  "$py" scripts/docker_config_migrate.py
                   "$py" -c 'from pathlib import Path; from pm.recovery import refresh_dependencies; print("dependency refresh", refresh_dependencies(Path("/opt/hermes")))'
-                  if [ "$backend" = file ]; then
-                    # Exit 4 means fetching is disabled by policy, not an install failure.
-                    "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
-                  fi
+                  # Exit 4 means fetching is disabled by policy, not an install failure.
+                  "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
               env:
                 - name: HOME
                   value: /opt/data
@@ -486,6 +608,9 @@ data:
               volumeMounts:
                 - name: runtime
                   mountPath: /mnt
+                - name: managed-config
+                  mountPath: /etc/hermes
+                  readOnly: true
                 - name: state
                   mountPath: /opt/data
                   subPath: hermes-home
@@ -616,6 +741,9 @@ data:
                   mountPath: /usr/local/bin/kubectl
                   subPath: mise/installs/kubectl/latest/kubectl
                   readOnly: true
+                - name: monitoring-identity
+                  mountPath: /var/run/secrets/monitoring
+                  readOnly: true
                 - name: apiserver-identity
                   mountPath: /var/run/secrets/kubernetes.io/serviceaccount
                   readOnly: true
@@ -660,9 +788,16 @@ data:
                   mountPath: /opt/hermes/plugins/platforms/telegram/adapter.py
                   subPath: adapter.py
                   readOnly: true
+                - name: stage2
+                  mountPath: /opt/hermes/gateway/run_bootstrap.py
+                  subPath: run_bootstrap.py
+                  readOnly: true
                 - name: runtime
                   mountPath: /run
                   subPath: private
+                - name: managed-config
+                  mountPath: /etc/hermes
+                  readOnly: true
                 - name: state
                   mountPath: /opt/data
                   subPath: hermes-home
@@ -675,6 +810,14 @@ data:
                 - name: tmp
                   mountPath: /tmp
           volumes:
+            - name: monitoring-identity
+              projected:
+                defaultMode: 288
+                sources:
+                  - serviceAccountToken:
+                      audience: vmauth.monitoring.svc
+                      expirationSeconds: 600
+                      path: token
             - name: apiserver-identity
               projected:
                 defaultMode: 288
@@ -692,6 +835,9 @@ data:
                         - path: namespace
                           fieldRef:
                             fieldPath: metadata.namespace
+            - name: managed-config
+              configMap:
+                name: hermes-managed
             - name: hindsight-config
               configMap:
                 name: hermes-hindsight
@@ -775,6 +921,47 @@ data:
     '''
 
 
+    BOOTSTRAP = Path("/opt/hermes/gateway/run_bootstrap.py")
+    BOOTSTRAP_SHA = "9a618849fd2ad14d58b89b158bb653ca76a298fb7322f27a11b8302321e99f72"
+    # End-of-phase checkpoints in the reviewed bootstrap. No arguments or profile data.
+    CHECKPOINTS = {
+        994: "entry", 1048: "environment", 1052: "fingerprint", 1056: "platform_baseline",
+        1057: "config", 1061: "environment_probe", 1073: "host_attach", 1098: "ownership",
+        186: "skills_sync", 190: "logging", 202: "security_audit", 1108: "plugin_recovery",
+        1113: "store_pin", 1115: "runner_init", 1120: "runtime_init", 1170: "control_socket",
+        1175: "host_record", 874: "runtime_api", 909: "ledger_keepalive", 911: "stop_preload",
+        931: "runner_start", 1194: "ready",
+    }
+    TIMER = b'''
+
+    _boot_last = None
+
+
+    def _boot_mark(phase):
+        global _boot_last
+        now = time.monotonic_ns()
+        elapsed = 0 if _boot_last is None else (now - _boot_last) // 1_000_000
+        _boot_last = now
+        try:
+            print(f"[gateway-boot] through={phase} delta_ms={elapsed}", file=sys.stderr, flush=True)
+        except (OSError, ValueError):
+            pass
+    '''
+
+
+    def prepare_bootstrap(source: bytes) -> bytes:
+        if hashlib.sha256(source).hexdigest() != BOOTSTRAP_SHA:
+            return source
+        lines = source.splitlines(keepends=True)
+        for number, phase in CHECKPOINTS.items():
+            line = lines[number - 1]
+            indent = line[:len(line) - len(line.lstrip())]
+            lines[number - 1] += indent + f'_boot_mark("{phase}")\n'.encode()
+        # Outside the discovery exception handler, including when a provider fails.
+        lines[930] = b'        _boot_mark("mcp_discovery")\n' + lines[930]
+        return b"".join(lines) + TIMER
+
+
     def prepare_adapter(source: bytes) -> bytes:
         if hashlib.sha256(source).hexdigest() != ADAPTER_SHA or source.count(START) != 1 or source.count(SEND) != 1:
             return source
@@ -798,12 +985,24 @@ data:
         output = Path(sys.argv[1]) / HOOK.name
         original = HOOK.read_bytes()
         applied = prepare(original, output)
+        bootstrap = BOOTSTRAP.read_bytes()
+        timed = prepare_bootstrap(bootstrap)
+        if timed == bootstrap:
+            print("Unrecognized gateway bootstrap; skipping timings", file=sys.stderr)
+        (output.parent / BOOTSTRAP.name).write_bytes(timed)
         adapter = ADAPTER.read_bytes()
         patched = prepare_adapter(adapter)
         if patched == adapter:
             print("Unrecognized Telegram adapter; keeping upstream polling", file=sys.stderr)
         (output.parent / ADAPTER.name).write_bytes(patched)
         if sys.argv[2:] == ["--check"]:
+            assert timed != bootstrap, "Review or remove the startup timing checkpoints"
+            assert prepare_bootstrap(bootstrap + b"\n") == bootstrap + b"\n"
+            compile(timed, str(BOOTSTRAP), "exec")
+            # Removing only the diagnostic statements must recover upstream byte-for-byte.
+            clean = b"".join(line for line in timed.removesuffix(TIMER).splitlines(keepends=True)
+                             if not line.lstrip().startswith(b'_boot_mark("'))
+            assert clean == bootstrap
             assert patched != adapter, "Review the Telegram adapter or remove the first-poll override"
             assert prepare_adapter(adapter + b"\n") == adapter + b"\n"
             if not applied:
@@ -815,11 +1014,27 @@ data:
             changed = original + b"\n# upstream change\n"
             assert not prepare(changed, output)
             assert output.read_bytes() == changed
+  validate.py: |
+    """Reject missing managed policy before Hermes can fall back to local settings."""
+
+    from pathlib import Path
+
+    from hermes_cli.env_loader import selected_config_backend_name
+    from hermes_cli.managed_scope import load_managed_config
+
+    if selected_config_backend_name(Path.home()) != "file":
+        raise SystemExit("Managed configuration requires the file backend")
+
+    executor = load_managed_config(strict=True)["mcp_servers"]["executor"]
+    if executor["tools"]["include"] != ["search", "describe", "skills", "execute"]:
+        raise SystemExit("Invalid Executor tool policy")
+    if executor["elicitation"]["enabled"] is not True or executor["sampling"]["enabled"] is not False:
+        raise SystemExit("Invalid Executor interaction policy")
 kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-fcgmmh2k9m
+  name: hermes-revision-cct794dcd4
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -1136,6 +1351,47 @@ data:
     '''
 
 
+    BOOTSTRAP = Path("/opt/hermes/gateway/run_bootstrap.py")
+    BOOTSTRAP_SHA = "9a618849fd2ad14d58b89b158bb653ca76a298fb7322f27a11b8302321e99f72"
+    # End-of-phase checkpoints in the reviewed bootstrap. No arguments or profile data.
+    CHECKPOINTS = {
+        994: "entry", 1048: "environment", 1052: "fingerprint", 1056: "platform_baseline",
+        1057: "config", 1061: "environment_probe", 1073: "host_attach", 1098: "ownership",
+        186: "skills_sync", 190: "logging", 202: "security_audit", 1108: "plugin_recovery",
+        1113: "store_pin", 1115: "runner_init", 1120: "runtime_init", 1170: "control_socket",
+        1175: "host_record", 874: "runtime_api", 909: "ledger_keepalive", 911: "stop_preload",
+        931: "runner_start", 1194: "ready",
+    }
+    TIMER = b'''
+
+    _boot_last = None
+
+
+    def _boot_mark(phase):
+        global _boot_last
+        now = time.monotonic_ns()
+        elapsed = 0 if _boot_last is None else (now - _boot_last) // 1_000_000
+        _boot_last = now
+        try:
+            print(f"[gateway-boot] through={phase} delta_ms={elapsed}", file=sys.stderr, flush=True)
+        except (OSError, ValueError):
+            pass
+    '''
+
+
+    def prepare_bootstrap(source: bytes) -> bytes:
+        if hashlib.sha256(source).hexdigest() != BOOTSTRAP_SHA:
+            return source
+        lines = source.splitlines(keepends=True)
+        for number, phase in CHECKPOINTS.items():
+            line = lines[number - 1]
+            indent = line[:len(line) - len(line.lstrip())]
+            lines[number - 1] += indent + f'_boot_mark("{phase}")\n'.encode()
+        # Outside the discovery exception handler, including when a provider fails.
+        lines[930] = b'        _boot_mark("mcp_discovery")\n' + lines[930]
+        return b"".join(lines) + TIMER
+
+
     def prepare_adapter(source: bytes) -> bytes:
         if hashlib.sha256(source).hexdigest() != ADAPTER_SHA or source.count(START) != 1 or source.count(SEND) != 1:
             return source
@@ -1159,12 +1415,24 @@ data:
         output = Path(sys.argv[1]) / HOOK.name
         original = HOOK.read_bytes()
         applied = prepare(original, output)
+        bootstrap = BOOTSTRAP.read_bytes()
+        timed = prepare_bootstrap(bootstrap)
+        if timed == bootstrap:
+            print("Unrecognized gateway bootstrap; skipping timings", file=sys.stderr)
+        (output.parent / BOOTSTRAP.name).write_bytes(timed)
         adapter = ADAPTER.read_bytes()
         patched = prepare_adapter(adapter)
         if patched == adapter:
             print("Unrecognized Telegram adapter; keeping upstream polling", file=sys.stderr)
         (output.parent / ADAPTER.name).write_bytes(patched)
         if sys.argv[2:] == ["--check"]:
+            assert timed != bootstrap, "Review or remove the startup timing checkpoints"
+            assert prepare_bootstrap(bootstrap + b"\n") == bootstrap + b"\n"
+            compile(timed, str(BOOTSTRAP), "exec")
+            # Removing only the diagnostic statements must recover upstream byte-for-byte.
+            clean = b"".join(line for line in timed.removesuffix(TIMER).splitlines(keepends=True)
+                             if not line.lstrip().startswith(b'_boot_mark("'))
+            assert clean == bootstrap
             assert patched != adapter, "Review the Telegram adapter or remove the first-poll override"
             assert prepare_adapter(adapter + b"\n") == adapter + b"\n"
             if not applied:
@@ -1244,7 +1512,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-fcgmmh2k9m
+              value: hermes-revision-cct794dcd4
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -1333,6 +1601,9 @@ spec:
               name: tools
               readOnly: true
               subPath: mise/installs/kubectl/latest/kubectl
+            - mountPath: /var/run/secrets/monitoring
+              name: monitoring-identity
+              readOnly: true
             - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
               name: apiserver-identity
               readOnly: true
@@ -1377,9 +1648,16 @@ spec:
               name: stage2
               readOnly: true
               subPath: adapter.py
+            - mountPath: /opt/hermes/gateway/run_bootstrap.py
+              name: stage2
+              readOnly: true
+              subPath: run_bootstrap.py
             - mountPath: /run
               name: runtime
               subPath: private
+            - mountPath: /etc/hermes
+              name: managed-config
+              readOnly: true
             - mountPath: /opt/data
               name: state
               subPath: hermes-home
@@ -1489,16 +1767,11 @@ spec:
                 echo 'Bytecode preparation failed; continuing with source imports' >&2
               # v1.0.6 stage2 tries to switch groups even when already running as hermes.
               py=/opt/hermes/.venv/bin/python
-              backend=$("$py" -c 'from pathlib import Path; from hermes_cli.env_loader import selected_config_backend_name; print(selected_config_backend_name(Path("/opt/data")))')
-              case "$backend" in file|remote) ;; *) echo "Unsupported config backend" >&2; exit 1 ;; esac
-              if [ "$backend" = file ] && [ -f "$HERMES_HOME/config.yaml" ]; then
-                "$py" scripts/docker_config_migrate.py
-              fi
+              "$py" -B - < /etc/hermes/validate.py
+              "$py" scripts/docker_config_migrate.py
               "$py" -c 'from pathlib import Path; from pm.recovery import refresh_dependencies; print("dependency refresh", refresh_dependencies(Path("/opt/hermes")))'
-              if [ "$backend" = file ]; then
-                # Exit 4 means fetching is disabled by policy, not an install failure.
-                "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
-              fi
+              # Exit 4 means fetching is disabled by policy, not an install failure.
+              "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
           command:
             - /bin/sh
             - -ec
@@ -1530,6 +1803,9 @@ spec:
           volumeMounts:
             - mountPath: /mnt
               name: runtime
+            - mountPath: /etc/hermes
+              name: managed-config
+              readOnly: true
             - mountPath: /opt/data
               name: state
               subPath: hermes-home
@@ -1586,6 +1862,14 @@ spec:
       serviceAccountName: hermes-default-observer
       terminationGracePeriodSeconds: 60
       volumes:
+        - name: monitoring-identity
+          projected:
+            defaultMode: 288
+            sources:
+              - serviceAccountToken:
+                  audience: vmauth.monitoring.svc
+                  expirationSeconds: 600
+                  path: token
         - name: apiserver-identity
           projected:
             defaultMode: 288
@@ -1603,6 +1887,9 @@ spec:
                     - fieldRef:
                         fieldPath: metadata.namespace
                       path: namespace
+        - configMap:
+            name: hermes-managed-c5cgk48k9f
+          name: managed-config
         - configMap:
             name: hermes-hindsight
           name: hindsight-config
@@ -1683,7 +1970,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-fcgmmh2k9m
+              value: hermes-revision-cct794dcd4
           image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
           name: rollout
           resources:
@@ -1722,6 +2009,15 @@ metadata:
   namespace: hermes-default
 spec:
   egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: vmauth
+            k8s:io.cilium.k8s.policy.serviceaccount: vmauth
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
     - toEntities:
         - kube-apiserver
       toPorts:
@@ -1750,6 +2046,7 @@ spec:
           rules:
             dns:
               - matchName: iron-proxy.iron-proxy.svc.cluster.local
+              - matchName: vmauth.monitoring.svc.cluster.local
               - matchName: executor.apps.homeops.wahner.dev
               - matchName: imap.web.de
               - matchName: imap.gmx.net
