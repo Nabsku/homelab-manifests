@@ -22,3 +22,24 @@ spec:
             severity: warning
           annotations:
             summary: Fewer than two vmauth replicas respond to scrapes
+        - alert: VMAuthAuthenticationFailures
+          expr: sum(increase(vmauth_http_request_errors_total{job="vmauth",namespace="monitoring",reason="invalid_auth_token"}[10m])) > 10
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: Repeated invalid credentials at the monitoring gateway
+        - alert: VMAuthBackendErrors
+          expr: sum by (username) (increase(vmauth_user_request_backend_errors_total{job="vmauth",namespace="monitoring"}[10m])) >= 3
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Repeated vmauth backend errors for {{ $labels.username }}'
+        - alert: VMAuthCertificateExpiring
+          expr: min by (name) (certmanager_certificate_expiration_timestamp_seconds{exported_namespace="monitoring",name=~"vmauth-tls|monitoring-ca"}) - time() < 14 * 86400
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: 'Monitoring certificate {{ $labels.name }} expires in less than 14 days'
