@@ -38,6 +38,7 @@ configMapGenerator:
       - tools/iron.yaml
       - tools/stage2.py
       - tools/bytecode.py
+      - monitor=tools/monitor.py
     options:
       annotations:
         argocd.argoproj.io/hook: Skip
@@ -64,6 +65,7 @@ configMapGenerator:
       - tools/iron.yaml
       - tools/stage2.py
       - tools/bytecode.py
+      - monitor=tools/monitor.py
     options:
       disableNameSuffixHash: true
 replacements:

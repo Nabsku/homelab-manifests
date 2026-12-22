@@ -295,8 +295,15 @@ spec:
             - name: monitoring-identity
               mountPath: /var/run/secrets/monitoring
               readOnly: true
+            - name: monitoring-trust
+              mountPath: /var/run/monitoring-trust
+              readOnly: true
             - name: apiserver-identity
               mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+            - name: github-tools
+              mountPath: /usr/local/bin/monitor
+              subPath: monitor
               readOnly: true
             - name: github-tools
               mountPath: /usr/local/bin/gh
@@ -381,6 +388,12 @@ spec:
                   audience: vmauth.monitoring.svc
                   expirationSeconds: 600
                   path: token
+        - name: monitoring-trust
+          configMap:
+            name: monitoring-trust
+            # Missing trust disables queries without blocking gateway recovery.
+            optional: true
+            items: [{key: ca.crt, path: ca.crt}]
         - name: apiserver-identity
           projected:
             defaultMode: 288
@@ -410,6 +423,9 @@ spec:
             items:
               - key: gh
                 path: gh
+                mode: 365
+              - key: monitor
+                path: monitor
                 mode: 365
               - key: gitconfig
                 path: gitconfig
