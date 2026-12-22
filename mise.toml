@@ -256,6 +256,7 @@ done
 tofu -chdir=infrastructure/modules fmt -check -recursive
 tofu -chdir=terraform/infisical test -no-color
 bash terraform/infisical/tests/review.sh
+bash terraform/infisical/tests/freshness.sh
 python3 -B -m unittest discover -s platform/burrito-services -v
 '''
 

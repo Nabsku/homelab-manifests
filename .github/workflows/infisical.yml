@@ -58,7 +58,6 @@ jobs:
           TF_VAR_project_id: ${{ vars.INFISICAL_PROJECT_ID }}
           INFISICAL_AUTH_METHOD: oidc
           INFISICAL_MACHINE_IDENTITY_ID: ${{ vars.INFISICAL_PROVISIONER_ID }}
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           tofu init -input=false -lockfile=readonly
@@ -90,10 +89,8 @@ jobs:
             echo "::error::Plan changed. Review the new plan before applying."
             exit 1
           fi
-          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
-            echo "::error::main has advanced. Run a fresh plan on main."
-            exit 1
-          fi
+          git fetch --no-tags --depth=1 origin refs/heads/main
+          python3 freshness.py "$GITHUB_SHA" FETCH_HEAD
           tofu apply -input=false access.tfplan
           echo "ready=true" >> "$GITHUB_OUTPUT"
       # A successful preview of a deletion is not an applied configuration.
