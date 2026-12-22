@@ -284,6 +284,9 @@ spec:
               mountPath: /usr/local/bin/kubectl
               subPath: mise/installs/kubectl/latest/kubectl
               readOnly: true
+            - name: inference-identity
+              mountPath: /var/run/secrets/inference
+              readOnly: true
             - name: monitoring-identity
               mountPath: /var/run/secrets/monitoring
               readOnly: true
@@ -357,6 +360,14 @@ spec:
             - name: tmp
               mountPath: /tmp
       volumes:
+        - name: inference-identity
+          projected:
+            defaultMode: 288
+            sources:
+              - serviceAccountToken:
+                  audience: inference.envoy-gateway-system.svc
+                  expirationSeconds: 600
+                  path: token
         - name: monitoring-identity
           projected:
             defaultMode: 288
