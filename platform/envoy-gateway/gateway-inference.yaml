@@ -10,7 +10,6 @@ spec:
       group: gateway.envoyproxy.io
       kind: EnvoyProxy
       name: inference
-  # Every namespace has the immutable name label. Match none until authentication is configured.
   listeners:
     - name: cluster
       hostname: inference.apps.homeops.wahner.dev
@@ -22,12 +21,9 @@ spec:
           - kind: Secret
             name: apps-wildcard-tls
       allowedRoutes:
+        kinds: [{kind: HTTPRoute}]
         namespaces:
-          from: Selector
-          selector:
-            matchExpressions:
-              - key: kubernetes.io/metadata.name
-                operator: DoesNotExist
+          from: Same
     - name: tailnet
       hostname: inference.apps.homeops.wahner.dev
       protocol: HTTPS
@@ -38,9 +34,6 @@ spec:
           - kind: Secret
             name: apps-wildcard-tls
       allowedRoutes:
+        kinds: [{kind: HTTPRoute}]
         namespaces:
-          from: Selector
-          selector:
-            matchExpressions:
-              - key: kubernetes.io/metadata.name
-                operator: DoesNotExist
+          from: Same

@@ -62,6 +62,15 @@ resources:
   - ai/jwks/role-binding.yaml
   - ai/jwks/cron-job.yaml
   - ai/inference-tailnet.yaml
+  - ai/backend-amd.yaml
+  - ai/service-amd.yaml
+  - ai/backend-intel-adl.yaml
+  - ai/service-intel-adl.yaml
+  - ai/backend-intel-cml.yaml
+  - ai/service-intel-cml.yaml
+  - ai/inference-client-traffic.yaml
+  - ai/inference-upload.yaml
+  - ai/speech-to-text.yaml
   - service-inference-tailnet.yaml
   - tailscale-routes/httproute-argocd-tailscale.yaml
   - tailscale-routes/httproute-burrito.yaml

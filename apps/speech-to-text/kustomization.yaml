@@ -10,6 +10,7 @@ helmCharts:
     skipTests: true
 resources:
   - network-policy.yaml
+  - inference-ingress.yaml
   - downloads.yaml
   - class-amd.yaml
   - class-intel.yaml

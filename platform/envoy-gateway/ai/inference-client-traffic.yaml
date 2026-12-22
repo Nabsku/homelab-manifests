@@ -1,0 +1,15 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: inference
+  namespace: envoy-gateway-system
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: inference
+  connection:
+    bufferLimit: 26Mi
+  headers:
+    earlyRequestHeaders:
+      remove: [x-ai-eg-model, x-inference-client, x-envoy-retry-on, x-envoy-retry-grpc-on, x-envoy-max-retries]
