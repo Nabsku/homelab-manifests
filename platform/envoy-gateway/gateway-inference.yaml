@@ -3,6 +3,8 @@ kind: Gateway
 metadata:
   name: inference
   namespace: envoy-gateway-system
+  annotations:
+    aigateway.envoyproxy.io/gateway-config: inference
 spec:
   gatewayClassName: envoy-gateway
   infrastructure:
