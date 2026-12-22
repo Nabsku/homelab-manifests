@@ -84832,11 +84832,19 @@ rules:
       - ""
     resources:
       - services
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
       - pods
     verbs:
       - get
       - list
       - watch
+      - patch
   - apiGroups:
       - ""
     resources:
@@ -85059,6 +85067,13 @@ kind: ClusterRole
 metadata:
   name: ai-gateway-controller
 rules:
+  - apiGroups:
+      - aigateway.envoyproxy.io
+    resources:
+      - aigatewayroutes
+      - mcproutes
+    verbs:
+      - list
   - apiGroups:
       - apiextensions.k8s.io
     resources:
