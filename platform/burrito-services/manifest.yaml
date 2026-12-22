@@ -1,3 +1,324 @@
+apiVersion: v1
+data:
+  proxmox-ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIF3TCCA8WgAwIBAgIUBo2m051dess6hNOWfsKbPNl0XQYwDQYJKoZIhvcNAQEL
+    BQAwdjEkMCIGA1UEAwwbUHJveG1veCBWaXJ0dWFsIEVudmlyb25tZW50MS0wKwYD
+    VQQLDCQxMWI2ZThhNC1iMDc0LTQ3YjQtYmE0Ny0wNjg5NmJiZTgwOTAxHzAdBgNV
+    BAoMFlBWRSBDbHVzdGVyIE1hbmFnZXIgQ0EwHhcNMjYwODA3MTkzNDI1WhcNMzYw
+    ODA0MTkzNDI1WjB2MSQwIgYDVQQDDBtQcm94bW94IFZpcnR1YWwgRW52aXJvbm1l
+    bnQxLTArBgNVBAsMJDExYjZlOGE0LWIwNzQtNDdiNC1iYTQ3LTA2ODk2YmJlODA5
+    MDEfMB0GA1UECgwWUFZFIENsdXN0ZXIgTWFuYWdlciBDQTCCAiIwDQYJKoZIhvcN
+    AQEBBQADggIPADCCAgoCggIBAOeVCsWw8gSVxzzf9atctBVe2yjnBoQ90mq4boN7
+    SMCGG0Rlio9QJxJT7nX7786fRGQtud5b2xytEjywUenANOJwZyhZl5xZjHHuvFzo
+    4+uJkR8hN5SOWtvoxSBT+vH11f7nzUOZaat3UiHW/nZOiMeiS27G1nR78iKwF9xg
+    qpdr8+2VQ81blPxjTNXZLDzoaMMap94Gk4jTbW/eNKyDPOYmAqu+BOFG6M2fEgcp
+    p9BkIwlHw9Qs+nUe6Ks5WBheb/LBgi3u4xZtPd9wtY1VBPD2xSqQjNwhRqXGps59
+    IyhdjznrALpLKTHPeYk+phcu9jCfoWQUAaZOLcHnyg9lAnq2P7CTvKpR+krmuIjT
+    AzOKIlwZSQntL/g9aKxO1dk+oMDMQERKIPjhFMyXTdODH8uevF3zlmQud6yLvFXl
+    po7k/1njnKL7Q4exHS61AgMPtKCUk9TMF6QkHNJXkTHh5kEttMhyCO3LPu5l0+ZM
+    dUzD5EaqdP1aMPgPr1veCFTyiGzNGPonC7vwG3g+CWj1jC3UobAv3ndQvN77xbLp
+    w8Kc5UUWjyudMKIgCrPP3hRFJ9pu4HfA4pGgzxVwG8glnJYcC5odjyr6xf2WpvNS
+    67tnxrj9DNS6WyTToYTtwStfmpUedUVYPqQlEZL4zqz4A29oIovsRHoY1QSQeSXU
+    dA5nAgMBAAGjYzBhMB0GA1UdDgQWBBSY3hkItp9cOVe2lQLMwbQ5uU7z7DAfBgNV
+    HSMEGDAWgBSY3hkItp9cOVe2lQLMwbQ5uU7z7DAPBgNVHRMBAf8EBTADAQH/MA4G
+    A1UdDwEB/wQEAwIBBjANBgkqhkiG9w0BAQsFAAOCAgEAC8i4+/Wdti81YyACzyH8
+    QcfEZqwVTGMmoyd5rgzOj74+bmZw67ecNmR1ncDmgFFeXwDiyLi4pQqr+9L8IT0w
+    fMo7t8Yn9ck24pOl4JDpoFtH0bl/x1Vvl3n6wHq80i5lW+sANitVBRfrmuWu0Rc0
+    0ty7fB02GnAtKhI/WZxLvFPajRx+1WG61lhPUWC+A+zRTTLdZNhl+8gipVLgPN0g
+    rVlUioe5IXiMUbMEgDrMOTe2dO9Gdd22wagP5BUHknt1VfVRqMARX860xVGVhScy
+    muAzmjmvKDHmlZljZusctF7J7NaU5AIIm0agDd/Q/iSkRguJjYheXoOHTpPN9K5V
+    BjZ/3wqOgxUEKEHRIshVVmvrChSk5DlZ19enGgSUIRcveXOoj19+wnDEH/6uN9/C
+    RjApPB09S6Aza5vTFkYodBNaupn7Gz0OEKyoHAvAdAqvX+Hjn0NNEbGkhFXG0d24
+    WZaHh3fMSQ56Mk6zdm56LiwkCmsfGKblM0BhJTguEZojwm3pWNheykO5EhHFEiJQ
+    eKX8OPGLPct4sXrvY2/TZar9zZu3yhGMEALgNJiq4ZYSuFDiB5UwDhzBXCzu4l9j
+    NHJoEna7Ro9UHw+AKO2g83HiAlnoV4wFd5ayj+/sbpxIkxhZqWvGhL6MXkG/Wfys
+    TNHm66KSGyMUxBRwmx1Mcsg=
+    -----END CERTIFICATE-----
+kind: ConfigMap
+metadata:
+  name: proxmox-ca
+  namespace: burrito-services
+---
+apiVersion: v1
+data:
+  prerequisites.py: |
+    """Only admit Zitadel applies after reconciliation of the matching Infisical inputs."""
+
+    import json
+    import os
+    import ssl
+    from pathlib import Path
+    from urllib.request import Request, urlopen
+
+
+    def github(path):
+        with urlopen("https://api.github.com/repos/Nabsku/homelab-manifests/" + path) as response:
+            return json.load(response)
+
+
+    def kubernetes(path):
+        sa = Path("/var/run/secrets/kubernetes.io/serviceaccount")
+        request = Request("https://kubernetes.default.svc/" + path, headers={
+            "Authorization": "Bearer " + (sa / "token").read_text().strip()
+        })
+        with urlopen(request, context=ssl.create_default_context(cafile=str(sa / "ca.crt"))) as response:
+            return json.load(response)
+
+
+    def inputs(revision):
+        tree = github(f"git/trees/{revision}?recursive=1")
+        if tree["truncated"]:
+            raise SystemExit("Incomplete Git tree; cannot verify Infisical inputs")
+        paths = ("terraform/infisical", "terraform/zitadel/oidc-folders.json", ".github/workflows/infisical.yml")
+        entries = {item["path"]: item["sha"] for item in tree["tree"]}
+        return [entries[path] for path in paths]
+
+
+    def check(revision):
+        run, = github("actions/workflows/infisical.yml/runs?branch=main&per_page=1")["workflow_runs"]
+        if run["conclusion"] != "success" or run["event"] not in ("push", "workflow_dispatch"):
+            raise SystemExit(f"Infisical run {run['id']} is {run['conclusion'] or run['status']}; reconcile Infisical first")
+        jobs = github(f"actions/runs/{run['id']}/attempts/{run['run_attempt']}/jobs")["jobs"]
+        if not any(step["name"] == "Infisical prerequisites ready" and step["conclusion"] == "success"
+                   for job in jobs for step in job["steps"]):
+            raise SystemExit("No completed Infisical apply or clean plan; finish the Infisical workflow")
+        if revision != run["head_sha"] and inputs(revision) != inputs(run["head_sha"]):
+            raise SystemExit("Infisical inputs changed; reconcile Infisical on main first")
+        if github("git/ref/heads/main")["object"]["sha"] != revision:
+            raise SystemExit("Stale Zitadel revision; plan again on main")
+
+
+    def main():
+        if os.environ["ACTION"] == "plan":
+            return
+        pod = kubernetes("api/v1/namespaces/burrito-services/pods/" + os.environ["POD"])
+        owner, = pod["metadata"]["ownerReferences"]
+        runs = "apis/config.terraform.padok.cloud/v1alpha1/namespaces/burrito-services/terraformruns/"
+        apply = kubernetes(runs + owner["name"])
+        spec = apply["spec"]
+        if apply["metadata"]["uid"] != owner["uid"] or spec["action"] != "apply":
+            raise SystemExit("Expected an apply owned by the current TerraformRun")
+        plan = kubernetes(runs + spec["artifact"]["run"])
+        revision = spec["layer"]["revision"]
+        if (plan["spec"]["action"] != "plan" or plan["spec"]["layer"]["name"] != "zitadel"
+                or plan["status"]["state"] != "Succeeded" or plan["status"]["commit"] != revision):
+            raise SystemExit("Expected a successful Zitadel plan matching the apply revision")
+        check(revision)
+
+
+    if __name__ == "__main__":
+        main()
+kind: ConfigMap
+metadata:
+  name: zitadel-prerequisites
+  namespace: burrito-services
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  name: cloudflare-hooks
+  namespace: burrito-services
+spec:
+  branch: main
+  opentofu:
+    enabled: true
+  overrideRunnerSpec:
+    env:
+      - name: TF_INPUT
+        value: "0"
+      - name: TENV_GITHUB_TOKEN
+        valueFrom:
+          secretKeyRef:
+            key: TENV_GITHUB_TOKEN
+            name: burrito-github-token
+      - name: AWS_ACCESS_KEY_ID
+        valueFrom:
+          secretKeyRef:
+            key: AWS_ACCESS_KEY_ID
+            name: cloudflare-terraform-inputs
+      - name: AWS_SECRET_ACCESS_KEY
+        valueFrom:
+          secretKeyRef:
+            key: AWS_SECRET_ACCESS_KEY
+            name: cloudflare-terraform-inputs
+      - name: TF_VAR_cloudflare_state_passphrase
+        valueFrom:
+          secretKeyRef:
+            key: TF_VAR_cloudflare_state_passphrase
+            name: cloudflare-terraform-inputs
+      - name: CLOUDFLARE_API_TOKEN
+        valueFrom:
+          secretKeyRef:
+            key: CLOUDFLARE_API_TOKEN
+            name: cloudflare-terraform-inputs
+      - name: TF_VAR_account_id
+        valueFrom:
+          secretKeyRef:
+            key: TF_VAR_account_id
+            name: cloudflare-terraform-inputs
+      - name: TF_VAR_zone_id
+        valueFrom:
+          secretKeyRef:
+            key: TF_VAR_zone_id
+            name: cloudflare-terraform-inputs
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+    serviceAccountName: terraform-runner
+  path: infrastructure/terraform-cloudflare
+  remediationStrategy:
+    autoApply: false
+    onError:
+      maxRetries: 0
+  repository:
+    name: homelab-manifests
+    namespace: burrito-services
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    config.terraform.padok.cloud/additionnal-trigger-paths: ../modules/proxmox-adoption,../../platform/cilium/bootstrap
+  name: foundation
+  namespace: burrito-services
+spec:
+  branch: main
+  opentofu:
+    enabled: true
+  overrideRunnerSpec:
+    env:
+      - name: TF_INPUT
+        value: "0"
+      - name: TENV_GITHUB_TOKEN
+        valueFrom:
+          secretKeyRef:
+            key: TENV_GITHUB_TOKEN
+            name: burrito-github-token
+      - name: TF_VAR_proxmox_insecure_tls
+        value: "false"
+    envFrom:
+      - secretRef:
+          name: foundation-terraform-inputs
+    metadata:
+      labels:
+        homelab.wahner.dev/management-api: proxmox
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+    serviceAccountName: terraform-runner
+    volumeMounts:
+      - mountPath: /etc/ssl/certs/proxmox-ca.crt
+        name: proxmox-ca
+        readOnly: true
+        subPath: proxmox-ca.crt
+    volumes:
+      - configMap:
+          name: proxmox-ca
+        name: proxmox-ca
+  path: infrastructure/terraform
+  remediationStrategy:
+    autoApply: false
+    onError:
+      maxRetries: 0
+  repository:
+    name: homelab-manifests
+    namespace: burrito-services
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  name: proxmox-access
+  namespace: burrito-services
+spec:
+  branch: main
+  opentofu:
+    enabled: true
+  overrideRunnerSpec:
+    env:
+      - name: TF_INPUT
+        value: "0"
+      - name: TENV_GITHUB_TOKEN
+        valueFrom:
+          secretKeyRef:
+            key: TENV_GITHUB_TOKEN
+            name: burrito-github-token
+    envFrom:
+      - secretRef:
+          name: proxmox-access-terraform-inputs
+    metadata:
+      labels:
+        homelab.wahner.dev/management-api: proxmox
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+    serviceAccountName: terraform-runner
+    volumeMounts:
+      - mountPath: /etc/ssl/certs/proxmox-ca.crt
+        name: proxmox-ca
+        readOnly: true
+        subPath: proxmox-ca.crt
+    volumes:
+      - configMap:
+          name: proxmox-ca
+        name: proxmox-ca
+  path: infrastructure/terraform-proxmox-access
+  remediationStrategy:
+    autoApply: false
+    onError:
+      maxRetries: 0
+  repository:
+    name: homelab-manifests
+    namespace: burrito-services
+---
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  name: unifi
+  namespace: burrito-services
+spec:
+  branch: main
+  opentofu:
+    enabled: true
+  overrideRunnerSpec:
+    env:
+      - name: TF_INPUT
+        value: "0"
+      - name: TENV_GITHUB_TOKEN
+        valueFrom:
+          secretKeyRef:
+            key: TENV_GITHUB_TOKEN
+            name: burrito-github-token
+    envFrom:
+      - secretRef:
+          name: unifi-terraform-inputs
+    metadata:
+      labels:
+        homelab.wahner.dev/management-api: unifi
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+    serviceAccountName: terraform-runner
+  path: infrastructure/terraform-unifi
+  remediationStrategy:
+    autoApply: false
+    onError:
+      maxRetries: 0
+  repository:
+    name: homelab-manifests
+    namespace: burrito-services
+---
 apiVersion: config.terraform.padok.cloud/v1alpha1
 kind: TerraformLayer
 metadata:
@@ -7,20 +328,42 @@ metadata:
   namespace: burrito-services
 spec:
   branch: main
+  opentofu:
+    enabled: true
   overrideRunnerSpec:
     env:
+      - name: INFISICAL_UNIVERSAL_AUTH_CLIENT_ID
+        valueFrom:
+          secretKeyRef:
+            key: INFISICAL_UNIVERSAL_AUTH_CLIENT_ID
+            name: zitadel-terraform-inputs
+      - name: INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
+        valueFrom:
+          secretKeyRef:
+            key: INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
+            name: zitadel-terraform-inputs
       - name: TF_INPUT
         value: "0"
-      - name: TF_TOKEN_app_eu_terraform_io
+      - name: TENV_GITHUB_TOKEN
         valueFrom:
           secretKeyRef:
-            key: TF_TOKEN_app_eu_terraform_io
-            name: hcp-terraform-token
-      - name: TF_VAR_zitadel_org_id
+            key: TENV_GITHUB_TOKEN
+            name: burrito-github-token
+      - name: AWS_ACCESS_KEY_ID
         valueFrom:
           secretKeyRef:
-            key: TF_VAR_zitadel_org_id
-            name: zitadel-terraform-inputs
+            key: AWS_ACCESS_KEY_ID
+            name: zitadel-state
+      - name: AWS_SECRET_ACCESS_KEY
+        valueFrom:
+          secretKeyRef:
+            key: AWS_SECRET_ACCESS_KEY
+            name: zitadel-state
+      - name: TF_VAR_zitadel_state_passphrase
+        valueFrom:
+          secretKeyRef:
+            key: TF_VAR_zitadel_state_passphrase
+            name: zitadel-state
       - name: TF_VAR_zitadel_org_name
         valueFrom:
           secretKeyRef:
@@ -36,7 +379,42 @@ spec:
           secretKeyRef:
             key: TF_VAR_zitadel_jwt_profile_json
             name: zitadel-terraform-inputs
+    initContainers:
+      - command:
+          - python
+          - -B
+          - /check/prerequisites.py
+        env:
+          - name: ACTION
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.labels['burrito/action']
+          - name: POD
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+        image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
+        name: check-infisical
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
+          readOnlyRootFilesystem: true
+          runAsUser: 65532
+        volumeMounts:
+          - mountPath: /check
+            name: prerequisites
+            readOnly: true
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
     serviceAccountName: terraform-runner
+    volumes:
+      - configMap:
+          name: zitadel-prerequisites
+        name: prerequisites
   path: terraform/zitadel
   remediationStrategy:
     autoApply: false
@@ -45,8 +423,6 @@ spec:
   repository:
     name: homelab-manifests
     namespace: burrito-services
-  terraform:
-    enabled: true
 ---
 apiVersion: config.terraform.padok.cloud/v1alpha1
 kind: TerraformRepository
@@ -56,26 +432,36 @@ metadata:
   name: homelab-manifests
   namespace: burrito-services
 spec:
+  opentofu:
+    enabled: true
+    version: 1.13.12
+  overrideRunnerSpec:
+    podSecurityContext:
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      allowPrivilegeEscalation: false
+      capabilities:
+        drop:
+          - ALL
   remediationStrategy:
-    autoApply: true
+    autoApply: false
   repository:
     url: https://github.com/Nabsku/homelab-manifests.git
-  terraform:
-    enabled: true
-    version: 1.17.2
 ---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-2"
-  name: hcp-terraform-token
+  name: burrito-github-token
   namespace: burrito-services
 spec:
   data:
     - remoteRef:
-        key: /kubernetes/Burrito/HCP_TERRAFORM_TOKEN
-      secretKey: TF_TOKEN_app_eu_terraform_io
+        key: /kubernetes/Burrito/TENV_GITHUB_TOKEN
+      secretKey: TENV_GITHUB_TOKEN
   refreshInterval: 1h
   refreshPolicy: Periodic
   secretStoreRef:
@@ -84,7 +470,175 @@ spec:
   target:
     creationPolicy: Owner
     deletionPolicy: Retain
-    name: hcp-terraform-token
+    name: burrito-github-token
+    template:
+      type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: cloudflare-terraform-inputs
+  namespace: burrito-services
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/Burrito/TOFU_STATE_CLOUDFLARE_SCW_ACCESS_KEY_ID
+      secretKey: AWS_ACCESS_KEY_ID
+    - remoteRef:
+        key: /kubernetes/Burrito/TOFU_STATE_CLOUDFLARE_SCW_SECRET_ACCESS_KEY
+      secretKey: AWS_SECRET_ACCESS_KEY
+    - remoteRef:
+        key: /kubernetes/Burrito/TOFU_STATE_CLOUDFLARE_PASSPHRASE
+      secretKey: TF_VAR_cloudflare_state_passphrase
+    - remoteRef:
+        key: /kubernetes/Burrito/CLOUDFLARE_API_TOKEN
+      secretKey: CLOUDFLARE_API_TOKEN
+    - remoteRef:
+        key: /kubernetes/Burrito/CLOUDFLARE_ACCOUNT_ID
+      secretKey: TF_VAR_account_id
+    - remoteRef:
+        key: /kubernetes/Burrito/CLOUDFLARE_ZONE_ID
+      secretKey: TF_VAR_zone_id
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: cloudflare-terraform-inputs
+    template:
+      type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: foundation-terraform-inputs
+  namespace: burrito-services
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/Burrito/TOFU_STATE_FOUNDATION_SCW_ACCESS_KEY_ID
+      secretKey: AWS_ACCESS_KEY_ID
+    - remoteRef:
+        key: /kubernetes/Burrito/TOFU_STATE_FOUNDATION_SCW_SECRET_ACCESS_KEY
+      secretKey: AWS_SECRET_ACCESS_KEY
+    - remoteRef:
+        key: /kubernetes/Burrito/TF_VAR_foundation_state_passphrase
+      secretKey: TF_VAR_foundation_state_passphrase
+    - remoteRef:
+        key: /kubernetes/Burrito/TF_VAR_proxmox_api_tokens
+      secretKey: TF_VAR_proxmox_api_tokens
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: foundation-terraform-inputs
+    template:
+      type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: proxmox-access-terraform-inputs
+  namespace: burrito-services
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/Burrito/TOFU_STATE_PROXMOX_ACCESS_SCW_ACCESS_KEY_ID
+      secretKey: AWS_ACCESS_KEY_ID
+    - remoteRef:
+        key: /kubernetes/Burrito/TOFU_STATE_PROXMOX_ACCESS_SCW_SECRET_ACCESS_KEY
+      secretKey: AWS_SECRET_ACCESS_KEY
+    - remoteRef:
+        key: /kubernetes/Burrito/TF_VAR_proxmox_access_state_passphrase
+      secretKey: TF_VAR_proxmox_access_state_passphrase
+    - remoteRef:
+        key: /kubernetes/Burrito/TF_VAR_proxmox_bootstrap_api_token
+      secretKey: TF_VAR_proxmox_bootstrap_api_token
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: proxmox-access-terraform-inputs
+    template:
+      type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: unifi-terraform-inputs
+  namespace: burrito-services
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/Burrito/TOFU_STATE_UNIFI_SCW_ACCESS_KEY_ID
+      secretKey: AWS_ACCESS_KEY_ID
+    - remoteRef:
+        key: /kubernetes/Burrito/TOFU_STATE_UNIFI_SCW_SECRET_ACCESS_KEY
+      secretKey: AWS_SECRET_ACCESS_KEY
+    - remoteRef:
+        key: /kubernetes/Burrito/TF_VAR_unifi_state_passphrase
+      secretKey: TF_VAR_unifi_state_passphrase
+    - remoteRef:
+        key: /kubernetes/Burrito/UNIFI_API_KEY
+      secretKey: UNIFI_API_KEY
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: unifi-terraform-inputs
+    template:
+      type: Opaque
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: zitadel-state
+  namespace: burrito-services
+spec:
+  data:
+    - remoteRef:
+        key: /kubernetes/Burrito/TOFU_STATE_ZITADEL_SCW_ACCESS_KEY_ID
+      secretKey: AWS_ACCESS_KEY_ID
+    - remoteRef:
+        key: /kubernetes/Burrito/TOFU_STATE_ZITADEL_SCW_SECRET_ACCESS_KEY
+      secretKey: AWS_SECRET_ACCESS_KEY
+    - remoteRef:
+        key: /kubernetes/Burrito/TOFU_STATE_ZITADEL_PASSPHRASE
+      secretKey: TF_VAR_zitadel_state_passphrase
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: zitadel-state
     template:
       type: Opaque
 ---
@@ -98,8 +652,11 @@ metadata:
 spec:
   data:
     - remoteRef:
-        key: /kubernetes/Burrito/ZITADEL_ORG_ID
-      secretKey: TF_VAR_zitadel_org_id
+        key: /kubernetes/Burrito/ZITADEL_INFISICAL_UNIVERSAL_AUTH_CLIENT_ID
+      secretKey: INFISICAL_UNIVERSAL_AUTH_CLIENT_ID
+    - remoteRef:
+        key: /kubernetes/Burrito/ZITADEL_INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
+      secretKey: INFISICAL_UNIVERSAL_AUTH_CLIENT_SECRET
     - remoteRef:
         key: /kubernetes/Burrito/ZITADEL_ORG_NAME
       secretKey: TF_VAR_zitadel_org_name
