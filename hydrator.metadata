@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "3558a169abda705d3826393c43e0eee1c016fb27",
+  "drySha": "af48ad356ddb090ad92964d838be704789c9cf78",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T14:16:26Z",
-  "subject": "Merge pull request #1189 from Nabsku/feat/grafana-no-direct-alertmanager"
+  "date": "2026-12-22T16:58:09Z",
+  "subject": "Merge pull request #1197 from Nabsku/fix/inference-extproc-requests"
 }
