@@ -150,7 +150,7 @@ alertmanager:
         metadata:
           name: alertmanager-db-v2
         spec:
-          storageClassName: longhorn-v2
+          storageClassName: local-lvm
           accessModes:
             - ReadWriteOnce
           resources:
