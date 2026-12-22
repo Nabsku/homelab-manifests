@@ -791,6 +791,9 @@ metadata:
   name: paperless-db
   namespace: paperless
 spec:
+  affinity:
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
   bootstrap:
     initdb:
       database: paperless
@@ -803,6 +806,11 @@ spec:
       parameters:
         barmanObjectName: paperless-db-b2
         serverName: paperless-db
+  postgresql:
+    synchronous:
+      dataDurability: preferred
+      method: any
+      number: 1
   primaryUpdateMethod: switchover
   primaryUpdateStrategy: unsupervised
   resources:
@@ -811,7 +819,7 @@ spec:
       memory: 256Mi
   storage:
     size: 5Gi
-    storageClass: longhorn-v2
+    storageClass: local-lvm
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
