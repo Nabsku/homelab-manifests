@@ -42,11 +42,12 @@ def check_tools(installer: dict, data: dict) -> None:
 
 
 def check_image(image: str, script: str, bytecode: str) -> None:
-    if not changed("tools/stage2.py", "rollout/check_poll.py", "tools/bytecode.py", "rollout/check_bytecode.py"):
+    if not changed("tools/stage2.py", "rollout/check_poll.py", "rollout/check_recovery.py", "tools/bytecode.py", "rollout/check_bytecode.py"):
         return
     print(f"Checking Hermes stage2 compatibility: {image}", flush=True)
     for source, probe, args in [
         (script, "check_poll.py", ["--check"]),
+        (script, "check_recovery.py", ["--check"]),
         (bytecode, "check_bytecode.py", []),
     ]:
         subprocess.run(
@@ -142,6 +143,8 @@ def render(root: Path, *, smoke: bool = False) -> str:
                      "subPath": "adapter.py", "readOnly": True}),
         ("gateway", {"name": "stage2", "mountPath": "/opt/hermes/gateway/run_bootstrap.py",
                      "subPath": "run_bootstrap.py", "readOnly": True}),
+        ("gateway", {"name": "stage2", "mountPath": "/opt/hermes/gateway/run_platform_reconcile.py",
+                     "subPath": "run_platform_reconcile.py", "readOnly": True}),
     ]
     assert {"name": "tools-config", "mountPath": "/config/stage2.py", "subPath": "stage2.py",
             "readOnly": True} in preflight["volumeMounts"]
