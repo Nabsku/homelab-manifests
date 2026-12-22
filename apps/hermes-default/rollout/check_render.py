@@ -90,6 +90,13 @@ def render(root: Path, *, smoke: bool = False) -> str:
     containers = pod["initContainers"] + pod["containers"]
     mounts = [(c["name"], m) for c in containers for m in c.get("volumeMounts", [])]
     assert [name for name, m in mounts if m["name"] == "apiserver-identity"] == ["gateway"]
+    assert [(name, m["mountPath"], m["readOnly"]) for name, m in mounts if m["name"] == "monitoring-identity"] == [
+        ("gateway", "/var/run/secrets/monitoring", True),
+    ]
+    monitoring, = [v for v in pod["volumes"] if v["name"] == "monitoring-identity"]
+    assert monitoring["projected"]["sources"] == [{"serviceAccountToken": {
+        "audience": "vmauth.monitoring.svc", "expirationSeconds": 600, "path": "token",
+    }}]
     preflight, = [c for c in containers if c["name"] == "preflight"]
     gateway, = [c for c in containers if c["name"] == "gateway"]
     assert [c["name"] for c in pod["initContainers"]] == ["prepare-tools", "preflight", "iron-client"]

@@ -8,6 +8,14 @@ spec:
     matchLabels:
       "k8s:io.cilium.k8s.policy.serviceaccount": hermes-default-observer
   egress:
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": monitoring
+            "k8s:io.cilium.k8s.policy.serviceaccount": vmauth
+            "k8s:app.kubernetes.io/instance": vmauth
+      toPorts:
+        - ports:
+            - {port: "8427", protocol: TCP}
     - toEntities: [kube-apiserver]
       toPorts:
         - ports:

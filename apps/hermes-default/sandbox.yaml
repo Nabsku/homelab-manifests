@@ -284,6 +284,9 @@ spec:
               mountPath: /usr/local/bin/kubectl
               subPath: mise/installs/kubectl/latest/kubectl
               readOnly: true
+            - name: monitoring-identity
+              mountPath: /var/run/secrets/monitoring
+              readOnly: true
             - name: apiserver-identity
               mountPath: /var/run/secrets/kubernetes.io/serviceaccount
               readOnly: true
@@ -350,6 +353,14 @@ spec:
             - name: tmp
               mountPath: /tmp
       volumes:
+        - name: monitoring-identity
+          projected:
+            defaultMode: 288
+            sources:
+              - serviceAccountToken:
+                  audience: vmauth.monitoring.svc
+                  expirationSeconds: 600
+                  path: token
         - name: apiserver-identity
           projected:
             defaultMode: 288
