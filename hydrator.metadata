@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "cb97f485be5d56a7f2bcba188d1f7c5cef0a8410",
+  "drySha": "35bd7924998ead2abc87dc7dcbfabb76e96dc09a",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T11:35:16Z",
-  "subject": "Merge pull request #1147 from Nabsku/feat/grafana-victorialogs-oidc"
+  "date": "2026-12-22T11:58:33Z",
+  "subject": "Merge pull request #1154 from Nabsku/perf/hermes-overlap-recovery"
 }
