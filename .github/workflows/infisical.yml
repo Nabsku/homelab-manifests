@@ -66,10 +66,23 @@ jobs:
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=infisical" | jq -er '.value')
           echo "::add-mask::$jwt"
           export INFISICAL_AUTH_JWT="$jwt"
-          tofu plan -input=false -out=access.tfplan
+          # Keep folder adoption separate from permission changes in both review jobs.
+          folder='module.organization.infisical_secret_folder.this["executor"]'
+          tracked=$(tofu state list "$folder")
+          if [[ -z "$tracked" ]]; then
+            tofu plan -input=false -target="$folder" -out=access.tfplan
+          else
+            tofu plan -input=false -out=access.tfplan
+          fi
 
           # Bind approval to the commit and changes, not the randomized plan ciphertext.
           review=$(tofu show -json access.tfplan | jq -ceS -f review.jq)
+          if [[ -z "$tracked" ]]; then
+            jq -e --arg folder "$folder" '
+              [.changes[] | select(.change.importing or .previous_address or .change.actions != ["no-op"]) | .address] == [$folder]
+              and any(.changes[]; .address == $folder and .change.importing != null)
+            ' <<<"$review" >/dev/null || { echo "::error::Expected only the Executor folder import"; exit 1; }
+          fi
           digest=$(sha256sum <<<"$review" | cut -d " " -f1)
           echo "Plan digest: $digest"
           route=$(jq -er '
@@ -95,6 +108,10 @@ jobs:
             exit 1
           fi
           tofu apply -input=false access.tfplan
+          if [[ -z "$tracked" ]]; then
+            echo "Folder imported. Run the full Infisical workflow on main to review remaining changes."
+            exit 0
+          fi
           echo "ready=true" >> "$GITHUB_OUTPUT"
       # A successful preview of a deletion is not an applied configuration.
       - name: Infisical prerequisites ready
