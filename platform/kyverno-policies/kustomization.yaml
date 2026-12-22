@@ -11,6 +11,7 @@ resources:
   - executor-external-secrets.yaml
   - hermes-external-secrets.yaml
   - httproute-gateways.yaml
+  - inference-route-writer.yaml
   - image-digest.yaml
   - namespace-pod-security.yaml
   - no-secret-write-back.yaml
