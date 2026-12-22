@@ -12,9 +12,10 @@ filterNonCACerts:
   enabled: true
 app:
   trust:
-    namespace: iron-proxy
+    namespace: cert-manager
   targetNamespaces:
     - hermes-default
+    - monitoring
 resources:
   requests:
     cpu: 5m
