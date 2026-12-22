@@ -8,7 +8,15 @@ from hermes_cli.managed_scope import load_managed_config
 if selected_config_backend_name(Path.home()) != "file":
     raise SystemExit("Managed configuration requires the file backend")
 
-executor = load_managed_config(strict=True)["mcp_servers"]["executor"]
+managed = load_managed_config(strict=True)
+stt = managed["stt"]
+if stt["enabled"] is not True or stt["provider"] != "inference":
+    raise SystemExit("Invalid transcription policy")
+inference = stt["providers"]["inference"]
+if inference["type"] != "command" or not inference["command"].strip():
+    raise SystemExit("Missing inference command")
+
+executor = managed["mcp_servers"]["executor"]
 if executor["tools"]["include"] != ["search", "describe", "skills", "execute"]:
     raise SystemExit("Invalid Executor tool policy")
 if executor["elicitation"]["enabled"] is not True or executor["sampling"]["enabled"] is not False:

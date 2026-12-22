@@ -74,7 +74,17 @@ def check_managed(image: str, data: dict) -> None:
                    "--env", "HOME=/stage2", "--env", "HERMES_HOME=/stage2", "--env", "TMPDIR=/stage2",
                    "--user", "10000:10000", "--cap-drop=ALL", "-v", f"{config}:/etc/hermes:ro", "-w", "/opt/hermes",
                    "--entrypoint", "/opt/hermes/.venv/bin/python", image, "-B", "-"]
-        probe = data["validate.py"].encode()
+        probe = data["validate.py"].encode() + b"""
+from speech.command_provider import render_command_template
+from speech.transcription.transcriber import _get_provider, _load_stt_config
+
+stt = _load_stt_config()
+assert _get_provider(stt) == "inference"
+command = render_command_template(stt["providers"]["inference"]["command"], {"input_path": "/tmp/voice.ogg"})
+assert "Authorization: Bearer {{token:trim}}" in command
+assert "token@/var/run/secrets/inference/token" in command
+assert "https://inference.apps.homeops.wahner.dev/v1/audio/transcriptions" in command
+"""
         subprocess.run(command, input=probe, check=True)
         policy.write_text("mcp_servers: [")
         result = subprocess.run(command, input=probe, capture_output=True)

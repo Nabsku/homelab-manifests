@@ -8,6 +8,21 @@ auxiliary:
   title_generation:
     provider: openai-codex
     model: gpt-6-luna
+stt:
+  enabled: true
+  provider: inference
+  providers:
+    inference:
+      type: command
+      timeout: 310
+      # Hermes unescapes doubled braces before curl expands the token from disk.
+      command: >-
+        /usr/bin/curl -q --fail --silent --show-error --connect-timeout 5 --max-time 300
+        --connect-to inference.apps.homeops.wahner.dev:443:inference.envoy-gateway-system.svc.cluster.local:443
+        --variable token@/var/run/secrets/inference/token
+        --expand-header 'Authorization: Bearer {{{{token:trim}}}}'
+        -F model=cohere-transcribe-2-nano -F response_format=text -F 'file=@-;filename=audio'
+        https://inference.apps.homeops.wahner.dev/v1/audio/transcriptions < {input_path}
 agent:
   reasoning_effort: medium
 terminal:
