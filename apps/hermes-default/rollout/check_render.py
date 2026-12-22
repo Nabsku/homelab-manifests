@@ -33,7 +33,7 @@ def check_tools(installer: dict, data: dict) -> None:
              "--tmpfs", "/tmp:mode=1777", "--tmpfs", "/tools:exec,mode=1777", "-v", f"{config}:/config:ro",
              "-w", "/config", *env, "--entrypoint", "/bin/sh", installer["image"], "-ec",
              'sh -ec "$1"; /tools/mise/installs/kubectl/latest/kubectl version --client; '
-             '/tools/mise/installs/helm/latest/helm version --short; '
+             '/tools/mise/installs/helm/latest/linux-amd64/helm version --short; '
              # A hit must not invoke mise; a corrupt binary must force a reinstall.
              'probe="mise() { exit 91; }; $1"; sh -ec "$probe"; '
              'bin=/tools/mise/installs/kubectl/latest/kubectl; chmod u+w "$bin"; truncate -s 0 "$bin"; '
@@ -115,7 +115,7 @@ def render(root: Path, *, smoke: bool = False) -> str:
     assert {"name": "tools", "mountPath": "/usr/local/bin/kubectl", "readOnly": True,
             "subPath": "mise/installs/kubectl/latest/kubectl"} in gateway["volumeMounts"]
     assert {"name": "tools", "mountPath": "/usr/local/bin/helm", "readOnly": True,
-            "subPath": "mise/installs/helm/latest/helm"} in gateway["volumeMounts"]
+            "subPath": "mise/installs/helm/latest/linux-amd64/helm"} in gateway["volumeMounts"]
     assert {"name": "runtime", "mountPath": "/mnt"} in preflight["volumeMounts"]
     assert {"name": "runtime", "mountPath": "/run", "subPath": "private"} in gateway["volumeMounts"]
     policy, = [o for o in objects if o["kind"] == "CiliumNetworkPolicy" and o["metadata"]["name"] == "hermes-gateway"]
