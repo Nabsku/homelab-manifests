@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "56c688d4c9ecb6c7d33d32c3f0480a1b75dc70a6",
+  "drySha": "446d3d956ad1dba5534de7ab64e4fa48214072b2",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-11T22:19:48Z",
-  "subject": "feat(cnpg): switch over before updating the primary"
+  "date": "2026-12-22T07:20:16Z",
+  "subject": "feat(jellystat): use local LVM for new PostgreSQL claims"
 }
