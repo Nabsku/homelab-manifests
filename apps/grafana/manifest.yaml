@@ -364,11 +364,14 @@ metadata:
 spec:
   data:
     - remoteRef:
+        key: /kubernetes/Grafana/GRAFANA_MONITORING_PROJECT_ID
+      secretKey: monitoringProject
+    - remoteRef:
         key: /kubernetes/Grafana/GRAFANA_OIDC_CLIENT_ID
-      secretKey: GF_AUTH_GENERIC_OAUTH_CLIENT_ID
+      secretKey: clientID
     - remoteRef:
         key: /kubernetes/Grafana/GRAFANA_OIDC_CLIENT_SECRET
-      secretKey: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
+      secretKey: clientSecret
   refreshInterval: 1h
   refreshPolicy: Periodic
   secretStoreRef:
@@ -379,6 +382,11 @@ spec:
     deletionPolicy: Retain
     name: grafana-oidc
     template:
+      data:
+        GF_AUTH_GENERIC_OAUTH_CLIENT_ID: '{{ .clientID }}'
+        GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: '{{ .clientSecret }}'
+        GF_AUTH_GENERIC_OAUTH_SCOPES: openid profile email offline_access urn:zitadel:iam:org:project:id:{{ .monitoringProject }}:aud
+      engineVersion: v2
       type: Opaque
 ---
 apiVersion: gateway.networking.k8s.io/v1
@@ -449,17 +457,29 @@ metadata:
 spec:
   datasource:
     access: proxy
+    editable: false
     isDefault: true
     jsonData:
       httpMethod: POST
+      oauthPassThru: true
       timeInterval: 30s
+      tlsAuthWithCACert: true
+      tlsSkipVerify: false
     name: Prometheus
+    secureJsonData:
+      tlsCACert: ${ca.crt}
     type: prometheus
-    url: http://kube-prometheus-stack-prometheus.monitoring:9090/
+    url: https://vmauth.monitoring.svc.cluster.local:8427/prometheus
   instanceSelector:
     matchLabels:
       grafana.homeops.wahner.dev/instance: grafana
   uid: prometheus
+  valuesFrom:
+    - targetPath: secureJsonData.tlsCACert
+      valueFrom:
+        secretKeyRef:
+          key: ca.crt
+          name: vmauth-tls
 ---
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaDatasource
