@@ -92,6 +92,12 @@ data "talos_machine_configuration" "node" {
           extraConfig = {
             imageServiceEndpoint = "unix:///var/run/soci-snapshotter/soci-snapshotter-grpc.sock"
           }
+          } : {}, each.key == "worker-kata-pve3" ? {
+          # Check volumes in use sooner without increasing unchanged status reports.
+          extraConfig = {
+            nodeStatusUpdateFrequency = "2s"
+            nodeStatusReportFrequency = "5m"
+          }
         } : {})
         }, contains(local.longhorn_clients, each.key) ? {
         kernel = {
