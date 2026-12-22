@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "f1ad5b1a7bd645cbbbfa2c177523ceb070ec1d6d",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-22T10:21:34Z",
-  "subject": "feat(speech-to-text): serve Cohere Transcribe Nano on Intel and AMD GPUs"
+  "drySha": "34be9a3ca5baf26b012769e52f61ae007bec62ea",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-22T11:35:06Z",
+  "subject": "Merge pull request #1146 from Nabsku/feat/vmauth-victorialogs"
 }
