@@ -1,0 +1,612 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: speech-to-text
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: speech-to-text
+    app.kubernetes.io/service: speech-to-text-amd
+    helm.sh/chart: app-template-5.4.0
+  name: speech-to-text-amd
+  namespace: speech-to-text
+spec:
+  ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/controller: amd
+    app.kubernetes.io/instance: speech-to-text
+    app.kubernetes.io/name: speech-to-text
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: speech-to-text
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: speech-to-text
+    app.kubernetes.io/service: speech-to-text-intel-adl
+    helm.sh/chart: app-template-5.4.0
+  name: speech-to-text-intel-adl
+  namespace: speech-to-text
+spec:
+  ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/controller: intel-adl
+    app.kubernetes.io/instance: speech-to-text
+    app.kubernetes.io/name: speech-to-text
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: speech-to-text
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: speech-to-text
+    app.kubernetes.io/service: speech-to-text-intel-cml
+    helm.sh/chart: app-template-5.4.0
+  name: speech-to-text-intel-cml
+  namespace: speech-to-text
+spec:
+  ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/controller: intel-cml
+    app.kubernetes.io/instance: speech-to-text
+    app.kubernetes.io/name: speech-to-text
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/controller: amd
+    app.kubernetes.io/instance: speech-to-text
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: speech-to-text
+    helm.sh/chart: app-template-5.4.0
+  name: speech-to-text-amd
+  namespace: speech-to-text
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/controller: amd
+      app.kubernetes.io/instance: speech-to-text
+      app.kubernetes.io/name: speech-to-text
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/controller: amd
+        app.kubernetes.io/instance: speech-to-text
+        app.kubernetes.io/name: speech-to-text
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - |-
+              icds=(/usr/share/vulkan/icd.d/"${DRIVER}_icd"*.json)
+              test -r "${icds[0]}"
+              export VK_DRIVER_FILES="${icds[0]}"
+              exec crispasr --server --backend cohere_v2 --gpu-backend vulkan -m /models/nano.gguf \
+                --host 0.0.0.0 --port 8080 -t 2 -nt -nf -bo 1
+          command:
+            - bash
+            - -ec
+          env:
+            - name: DRIVER
+              value: radeon
+            - name: HOME
+              value: /tmp
+          image: ghcr.io/crispstrobe/crispasr:main-vulkan@sha256:92be8ca7f271e1aefcc0869f25a55abd72e4ad94807ca98ee40a14a9b72543eb
+          name: server
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            claims:
+              - name: gpu
+            limits:
+              cpu: "2"
+              ephemeral-storage: 3Gi
+              memory: 4Gi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 1Gi
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /models
+              name: models
+              readOnly: true
+            - mountPath: /tmp
+              name: tmp
+          workingDir: /tmp
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      hostIPC: false
+      hostNetwork: false
+      hostPID: false
+      initContainers:
+        - args:
+            - |-
+              curl -fsSL --proto '=https' --retry 2 --connect-timeout 15 --max-time 600 \
+                -o /models/nano.gguf https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/e6ea048e799a67d0d41085ccb48d72f34a6aaecb/cohere-transcribe-2-nano-q8_0.gguf
+              echo '190d17c4cc5eb57cea55d4b8dae41ec1c033c6f7e8a7bd1efcd526d0cc4e9037  /models/nano.gguf' | sha256sum -c -
+          command:
+            - bash
+            - -ec
+          image: ghcr.io/crispstrobe/crispasr:main-vulkan@sha256:92be8ca7f271e1aefcc0869f25a55abd72e4ad94807ca98ee40a14a9b72543eb
+          name: model
+          resources:
+            limits:
+              cpu: "1"
+              ephemeral-storage: 2Gi
+              memory: 256Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 1Gi
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /models
+              name: models
+            - mountPath: /tmp
+              name: tmp
+      resourceClaims:
+        - name: gpu
+          resourceClaimTemplateName: amd
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: default
+      volumes:
+        - emptyDir:
+            sizeLimit: 1Gi
+          name: models
+        - emptyDir:
+            sizeLimit: 1Gi
+          name: tmp
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/controller: intel-adl
+    app.kubernetes.io/instance: speech-to-text
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: speech-to-text
+    helm.sh/chart: app-template-5.4.0
+  name: speech-to-text-intel-adl
+  namespace: speech-to-text
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/controller: intel-adl
+      app.kubernetes.io/instance: speech-to-text
+      app.kubernetes.io/name: speech-to-text
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/controller: intel-adl
+        app.kubernetes.io/instance: speech-to-text
+        app.kubernetes.io/name: speech-to-text
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - |-
+              icds=(/usr/share/vulkan/icd.d/"${DRIVER}_icd"*.json)
+              test -r "${icds[0]}"
+              export VK_DRIVER_FILES="${icds[0]}"
+              exec crispasr --server --backend cohere_v2 --gpu-backend vulkan -m /models/nano.gguf \
+                --host 0.0.0.0 --port 8080 -t 2 -nt -nf -bo 1
+          command:
+            - bash
+            - -ec
+          env:
+            - name: DRIVER
+              value: intel
+            - name: HOME
+              value: /tmp
+          image: ghcr.io/crispstrobe/crispasr:main-vulkan@sha256:92be8ca7f271e1aefcc0869f25a55abd72e4ad94807ca98ee40a14a9b72543eb
+          name: server
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            claims:
+              - name: gpu
+            limits:
+              cpu: "2"
+              ephemeral-storage: 3Gi
+              memory: 4Gi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 1Gi
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /models
+              name: models
+              readOnly: true
+            - mountPath: /tmp
+              name: tmp
+          workingDir: /tmp
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      hostIPC: false
+      hostNetwork: false
+      hostPID: false
+      initContainers:
+        - args:
+            - |-
+              curl -fsSL --proto '=https' --retry 2 --connect-timeout 15 --max-time 600 \
+                -o /models/nano.gguf https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/e6ea048e799a67d0d41085ccb48d72f34a6aaecb/cohere-transcribe-2-nano-q8_0.gguf
+              echo '190d17c4cc5eb57cea55d4b8dae41ec1c033c6f7e8a7bd1efcd526d0cc4e9037  /models/nano.gguf' | sha256sum -c -
+          command:
+            - bash
+            - -ec
+          image: ghcr.io/crispstrobe/crispasr:main-vulkan@sha256:92be8ca7f271e1aefcc0869f25a55abd72e4ad94807ca98ee40a14a9b72543eb
+          name: model
+          resources:
+            limits:
+              cpu: "1"
+              ephemeral-storage: 2Gi
+              memory: 256Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 1Gi
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /models
+              name: models
+            - mountPath: /tmp
+              name: tmp
+      resourceClaims:
+        - name: gpu
+          resourceClaimTemplateName: intel-adl
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: default
+      volumes:
+        - emptyDir:
+            sizeLimit: 1Gi
+          name: models
+        - emptyDir:
+            sizeLimit: 1Gi
+          name: tmp
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/controller: intel-cml
+    app.kubernetes.io/instance: speech-to-text
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: speech-to-text
+    helm.sh/chart: app-template-5.4.0
+  name: speech-to-text-intel-cml
+  namespace: speech-to-text
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/controller: intel-cml
+      app.kubernetes.io/instance: speech-to-text
+      app.kubernetes.io/name: speech-to-text
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/controller: intel-cml
+        app.kubernetes.io/instance: speech-to-text
+        app.kubernetes.io/name: speech-to-text
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - |-
+              icds=(/usr/share/vulkan/icd.d/"${DRIVER}_icd"*.json)
+              test -r "${icds[0]}"
+              export VK_DRIVER_FILES="${icds[0]}"
+              exec crispasr --server --backend cohere_v2 --gpu-backend vulkan -m /models/nano.gguf \
+                --host 0.0.0.0 --port 8080 -t 2 -nt -nf -bo 1
+          command:
+            - bash
+            - -ec
+          env:
+            - name: DRIVER
+              value: intel
+            - name: HOME
+              value: /tmp
+          image: ghcr.io/crispstrobe/crispasr:main-vulkan@sha256:92be8ca7f271e1aefcc0869f25a55abd72e4ad94807ca98ee40a14a9b72543eb
+          name: server
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            claims:
+              - name: gpu
+            limits:
+              cpu: "2"
+              ephemeral-storage: 3Gi
+              memory: 4Gi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 1Gi
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /models
+              name: models
+              readOnly: true
+            - mountPath: /tmp
+              name: tmp
+          workingDir: /tmp
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      hostIPC: false
+      hostNetwork: false
+      hostPID: false
+      initContainers:
+        - args:
+            - |-
+              curl -fsSL --proto '=https' --retry 2 --connect-timeout 15 --max-time 600 \
+                -o /models/nano.gguf https://huggingface.co/cstr/cohere-transcribe-2.0-nano-GGUF/resolve/e6ea048e799a67d0d41085ccb48d72f34a6aaecb/cohere-transcribe-2-nano-q8_0.gguf
+              echo '190d17c4cc5eb57cea55d4b8dae41ec1c033c6f7e8a7bd1efcd526d0cc4e9037  /models/nano.gguf' | sha256sum -c -
+          command:
+            - bash
+            - -ec
+          image: ghcr.io/crispstrobe/crispasr:main-vulkan@sha256:92be8ca7f271e1aefcc0869f25a55abd72e4ad94807ca98ee40a14a9b72543eb
+          name: model
+          resources:
+            limits:
+              cpu: "1"
+              ephemeral-storage: 2Gi
+              memory: 256Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 1Gi
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /models
+              name: models
+            - mountPath: /tmp
+              name: tmp
+      resourceClaims:
+        - name: gpu
+          resourceClaimTemplateName: intel-cml
+      securityContext:
+        fsGroup: 10001
+        runAsGroup: 10001
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: default
+      volumes:
+        - emptyDir:
+            sizeLimit: 1Gi
+          name: models
+        - emptyDir:
+            sizeLimit: 1Gi
+          name: tmp
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  name: model-downloads
+  namespace: speech-to-text
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: huggingface.co
+              - matchName: cas-bridge.xethub.hf.co
+              - matchName: us.aws.cdn.hf.co
+    - toFQDNs:
+        - matchName: huggingface.co
+        - matchName: cas-bridge.xethub.hf.co
+        - matchName: us.aws.cdn.hf.co
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - huggingface.co
+            - cas-bridge.xethub.hf.co
+            - us.aws.cdn.hf.co
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: speech-to-text
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: deny-all
+  namespace: speech-to-text
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: resource.k8s.io/v1
+kind: DeviceClass
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  name: speech-to-text-amd
+spec:
+  selectors:
+    - cel:
+        expression: device.driver == "gpu.amd.com"
+---
+apiVersion: resource.k8s.io/v1
+kind: DeviceClass
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  name: speech-to-text-intel
+spec:
+  selectors:
+    - cel:
+        expression: device.driver == "gpu.intel.com"
+---
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaimTemplate
+metadata:
+  name: amd
+  namespace: speech-to-text
+spec:
+  metadata: {}
+  spec:
+    devices:
+      requests:
+        - exactly:
+            allocationMode: ExactCount
+            count: 1
+            deviceClassName: speech-to-text-amd
+          name: gpu
+---
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaimTemplate
+metadata:
+  name: intel-adl
+  namespace: speech-to-text
+spec:
+  metadata: {}
+  spec:
+    devices:
+      requests:
+        - exactly:
+            allocationMode: ExactCount
+            count: 1
+            deviceClassName: speech-to-text-intel
+            selectors:
+              - cel:
+                  expression: has(device.attributes["gpu.intel.com"].pciId) && device.attributes["gpu.intel.com"].pciId == "0x46a3"
+          name: gpu
+---
+apiVersion: resource.k8s.io/v1
+kind: ResourceClaimTemplate
+metadata:
+  name: intel-cml
+  namespace: speech-to-text
+spec:
+  metadata: {}
+  spec:
+    devices:
+      requests:
+        - exactly:
+            allocationMode: ExactCount
+            count: 1
+            deviceClassName: speech-to-text-intel
+            selectors:
+              - cel:
+                  expression: has(device.attributes["gpu.intel.com"].pciId) && device.attributes["gpu.intel.com"].pciId == "0x9bca"
+          name: gpu

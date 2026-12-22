@@ -72530,8 +72530,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-admission
@@ -72548,8 +72548,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-alertmanager
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-alertmanager
@@ -72582,8 +72582,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-operator
@@ -72600,8 +72600,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-prometheus
@@ -72620,8 +72620,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-admission
@@ -72656,8 +72656,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-admission
@@ -72902,8 +72902,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-operator
@@ -73063,8 +73063,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-prometheus
@@ -73116,8 +73116,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-admission
@@ -73144,8 +73144,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-admission
@@ -73190,8 +73190,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-operator
@@ -73212,8 +73212,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-prometheus
@@ -73249,8 +73249,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73267,8 +73267,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73285,8 +73285,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73303,8 +73303,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73321,8 +73321,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73339,8 +73339,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73357,8 +73357,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73375,8 +73375,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73393,8 +73393,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73411,8 +73411,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73429,8 +73429,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73447,8 +73447,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73465,8 +73465,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73483,8 +73483,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73501,8 +73501,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73565,8 +73565,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73583,8 +73583,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73601,8 +73601,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73619,8 +73619,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73637,8 +73637,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73655,8 +73655,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73673,8 +73673,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73691,8 +73691,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73709,8 +73709,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     grafana_dashboard: "1"
     heritage: Helm
     release: kube-prometheus-stack
@@ -73729,8 +73729,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: alertmanager-kube-prometheus-stack-alertmanager
@@ -73748,8 +73748,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-prometheus-token
@@ -73764,8 +73764,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     jobLabel: coredns
     release: kube-prometheus-stack
@@ -73789,8 +73789,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     jobLabel: kube-controller-manager
     release: kube-prometheus-stack
@@ -73815,8 +73815,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     jobLabel: kube-etcd
     release: kube-prometheus-stack
@@ -73841,8 +73841,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     jobLabel: kube-proxy
     release: kube-prometheus-stack
@@ -73867,8 +73867,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     jobLabel: kube-scheduler
     release: kube-prometheus-stack
@@ -73893,8 +73893,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
     self-monitor: "true"
@@ -73965,8 +73965,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-operator
@@ -73989,8 +73989,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
     self-monitor: "true"
@@ -74136,8 +74136,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-operator
@@ -74289,8 +74289,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-admission-create
@@ -74305,8 +74305,8 @@ spec:
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
         app.kubernetes.io/part-of: kube-prometheus-stack
-        app.kubernetes.io/version: 96.3.0
-        chart: kube-prometheus-stack-96.3.0
+        app.kubernetes.io/version: 96.3.1
+        chart: kube-prometheus-stack-96.3.1
         heritage: Helm
         release: kube-prometheus-stack
       name: kube-prometheus-stack-admission-create
@@ -74356,8 +74356,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-admission-patch
@@ -74372,8 +74372,8 @@ spec:
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
         app.kubernetes.io/part-of: kube-prometheus-stack
-        app.kubernetes.io/version: 96.3.0
-        chart: kube-prometheus-stack-96.3.0
+        app.kubernetes.io/version: 96.3.1
+        chart: kube-prometheus-stack-96.3.1
         heritage: Helm
         release: kube-prometheus-stack
       name: kube-prometheus-stack-admission-patch
@@ -74781,8 +74781,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-alertmanager
@@ -74823,7 +74823,7 @@ spec:
       cpu: 250m
       memory: 256Mi
     requests:
-      cpu: 50m
+      cpu: 25m
       memory: 128Mi
   retention: 120h
   routePrefix: /
@@ -74847,7 +74847,7 @@ spec:
         resources:
           requests:
             storage: 2Gi
-        storageClassName: longhorn-v2
+        storageClassName: local-lvm
   version: v0.35.1
 ---
 apiVersion: monitoring.coreos.com/v1
@@ -75105,8 +75105,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-prometheus
@@ -75690,6 +75690,73 @@ kind: PrometheusRule
 metadata:
   labels:
     release: kube-prometheus-stack
+  name: cert-manager-health
+  namespace: monitoring
+spec:
+  groups:
+    - name: cert-manager.health
+      rules:
+        - alert: CertManagerMetricsUnavailable
+          annotations:
+            description: No successful scrape for 10 minutes. Check the Service endpoints and the cert-manager ServiceMonitor.
+            summary: cert-manager {{ $labels.job }} metrics are unavailable
+          expr: |
+            absent(up{namespace="cert-manager",job="cert-manager"} == 1)
+            or absent(up{namespace="cert-manager",job="cainjector"} == 1)
+            or absent(up{namespace="cert-manager",job="webhook"} == 1)
+          for: 10m
+          labels:
+            component: cert-manager
+            severity: warning
+        - alert: CertManagerCertificateNotReady
+          annotations:
+            description: Check Certificate events and the latest CertificateRequest for issuance errors.
+            summary: Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} is not ready
+          expr: certmanager_certificate_ready_status{namespace="cert-manager",job="cert-manager",condition="True"} == 0
+          for: 10m
+          labels:
+            component: cert-manager
+            severity: warning
+        - alert: CertManagerRenewalOverdue
+          annotations:
+            description: Renewal is {{ $value | humanizeDuration }} overdue. Check the issuer and pending CertificateRequests.
+            summary: Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} missed renewal
+          expr: time() - certmanager_certificate_renewal_timestamp_seconds{namespace="cert-manager",job="cert-manager"} > 3600
+          labels:
+            component: cert-manager
+            severity: warning
+        - alert: CertManagerCertificateExpiring
+          annotations:
+            description: 'Remaining lifetime: {{ $value | humanizeDuration }}. Check the renewal and target Secret.'
+            summary: Certificate {{ $labels.exported_namespace }}/{{ $labels.name }} expires within a week
+          expr: certmanager_certificate_expiration_timestamp_seconds{namespace="cert-manager",job="cert-manager"} - time() < 7 * 24 * 3600
+          labels:
+            component: cert-manager
+            severity: warning
+        - alert: CertManagerServingCertificateExpiring
+          annotations:
+            description: 'Remaining lifetime: {{ $value | humanizeDuration }}. Check dynamic signing logs and CA Secret {{ $labels.secret_namespace }}/{{ $labels.secret_name }}.'
+            summary: Serving TLS for {{ $labels.container }} is nearing expiry
+          expr: |
+            (certmanager_dynamic_serving_certificate_expiration_timestamp_seconds{namespace="cert-manager"} - time() < 24 * 3600)
+            or (certmanager_dynamic_serving_ca_expiration_timestamp_seconds{namespace="cert-manager"} - time() < 7 * 24 * 3600)
+          labels:
+            component: cert-manager
+            severity: warning
+        - alert: CertManagerServingSigningFailed
+          annotations:
+            description: Check the last five minutes of signing logs and verify that the serving certificate renewed.
+            summary: '{{ $labels.container }} failed to sign a serving certificate'
+          expr: increase(certmanager_dynamic_serving_certificate_signings_total{namespace="cert-manager",status="failure"}[5m]) > 0
+          labels:
+            component: cert-manager
+            severity: warning
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    release: kube-prometheus-stack
   name: gitops-health
   namespace: monitoring
 spec:
@@ -75869,8 +75936,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-alertmanager.rules
@@ -76022,8 +76089,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-config-reloaders
@@ -76052,8 +76119,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-etcd
@@ -76232,8 +76299,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-general.rules
@@ -76287,8 +76354,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-k8s.rules.container-cpu-usage-seconds-tot
@@ -76320,8 +76387,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-k8s.rules.container-memory-cache
@@ -76345,8 +76412,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-k8s.rules.container-memory-rss
@@ -76370,8 +76437,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-k8s.rules.container-memory-swap
@@ -76395,8 +76462,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-k8s.rules.container-memory-working-set-by
@@ -76420,8 +76487,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-k8s.rules.container-resource
@@ -76507,8 +76574,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-k8s.rules.pod-owner
@@ -76653,8 +76720,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kube-apiserver-availability.rules
@@ -76773,8 +76840,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kube-apiserver-burnrate.rules
@@ -77031,8 +77098,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kube-apiserver-histogram.rules
@@ -77060,8 +77127,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kube-apiserver-slos
@@ -77135,8 +77202,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kube-prometheus-general.rules
@@ -77158,8 +77225,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kube-prometheus-node-recording.rules
@@ -77189,8 +77256,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kube-scheduler.rules
@@ -77244,8 +77311,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kube-state-metrics
@@ -77311,8 +77378,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kubelet.rules
@@ -77360,8 +77427,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kubernetes-apps
@@ -77652,8 +77719,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kubernetes-resources
@@ -77856,8 +77923,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kubernetes-storage
@@ -77968,8 +78035,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kubernetes-system
@@ -78009,8 +78076,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kubernetes-system-apiserver
@@ -78097,8 +78164,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kubernetes-system-controller-manager
@@ -78134,8 +78201,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kubernetes-system-kubelet
@@ -78336,8 +78403,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kubernetes-system-scheduler
@@ -78373,8 +78440,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-node-exporter
@@ -78701,8 +78768,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-node-exporter.rules
@@ -78802,8 +78869,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-node-network
@@ -78830,8 +78897,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-node.rules
@@ -78885,8 +78952,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-prometheus
@@ -79173,8 +79240,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-prometheus-operator
@@ -79782,8 +79849,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-alertmanager
@@ -79812,8 +79879,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-apiserver
@@ -79862,8 +79929,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-coredns
@@ -79893,8 +79960,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kube-controller-manager
@@ -79928,8 +79995,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kube-etcd
@@ -79959,8 +80026,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kube-proxy
@@ -79990,8 +80057,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kube-scheduler
@@ -80049,8 +80116,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-kubelet
@@ -80184,8 +80251,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-operator
@@ -80218,8 +80285,8 @@ metadata:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-prometheus
@@ -80273,8 +80340,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-admission
@@ -80312,8 +80379,8 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: kube-prometheus-stack-prometheus-operator
     app.kubernetes.io/part-of: kube-prometheus-stack
-    app.kubernetes.io/version: 96.3.0
-    chart: kube-prometheus-stack-96.3.0
+    app.kubernetes.io/version: 96.3.1
+    chart: kube-prometheus-stack-96.3.1
     heritage: Helm
     release: kube-prometheus-stack
   name: kube-prometheus-stack-admission
