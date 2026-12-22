@@ -70,6 +70,8 @@ data:
             ("/metrics", "valid", 400),
             ("/api/v1/query", "valid", 400),
             ("/prometheus/api/v1/query", "valid", 400),
+            ("/victorialogs/select/logsql/query", "valid", 400),
+            ("/alertmanager/api/v2/alerts", "valid", 400),
         ]
         for path, credential, expected in checks:
             headers = {"Host": SERVER}
@@ -113,7 +115,7 @@ data:
         main()
 kind: ConfigMap
 metadata:
-  name: vmauth-probe-h75fhtbm62
+  name: vmauth-probe-hdth6885tg
   namespace: monitoring
 ---
 apiVersion: v1
@@ -316,7 +318,7 @@ spec:
       serviceAccountName: vmauth-probe
       volumes:
         - configMap:
-            name: vmauth-probe-h75fhtbm62
+            name: vmauth-probe-hdth6885tg
           name: script
         - name: identity
           projected:
@@ -413,6 +415,50 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
+  name: grafana-no-direct-alertmanager
+  namespace: monitoring
+spec:
+  egressDeny:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-alertmanager
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-grafana
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: grafana-no-direct-prometheus
+  namespace: monitoring
+spec:
+  egressDeny:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-prometheus
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+  enableDefaultDeny:
+    egress: false
+    ingress: false
+  endpointSelector:
+    matchLabels:
+      k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-grafana
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
   name: vmauth
@@ -430,6 +476,8 @@ spec:
           rules:
             dns:
               - matchName: zitadel.apps.homeops.wahner.dev
+              - matchName: kube-prometheus-stack-alertmanager.monitoring.svc.cluster.local
+              - matchName: victorialogs.victorialogs.svc.cluster.local
               - matchName: kube-prometheus-stack-prometheus.monitoring.svc.cluster.local
     - toEndpoints:
         - matchLabels:
@@ -445,6 +493,31 @@ spec:
                 path: ^/api/v1/(query|query_range|query_exemplars|series|labels)(\?.*)?$
               - method: ^GET$
                 path: ^/api/v1/(label/[^/?]+/values|metadata|status/buildinfo)(\?.*)?$
+    - toEndpoints:
+        - matchLabels:
+            k8s:app.kubernetes.io/instance: victorialogs
+            k8s:app.kubernetes.io/name: victoria-logs-single
+            k8s:io.kubernetes.pod.namespace: victorialogs
+      toPorts:
+        - ports:
+            - port: "9428"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^(GET|POST)$
+                path: ^/select/logsql/(query|hits|stats_query|stats_query_range|field_names|field_values|facets|streams|stream_field_names|stream_field_values|tail)(\?.*)?$
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-alertmanager
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^GET$
+                path: ^/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)(\?.*)?$
     - toEndpoints:
         - matchLabels:
             app.kubernetes.io/component: proxy
@@ -463,6 +536,14 @@ spec:
     matchLabels:
       app.kubernetes.io/instance: vmauth
   ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: hermes-default-observer
+            k8s:io.kubernetes.pod.namespace: hermes-default
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
     - fromEndpoints:
         - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-grafana
@@ -604,7 +685,8 @@ spec:
                 - src_paths: ["/health"]
                   headers: *strip_credentials
                   url_prefix: https://127.0.0.1:8428
-                - src_paths:
+                - &prometheus_read
+                  src_paths:
                     - /prometheus/api/v1/query
                     - /prometheus/api/v1/query_range
                     - /prometheus/api/v1/query_exemplars
@@ -616,6 +698,38 @@ spec:
                   headers: *strip_credentials
                   drop_src_path_prefix_parts: 1
                   url_prefix: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+                - &victorialogs_read
+                  src_paths:
+                    - '/victorialogs/select/logsql/(query|hits|stats_query|stats_query_range|field_names|field_values|facets|streams|stream_field_names|stream_field_values|tail)'
+                  headers:
+                    - "Authorization:"
+                    - "X-ID-Token:"
+                    - "X-Grafana-Id:"
+                    - "Cookie:"
+                    - "AccountID: 0"
+                    - "ProjectID: 0"
+                  drop_src_path_prefix_parts: 1
+                  url_prefix: http://victorialogs.victorialogs.svc.cluster.local:9428
+                # The egress policy enforces GET: reads and writes share URLs.
+                - &alertmanager_read
+                  src_paths:
+                    - '/alertmanager/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)'
+                  headers: *strip_credentials
+                  drop_src_path_prefix_parts: 1
+                  url_prefix: http://kube-prometheus-stack-alertmanager.monitoring.svc.cluster.local:9093
+            - name: hermes-default-observer
+              jwt:
+                default_vm_access_claim: {}
+                match_claims:
+                  iss: '^https://10\.10\.10\.10:6443$'
+                  aud: '^vmauth\.monitoring\.svc$'
+                  sub: '^system:serviceaccount:hermes-default:hermes-default-observer$'
+                public_keys:
+                  - {{ .issuerPublicKey | toJson }}
+              url_map:
+                - *prometheus_read
+                - *victorialogs_read
+                - *alertmanager_read
       engineVersion: v2
       mergePolicy: Replace
       type: Opaque
@@ -643,6 +757,27 @@ spec:
             summary: Fewer than two vmauth replicas respond to scrapes
           expr: (sum(up{job="vmauth",namespace="monitoring"}) or vector(0)) < 2
           for: 5m
+          labels:
+            severity: warning
+        - alert: VMAuthAuthenticationFailures
+          annotations:
+            summary: Repeated invalid credentials at the monitoring gateway
+          expr: sum(increase(vmauth_http_request_errors_total{job="vmauth",namespace="monitoring",reason="invalid_auth_token"}[10m])) > 10
+          for: 2m
+          labels:
+            severity: warning
+        - alert: VMAuthBackendErrors
+          annotations:
+            summary: Repeated vmauth backend errors for {{ $labels.username }}
+          expr: sum by (username) (increase(vmauth_user_request_backend_errors_total{job="vmauth",namespace="monitoring"}[10m])) >= 3
+          for: 2m
+          labels:
+            severity: warning
+        - alert: VMAuthCertificateExpiring
+          annotations:
+            summary: Monitoring certificate {{ $labels.name }} expires in less than 14 days
+          expr: min by (name) (certmanager_certificate_expiration_timestamp_seconds{exported_namespace="monitoring",name=~"vmauth-tls|monitoring-ca"}) - time() < 14 * 86400
+          for: 15m
           labels:
             severity: warning
 ---
