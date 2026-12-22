@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "83aa5161d4a9ae23d7656f5a8ffb91912b70a54e",
+  "drySha": "736ae38d0303f7c816cedef72c59bf548bedba32",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-21T13:13:39Z",
-  "subject": "chore(deps): Update docker.io/nousresearch/hermes-agent Docker tag to v1.0.8"
+  "date": "2026-12-22T10:23:06Z",
+  "subject": "chore(deps): Update ZITADEL to v4.23.1"
 }
