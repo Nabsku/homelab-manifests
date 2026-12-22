@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "f1ad5b1a7bd645cbbbfa2c177523ceb070ec1d6d",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-22T10:21:34Z",
-  "subject": "feat(speech-to-text): serve Cohere Transcribe Nano on Intel and AMD GPUs"
+  "drySha": "cb97f485be5d56a7f2bcba188d1f7c5cef0a8410",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-22T11:35:16Z",
+  "subject": "Merge pull request #1147 from Nabsku/feat/grafana-victorialogs-oidc"
 }
