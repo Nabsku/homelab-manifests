@@ -1,0 +1,13 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hermes-grafana-observer
+  namespace: monitoring
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: hermes-grafana-observer
+subjects:
+  - kind: ServiceAccount
+    name: hermes-default-observer
+    namespace: hermes-default
