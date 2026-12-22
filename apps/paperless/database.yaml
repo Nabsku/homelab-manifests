@@ -10,9 +10,17 @@ metadata:
     argocd.argoproj.io/sync-wave: "-1"
 spec:
   instances: 2
+  affinity:
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
   imageName: ghcr.io/cloudnative-pg/postgresql:18.6@sha256:899d3ed526b659d77935dde0e6bf2d69dbbf17d3d8c6486ca8cfd04bd3c18533
   primaryUpdateStrategy: unsupervised
   primaryUpdateMethod: switchover
+  postgresql:
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: preferred
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
@@ -28,5 +36,5 @@ spec:
       cpu: 100m
       memory: 256Mi
   storage:
-    storageClass: longhorn-v2
+    storageClass: local-lvm
     size: 5Gi
