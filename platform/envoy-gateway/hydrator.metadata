@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "997643a29f00c360e3a96a13728192a2d6cb3cec",
+  "drySha": "97560784a8863149cd3985af48cc7671e91089d0",
   "commands": [
     "kustomize build ./platform/envoy-gateway --enable-helm"
   ]
