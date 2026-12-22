@@ -1,0 +1,26 @@
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: inference-tailnet
+  namespace: envoy-gateway-system
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: inference
+      sectionName: tailnet
+  apiKeyAuth:
+    credentialRefs:
+      - name: inference-clients
+        kind: Secret
+        group: ""
+    extractFrom:
+      - headers: [Authorization]
+    sanitize: true
+    forwardClientIDHeader: X-Inference-Client
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: client-transcription
+        action: Allow
+        cel: "request.method == 'POST' && request.path == '/v1/audio/transcriptions'"

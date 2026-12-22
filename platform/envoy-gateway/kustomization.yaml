@@ -54,6 +54,9 @@ resources:
   - gateway-tailscale.yaml
   - envoy-proxy-inference.yaml
   - gateway-inference.yaml
+  - ai/inference-clients.yaml
+  - ai/inference-cluster.yaml
+  - ai/inference-tailnet.yaml
   - service-inference-tailnet.yaml
   - tailscale-routes/httproute-argocd-tailscale.yaml
   - tailscale-routes/httproute-burrito.yaml
