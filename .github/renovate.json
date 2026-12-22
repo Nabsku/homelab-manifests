@@ -397,12 +397,16 @@
       "description": "Move the descheduler image with the Kubernetes minor it is built for",
       "matchPackageNames": ["registry.k8s.io/descheduler/descheduler"],
       "groupName": "Kubernetes",
+      "separateMinorPatch": true,
+      "rebaseWhen": "behind-base-branch",
       "automerge": false
     },
     {
       "description": "Propose Kubernetes releases in lockstep with tuppr",
       "matchPackageNames": ["ghcr.io/siderolabs/kubelet"],
       "groupName": "Kubernetes",
+      "separateMinorPatch": true,
+      "rebaseWhen": "behind-base-branch",
       "minimumReleaseAge": "1 days",
       "minimumReleaseAgeBehaviour": "timestamp-optional",
       "separateMajorMinor": true,
