@@ -3,3 +3,6 @@ kind: Kustomization
 resources:
   - cloudflare-external-secret.yaml
   - clusterissuer-letsencrypt.yaml
+  - internal-root-bootstrap.yaml
+  - monitoring-root-ca.yaml
+  - iron-root-ca.yaml

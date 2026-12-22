@@ -1,0 +1,23 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: iron-root-ca
+  namespace: cert-manager
+  annotations:
+    argocd.argoproj.io/sync-wave: "-6"
+spec:
+  secretName: iron-root-ca
+  isCA: true
+  commonName: Iron Proxy Root CA
+  duration: 43800h
+  renewBefore: 2160h
+  usages: [cert sign, crl sign, digital signature]
+  privateKey:
+    algorithm: RSA
+    size: 3072
+    encoding: PKCS8
+    rotationPolicy: Never
+  issuerRef:
+    name: internal-root-bootstrap
+    kind: Issuer
+    group: cert-manager.io
