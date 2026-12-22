@@ -11,6 +11,7 @@ helmCharts:
 resources:
   - network-policy.yaml
   - cilium-network-policy.yaml
+  - quota.yaml
   - probe.yaml
   - role.yaml
   - binding.yaml
