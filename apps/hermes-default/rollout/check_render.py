@@ -75,7 +75,10 @@ def check_managed(image: str, data: dict) -> None:
                    "--user", "10000:10000", "--cap-drop=ALL", "-v", f"{config}:/etc/hermes:ro", "-w", "/opt/hermes",
                    "--entrypoint", "/opt/hermes/.venv/bin/python", image, "-B", "-"]
         probe = data["validate.py"].encode()
-        subprocess.run(command, input=probe, check=True)
+        missing = subprocess.run(command, input=probe, capture_output=True)
+        assert missing.returncode == 1 and b"Invalid transcription selection" in missing.stderr
+        profile = b'from pathlib import Path\nPath("/stage2/config.yaml").write_text("stt: {provider: openai}")\n'
+        subprocess.run(command, input=profile + probe, check=True)
         policy.write_text("mcp_servers: [")
         result = subprocess.run(command, input=probe, capture_output=True)
         assert result.returncode == 1 and b"load_managed_config" in result.stderr
@@ -92,10 +95,13 @@ def render(root: Path, *, smoke: bool = False) -> str:
     containers = pod["initContainers"] + pod["containers"]
     mounts = [(c["name"], m) for c in containers for m in c.get("volumeMounts", [])]
     assert [name for name, m in mounts if m["name"] == "apiserver-identity"] == ["gateway"]
-    for target, audience in [("monitoring", "vmauth.monitoring.svc"), ("inference", "inference.envoy-gateway-system.svc")]:
+    for target, audience, owner in [
+        ("monitoring", "vmauth.monitoring.svc", "gateway"),
+        ("inference", "inference.envoy-gateway-system.svc", "iron-client"),
+    ]:
         identity = f"{target}-identity"
         assert [(name, m["mountPath"], m["readOnly"]) for name, m in mounts if m["name"] == identity] == [
-            ("gateway", f"/var/run/secrets/{target}", True),
+            (owner, f"/var/run/secrets/{target}", True),
         ]
         volume, = [v for v in pod["volumes"] if v["name"] == identity]
         assert volume["projected"]["sources"] == [{"serviceAccountToken": {
@@ -193,6 +199,13 @@ def render(root: Path, *, smoke: bool = False) -> str:
     for container in (preflight, gateway):
         assert {"name": "managed-config", "mountPath": "/etc/hermes", "readOnly": True} in container["volumeMounts"]
     assert '"$py" -B - < /etc/hermes/validate.py' in preflight["args"][0]
+    if smoke and changed("tools/iron.yaml", "tools/inference-sds.yaml"):
+        sidecar, = [c for c in containers if c["name"] == "iron-client"]
+        subprocess.run([
+            "docker", "run", "--rm", "--network=none", "--read-only", "--user", "10000:10000", "--cap-drop=ALL",
+            "-v", f"{root / 'tools'}:/config:ro", "-v", "/etc/ssl/certs/ca-certificates.crt:/etc/iron/ca.crt:ro",
+            sidecar["image"], "--mode", "validate", *sidecar["args"],
+        ], check=True)
     if smoke:
         check_managed(gateway["image"], config["data"])
         check_tools(installer, tools["data"])
