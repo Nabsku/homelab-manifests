@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1871f59d8240085649ac0e87222ec4163b128457",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T18:53:40Z",
-  "subject": "feat(iron-proxy): roll updates across two replicas",
-  "body": "Prefer separate nodes and allow one extra Pod during rollout so the deployment can keep both replicas available.\n"
+  "drySha": "a16541c9d9575e07f35f9cbd938152da8dad0d80",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-22T07:04:22Z",
+  "subject": "Merge pull request #1085 from Nabsku/renovate/hotio-image-rebuilds"
 }
