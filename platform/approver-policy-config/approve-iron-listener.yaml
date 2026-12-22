@@ -1,0 +1,19 @@
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-iron-listener
+spec:
+  selector:
+    issuerRef:
+      name: iron-ca
+      kind: Issuer
+      group: cert-manager.io
+    namespace:
+      matchNames: [iron-proxy]
+  allowed:
+    isCA: false
+    dnsNames:
+      required: true
+      values:
+        - iron-proxy.iron-proxy.svc.cluster.local
+    usages: [digital signature, server auth]

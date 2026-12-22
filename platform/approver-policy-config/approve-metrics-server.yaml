@@ -1,0 +1,24 @@
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-metrics-server
+spec:
+  selector:
+    issuerRef:
+      name: metrics-server-issuer
+      kind: Issuer
+      group: cert-manager.io
+    namespace:
+      matchNames: [metrics-server]
+  allowed:
+    isCA: false
+    commonName:
+      required: true
+      value: metrics-server
+    dnsNames:
+      required: true
+      values:
+        - metrics-server.metrics-server
+        - metrics-server.metrics-server.svc
+        - metrics-server.metrics-server.svc.cluster.local
+    usages: [server auth, client auth]

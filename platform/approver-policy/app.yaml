@@ -1,0 +1,4 @@
+name: approver-policy
+spec:
+  destination:
+    namespace: cert-manager

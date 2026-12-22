@@ -1,0 +1,18 @@
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-burrito-ca
+spec:
+  selector:
+    issuerRef:
+      name: burrito-selfsigned-issuer
+      kind: Issuer
+      group: cert-manager.io
+    namespace:
+      matchNames: [burrito-system]
+  allowed:
+    isCA: true
+    commonName:
+      required: true
+      value: burrito-ca
+    usages: [digital signature, key encipherment, cert sign]

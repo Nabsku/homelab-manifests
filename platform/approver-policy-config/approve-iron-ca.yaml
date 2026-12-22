@@ -1,0 +1,18 @@
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-iron-ca
+spec:
+  selector:
+    issuerRef:
+      name: iron-bootstrap
+      kind: Issuer
+      group: cert-manager.io
+    namespace:
+      matchNames: [iron-proxy]
+  allowed:
+    isCA: true
+    commonName:
+      required: true
+      value: Iron Proxy CA
+    usages: [cert sign, crl sign, digital signature]

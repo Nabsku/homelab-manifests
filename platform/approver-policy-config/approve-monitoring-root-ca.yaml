@@ -1,0 +1,18 @@
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-monitoring-root-ca
+spec:
+  selector:
+    issuerRef:
+      name: internal-root-bootstrap
+      kind: Issuer
+      group: cert-manager.io
+    namespace:
+      matchNames: [cert-manager]
+  allowed:
+    isCA: true
+    commonName:
+      required: true
+      value: Monitoring Root CA
+    usages: [cert sign, crl sign, digital signature]

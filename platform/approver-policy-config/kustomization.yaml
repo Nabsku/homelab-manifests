@@ -1,0 +1,21 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - approve-apps-wildcard-tls.yaml
+  - approve-barman-cloud-client.yaml
+  - approve-barman-cloud-server.yaml
+  - approve-burrito-ca.yaml
+  - approve-burrito-datastore.yaml
+  - approve-controller-manager-metrics-tls.yaml
+  - approve-iron-ca.yaml
+  - approve-iron-listener.yaml
+  - approve-iron-root-ca.yaml
+  - approve-metrics-server.yaml
+  - approve-monitoring-ca.yaml
+  - approve-monitoring-root-ca.yaml
+  - approve-scheduler-metrics-tls.yaml
+  - approve-self-signed-cert-for-mutating-webhook.yaml
+  - approve-trust-manager.yaml
+  - approve-vmauth-tls.yaml
+  - use.yaml
+  - binding.yaml

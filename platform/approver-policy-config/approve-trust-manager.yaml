@@ -1,0 +1,22 @@
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-trust-manager
+spec:
+  selector:
+    issuerRef:
+      name: trust-manager
+      kind: Issuer
+      group: cert-manager.io
+    namespace:
+      matchNames: [cert-manager]
+  allowed:
+    isCA: false
+    commonName:
+      required: true
+      value: trust-manager.cert-manager.svc
+    dnsNames:
+      required: true
+      values:
+        - trust-manager.cert-manager.svc
+    usages: [digital signature, key encipherment]

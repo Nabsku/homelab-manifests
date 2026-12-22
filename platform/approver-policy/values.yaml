@@ -1,0 +1,38 @@
+replicaCount: 2
+image:
+  repository: quay.io/jetstack/cert-manager-approver-policy
+  tag: v0.29.0@sha256:b516dba9e41d8e29957fa8f16479fb109741f7d3f418ef6aa2b47221dfdd5ef3
+resources:
+  requests:
+    cpu: 5m
+    memory: 64Mi
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: kubernetes.io/hostname
+    whenUnsatisfiable: ScheduleAnyway
+    labelSelector:
+      matchLabels:
+        app: cert-manager-approver-policy
+app:
+  metrics:
+    service:
+      servicemonitor:
+        enabled: true
+        labels:
+          release: kube-prometheus-stack
+  approveSignerNames:
+    - clusterissuers.cert-manager.io/letsencrypt-cloudflare
+    - issuers.cert-manager.io/burrito-system.burrito-ca-issuer
+    - issuers.cert-manager.io/burrito-system.burrito-selfsigned-issuer
+    - issuers.cert-manager.io/cert-manager.internal-root-bootstrap
+    - issuers.cert-manager.io/cert-manager.trust-manager
+    - issuers.cert-manager.io/cnpg-system.plugin-barman-cloud-selfsigned-issuer
+    - issuers.cert-manager.io/envoy-gateway-system.self-signed-issuer-for-mutating-webhook
+    - issuers.cert-manager.io/iron-proxy.iron-bootstrap
+    - issuers.cert-manager.io/iron-proxy.iron-ca
+    - issuers.cert-manager.io/metrics-server.metrics-server-issuer
+    - issuers.cert-manager.io/monitoring.monitoring-bootstrap
+    - issuers.cert-manager.io/monitoring.monitoring-ca
