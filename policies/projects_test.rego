@@ -234,3 +234,13 @@ test_glob_entries_match if {
     rendered("apps-demo", {"apiVersion": "api.example.com/v1", "kind": "GadgetPool", "metadata": {"name": "demo", "namespace": "demo"}}),
   ]
 }
+
+test_cronjob_action_job_requires_selected_project_and_cronjob if {
+  job := {"group": "batch", "kind": "Job"}
+  cron := {"apiVersion": "batch/v1", "kind": "CronJob"}
+  docs := [app_file("descheduler", {}), rendered("apps-descheduler", cron), app_file("demo", {}), rendered("apps-demo", cron)]
+  any_namespace_match("descheduler", job) with input as docs
+  not any_namespace_match("demo", job) with input as docs
+  not any_namespace_match("descheduler", job) with input as [app_file("descheduler", {})]
+  not any_namespace_match("descheduler", {"group": "batch", "kind": "*"}) with input as docs
+}

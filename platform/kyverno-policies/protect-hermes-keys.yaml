@@ -50,7 +50,21 @@ spec:
             !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hermes/') &&
             !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?inference/') &&
             (request.namespace == 'executor' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?executor/')) &&
+            (request.namespace == 'argocd-mcp' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?argocdmcp/')) &&
             (request.namespace == 'hindsight' ||
               !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hindsight/hindsight_api_key$')))
         )
       message: Only the gateway may discover inference clients. Other shared imports require explicit canonical keys outside reserved paths.
+    - expression: >-
+        request.namespace != 'argocd-mcp' || (
+          object.metadata.name == 'argocd-mcp' &&
+          has(object.spec.secretStoreRef) && object.spec.secretStoreRef.kind == 'ClusterSecretStore' &&
+          object.spec.secretStoreRef.name == 'homelab-infisical' &&
+          has(object.spec.target) && object.spec.target.name == 'argocd-mcp' &&
+          object.spec.target.creationPolicy == 'Owner' && !has(object.spec.target.manifest) &&
+          !has(object.spec.dataFrom) && has(object.spec.data) && size(object.spec.data) == 1 &&
+          object.spec.data.all(d, d.secretKey == 'token' && !has(d.sourceRef) &&
+            !has(d.remoteRef.property) && !has(d.remoteRef.version) &&
+            d.remoteRef.key == 'ArgoCDMCP/ARGOCD_API_TOKEN')
+        )
+      message: Argo CD MCP can import only its own API token.
