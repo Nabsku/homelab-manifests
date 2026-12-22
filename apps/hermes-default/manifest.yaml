@@ -741,6 +741,9 @@ data:
                   mountPath: /usr/local/bin/kubectl
                   subPath: mise/installs/kubectl/latest/kubectl
                   readOnly: true
+                - name: inference-identity
+                  mountPath: /var/run/secrets/inference
+                  readOnly: true
                 - name: monitoring-identity
                   mountPath: /var/run/secrets/monitoring
                   readOnly: true
@@ -814,6 +817,14 @@ data:
                 - name: tmp
                   mountPath: /tmp
           volumes:
+            - name: inference-identity
+              projected:
+                defaultMode: 288
+                sources:
+                  - serviceAccountToken:
+                      audience: inference.envoy-gateway-system.svc
+                      expirationSeconds: 600
+                      path: token
             - name: monitoring-identity
               projected:
                 defaultMode: 288
@@ -1069,7 +1080,7 @@ kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-bk55m6694g
+  name: hermes-revision-hk72242h99
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -1578,7 +1589,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-bk55m6694g
+              value: hermes-revision-hk72242h99
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -1667,6 +1678,9 @@ spec:
               name: tools
               readOnly: true
               subPath: mise/installs/kubectl/latest/kubectl
+            - mountPath: /var/run/secrets/inference
+              name: inference-identity
+              readOnly: true
             - mountPath: /var/run/secrets/monitoring
               name: monitoring-identity
               readOnly: true
@@ -1932,6 +1946,14 @@ spec:
       serviceAccountName: hermes-default-observer
       terminationGracePeriodSeconds: 60
       volumes:
+        - name: inference-identity
+          projected:
+            defaultMode: 288
+            sources:
+              - serviceAccountToken:
+                  audience: inference.envoy-gateway-system.svc
+                  expirationSeconds: 600
+                  path: token
         - name: monitoring-identity
           projected:
             defaultMode: 288
@@ -2040,7 +2062,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-bk55m6694g
+              value: hermes-revision-hk72242h99
           image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
           name: rollout
           resources:
@@ -2117,6 +2139,7 @@ spec:
             dns:
               - matchName: iron-proxy.iron-proxy.svc.cluster.local
               - matchName: vmauth.monitoring.svc.cluster.local
+              - matchName: inference.envoy-gateway-system.svc.cluster.local
               - matchName: executor.apps.homeops.wahner.dev
               - matchName: imap.web.de
               - matchName: imap.gmx.net
@@ -2214,6 +2237,18 @@ spec:
               protocol: TCP
           serverNames:
             - executor.apps.homeops.wahner.dev
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/component: proxy
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: inference
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+          serverNames:
+            - inference.apps.homeops.wahner.dev
     - toEndpoints:
         - matchLabels:
             app.kubernetes.io/instance: iron-proxy
