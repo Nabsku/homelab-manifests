@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "05758b774ab515fc660f2320b19995179be83bff",
+  "drySha": "0b638ec0acf90f14cf99cb1c326b5d214ee569f6",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T20:09:08Z",
-  "subject": "Merge pull request #1220 from Nabsku/feat/hermes-helm"
+  "date": "2026-12-22T20:19:18Z",
+  "subject": "Merge pull request #1224 from Nabsku/feat/overlap-trust"
 }
