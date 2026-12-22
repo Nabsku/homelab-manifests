@@ -36,6 +36,7 @@ spec:
           args:
             - |
               set -- /tools/mise/installs/kubectl/latest/kubectl \
+                /tools/mise/installs/helm/latest/helm \
                 /tools/mise/installs/github-mikefarah-yq/latest/yq \
                 /tools/mise/installs/github-pimalaya-himalaya/latest/himalaya \
                 /tools/mise/installs/github-cli-cli/latest/bin/gh
@@ -283,6 +284,10 @@ spec:
             - name: tools
               mountPath: /usr/local/bin/kubectl
               subPath: mise/installs/kubectl/latest/kubectl
+              readOnly: true
+            - name: tools
+              mountPath: /usr/local/bin/helm
+              subPath: mise/installs/helm/latest/helm
               readOnly: true
             - name: inference-identity
               mountPath: /var/run/secrets/inference
