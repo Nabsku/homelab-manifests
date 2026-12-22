@@ -133,6 +133,10 @@ spec:
       kind: Service
     - group: ""
       kind: ServiceAccount
+    - group: aigateway.envoyproxy.io
+      kind: AIGatewayRoute
+    - group: aigateway.envoyproxy.io
+      kind: AIServiceBackend
     - group: apps
       kind: Deployment
     - group: batch
@@ -147,6 +151,12 @@ spec:
       kind: ExternalSecret
     - group: generators.external-secrets.io
       kind: Password
+    - group: gateway.envoyproxy.io
+      kind: Backend
+    - group: gateway.envoyproxy.io
+      kind: BackendTrafficPolicy
+    - group: gateway.envoyproxy.io
+      kind: ClientTrafficPolicy
     - group: gateway.envoyproxy.io
       kind: EnvoyProxy
     - group: gateway.envoyproxy.io

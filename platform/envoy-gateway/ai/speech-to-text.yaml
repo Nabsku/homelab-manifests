@@ -1,0 +1,25 @@
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIGatewayRoute
+metadata:
+  name: speech-to-text
+  namespace: envoy-gateway-system
+spec:
+  parentRefs:
+    - name: inference
+  hostnames: [inference.apps.homeops.wahner.dev]
+  rules:
+    - name: transcribe
+      matches:
+        - headers:
+            - name: x-ai-eg-model
+              type: Exact
+              value: cohere-transcribe-2-nano
+      timeouts:
+        request: 300s
+      backendRefs:
+        - name: speech-to-text-amd
+          weight: 71
+        - name: speech-to-text-intel-adl
+          weight: 21
+        - name: speech-to-text-intel-cml
+          weight: 8

@@ -12,6 +12,7 @@ spec:
             json:
               start_time: "%START_TIME%"
               method: "%REQ(:METHOD)%"
+              upstream_cluster: "%UPSTREAM_CLUSTER%"
               route_name: "%ROUTE_NAME%"
               response_code: "%RESPONSE_CODE%"
               response_flags: "%RESPONSE_FLAGS%"
