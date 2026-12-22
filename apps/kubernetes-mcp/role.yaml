@@ -1,0 +1,10 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: scale-probe
+  namespace: kubernetes-mcp
+rules:
+  - apiGroups: [apps]
+    resources: [deployments/scale]
+    resourceNames: [scale-probe]
+    verbs: [get, update]
