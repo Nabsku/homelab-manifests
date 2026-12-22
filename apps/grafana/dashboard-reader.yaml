@@ -1,0 +1,12 @@
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaServiceAccount
+metadata:
+  name: dashboard-check
+  namespace: monitoring
+spec:
+  instanceName: grafana
+  role: Viewer
+  tokens:
+    - name: prometheus-cutover
+      secretName: dashboard-check-viewer
+      expires: "2026-12-29T10:34:48Z"

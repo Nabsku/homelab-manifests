@@ -19,8 +19,13 @@ resources:
   - probe.yaml
   - probe-network-policy.yaml
   - job.yaml
+  - dashboard-account.yaml
+  - dashboard-egress.yaml
+  - dashboard-job.yaml
   - external-secret.yaml
 configMapGenerator:
+  - name: dashboard-check
+    files: [dashboard.py]
   - name: vmauth-probe
     files: [verify.py]
 patches:

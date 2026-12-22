@@ -1,0 +1,14 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: hermes-grafana-observer
+  namespace: monitoring
+rules:
+  - apiGroups: [grafana.integreatly.org]
+    resources: [grafanadatasources]
+    resourceNames: [prometheus]
+    verbs: [get]
+  - apiGroups: [grafana.integreatly.org]
+    resources: [grafanadashboards]
+    resourceNames: [grafana-overview, prometheus, k8s-resources-cluster]
+    verbs: [get]
