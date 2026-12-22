@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "8e6b429b0b1171e8eb532b1f20838a2e971f8bc5",
+  "drySha": "275a168b82fab459f65529d2738987bc413d9506",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T11:19:25Z",
-  "subject": "Merge pull request #1142 from Nabsku/perf/hermes-startup-timing"
+  "date": "2026-12-22T11:29:26Z",
+  "subject": "Merge pull request #1148 from Nabsku/feat/zitadel-local-lvm"
 }
