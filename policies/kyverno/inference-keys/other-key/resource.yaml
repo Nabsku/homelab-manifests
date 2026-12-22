@@ -1,0 +1,13 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: other-key
+  namespace: envoy-gateway-system
+spec:
+  secretStoreRef:
+    name: homelab-infisical
+    kind: ClusterSecretStore
+  data:
+    - secretKey: key
+      remoteRef:
+        key: Other/KEY

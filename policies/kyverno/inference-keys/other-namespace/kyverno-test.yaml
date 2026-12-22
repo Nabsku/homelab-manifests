@@ -1,0 +1,14 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: inference-other-namespace
+policies:
+  - ../../../../platform/kyverno-policies/protect-hermes-keys.yaml
+resources:
+  - resource.yaml
+results:
+  - policy: protect-hermes-keys
+    isValidatingPolicy: true
+    kind: ExternalSecret
+    resources: [inference-clients]
+    result: fail
