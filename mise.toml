@@ -25,13 +25,16 @@ zizmor = "1.33.1"
 
 [tasks.validate]
 description = "Run every validation check"
-depends = ["one-document", "no-plan-archives", "commit-messages", "tuppr-compatibility", "renovate-coverage", "kubeconform", "conftest", "kyverno", "argocd-health", "hermes-rollout", "replay-rollouts", "replay-selection", "opentofu", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
+depends = ["one-document", "no-plan-archives", "commit-messages", "tuppr-compatibility", "renovate-coverage", "kubeconform", "conftest", "kyverno", "argocd-health", "argocd-mcp-rotation", "hermes-rollout", "replay-rollouts", "replay-selection", "opentofu", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
 
 [tasks.tuppr-compatibility]
 run = [
   "python3 -B -m unittest discover -s scripts -p test_check_tuppr.py",
   "python3 -B scripts/check_tuppr.py",
 ]
+
+[tasks.argocd-mcp-rotation]
+run = "python3 -B -m unittest discover -s apps/argocd-mcp -v"
 
 [tasks.hermes-rollout]
 run = [

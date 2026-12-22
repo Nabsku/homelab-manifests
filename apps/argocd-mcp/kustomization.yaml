@@ -9,6 +9,17 @@ helmCharts:
     valuesFile: values.yaml
     skipTests: true
 resources:
+  - password.yaml
+  - account.yaml
+  - mcp-role.yaml
+  - mcp-binding.yaml
+  - rotation-egress.yaml
+  - rotation.yaml
   - external-secret.yaml
   - network-policy.yaml
   - cilium-network-policy.yaml
+configMapGenerator:
+  - name: argocd-mcp-rotation
+    namespace: argocd-mcp
+    files:
+      - rotate.py
