@@ -106,7 +106,8 @@ resource "proxmox_virtual_environment_vm" "node" {
   }
 
   dynamic "cdrom" {
-    for_each = each.value.disk_boot_only ? [] : [proxmox_download_file.talos_iso.id]
+    # Keep an existing empty drive without mounting installation media.
+    for_each = each.value.empty_cdrom ? ["none"] : each.value.disk_boot_only ? [] : [proxmox_download_file.talos_iso.id]
     content {
       file_id   = cdrom.value
       interface = "ide3"

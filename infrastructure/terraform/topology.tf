@@ -130,6 +130,7 @@ locals {
       memory_mb      = 16384
       disk_size_gb   = 100
       disk_boot_only = true
+      empty_cdrom    = true
     }
     worker-kata-pve3 = {
       kata           = true
