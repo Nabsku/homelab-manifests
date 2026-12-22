@@ -396,12 +396,14 @@
     {
       "description": "Move the descheduler image with the Kubernetes minor it is built for",
       "matchPackageNames": ["registry.k8s.io/descheduler/descheduler"],
+      "allowedVersions": "/^v?0[.]37[.][0-9]+$/",
       "groupName": "Kubernetes",
       "automerge": false
     },
     {
-      "description": "Propose Kubernetes releases in lockstep with tuppr",
+      "description": "Keep Kubernetes on 1.37 until talosctl supports the 1.38 upgrade path",
       "matchPackageNames": ["ghcr.io/siderolabs/kubelet"],
+      "allowedVersions": "/^v?1[.]37([.][0-9]+)?$/",
       "groupName": "Kubernetes",
       "minimumReleaseAge": "1 days",
       "minimumReleaseAgeBehaviour": "timestamp-optional",

@@ -163,7 +163,7 @@ test -s .cache/schemas/cilium.io_ciliumnetworkpolicy_v2.json
 kubeconform \
   -strict \
   -summary \
-  -kubernetes-version 1.38.0 \
+  -kubernetes-version 1.37.0 \
   -skip CustomResourceDefinition,ValidatingAdmissionPolicy,ValidatingAdmissionPolicyBinding \
   -schema-location default \
   -schema-location '.cache/schemas/{{.Group}}_{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
