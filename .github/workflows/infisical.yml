@@ -66,18 +66,10 @@ jobs:
             "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=infisical" | jq -er '.value')
           echo "::add-mask::$jwt"
           export INFISICAL_AUTH_JWT="$jwt"
-          # Keep folder adoption separate from permission changes in both review jobs.
-          folder='module.organization.infisical_secret_folder.this["executor"]'
-          # An address filter fails when the folder is not yet in state.
-          tracked=$(tofu state list | awk -v folder="$folder" '$0 == folder')
-          if [[ -z "$tracked" ]]; then
-            # The provider plans a force_delete default on import. Never apply this preview.
-            tofu plan -input=false -target="$folder" -out=preview.tfplan
-            review=$(tofu show -json preview.tfplan | jq -ceS --arg folder "$folder" -f executor-import.jq)
-          else
-            tofu plan -input=false -out=access.tfplan
-            review=$(tofu show -json access.tfplan | jq -ceS -f review.jq)
-          fi
+          tofu plan -input=false -out=access.tfplan
+
+          # Bind approval to the commit and changes, not the randomized plan ciphertext.
+          review=$(tofu show -json access.tfplan | jq -ceS -f review.jq)
           digest=$(sha256sum <<<"$review" | cut -d " " -f1)
           echo "Plan digest: $digest"
           route=$(jq -er '
@@ -101,12 +93,6 @@ jobs:
           if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
             echo "::error::main has advanced. Run a fresh plan on main."
             exit 1
-          fi
-          if [[ -z "$tracked" ]]; then
-            folder_id=$(jq -er '.changes[0].change.importing.id' <<<"$review")
-            tofu import -input=false "$folder" "$folder_id"
-            echo "Folder imported. Run the full Infisical workflow on main to review remaining changes."
-            exit 0
           fi
           tofu apply -input=false access.tfplan
           echo "ready=true" >> "$GITHUB_OUTPUT"
