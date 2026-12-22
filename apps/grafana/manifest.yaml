@@ -364,11 +364,14 @@ metadata:
 spec:
   data:
     - remoteRef:
+        key: /kubernetes/Grafana/GRAFANA_MONITORING_PROJECT_ID
+      secretKey: monitoringProject
+    - remoteRef:
         key: /kubernetes/Grafana/GRAFANA_OIDC_CLIENT_ID
-      secretKey: GF_AUTH_GENERIC_OAUTH_CLIENT_ID
+      secretKey: clientID
     - remoteRef:
         key: /kubernetes/Grafana/GRAFANA_OIDC_CLIENT_SECRET
-      secretKey: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
+      secretKey: clientSecret
   refreshInterval: 1h
   refreshPolicy: Periodic
   secretStoreRef:
@@ -379,6 +382,11 @@ spec:
     deletionPolicy: Retain
     name: grafana-oidc
     template:
+      data:
+        GF_AUTH_GENERIC_OAUTH_CLIENT_ID: '{{ .clientID }}'
+        GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET: '{{ .clientSecret }}'
+        GF_AUTH_GENERIC_OAUTH_SCOPES: openid profile email offline_access urn:zitadel:iam:org:project:id:{{ .monitoringProject }}:aud
+      engineVersion: v2
       type: Opaque
 ---
 apiVersion: gateway.networking.k8s.io/v1
@@ -477,6 +485,66 @@ spec:
     matchLabels:
       grafana.homeops.wahner.dev/instance: grafana
   uid: victorialogs
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: vmauth-test
+  namespace: monitoring
+spec:
+  datasource:
+    access: proxy
+    editable: false
+    isDefault: false
+    jsonData:
+      oauthPassThru: true
+      tlsAuthWithCACert: true
+      tlsSkipVerify: false
+    name: vmauth-test
+    secureJsonData:
+      tlsCACert: ${ca.crt}
+    type: prometheus
+    url: https://vmauth.monitoring.svc:8427
+  instanceSelector:
+    matchLabels:
+      grafana.homeops.wahner.dev/instance: grafana
+  uid: vmauth-test
+  valuesFrom:
+    - targetPath: secureJsonData.tlsCACert
+      valueFrom:
+        secretKeyRef:
+          key: ca.crt
+          name: vmauth-tls
+---
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: vmauth-test-no-oauth
+  namespace: monitoring
+spec:
+  datasource:
+    access: proxy
+    editable: false
+    isDefault: false
+    jsonData:
+      oauthPassThru: false
+      tlsAuthWithCACert: true
+      tlsSkipVerify: false
+    name: vmauth-test-no-oauth
+    secureJsonData:
+      tlsCACert: ${ca.crt}
+    type: prometheus
+    url: https://vmauth.monitoring.svc:8427
+  instanceSelector:
+    matchLabels:
+      grafana.homeops.wahner.dev/instance: grafana
+  uid: vmauth-test-no-oauth
+  valuesFrom:
+    - targetPath: secureJsonData.tlsCACert
+      valueFrom:
+        secretKeyRef:
+          key: ca.crt
+          name: vmauth-tls
 ---
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaFolder
