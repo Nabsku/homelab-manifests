@@ -19,9 +19,11 @@ spec:
             - name: Authorization
               valuePrefix: "Bearer "
         localJWKS:
-          type: Inline
-          inline: |-
-            {"keys":[{"use":"sig","kty":"RSA","kid":"qn1oxsKXSz00J1RvVrWox8Xm0SIkGGvys0emN8weMpc","alg":"RS256","n":"xZXQQF_IOWlI7P4NQKTe29piGz-bOHm2cjhr5MLpjvrGczeZdUEUVs3B9MU3iWQDGqy7DqX_zD40YeVkfB_Ma4hkc-VGEY1IOVrFDMwLG0kYSXFJB6RPhTdZV1OpWMxW-BoFnMD27JKgsF7xHRZRPjMjFkwek7rnG7jECvR1iX3im3HtvMZtT6J1GrOlR47ddOKNdPhxM_ceHHqjZCjRWkBw5z3plFGnuzlq_na14Hk91B1HY3YKjRkZRZ5FXPwyDsi2NFQAgNpdQfC3obS8ti6sIDPxYZwsEO8WEhmvJwGoiXixtq9q7oY8d9IBJck0yWOoxLFzvhDQsj_34GdkRTrzgLvhZMzVJ5dtpG0_-S25vfKdsp8UNOtUCdG0c8H3zEumkaGydrAdcNwGJW1yYfr5VH-TJ8LLCn88uiPfiSEGhbOsiWstpyZ0HWaN3n0OcP3fYGiTyqr35IPK0I1QE5PwEWaFWDv_5hnionwStPSqFRFyHt6QyP5NYlh-Y46WhYLc43PyBgSAMsD_VPEADg9yV-R81J9sX6JBFCwD58agFZv1EKucHD9cTgAmVjJQM0r0hyIxl_gQpOtPpHpbMTNHZLyAvrdIRpqWusEWW9AGavJyonJC8PWeiXm7vn-p1aIcQf4p2VYclsMCK0hcajzE3-kBnRgdJSwoV7_mcd8","e":"AQAB"}]}
+          type: ValueRef
+          valueRef:
+            group: ""
+            kind: ConfigMap
+            name: inference-jwks
   authorization:
     defaultAction: Deny
     rules:

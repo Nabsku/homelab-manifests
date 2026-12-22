@@ -56,6 +56,11 @@ resources:
   - gateway-inference.yaml
   - ai/inference-clients.yaml
   - ai/inference-cluster.yaml
+  - ai/jwks/config-map.yaml
+  - ai/jwks/service-account.yaml
+  - ai/jwks/role.yaml
+  - ai/jwks/role-binding.yaml
+  - ai/jwks/cron-job.yaml
   - ai/inference-tailnet.yaml
   - service-inference-tailnet.yaml
   - tailscale-routes/httproute-argocd-tailscale.yaml
@@ -63,6 +68,10 @@ resources:
   - tailscale-routes/referencegrant-argocd-tailscale-gateway.yaml
   - tailscale-routes/referencegrant-monitoring-tailscale-gateway.yaml
   - tailscale-routes/referencegrant-burrito-system-tailscale-gateway.yaml
+configMapGenerator:
+  - name: inference-jwks-script
+    namespace: envoy-gateway-system
+    files: [ai/jwks/sync.py]
 patches:
   # No InferencePool API or pool reader on the shared controller.
   - patch: |-
