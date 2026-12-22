@@ -56,6 +56,7 @@ spec:
           rules:
             dns:
               - matchName: zitadel.apps.homeops.wahner.dev
+              - matchName: kube-prometheus-stack-alertmanager.monitoring.svc.cluster.local
               - matchName: victorialogs.victorialogs.svc.cluster.local
               - matchName: kube-prometheus-stack-prometheus.monitoring.svc.cluster.local
     - toEndpoints:
@@ -85,6 +86,18 @@ spec:
             http:
               - method: "^(GET|POST)$"
                 path: '^/select/logsql/(query|hits|stats_query|stats_query_range|field_names|field_values|facets|streams|stream_field_names|stream_field_values|tail)(\?.*)?$'
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": monitoring
+            "k8s:io.cilium.k8s.policy.serviceaccount": kube-prometheus-stack-alertmanager
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+          rules:
+            http:
+              - method: '^GET$'
+                path: '^/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)(\?.*)?$'
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": envoy-gateway-system
