@@ -173,18 +173,6 @@ spec:
                 path: ^/health$
     - fromEndpoints:
         - matchLabels:
-            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-grafana
-            k8s:io.kubernetes.pod.namespace: monitoring
-      toPorts:
-        - ports:
-            - port: "9428"
-              protocol: TCP
-          rules:
-            http:
-              - method: ^(GET|POST)$
-                path: ^/select/logsql/[a-z_]+(\?.*)?$
-    - fromEndpoints:
-        - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-prometheus
             k8s:io.kubernetes.pod.namespace: monitoring
       toPorts:
