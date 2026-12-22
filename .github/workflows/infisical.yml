@@ -68,7 +68,8 @@ jobs:
           export INFISICAL_AUTH_JWT="$jwt"
           # Keep folder adoption separate from permission changes in both review jobs.
           folder='module.organization.infisical_secret_folder.this["executor"]'
-          tracked=$(tofu state list "$folder")
+          # An address filter fails when the folder is not yet in state.
+          tracked=$(tofu state list | awk -v folder="$folder" '$0 == folder')
           if [[ -z "$tracked" ]]; then
             tofu plan -input=false -target="$folder" -out=access.tfplan
           else
