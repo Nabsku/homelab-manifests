@@ -22,6 +22,7 @@ spec:
             dns:
               - matchName: zitadel.apps.homeops.wahner.dev
               - matchName: catalog.executor.sh
+              - matchName: registry.npmjs.org
     - toFQDNs:
         - matchName: catalog.executor.sh
       toPorts:
@@ -30,6 +31,14 @@ spec:
               protocol: TCP
           serverNames:
             - catalog.executor.sh
+    - toFQDNs:
+        - matchName: registry.npmjs.org
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - registry.npmjs.org
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": envoy-gateway-system
