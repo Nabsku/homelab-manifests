@@ -18508,7 +18508,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
   name: argo-rollouts
   namespace: argo-rollouts
 ---
@@ -18522,7 +18522,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
   name: argo-rollouts
 rules:
   - apiGroups:
@@ -18691,7 +18691,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
     rbac.authorization.k8s.io/aggregate-to-admin: "true"
   name: argo-rollouts-aggregate-to-admin
 rules:
@@ -18725,7 +18725,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
     rbac.authorization.k8s.io/aggregate-to-edit: "true"
   name: argo-rollouts-aggregate-to-edit
 rules:
@@ -18759,7 +18759,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
     rbac.authorization.k8s.io/aggregate-to-view: "true"
   name: argo-rollouts-aggregate-to-view
 rules:
@@ -18787,7 +18787,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
   name: argo-rollouts
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -18813,7 +18813,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
   name: argo-rollouts-config
   namespace: argo-rollouts
 ---
@@ -18828,7 +18828,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
   name: argo-rollouts-notification-configmap
   namespace: argo-rollouts
 ---
@@ -20353,7 +20353,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
   name: argo-rollouts-metrics
   namespace: argo-rollouts
 spec:
@@ -20377,7 +20377,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
   name: argo-rollouts
   namespace: argo-rollouts
 spec:
@@ -20562,7 +20562,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
     release: kube-prometheus-stack
   name: argo-rollouts
   namespace: argo-rollouts
