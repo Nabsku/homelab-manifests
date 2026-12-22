@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1871f59d8240085649ac0e87222ec4163b128457",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-18T18:53:40Z",
-  "subject": "feat(iron-proxy): roll updates across two replicas",
-  "body": "Prefer separate nodes and allow one extra Pod during rollout so the deployment can keep both replicas available.\n"
+  "drySha": "5349425bc59b8a7901c4d7759c1c533a71ec5317",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-22T20:08:11Z",
+  "subject": "Merge pull request #1222 from Nabsku/feat/central-trust"
 }
