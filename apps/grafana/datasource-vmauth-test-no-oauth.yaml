@@ -1,0 +1,29 @@
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: vmauth-test-no-oauth
+  namespace: monitoring
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.homeops.wahner.dev/instance: grafana
+  uid: vmauth-test-no-oauth
+  valuesFrom:
+    - targetPath: secureJsonData.tlsCACert
+      valueFrom:
+        secretKeyRef:
+          name: vmauth-tls
+          key: ca.crt
+  datasource:
+    name: vmauth-test-no-oauth
+    type: prometheus
+    access: proxy
+    url: https://vmauth.monitoring.svc:8427
+    isDefault: false
+    editable: false
+    jsonData:
+      oauthPassThru: false
+      tlsAuthWithCACert: true
+      tlsSkipVerify: false
+    secureJsonData:
+      tlsCACert: '${ca.crt}'
