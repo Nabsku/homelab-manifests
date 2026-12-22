@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "bd4171c5d93f6d25dfcdd9bfc5ea5c2465b1a221",
+  "drySha": "40e0ccac054f8d1e54171a0fe7689839cd862fac",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T12:15:46Z",
-  "subject": "Merge pull request #1166 from Nabsku/feat/enforce-monitoring-auth"
+  "date": "2026-12-22T12:01:40Z",
+  "subject": "Merge pull request #1157 from Nabsku/renovate/cilium-images"
 }
