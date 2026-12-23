@@ -65,7 +65,7 @@ locals {
       vm_id        = 112
       address      = "10.10.10.21"
       mac_address  = "02:00:00:00:01:12"
-      cpu_cores    = 6
+      cpu_cores    = 8
       memory_mb    = 24576
       disk_size_gb = 500
       pci_mapping  = "pve1-igd"
@@ -88,7 +88,7 @@ locals {
       vm_id        = 122
       address      = "10.10.10.22"
       mac_address  = "02:00:00:00:02:12"
-      cpu_cores    = 6
+      cpu_cores    = 8
       memory_mb    = 16384
       disk_size_gb = 500
       pci_mapping  = "pve2-igd"
@@ -111,7 +111,7 @@ locals {
       vm_id        = 132
       address      = "10.10.10.23"
       mac_address  = "02:00:00:00:03:12"
-      cpu_cores    = 6
+      cpu_cores    = 8
       memory_mb    = 24576
       disk_size_gb = 500
       pci_mapping  = "pve3-gpu"
