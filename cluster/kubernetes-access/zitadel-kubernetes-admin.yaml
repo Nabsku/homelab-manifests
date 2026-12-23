@@ -9,4 +9,4 @@ roleRef:
 subjects:
   - apiGroup: rbac.authorization.k8s.io
     kind: Group
-    name: zitadel:kubernetes_admin
+    name: zitadel:homelab-admins
