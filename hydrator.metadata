@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "2591fa2dab428ec0a9572bdb7d2d6adf15c6b5bc",
+  "drySha": "207d5bb4a94d24eb841ed23e479798206ef3adf8",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T10:02:57Z",
-  "subject": "Merge pull request #1268 from Nabsku/feat/hermes-session-retention"
+  "date": "2026-12-23T09:15:28Z",
+  "subject": "Merge pull request #1266 from Nabsku/chore/retire-canary-policy"
 }
