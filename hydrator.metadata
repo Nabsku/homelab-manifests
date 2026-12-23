@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "207d5bb4a94d24eb841ed23e479798206ef3adf8",
+  "drySha": "97724520dae4c9eea5b225bb73e70a47b480d27e",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T09:15:28Z",
-  "subject": "Merge pull request #1266 from Nabsku/chore/retire-canary-policy"
+  "date": "2026-12-23T16:12:27Z",
+  "subject": "Merge pull request #1299 from Nabsku/renovate/intel-gpu-resource-driver-chart-0.x"
 }

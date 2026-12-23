@@ -15,8 +15,8 @@ kind: ServiceAccount
 metadata:
   labels:
     app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/version: v0.12.1
-    helm.sh/chart: intel-gpu-resource-driver-chart-0.12.1
+    app.kubernetes.io/version: v0.13.0
+    helm.sh/chart: intel-gpu-resource-driver-chart-0.13.0
   name: intel-gpu-sa
   namespace: intel-gpu-dra
 ---
@@ -31,6 +31,13 @@ rules:
       - nodes
     verbs:
       - get
+  - apiGroups:
+      - ""
+    resources:
+      - pods
+    verbs:
+      - list
+      - watch
   - apiGroups:
       - resource.k8s.io
     resources:
@@ -111,8 +118,8 @@ kind: DaemonSet
 metadata:
   labels:
     app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/version: v0.12.1
-    helm.sh/chart: intel-gpu-resource-driver-chart-0.12.1
+    app.kubernetes.io/version: v0.13.0
+    helm.sh/chart: intel-gpu-resource-driver-chart-0.13.0
   name: intel-gpu-resource-driver-kubelet-plugin
   namespace: intel-gpu-dra
 spec:
@@ -127,6 +134,7 @@ spec:
       containers:
         - args:
             - --healthcheck-port=51516
+            - --manage-binding=false
             - --manage-binding=false
             - --cdi-root=/var/run/cdi
           command:
