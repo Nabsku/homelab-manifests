@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "bc27edc6f2223ee1b169450cb14b33478db4fb31",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-23T16:11:39Z",
-  "subject": "fix(tuppr): retain media replica ownership at zero"
+  "drySha": "326ee761b225e7ec5b5f8db08e5415196b3b4430",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-23T16:21:06Z",
+  "subject": "fix(hermes-default): select Kata workers before DaemonSet pod admission"
 }
