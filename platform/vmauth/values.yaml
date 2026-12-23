@@ -70,6 +70,6 @@ serviceMonitor:
     minVersion: TLS13
     serverName: vmauth.monitoring.svc
     ca:
-      secret:
-        name: vmauth-tls
+      configMap:
+        name: monitoring-trust
         key: ca.crt

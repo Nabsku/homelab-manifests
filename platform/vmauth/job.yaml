@@ -53,8 +53,8 @@ spec:
         - name: identity
           projected:
             sources:
-              - secret:
-                  name: vmauth-tls
+              - configMap:
+                  name: monitoring-trust
                   items:
                     - key: ca.crt
                       path: ca.crt
