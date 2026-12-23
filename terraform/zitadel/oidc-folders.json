@@ -6,6 +6,8 @@
   "grafana": "Grafana",
   "homepage": "Homepage",
   "jellystat": "Jellystat",
+  "kube_exchange": "KubernetesMCP",
+  "kube_link": "Executor",
   "paperless": "Paperless",
   "prometheus": "Prometheus",
   "protect_stream": "ProtectStream",
