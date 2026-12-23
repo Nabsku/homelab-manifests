@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "207d5bb4a94d24eb841ed23e479798206ef3adf8",
+  "drySha": "32d1ac92e3083bf3867338f6d9b3d7473f6d706a",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T09:15:28Z",
-  "subject": "Merge pull request #1266 from Nabsku/chore/retire-canary-policy"
+  "date": "2026-12-23T12:18:04Z",
+  "subject": "Merge pull request #1271 from Nabsku/feat/central-listener-policies"
 }
