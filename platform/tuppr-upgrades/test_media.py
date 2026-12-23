@@ -1,7 +1,32 @@
+import io
+import json
 import unittest
 from unittest.mock import patch
 
 import media
+
+
+class ScaleRequest(unittest.TestCase):
+    def test_apply_explicit_zero_to_scale(self):
+        with (
+            patch.object(media.Path, "read_text", return_value="test"),
+            patch.object(media.ssl, "create_default_context"),
+            patch.object(media, "urlopen", return_value=io.BytesIO(b"{}")) as send,
+        ):
+            media.scale("radarr", {"metadata": {"resourceVersion": "23"}}, 0)
+        req = send.call_args.args[0]
+        self.assertEqual(req.get_method(), "PATCH")
+        self.assertEqual(req.get_header("Content-type"), "application/apply-patch+yaml")
+        self.assertTrue(req.full_url.endswith("/deployments/radarr/scale?fieldManager=tuppr-media-stop&force=true"))
+        self.assertEqual(
+            json.loads(req.data),
+            {
+                "apiVersion": "autoscaling/v1",
+                "kind": "Scale",
+                "metadata": {"name": "radarr", "namespace": "sabnzbd", "resourceVersion": "23"},
+                "spec": {"replicas": 0},
+            },
+        )
 
 
 class Maintenance(unittest.TestCase):
@@ -23,6 +48,7 @@ class Maintenance(unittest.TestCase):
         if body is None:
             return self.resources[path]
         deployment, manager = path.split("/scale?fieldManager=")
+        manager = manager.removesuffix("&force=true")
         obj = self.resources[deployment]
         self.assertEqual(body["metadata"]["resourceVersion"], obj["metadata"]["resourceVersion"])
         obj["spec"]["replicas"] = body["spec"]["replicas"]
