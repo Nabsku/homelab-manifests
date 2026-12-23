@@ -90,6 +90,15 @@ def render(root: Path, *, smoke: bool = False) -> str:
     (sandbox,) = [obj for obj in objects if obj["kind"] == "Sandbox"]
     (job,) = [obj for obj in objects if obj["kind"] == "Job"]
     pod = sandbox["spec"]["podTemplate"]["spec"]
+    assert "nodeName" not in pod and "nodeSelector" not in pod
+    assert pod["affinity"]["nodeAffinity"] == {
+        "preferredDuringSchedulingIgnoredDuringExecution": [{
+            "weight": 100,
+            "preference": {"matchExpressions": [{
+                "key": "kubernetes.io/hostname", "operator": "In", "values": ["worker-kata-pve3"],
+            }]},
+        }],
+    }
     observer = "hermes-default-observer"
     assert pod["serviceAccountName"] == observer and pod["automountServiceAccountToken"] is False
     containers = pod["initContainers"] + pod["containers"]
