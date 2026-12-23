@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout 72c89adc3f012a7b76d2abcd1ccf1d9a89ccbeed
+git checkout fc59e7e5a128a68e0c84d379a80c52a9f8026727
 kustomize build ./platform/argo-rollouts --enable-helm
 ```
