@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "6e61b50e357c4fee5d50421458d6ccc15e701ffe",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T17:03:50Z",
-  "subject": "Merge pull request #1312 from Nabsku/feat/vmauth-central-ca"
+  "drySha": "a5dc790858674b4638ed181f279633575f1980bb",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-23T22:09:51Z",
+  "subject": "fix(envoy-gateway): request the gateway VIP through Cilium LB IPAM"
 }
