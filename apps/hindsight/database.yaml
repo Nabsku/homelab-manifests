@@ -27,7 +27,7 @@ spec:
           reference: ghcr.io/cloudnative-pg/pgvector:1.0.0-202612161110-18-trixie@sha256:3169e02de539803cb8ba5ca9d55b454660deab345d5d05a04cf09722c9924113
       - name: pgvectorscale
         image:
-          reference: ghcr.io/pglayers/pgx-pgvectorscale:18-0.9.1@sha256:e421a5fca861396b03e9bf00b130808972bd2160322aa7497ded97f657c271eb
+          reference: ghcr.io/pglayers/pgx-pgvectorscale:18-0.9.1@sha256:775f59a0b7828695e8b141a364235fad768993e62eb3f414b6a353438d2786c0
       - name: pg-textsearch
         image:
           reference: ghcr.io/cnpg-extensions/pg-textsearch:1.6.1-202612092219-18-trixie@sha256:00b5bb5a6892895bf1d7faba87de7f6c8f1f5cd553421f8cab1798abf585f164
