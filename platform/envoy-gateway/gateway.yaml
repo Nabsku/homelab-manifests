@@ -6,13 +6,13 @@ metadata:
 spec:
   gatewayClassName: envoy-gateway
   infrastructure:
+    # Keep the VIP a LoadBalancer frontend for host-network clients.
+    annotations:
+      lbipam.cilium.io/ips: 10.10.10.129
     parametersRef:
       group: gateway.envoyproxy.io
       kind: EnvoyProxy
       name: homelab
-  addresses:
-    - type: IPAddress
-      value: 10.10.10.129
   listeners:
     - name: http
       protocol: HTTP
