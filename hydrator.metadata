@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "82e16fedba5fb0d15a020aecea8c4d65eb204897",
+  "drySha": "7cda1e5950ad642effbb48dab3ae2fa618ca61c6",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T09:05:10Z",
-  "subject": "Merge pull request #1263 from Nabsku/fix/rollouts-monitoring-trust"
+  "date": "2026-12-23T08:24:24Z",
+  "subject": "Merge pull request #1255 from Nabsku/test/approval-canary"
 }
