@@ -11,6 +11,7 @@ rules:
       - approve-barman-cloud-server
       - approve-burrito-ca
       - approve-burrito-datastore
+      - approve-canary
       - approve-controller-manager-metrics-tls
       - approve-iron-ca
       - approve-iron-listener
@@ -164,6 +165,30 @@ spec:
     namespace:
       matchNames:
         - burrito-system
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-canary
+spec:
+  allowed:
+    dnsNames:
+      required: true
+      values:
+        - approval-canary.invalid
+    isCA: false
+    usages:
+      - digital signature
+  constraints:
+    maxDuration: 24h
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: internal-root-bootstrap
+    namespace:
+      matchNames:
+        - cert-manager
 ---
 apiVersion: policy.cert-manager.io/v1alpha1
 kind: CertificateRequestPolicy
