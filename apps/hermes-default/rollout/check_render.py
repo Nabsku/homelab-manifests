@@ -116,6 +116,10 @@ def render(root: Path, *, smoke: bool = False) -> str:
     warm = template["spec"]
     assert template["metadata"]["labels"]["app.kubernetes.io/name"] == "hermes-image-cache"
     assert warm["runtimeClassName"] == pod["runtimeClassName"] == "kata"
+    assert warm["nodeSelector"] == {"homelab.wahner.dev/runtime": "kata"}
+    assert warm["tolerations"] == [{
+        "key": "homelab.wahner.dev/runtime", "operator": "Equal", "value": "kata", "effect": "NoSchedule",
+    }]
     assert warm["automountServiceAccountToken"] is False
     assert not warm.get("volumes") and not warm.get("serviceAccountName")
     cached = warm["initContainers"] + warm["containers"]

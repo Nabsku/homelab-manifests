@@ -11,8 +11,15 @@ spec:
       labels:
         app.kubernetes.io/name: hermes-image-cache
     spec:
-      # Use the same runtime and scheduling constraints as the Sandbox.
       runtimeClassName: kata
+      # The DaemonSet controller selects nodes before RuntimeClass admission.
+      nodeSelector:
+        homelab.wahner.dev/runtime: kata
+      tolerations:
+        - key: homelab.wahner.dev/runtime
+          operator: Equal
+          value: kata
+          effect: NoSchedule
       automountServiceAccountToken: false
       enableServiceLinks: false
       terminationGracePeriodSeconds: 5
