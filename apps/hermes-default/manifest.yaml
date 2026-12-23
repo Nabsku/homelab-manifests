@@ -3239,6 +3239,8 @@ spec:
               drop:
                 - ALL
             readOnlyRootFilesystem: true
+      nodeSelector:
+        homelab.wahner.dev/runtime: kata
       runtimeClassName: kata
       securityContext:
         runAsGroup: 10000
@@ -3247,6 +3249,11 @@ spec:
         seccompProfile:
           type: RuntimeDefault
       terminationGracePeriodSeconds: 5
+      tolerations:
+        - effect: NoSchedule
+          key: homelab.wahner.dev/runtime
+          operator: Equal
+          value: kata
 ---
 apiVersion: batch/v1
 kind: Job
