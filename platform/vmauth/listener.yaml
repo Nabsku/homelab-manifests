@@ -19,6 +19,6 @@ spec:
     encoding: PKCS8
     rotationPolicy: Always
   issuerRef:
-    name: monitoring-ca
-    kind: Issuer
+    name: monitoring-root-ca
+    kind: ClusterIssuer
     group: cert-manager.io
