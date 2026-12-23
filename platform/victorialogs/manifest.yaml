@@ -78,6 +78,9 @@ spec:
             - --httpListenAddr=:9428
             - --loggerFormat=json
             - --retentionPeriod=15d
+            - --search.maxConcurrentRequests=6
+            - --search.maxQueryDuration=20s
+            - --search.maxQueryTimeRange=15d
             - --storageDataPath=/storage
           image: docker.io/victoriametrics/victoria-logs:v1.56.0@sha256:66f069eca6c23ac2480e4344df62e70875834d90659d54897ab8ab46380ab673
           imagePullPolicy: IfNotPresent

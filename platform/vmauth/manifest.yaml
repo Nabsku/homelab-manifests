@@ -718,6 +718,8 @@ spec:
                   drop_src_path_prefix_parts: 1
                   url_prefix: http://kube-prometheus-stack-alertmanager.monitoring.svc.cluster.local:9093
             - name: hermes-default-observer
+              # Per replica, across all observer routes. Leave capacity for Grafana.
+              max_concurrent_requests: 1
               jwt:
                 default_vm_access_claim: {}
                 match_claims:
