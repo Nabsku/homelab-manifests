@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "157ffba2e0845ad8eff7c1435bbb07e6baa8d6fb",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T16:47:03Z",
-  "subject": "Merge pull request #1308 from Nabsku/fix/intel-gpu-chart-013"
+  "drySha": "326ee761b225e7ec5b5f8db08e5415196b3b4430",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-23T16:21:06Z",
+  "subject": "fix(hermes-default): select Kata workers before DaemonSet pod admission"
 }
