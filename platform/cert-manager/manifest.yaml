@@ -13178,25 +13178,8 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  labels:
-    app: cert-manager
-    app.kubernetes.io/component: cert-manager
-    app.kubernetes.io/instance: cert-manager
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: cert-manager
-    app.kubernetes.io/version: v1.22.0
-    helm.sh/chart: cert-manager-v1.22.0
   name: cert-manager-controller-approve:cert-manager-io
-rules:
-  - apiGroups:
-      - cert-manager.io
-    resourceNames:
-      - issuers.cert-manager.io/*
-      - clusterissuers.cert-manager.io/*
-    resources:
-      - signers
-    verbs:
-      - approve
+rules: []
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -13888,23 +13871,12 @@ subjects:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  labels:
-    app: cert-manager
-    app.kubernetes.io/component: cert-manager
-    app.kubernetes.io/instance: cert-manager
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: cert-manager
-    app.kubernetes.io/version: v1.22.0
-    helm.sh/chart: cert-manager-v1.22.0
   name: cert-manager-controller-approve:cert-manager-io
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
   name: cert-manager-controller-approve:cert-manager-io
-subjects:
-  - kind: ServiceAccount
-    name: cert-manager
-    namespace: cert-manager
+subjects: []
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -14190,6 +14162,7 @@ spec:
             - --acme-http01-solver-image=quay.io/jetstack/cert-manager-acmesolver:v1.22.0@sha256:e2ee200a9dbff9adc03965c64177513412deae42f7a5b838f75567b58c5b9cbb
             - --feature-gates=ACMEUseARI=true,MLDSAPrivateKeys=true
             - --max-concurrent-challenges=60
+            - --controllers=-certificaterequests-approver
           env:
             - name: POD_NAMESPACE
               valueFrom:

@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "91c45211dbe48312e0db166da0765bf9a62bd296",
+  "drySha": "207d5bb4a94d24eb841ed23e479798206ef3adf8",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T12:18:36Z",
-  "subject": "Merge pull request #1269 from Nabsku/renovate/cilium-images"
+  "date": "2026-12-23T09:15:28Z",
+  "subject": "Merge pull request #1266 from Nabsku/chore/retire-canary-policy"
 }
