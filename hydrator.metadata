@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c376a4cee47a6d33632dd6611fe6c6ef279e10e0",
+  "drySha": "bc27edc6f2223ee1b169450cb14b33478db4fb31",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-23T15:31:00Z",
-  "subject": "fix(tuppr): sync Kubernetes upgrades after Talos"
+  "date": "2026-12-23T16:11:39Z",
+  "subject": "fix(tuppr): retain media replica ownership at zero"
 }
