@@ -2,7 +2,32 @@ apiVersion: tuppr.home-operations.com/v1alpha1
 kind: TalosUpgrade
 metadata:
   name: cluster
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
 spec:
+  hooks:
+    pre:
+      - name: stop-media
+        image: &image docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
+        serviceAccountName: tuppr-media
+        command: [python, -Bu, /hook/media.py, stop]
+        volumes: &volumes
+          - name: hook
+            configMap:
+              name: tuppr-media
+        volumeMounts: &mounts
+          - name: hook
+            mountPath: /hook
+            readOnly: true
+    post:
+      - name: restore-media
+        image: *image
+        serviceAccountName: tuppr-media
+        command: [python, -Bu, /hook/media.py, restore]
+        volumes: *volumes
+        volumeMounts: *mounts
+        # Retry a transient API failure once; already restored consumers are skipped.
+        backoffLimit: 1
   talos:
     # renovate: datasource=docker depName=ghcr.io/siderolabs/talos
     version: v1.15.0

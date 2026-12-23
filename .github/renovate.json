@@ -586,13 +586,14 @@
       "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+)\\.\\d+$"
     },
     {
-      "description": "Update tagged runner pod template images in ARC scale set values",
+      "description": "Update tagged runner and upgrade hook images",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^platform\\/(?:github-runners|kubiosity-runners|kubiosity-ci-runners|homelab-etcd-backup)\\/values\\.yaml$/"
+        "/^platform\\/(?:github-runners|kubiosity-runners|kubiosity-ci-runners|homelab-etcd-backup)\\/values\\.yaml$/",
+        "/^platform\\/tuppr-upgrades\\/(?:talos-upgrade|media-recovery)\\.yaml$/"
       ],
       "matchStrings": [
-        "image:[ \\t]*(?<depName>[a-z0-9][a-z0-9._/-]*):(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
+        "image:[ \\t]*(?:&image[ \\t]+)?(?<depName>[a-z0-9][a-z0-9._/-]*):(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],
       "datasourceTemplate": "docker",
       "versioningTemplate": "docker",

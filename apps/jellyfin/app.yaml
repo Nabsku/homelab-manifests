@@ -3,3 +3,11 @@ promotion: auto
 spec:
   destination:
     namespace: sabnzbd
+  syncPolicy:
+    syncOptions:
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: jellyfin
+      managedFieldsManagers: [tuppr-media-stop]

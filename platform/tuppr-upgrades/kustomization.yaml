@@ -3,3 +3,18 @@ kind: Kustomization
 resources:
   - talos-upgrade.yaml
   - kubernetes-upgrade.yaml
+  - media-service-account.yaml
+  - media-role.yaml
+  - media-role-binding.yaml
+  - storage-role.yaml
+  - storage-role-binding.yaml
+  - recovery-cluster-role.yaml
+  - recovery-cluster-role-binding.yaml
+  - media-recovery.yaml
+configMapGenerator:
+  - name: tuppr-media
+    namespace: system-upgrade
+    files:
+      - media.py
+    options:
+      disableNameSuffixHash: true

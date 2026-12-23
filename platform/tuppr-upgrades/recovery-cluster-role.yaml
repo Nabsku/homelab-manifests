@@ -1,0 +1,9 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: tuppr-media-recovery
+rules:
+  - apiGroups: [tuppr.home-operations.com]
+    resources: [talosupgrades]
+    resourceNames: [cluster]
+    verbs: [get]
