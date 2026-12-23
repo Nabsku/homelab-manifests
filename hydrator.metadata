@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "89ce8beab2001dbff7b734038d80c8acdbc6ee3e",
+  "drySha": "32d1ac92e3083bf3867338f6d9b3d7473f6d706a",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T13:11:17Z",
-  "subject": "Merge pull request #1282 from Nabsku/feat/central-clusterissuers"
+  "date": "2026-12-23T12:18:04Z",
+  "subject": "Merge pull request #1271 from Nabsku/feat/central-listener-policies"
 }
