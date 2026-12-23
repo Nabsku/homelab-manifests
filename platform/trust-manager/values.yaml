@@ -14,6 +14,7 @@ app:
   trust:
     namespace: cert-manager
   targetNamespaces:
+    - argo-rollouts
     - hermes-default
     - monitoring
 resources:
