@@ -24,7 +24,7 @@ spec:
       successCondition: len(result) == 1 && result[0] == 0
       provider:
         prometheus:
-          address: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+          address: http://127.0.0.1:18090
           query: |
             sum(kube_pod_container_status_restarts_total{
               namespace="{{args.namespace}}",

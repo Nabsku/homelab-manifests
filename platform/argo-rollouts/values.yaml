@@ -1,4 +1,6 @@
 controller:
+  deploymentAnnotations:
+    monitoring.homeops.wahner.dev/prometheus-query: "true"
   # Rollouts pause rather than fail while the controller restarts.
   replicas: 1
   image:

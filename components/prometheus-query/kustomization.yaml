@@ -1,0 +1,12 @@
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+configMapGenerator:
+  - name: prometheus-query
+    files: [envoy.yaml, token.yaml]
+patches:
+  - target:
+      group: apps
+      version: v1
+      kind: Deployment
+      annotationSelector: monitoring.homeops.wahner.dev/prometheus-query=true
+    path: sidecar.yaml

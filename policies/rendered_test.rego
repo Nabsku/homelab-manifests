@@ -69,3 +69,15 @@ test_three_replicas_without_reason_rejected if {
 test_cnpg_three_instances_with_reason_allowed if {
   count(deny) == 0 with input as {"apiVersion": "postgresql.cnpg.io/v1", "kind": "Cluster", "metadata": {"name": "db", "annotations": {"homelab.wahner.dev/replicas-reason": "Quorum."}}, "spec": {"instances": 3}}
 }
+
+query_template(address) := {
+  "kind": "ClusterAnalysisTemplate",
+  "metadata": {"name": "probe"},
+  "spec": {"metrics": [{"name": "query", "provider": {"prometheus": {"address": address}}}]},
+}
+
+test_require_query_sidecar if {
+  count(deny) == 1 with input as query_template("http://prometheus:9090")
+  count(deny) == 0 with input as query_template("http://127.0.0.1:18090")
+  count(deny) == 1 with input as {"kind": "Deployment", "metadata": {"name": "argo-rollouts", "namespace": "argo-rollouts"}}
+}

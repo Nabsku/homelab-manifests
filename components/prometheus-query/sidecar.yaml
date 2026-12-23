@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: prometheus-query
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: prometheus-query
+          restartPolicy: Always
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:16e0d4dac937ffa34103aa6ba1013dc2030b9de2a249273c8d23c7c5c2989664
+          args: ["-c", /config/envoy.yaml, "--concurrency", "1", "--disable-hot-restart"]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests: {cpu: 10m, memory: 48Mi}
+          volumeMounts:
+            - {name: prometheus-query, mountPath: /config, readOnly: true}
+            - {name: monitoring-identity, mountPath: /var/run/secrets/monitoring, readOnly: true}
+            - {name: monitoring-trust, mountPath: /etc/monitoring, readOnly: true}
+      volumes:
+        - name: prometheus-query
+          configMap:
+            name: prometheus-query
+        - name: monitoring-trust
+          configMap:
+            name: monitoring-trust
+        - name: monitoring-identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: vmauth.monitoring.svc
+                  expirationSeconds: 600
+                  path: token

@@ -9,7 +9,7 @@ trap 'rm -rf "$tmp"' EXIT
 cd "$root"
 
 # Helm downloads charts next to each Kustomization, so render from a copy.
-cp -R apps cluster platform "$tmp/"
+cp -R apps cluster components platform "$tmp/"
 while IFS= read -r kustomization; do
   directory="${kustomization%/kustomization.yaml}"
   printf 'render: %s\n' "$directory"
