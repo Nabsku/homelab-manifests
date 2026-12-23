@@ -37,7 +37,11 @@ spec:
           annotations:
             summary: 'Repeated vmauth backend errors for {{ $labels.username }}'
         - alert: VMAuthCertificateExpiring
-          expr: min by (name) (certmanager_certificate_expiration_timestamp_seconds{exported_namespace="monitoring",name=~"vmauth-tls|monitoring-ca"}) - time() < 14 * 86400
+          expr: |-
+            min by (name) (
+              certmanager_certificate_expiration_timestamp_seconds{exported_namespace="monitoring",name=~"vmauth-tls|monitoring-ca"}
+              or certmanager_certificate_expiration_timestamp_seconds{exported_namespace="cert-manager",name="monitoring-root-ca"}
+            ) - time() < 14 * 86400
           for: 15m
           labels:
             severity: warning
