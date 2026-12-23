@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "932fd7d20f6b7ae68f4111ef32f673dec793151d",
-  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2026-12-21T14:45:55Z",
-  "subject": "feat(hermes-default): allow GitHub Container Registry egress"
+  "drySha": "acca0bcff93dd823c45dd7c22aa42a87e14900b6",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-21T14:49:20Z",
+  "subject": "chore(deps): Update docker.io/library/busybox Docker tag to v1.38"
 }
