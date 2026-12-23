@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "dfd804ad468c0b4fc9f3ff2d69ec16d3f92ddd0e",
+  "drySha": "abcd3f598d87b5a376534f43f5bd1a2abc757ab8",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T21:30:06Z",
-  "subject": "Merge pull request #1236 from Nabsku/feat/hermes-approver-egress"
+  "date": "2026-12-23T07:11:14Z",
+  "subject": "Merge pull request #1239 from Nabsku/feat/hermes-stt-sidecar"
 }
