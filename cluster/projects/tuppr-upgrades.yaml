@@ -11,6 +11,10 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: system-upgrade
+    - server: https://kubernetes.default.svc
+      namespace: sabnzbd
+    - server: https://kubernetes.default.svc
+      namespace: longhorn-system
   clusterResourceWhitelist:
     - group: tuppr.home-operations.com
       kind: KubernetesUpgrade
@@ -18,6 +22,20 @@ spec:
     - group: tuppr.home-operations.com
       kind: TalosUpgrade
       name: cluster
-  namespaceResourceBlacklist:
-    - group: "*"
-      kind: "*"
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: tuppr-media-recovery
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRoleBinding
+      name: tuppr-media-recovery
+  namespaceResourceWhitelist:
+    - group: batch
+      kind: CronJob
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: ServiceAccount
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding

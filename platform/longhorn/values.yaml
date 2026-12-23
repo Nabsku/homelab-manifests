@@ -107,6 +107,8 @@ metrics:
 defaultSettings:
   # Replica disks are declared in longhorn-config. Keep new clients diskless.
   createDefaultDiskLabeledNodes: true
+  # A detached single-copy volume may stay on its disk during a node reboot.
+  nodeDrainPolicy: allow-if-replica-is-stopped
   taintToleration: "homelab.wahner.dev/runtime=kata:NoSchedule"
   v1DataEngine: false
   v2DataEngine: true

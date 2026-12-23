@@ -1,2 +1,11 @@
 name: sabnzbd
 promotion: auto
+spec:
+  syncPolicy:
+    syncOptions:
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: sabnzbd
+      managedFieldsManagers: [tuppr-media-stop]
