@@ -1,0 +1,196 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: argocd-mcp
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: argocd-mcp
+    app.kubernetes.io/service: argocd-mcp
+    helm.sh/chart: app-template-5.4.0
+  name: argocd-mcp
+  namespace: argocd-mcp
+spec:
+  ports:
+    - name: http
+      port: 3000
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/controller: main
+    app.kubernetes.io/instance: argocd-mcp
+    app.kubernetes.io/name: argocd-mcp
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/controller: main
+    app.kubernetes.io/instance: argocd-mcp
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: argocd-mcp
+    helm.sh/chart: app-template-5.4.0
+  name: argocd-mcp
+  namespace: argocd-mcp
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/controller: main
+      app.kubernetes.io/instance: argocd-mcp
+      app.kubernetes.io/name: argocd-mcp
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/controller: main
+        app.kubernetes.io/instance: argocd-mcp
+        app.kubernetes.io/name: argocd-mcp
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - http
+            - --stateless
+            - --json-response
+            - --allow-unauthenticated
+            - --allowed-host-header
+            - argocd-mcp.argocd-mcp.svc.cluster.local
+          env:
+            - name: ARGOCD_BASE_URL
+              value: http://argocd-server.argocd.svc.cluster.local
+            - name: ARGOCD_TOKEN_REGISTRY_PATH
+              value: /credentials/registry.json
+            - name: MCP_BIND_ADDRESS
+              value: 0.0.0.0
+          image: ghcr.io/argoproj-labs/mcp-for-argocd:0.9.1@sha256:93dd25194e0d34c4364deda3c907e39049d2023f84f262005359d529e46e0ff9
+          name: server
+          ports:
+            - containerPort: 3000
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          resources:
+            limits:
+              memory: 384Mi
+            requests:
+              cpu: 20m
+              memory: 96Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /credentials
+              name: credentials
+              readOnly: true
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      hostIPC: false
+      hostNetwork: false
+      hostPID: false
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: default
+      terminationGracePeriodSeconds: 30
+      volumes:
+        - name: credentials
+          secret:
+            defaultMode: 288
+            secretName: argocd-mcp
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: argocd-mcp
+  namespace: argocd-mcp
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: argocd-server.argocd.svc.cluster.local
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: argocd
+            app.kubernetes.io/name: argocd-server
+            k8s:io.kubernetes.pod.namespace: argocd
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-mcp
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: executor
+            app.kubernetes.io/name: executor
+            k8s:io.kubernetes.pod.namespace: executor
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: argocd-mcp
+  namespace: argocd-mcp
+spec:
+  data:
+    - remoteRef:
+        key: ArgoCDMCP/ARGOCD_API_TOKEN
+      secretKey: token
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: argocd-mcp
+    template:
+      data:
+        registry.json: '[{"baseUrl":"http://argocd-server.argocd.svc.cluster.local","token":{{ .token | toJson }}}]'
+      engineVersion: v2
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: default-deny
+  namespace: argocd-mcp
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress

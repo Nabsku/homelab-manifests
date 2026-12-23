@@ -74823,7 +74823,7 @@ spec:
       cpu: 250m
       memory: 256Mi
     requests:
-      cpu: 50m
+      cpu: 25m
       memory: 128Mi
   retention: 120h
   routePrefix: /
@@ -74847,7 +74847,7 @@ spec:
         resources:
           requests:
             storage: 2Gi
-        storageClassName: longhorn-v2
+        storageClassName: local-lvm
   version: v0.35.1
 ---
 apiVersion: monitoring.coreos.com/v1
@@ -75157,6 +75157,10 @@ spec:
   probeSelector:
     matchLabels:
       release: kube-prometheus-stack
+  query:
+    maxConcurrency: 8
+    maxSamples: 20000000
+    timeout: 60s
   replicas: 1
   resources:
     limits:
