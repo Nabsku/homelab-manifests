@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "147256df0efeb6f317445d0e5a4a8bbcc384aad3",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-23T14:52:19Z",
-  "subject": "feat(tuppr): pause and restore media consumers during Talos upgrades"
+  "drySha": "feeb72962ea1b1253b5a01b0a1fcc266a8f804cf",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-23T13:31:45Z",
+  "subject": "Merge pull request #1167 from Nabsku/renovate/kubernetes"
 }
