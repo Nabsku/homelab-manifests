@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "bcd69a5682527bfe6009f26b3e051b4586a6c851",
+  "drySha": "147256df0efeb6f317445d0e5a4a8bbcc384aad3",
   "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T21:02:28Z",
-  "subject": "feat(longhorn): tolerate dedicated Kata workers"
+  "date": "2026-12-23T14:52:19Z",
+  "subject": "feat(tuppr): pause and restore media consumers during Talos upgrades"
 }
