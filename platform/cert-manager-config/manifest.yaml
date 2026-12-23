@@ -55,6 +55,14 @@ spec:
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
+  name: iron-root-ca
+spec:
+  ca:
+    secretName: iron-root-ca
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
   name: letsencrypt-cloudflare
 spec:
   acme:
@@ -67,6 +75,14 @@ spec:
             apiTokenSecretRef:
               key: api-token
               name: cloudflare-dns-api-token
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: monitoring-root-ca
+spec:
+  ca:
+    secretName: monitoring-root-ca
 ---
 apiVersion: cert-manager.io/v1
 kind: Issuer

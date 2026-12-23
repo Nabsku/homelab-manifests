@@ -148,6 +148,18 @@ data:
       title_generation:
         provider: openai-codex
         model: gpt-6-luna
+    stt:
+      enabled: true
+      provider: openai
+      language: ""
+      use_gateway: false
+      openai:
+        base_url: http://127.0.0.1:18081/v1
+        language: ""
+        api_key: ""
+        model: cohere-transcribe-2-nano
+        timeout: 300
+        max_retries: 0
     agent:
       reasoning_effort: medium
     terminal:
@@ -159,6 +171,11 @@ data:
       creation_nudge_interval: 15
     display:
       cleanup_progress: false
+    sessions:
+      auto_prune: true
+      retention_days: 90
+      min_interval_hours: 24
+      vacuum_after_prune: false
     group_sessions_per_user: true
     plugins:
       enabled: [hindsight]
@@ -196,18 +213,34 @@ data:
 
     from hermes_cli.env_loader import selected_config_backend_name
     from hermes_cli.managed_scope import load_managed_config
+    from tools.tool_backend_helpers import read_selection
 
     if selected_config_backend_name(Path.home()) != "file":
         raise SystemExit("Managed configuration requires the file backend")
 
-    executor = load_managed_config(strict=True)["mcp_servers"]["executor"]
+    managed = load_managed_config(strict=True)
+    sessions = managed["sessions"]
+    if (sessions["auto_prune"] is not True or sessions["retention_days"] != 90
+            or sessions["min_interval_hours"] != 24 or sessions["vacuum_after_prune"] is not False):
+        raise SystemExit("Invalid session retention policy")
+
+    executor = managed["mcp_servers"]["executor"]
     if executor["tools"]["include"] != ["search", "describe", "skills", "execute"]:
         raise SystemExit("Invalid Executor tool policy")
     if executor["elicitation"]["enabled"] is not True or executor["sampling"]["enabled"] is not False:
         raise SystemExit("Invalid Executor interaction policy")
+
+    # Hermes checks the raw profile selection before it resolves the managed endpoint.
+    if read_selection("stt") != "openai":
+        raise SystemExit("Invalid transcription selection")
+    stt = managed["stt"]
+    if stt["enabled"] is not True or stt["provider"] != "openai" or stt["use_gateway"] is not False:
+        raise SystemExit("Invalid transcription policy")
+    if stt["openai"]["base_url"] != "http://127.0.0.1:18081/v1" or stt["openai"]["api_key"] != "":
+        raise SystemExit("Transcription requires the local inference listener")
 kind: ConfigMap
 metadata:
-  name: hermes-managed-c5cgk48k9f
+  name: hermes-managed-fk4bh8979c
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -270,6 +303,18 @@ data:
       title_generation:
         provider: openai-codex
         model: gpt-6-luna
+    stt:
+      enabled: true
+      provider: openai
+      language: ""
+      use_gateway: false
+      openai:
+        base_url: http://127.0.0.1:18081/v1
+        language: ""
+        api_key: ""
+        model: cohere-transcribe-2-nano
+        timeout: 300
+        max_retries: 0
     agent:
       reasoning_effort: medium
     terminal:
@@ -281,6 +326,11 @@ data:
       creation_nudge_interval: 15
     display:
       cleanup_progress: false
+    sessions:
+      auto_prune: true
+      retention_days: 90
+      min_interval_hours: 24
+      vacuum_after_prune: false
     group_sessions_per_user: true
     plugins:
       enabled: [hindsight]
@@ -340,8 +390,15 @@ data:
         "reranker": 0.05
       }
     }
+  inference-sds.yaml: |
+    resources:
+      - "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.Secret
+        name: inference
+        generic_secret:
+          secret: {filename: /var/run/secrets/inference/token}
   iron.yaml: |
     # Keep proxy settings and CA trust out of the gateway process.
+    node: {id: hermes-default, cluster: hermes-default}
     static_resources:
       listeners:
         - name: hermes-apis
@@ -376,7 +433,66 @@ data:
                       - name: envoy.filters.http.router
                         typed_config:
                           "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+        - name: inference
+          address:
+            socket_address: {address: 127.0.0.1, port_value: 18081}
+          filter_chains:
+            - filters:
+                - name: envoy.filters.network.http_connection_manager
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                    stat_prefix: inference
+                    route_config:
+                      name: inference
+                      virtual_hosts:
+                        - name: inference
+                          domains: ["127.0.0.1:18081"]
+                          routes:
+                            - match:
+                                path: /v1/audio/transcriptions
+                                headers:
+                                  - name: ":method"
+                                    string_match: {exact: POST}
+                              route: {cluster: inference, host_rewrite_literal: inference.apps.homeops.wahner.dev, timeout: 300s}
+                    http_filters:
+                      - name: envoy.filters.http.credential_injector
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.credential_injector.v3.CredentialInjector
+                          overwrite: true
+                          credential:
+                            name: envoy.http.injected_credentials.generic
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.http.injected_credentials.generic.v3.Generic
+                              header_value_prefix: "Bearer "
+                              credential:
+                                name: inference
+                                sds_config:
+                                  resource_api_version: V3
+                                  path_config_source: {path: /config/inference-sds.yaml, poll_interval: 5s}
+                      - name: envoy.filters.http.router
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
       clusters:
+        - name: inference
+          type: STRICT_DNS
+          dns_lookup_family: V4_ONLY
+          connect_timeout: 5s
+          load_assignment:
+            cluster_name: inference
+            endpoints:
+              - lb_endpoints:
+                  - endpoint:
+                      address:
+                        socket_address: {address: inference.envoy-gateway-system.svc.cluster.local, port_value: 443}
+          transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+              sni: inference.apps.homeops.wahner.dev
+              auto_sni_san_validation: true
+              common_tls_context:
+                validation_context:
+                  trusted_ca: {filename: /etc/ssl/certs/ca-certificates.crt}
         - name: iron
           type: STRICT_DNS
           dns_lookup_family: V4_ONLY
@@ -1090,6 +1206,9 @@ data:
                 - name: tools-config
                   mountPath: /config
                   readOnly: true
+                - name: inference-identity
+                  mountPath: /var/run/secrets/inference
+                  readOnly: true
                 - name: iron-trust
                   mountPath: /etc/iron
                   readOnly: true
@@ -1190,9 +1309,6 @@ data:
                 - name: tools
                   mountPath: /usr/local/bin/helm
                   subPath: mise/installs/helm/latest/linux-amd64/helm
-                  readOnly: true
-                - name: inference-identity
-                  mountPath: /var/run/secrets/inference
                   readOnly: true
                 - name: monitoring-identity
                   mountPath: /var/run/secrets/monitoring
@@ -1533,20 +1649,36 @@ data:
 
     from hermes_cli.env_loader import selected_config_backend_name
     from hermes_cli.managed_scope import load_managed_config
+    from tools.tool_backend_helpers import read_selection
 
     if selected_config_backend_name(Path.home()) != "file":
         raise SystemExit("Managed configuration requires the file backend")
 
-    executor = load_managed_config(strict=True)["mcp_servers"]["executor"]
+    managed = load_managed_config(strict=True)
+    sessions = managed["sessions"]
+    if (sessions["auto_prune"] is not True or sessions["retention_days"] != 90
+            or sessions["min_interval_hours"] != 24 or sessions["vacuum_after_prune"] is not False):
+        raise SystemExit("Invalid session retention policy")
+
+    executor = managed["mcp_servers"]["executor"]
     if executor["tools"]["include"] != ["search", "describe", "skills", "execute"]:
         raise SystemExit("Invalid Executor tool policy")
     if executor["elicitation"]["enabled"] is not True or executor["sampling"]["enabled"] is not False:
         raise SystemExit("Invalid Executor interaction policy")
+
+    # Hermes checks the raw profile selection before it resolves the managed endpoint.
+    if read_selection("stt") != "openai":
+        raise SystemExit("Invalid transcription selection")
+    stt = managed["stt"]
+    if stt["enabled"] is not True or stt["provider"] != "openai" or stt["use_gateway"] is not False:
+        raise SystemExit("Invalid transcription policy")
+    if stt["openai"]["base_url"] != "http://127.0.0.1:18081/v1" or stt["openai"]["api_key"] != "":
+        raise SystemExit("Transcription requires the local inference listener")
 kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-h44hcc82m7
+  name: hermes-revision-dfd9mcd2cg
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -1722,8 +1854,15 @@ data:
         sslCAInfo = /etc/iron/ca.crt
     [credential "https://github.com"]
         helper =
+  inference-sds.yaml: |
+    resources:
+      - "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.Secret
+        name: inference
+        generic_secret:
+          secret: {filename: /var/run/secrets/inference/token}
   iron.yaml: |
     # Keep proxy settings and CA trust out of the gateway process.
+    node: {id: hermes-default, cluster: hermes-default}
     static_resources:
       listeners:
         - name: hermes-apis
@@ -1758,7 +1897,66 @@ data:
                       - name: envoy.filters.http.router
                         typed_config:
                           "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+        - name: inference
+          address:
+            socket_address: {address: 127.0.0.1, port_value: 18081}
+          filter_chains:
+            - filters:
+                - name: envoy.filters.network.http_connection_manager
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                    stat_prefix: inference
+                    route_config:
+                      name: inference
+                      virtual_hosts:
+                        - name: inference
+                          domains: ["127.0.0.1:18081"]
+                          routes:
+                            - match:
+                                path: /v1/audio/transcriptions
+                                headers:
+                                  - name: ":method"
+                                    string_match: {exact: POST}
+                              route: {cluster: inference, host_rewrite_literal: inference.apps.homeops.wahner.dev, timeout: 300s}
+                    http_filters:
+                      - name: envoy.filters.http.credential_injector
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.credential_injector.v3.CredentialInjector
+                          overwrite: true
+                          credential:
+                            name: envoy.http.injected_credentials.generic
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.http.injected_credentials.generic.v3.Generic
+                              header_value_prefix: "Bearer "
+                              credential:
+                                name: inference
+                                sds_config:
+                                  resource_api_version: V3
+                                  path_config_source: {path: /config/inference-sds.yaml, poll_interval: 5s}
+                      - name: envoy.filters.http.router
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
       clusters:
+        - name: inference
+          type: STRICT_DNS
+          dns_lookup_family: V4_ONLY
+          connect_timeout: 5s
+          load_assignment:
+            cluster_name: inference
+            endpoints:
+              - lb_endpoints:
+                  - endpoint:
+                      address:
+                        socket_address: {address: inference.envoy-gateway-system.svc.cluster.local, port_value: 443}
+          transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+              sni: inference.apps.homeops.wahner.dev
+              auto_sni_san_validation: true
+              common_tls_context:
+                validation_context:
+                  trusted_ca: {filename: /etc/ssl/certs/ca-certificates.crt}
         - name: iron
           type: STRICT_DNS
           dns_lookup_family: V4_ONLY
@@ -2500,7 +2698,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-h44hcc82m7
+              value: hermes-revision-dfd9mcd2cg
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -2593,9 +2791,6 @@ spec:
               name: tools
               readOnly: true
               subPath: mise/installs/helm/latest/linux-amd64/helm
-            - mountPath: /var/run/secrets/inference
-              name: inference-identity
-              readOnly: true
             - mountPath: /var/run/secrets/monitoring
               name: monitoring-identity
               readOnly: true
@@ -2854,6 +3049,9 @@ spec:
             - mountPath: /config
               name: tools-config
               readOnly: true
+            - mountPath: /var/run/secrets/inference
+              name: inference-identity
+              readOnly: true
             - mountPath: /etc/iron
               name: iron-trust
               readOnly: true
@@ -2910,7 +3108,7 @@ spec:
                         fieldPath: metadata.namespace
                       path: namespace
         - configMap:
-            name: hermes-managed-c5cgk48k9f
+            name: hermes-managed-fk4bh8979c
           name: managed-config
         - configMap:
             name: hermes-hindsight
@@ -2973,6 +3171,90 @@ spec:
           name: tmp
   service: false
 ---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: hermes-image-cache
+  namespace: hermes-default
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hermes-image-cache
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hermes-image-cache
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - infinity
+          command:
+            - /bin/sleep
+          image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
+          imagePullPolicy: IfNotPresent
+          name: gateway
+          resources:
+            requests:
+              cpu: 5m
+              memory: 8Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+      enableServiceLinks: false
+      initContainers:
+        - args:
+            - exit 0
+          command:
+            - /bin/sh
+            - -c
+          image: ghcr.io/jdx/mise:2026.12.15-debian@sha256:e6f6997b8df5a28acc2038182023fe3c8e4f2662adca6364273dad9686f69690
+          imagePullPolicy: IfNotPresent
+          name: prepare-tools
+          resources:
+            requests:
+              cpu: 5m
+              memory: 8Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+        - args:
+            - --version
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:16e0d4dac937ffa34103aa6ba1013dc2030b9de2a249273c8d23c7c5c2989664
+          imagePullPolicy: IfNotPresent
+          name: iron-client
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+      nodeSelector:
+        homelab.wahner.dev/runtime: kata
+      runtimeClassName: kata
+      securityContext:
+        runAsGroup: 10000
+        runAsNonRoot: true
+        runAsUser: 10000
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 5
+      tolerations:
+        - effect: NoSchedule
+          key: homelab.wahner.dev/runtime
+          operator: Equal
+          value: kata
+---
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -2995,7 +3277,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-h44hcc82m7
+              value: hermes-revision-dfd9mcd2cg
           image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
           name: rollout
           resources:

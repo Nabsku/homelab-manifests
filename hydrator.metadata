@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "dcadd4b24e9f24a924ceeec85d4daca28d1ec2c3",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-23T18:49:58Z",
-  "subject": "feat(approver-policy-config): allow the Iron intermediate CA"
+  "drySha": "6e61b50e357c4fee5d50421458d6ccc15e701ffe",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-23T17:03:50Z",
+  "subject": "Merge pull request #1312 from Nabsku/feat/vmauth-central-ca"
 }
