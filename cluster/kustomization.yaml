@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - root-application.yaml
   - runtime-class-kata.yaml
+  - kubernetes-access.yaml
   - worker-role-labeler/service-account.yaml
   - worker-role-labeler/cluster-role.yaml
   - worker-role-labeler/cluster-role-binding.yaml
