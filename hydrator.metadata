@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "7cda1e5950ad642effbb48dab3ae2fa618ca61c6",
+  "drySha": "89ce8beab2001dbff7b734038d80c8acdbc6ee3e",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T08:24:24Z",
-  "subject": "Merge pull request #1255 from Nabsku/test/approval-canary"
+  "date": "2026-12-23T13:11:17Z",
+  "subject": "Merge pull request #1282 from Nabsku/feat/central-clusterissuers"
 }
