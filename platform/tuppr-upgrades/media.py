@@ -27,7 +27,7 @@ def request(path, body=None):
     )
     if body is not None:
         req.method = "PATCH"
-        req.add_header("Content-Type", "application/merge-patch+json")
+        req.add_header("Content-Type", "application/apply-patch+yaml")
         req.data = json.dumps(body).encode()
     context = ssl.create_default_context(cafile=str(SA / "ca.crt"))
     with urlopen(req, context=context, timeout=10) as response:
@@ -35,12 +35,19 @@ def request(path, body=None):
 
 
 def scale(name, deployment, replicas):
-    # Only the stop manager is ignored by Argo CD. Restore returns control to Git.
+    # A merge patch loses scale ownership at zero. Apply only replicas, guarded
+    # by the version we inspected. Argo CD ignores only the stop manager.
     manager = "tuppr-media-stop" if replicas == 0 else "tuppr-media-restore"
     request(
-        DEPLOYMENTS + name + "/scale?fieldManager=" + manager,
+        DEPLOYMENTS + name + "/scale?fieldManager=" + manager + "&force=true",
         {
-            "metadata": {"resourceVersion": deployment["metadata"]["resourceVersion"]},
+            "apiVersion": "autoscaling/v1",
+            "kind": "Scale",
+            "metadata": {
+                "name": name,
+                "namespace": "sabnzbd",
+                "resourceVersion": deployment["metadata"]["resourceVersion"],
+            },
             "spec": {"replicas": replicas},
         },
     )
