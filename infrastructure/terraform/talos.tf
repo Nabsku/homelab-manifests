@@ -202,7 +202,7 @@ data "talos_machine_configuration" "node" {
       kind              = "SecurityProfileConfig"
       workloadIsolation = true
     })
-    ], contains(local.soci_workers, each.key) ? [
+    ], each.value.role == "controlplane" ? local.mcp_authentication_patch : [], contains(local.soci_workers, each.key) ? [
     yamlencode({
       apiVersion = "v1alpha1"
       kind       = "CRICustomizationConfig"
