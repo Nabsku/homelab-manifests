@@ -292,6 +292,8 @@ spec:
 apiVersion: tuppr.home-operations.com/v1alpha1
 kind: KubernetesUpgrade
 metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
   name: kubernetes
 spec:
   kubernetes:

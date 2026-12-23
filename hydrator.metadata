@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "feeb72962ea1b1253b5a01b0a1fcc266a8f804cf",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T13:31:45Z",
-  "subject": "Merge pull request #1167 from Nabsku/renovate/kubernetes"
+  "drySha": "c376a4cee47a6d33632dd6611fe6c6ef279e10e0",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-23T15:31:00Z",
+  "subject": "fix(tuppr): sync Kubernetes upgrades after Talos"
 }
