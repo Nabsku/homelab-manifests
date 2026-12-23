@@ -12,6 +12,15 @@ spec:
         app.kubernetes.io/name: hermes-default
     spec:
       runtimeClassName: kata
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values: ["worker-kata-pve3"]
       dnsConfig:
         options:
           - name: ndots
