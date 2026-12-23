@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "fc59e7e5a128a68e0c84d379a80c52a9f8026727",
+  "drySha": "306e0c5800ebc2ced6f402b1133498b7ec3752ad",
   "commands": [
     "kustomize build ./platform/argo-rollouts --enable-helm"
   ]
