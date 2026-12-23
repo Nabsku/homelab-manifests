@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "207d5bb4a94d24eb841ed23e479798206ef3adf8",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T09:15:28Z",
-  "subject": "Merge pull request #1266 from Nabsku/chore/retire-canary-policy"
+  "drySha": "2e9dac3389a6c31ef01ac08b693dd9e232c9524c",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-23T13:37:08Z",
+  "subject": "feat(hermes-default): pre-pull sandbox images on Kata workers"
 }
