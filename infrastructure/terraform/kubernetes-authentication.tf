@@ -34,7 +34,7 @@ locals {
       claimMappings = {
         username = { expression = "(${local.direct_login} ? 'zitadel:' : 'zitadel-delegated:') + claims.sub" }
         groups = {
-          expression = "['kubernetes_viewer', 'kubernetes_operator', 'kubernetes_admin'].filter(r, (r != 'kubernetes_admin' || ${local.direct_login}) && r in ${local.oidc_roles} && '${var.kubernetes_identity.org_id}' in ${local.oidc_roles}[r]).map(r, 'zitadel:' + r)"
+          expression = "dyn(${local.oidc_roles}).filter(r, r.startsWith('homelab-') && '${var.kubernetes_identity.org_id}' in ${local.oidc_roles}[r]).map(r, (${local.direct_login} ? 'zitadel:' : 'zitadel-delegated:') + r)"
         }
       }
       userValidationRules = [{ expression = "size(user.groups) > 0" }]
