@@ -76,6 +76,11 @@ before Argo CD syncs the application. Fresh installs use the trusted checkout;
 rendered upgrades use the production baseline and check that the CRD did not
 change during replay. This checks resource admission, not Prometheus scraping.
 
+The cert-manager check installs approver-policy from the same trusted source as
+its other dependencies. Only the `default/replay` issuer and `replay.invalid`
+DNS name are in scope. With automatic approval disabled, the check also verifies
+that approver-policy approved the new request.
+
 ## Rendered promotions
 
 For changes to `<path>/manifest.yaml`, the runner installs and seeds the

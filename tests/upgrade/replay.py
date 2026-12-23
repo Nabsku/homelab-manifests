@@ -220,6 +220,14 @@ def prepare_app(
         # Rendered upgrades use the operator deployed at the production baseline.
         cnpg = git("show", f"{base}:{CNPG}/manifest.yaml") if rendered else build_source(bootstrap, CNPG)
         (work / "cnpg.yaml").write_bytes(cnpg)
+    if path == "platform/cert-manager":
+        policy = "platform/approver-policy"
+        approver = git("show", f"{base}:{policy}/manifest.yaml") if rendered else build_source(bootstrap, policy)
+        signer = (
+            'with(select(.kind == "ClusterRole") | .rules[] | select(.resources[0] == "signers"); '
+            '.resourceNames = ["issuers.cert-manager.io/default.replay"])'
+        )
+        (work / "approver.yaml").write_bytes(output("yq", signer, "-", data=approver))
     checks = [(HERE / "checks" / component, "check")]
     if offsite:
         checks.append((HERE / "offsite" / component / "check", "check-offsite"))
