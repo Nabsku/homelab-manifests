@@ -356,6 +356,15 @@ spec:
     - Deny
   validations:
     - expression: |-
+        'inference' in variables.parents ? variables.parents.all(parent, parent == 'inference') && object.metadata.namespace == 'envoy-gateway-system' && object.spec.?hostnames.orValue([]) == ['inference.apps.homeops.wahner.dev'] && object.spec.parentRefs.all(p,
+
+          p.?group.orValue('gateway.networking.k8s.io') == 'gateway.networking.k8s.io' &&
+          p.?kind.orValue('Gateway') == 'Gateway' &&
+          p.?namespace.orValue(object.metadata.namespace) == object.metadata.namespace) &&
+        object.metadata.?ownerReferences.orValue([]).exists(o,
+
+          o.?controller.orValue(false) && o.apiVersion.startsWith('aigateway.envoyproxy.io/') &&
+          o.kind == 'AIGatewayRoute' && o.name == object.metadata.name) :
         'homelab-public' in variables.parents ? variables.parents == ['homelab-public'] && object.metadata.namespace == 'chaski' && object.metadata.name == 'github' && object.spec.parentRefs[0].?namespace.orValue('') == 'cloudflared' && object.spec.parentRefs[0].?sectionName.orValue('') == 'http' && object.spec.?hostnames.orValue([]) == ['hooks.wahner.dev'] && size(object.spec.?rules.orValue([])) == 1 && object.spec.rules.all(r,
 
           !has(r.filters) && size(r.?matches.orValue([])) == 1 && r.matches.all(m,
@@ -368,7 +377,7 @@ spec:
             !has(b.filters) && b.?group.orValue('') == '' && b.?kind.orValue('Service') == 'Service' &&
             b.?namespace.orValue(object.metadata.namespace) == object.metadata.namespace && b.?port.orValue(0) == 8080)) :
         variables.scope == '' ? ('homelab' in variables.parents && 'homelab-tailscale' in variables.parents) : variables.scope == 'lan-only' ? 'homelab' in variables.parents : variables.scope == 'tailnet-only' ? 'homelab-tailscale' in variables.parents : false
-      messageExpression: '''homelab-public'' in variables.parents ? ''Only chaski/github may route POST /hooks/github on hooks.wahner.dev to the Chaski Services.'' : ''An HTTPRoute attaches to homelab and homelab-tailscale, or sets homelab.wahner.dev/route-scope to lan-only or tailnet-only. Scope: "'' + variables.scope + ''", parents: '' + variables.parents.join('', '')'
+      messageExpression: '''inference'' in variables.parents ? ''The HTTPRoute must be controlled by a same-name AIGatewayRoute and target only the inference Gateway and hostname.'' : ''homelab-public'' in variables.parents ? ''Only chaski/github may route POST /hooks/github on hooks.wahner.dev to the Chaski Services.'' : ''An HTTPRoute attaches to homelab and homelab-tailscale, or sets homelab.wahner.dev/route-scope to lan-only or tailnet-only. Scope: "'' + variables.scope + ''", parents: '' + variables.parents.join('', '')'
   variables:
     - expression: 'has(object.metadata.annotations) ? object.metadata.annotations[?''homelab.wahner.dev/route-scope''].orValue('''') : '''''
       name: scope
@@ -448,6 +457,38 @@ spec:
       name: podSpec
     - expression: 'object.kind == ''Cluster'' ? (has(object.spec.imageName) ? [object.spec.imageName] : []) : (has(variables.podSpec.containers) ? variables.podSpec.containers.map(c, c.image) : []) + (has(variables.podSpec.initContainers) ? variables.podSpec.initContainers.map(c, c.image) : []) + (has(variables.podSpec.ephemeralContainers) ? variables.podSpec.ephemeralContainers.map(c, c.image) : [])'
       name: images
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: inference-route-writer
+spec:
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  evaluation:
+    background:
+      enabled: false
+  failurePolicy: Fail
+  matchConditions:
+    - expression: has(object.spec.parentRefs) && object.spec.parentRefs.exists(p, p.name == 'inference')
+      name: inference-parent
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - gateway.networking.k8s.io
+        apiVersions:
+          - '*'
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - httproutes
+  validationActions:
+    - Deny
+  validations:
+    - expression: request.userInfo.username == 'system:serviceaccount:envoy-gateway-system:ai-gateway-controller'
+      message: Only the AI Gateway controller may attach HTTPRoutes to inference.
 ---
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
@@ -585,7 +626,22 @@ spec:
             !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hermes/') &&
             !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?inference/') &&
             (request.namespace == 'executor' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?executor/')) &&
+            (request.namespace == 'argocd-mcp' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?argocdmcp/')) &&
             (request.namespace == 'hindsight' ||
               !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hindsight/hindsight_api_key$')))
         )
       message: Only the gateway may discover inference clients. Other shared imports require explicit canonical keys outside reserved paths.
+    - expression: |-
+        request.namespace != 'argocd-mcp' || (
+
+          object.metadata.name == 'argocd-mcp' &&
+          has(object.spec.secretStoreRef) && object.spec.secretStoreRef.kind == 'ClusterSecretStore' &&
+          object.spec.secretStoreRef.name == 'homelab-infisical' &&
+          has(object.spec.target) && object.spec.target.name == 'argocd-mcp' &&
+          object.spec.target.creationPolicy == 'Owner' && !has(object.spec.target.manifest) &&
+          !has(object.spec.dataFrom) && has(object.spec.data) && size(object.spec.data) == 1 &&
+          object.spec.data.all(d, d.secretKey == 'token' && !has(d.sourceRef) &&
+            !has(d.remoteRef.property) && !has(d.remoteRef.version) &&
+            d.remoteRef.key == 'ArgoCDMCP/ARGOCD_API_TOKEN')
+        )
+      message: Argo CD MCP can import only its own API token.
