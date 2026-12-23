@@ -18508,7 +18508,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
   name: argo-rollouts
   namespace: argo-rollouts
 ---
@@ -18522,7 +18522,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
   name: argo-rollouts
 rules:
   - apiGroups:
@@ -18691,7 +18691,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
     rbac.authorization.k8s.io/aggregate-to-admin: "true"
   name: argo-rollouts-aggregate-to-admin
 rules:
@@ -18725,7 +18725,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
     rbac.authorization.k8s.io/aggregate-to-edit: "true"
   name: argo-rollouts-aggregate-to-edit
 rules:
@@ -18759,7 +18759,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
     rbac.authorization.k8s.io/aggregate-to-view: "true"
   name: argo-rollouts-aggregate-to-view
 rules:
@@ -18787,7 +18787,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
   name: argo-rollouts
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -18813,7 +18813,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
   name: argo-rollouts-config
   namespace: argo-rollouts
 ---
@@ -18828,8 +18828,93 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
   name: argo-rollouts-notification-configmap
+  namespace: argo-rollouts
+---
+apiVersion: v1
+data:
+  envoy.yaml: |
+    node: {id: prometheus-query, cluster: prometheus-query}
+    static_resources:
+      listeners:
+        - name: prometheus
+          address:
+            socket_address: {address: 127.0.0.1, port_value: 18090}
+          filter_chains:
+            - filters:
+                - name: envoy.filters.network.http_connection_manager
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                    stat_prefix: prometheus
+                    route_config:
+                      name: prometheus
+                      virtual_hosts:
+                        - name: prometheus
+                          domains: ["127.0.0.1:18090"]
+                          routes:
+                            - match:
+                                path: /api/v1/query
+                                headers:
+                                  - name: ":method"
+                                    string_match: {safe_regex: {regex: "GET|POST"}}
+                              route:
+                                cluster: vmauth
+                                host_rewrite_literal: vmauth.monitoring.svc
+                                prefix_rewrite: /prometheus/api/v1/query
+                                timeout: 60s
+                    http_filters:
+                      - name: envoy.filters.http.credential_injector
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.credential_injector.v3.CredentialInjector
+                          overwrite: true
+                          credential:
+                            name: envoy.http.injected_credentials.generic
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.http.injected_credentials.generic.v3.Generic
+                              header_value_prefix: "Bearer "
+                              credential:
+                                name: monitoring
+                                sds_config:
+                                  resource_api_version: V3
+                                  path_config_source: {path: /config/token.yaml, poll_interval: 5s}
+                      - name: envoy.filters.http.router
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+      clusters:
+        - name: vmauth
+          type: STRICT_DNS
+          dns_lookup_family: V4_ONLY
+          connect_timeout: 5s
+          load_assignment:
+            cluster_name: vmauth
+            endpoints:
+              - lb_endpoints:
+                  - endpoint:
+                      address:
+                        socket_address: {address: vmauth.monitoring.svc.cluster.local, port_value: 8427}
+          transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+              sni: vmauth.monitoring.svc
+              auto_sni_san_validation: true
+              common_tls_context:
+                tls_params:
+                  tls_minimum_protocol_version: TLSv1_3
+                  tls_maximum_protocol_version: TLSv1_3
+                  signature_algorithms: [mldsa65]
+                validation_context:
+                  trusted_ca: {filename: /etc/monitoring/ca.crt}
+  token.yaml: |
+    resources:
+      - "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.Secret
+        name: monitoring
+        generic_secret:
+          secret: {filename: /var/run/secrets/monitoring/token}
+kind: ConfigMap
+metadata:
+  name: prometheus-query-b9fk6hh9m4
   namespace: argo-rollouts
 ---
 apiVersion: v1
@@ -20353,7 +20438,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
   name: argo-rollouts-metrics
   namespace: argo-rollouts
 spec:
@@ -20370,6 +20455,8 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  annotations:
+    monitoring.homeops.wahner.dev/prometheus-query: "true"
   labels:
     app.kubernetes.io/component: rollouts-controller
     app.kubernetes.io/instance: argo-rollouts
@@ -20377,7 +20464,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
   name: argo-rollouts
   namespace: argo-rollouts
 spec:
@@ -20440,11 +20527,58 @@ spec:
               name: plugin-bin
             - mountPath: /tmp
               name: tmp
+      initContainers:
+        - args:
+            - -c
+            - /config/envoy.yaml
+            - --concurrency
+            - "1"
+            - --disable-hot-restart
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:16e0d4dac937ffa34103aa6ba1013dc2030b9de2a249273c8d23c7c5c2989664
+          name: prometheus-query
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+          restartPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - mountPath: /config
+              name: prometheus-query
+              readOnly: true
+            - mountPath: /var/run/secrets/monitoring
+              name: monitoring-identity
+              readOnly: true
+            - mountPath: /etc/monitoring
+              name: monitoring-trust
+              readOnly: true
       securityContext:
         runAsNonRoot: true
       serviceAccountName: argo-rollouts
       terminationGracePeriodSeconds: 30
       volumes:
+        - configMap:
+            name: prometheus-query-b9fk6hh9m4
+          name: prometheus-query
+        - configMap:
+            name: monitoring-trust
+          name: monitoring-trust
+        - name: monitoring-identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: vmauth.monitoring.svc
+                  expirationSeconds: 600
+                  path: token
         - emptyDir: {}
           name: plugin-bin
         - emptyDir: {}
@@ -20461,38 +20595,41 @@ spec:
     - name: hash
     - name: envoy-cluster
   metrics:
-    - count: 3
+    - consecutiveErrorLimit: 18
+      count: 3
       initialDelay: 1m
       interval: 30s
       name: canary-restarts
       provider:
         prometheus:
-          address: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+          address: http://127.0.0.1:18090
           query: |
             sum(kube_pod_container_status_restarts_total{
               namespace="{{args.namespace}}",
               pod=~"{{args.rollout}}-{{args.hash}}-.+"
             })
       successCondition: len(result) == 1 && result[0] == 0
-    - count: 3
+    - consecutiveErrorLimit: 18
+      count: 3
       initialDelay: 1m
       interval: 30s
       name: route-telemetry
       provider:
         prometheus:
-          address: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+          address: http://127.0.0.1:18090
           query: |
             envoy_cluster_upstream_rq_total{
               envoy_cluster_name="{{args.envoy-cluster}}"
             }
       successCondition: len(result) > 0
-    - count: 3
+    - consecutiveErrorLimit: 18
+      count: 3
       initialDelay: 1m
       interval: 30s
       name: route-errors
       provider:
         prometheus:
-          address: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+          address: http://127.0.0.1:18090
           query: |
             (sum(envoy_cluster_upstream_rq{
               envoy_cluster_name="{{args.envoy-cluster}}",
@@ -20524,13 +20661,14 @@ spec:
         web:
           url: http://{{args.rollout}}-preview.{{args.namespace}}.svc.cluster.local:{{args.port}}{{args.path}}
       successCondition: result == "OK"
-    - count: 3
+    - consecutiveErrorLimit: 18
+      count: 3
       initialDelay: 1m
       interval: 30s
       name: preview-restarts
       provider:
         prometheus:
-          address: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+          address: http://127.0.0.1:18090
           query: |
             sum(kube_pod_container_status_restarts_total{
               namespace="{{args.namespace}}",
@@ -20562,7 +20700,7 @@ metadata:
     app.kubernetes.io/name: argo-rollouts
     app.kubernetes.io/part-of: argo-rollouts
     app.kubernetes.io/version: v1.11.0
-    helm.sh/chart: argo-rollouts-2.44.1
+    helm.sh/chart: argo-rollouts-2.44.2
     release: kube-prometheus-stack
   name: argo-rollouts
   namespace: argo-rollouts
