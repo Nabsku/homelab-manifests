@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "97724520dae4c9eea5b225bb73e70a47b480d27e",
+  "drySha": "feeb72962ea1b1253b5a01b0a1fcc266a8f804cf",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T16:12:27Z",
-  "subject": "Merge pull request #1299 from Nabsku/renovate/intel-gpu-resource-driver-chart-0.x"
+  "date": "2026-12-23T13:31:45Z",
+  "subject": "Merge pull request #1167 from Nabsku/renovate/kubernetes"
 }

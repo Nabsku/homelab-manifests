@@ -22,6 +22,8 @@ rules:
       - approve-self-signed-cert-for-mutating-webhook
       - approve-trust-manager
       - approve-vmauth-tls
+      - internal-iron-server
+      - internal-vmauth-server
     resources:
       - certificaterequestpolicies
     verbs:
@@ -428,6 +430,61 @@ spec:
       group: cert-manager.io
       kind: Issuer
       name: monitoring-ca
+    namespace:
+      matchNames:
+        - monitoring
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: internal-iron-server
+spec:
+  allowed:
+    dnsNames:
+      required: true
+      values:
+        - iron-proxy.iron-proxy.svc.cluster.local
+    isCA: false
+    usages:
+      - digital signature
+      - server auth
+  constraints:
+    maxDuration: 2160h
+    privateKey:
+      algorithm: ECDSA
+      maxSize: 384
+      minSize: 384
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: ClusterIssuer
+      name: iron-root-ca
+    namespace:
+      matchNames:
+        - iron-proxy
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: internal-vmauth-server
+spec:
+  allowed:
+    dnsNames:
+      required: true
+      values:
+        - vmauth.monitoring.svc.cluster.local
+        - vmauth.monitoring.svc
+    isCA: false
+    usages:
+      - digital signature
+      - server auth
+  constraints:
+    maxDuration: 2160h
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: ClusterIssuer
+      name: monitoring-root-ca
     namespace:
       matchNames:
         - monitoring

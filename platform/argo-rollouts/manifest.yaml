@@ -20595,7 +20595,8 @@ spec:
     - name: hash
     - name: envoy-cluster
   metrics:
-    - count: 3
+    - consecutiveErrorLimit: 18
+      count: 3
       initialDelay: 1m
       interval: 30s
       name: canary-restarts
@@ -20608,7 +20609,8 @@ spec:
               pod=~"{{args.rollout}}-{{args.hash}}-.+"
             })
       successCondition: len(result) == 1 && result[0] == 0
-    - count: 3
+    - consecutiveErrorLimit: 18
+      count: 3
       initialDelay: 1m
       interval: 30s
       name: route-telemetry
@@ -20620,7 +20622,8 @@ spec:
               envoy_cluster_name="{{args.envoy-cluster}}"
             }
       successCondition: len(result) > 0
-    - count: 3
+    - consecutiveErrorLimit: 18
+      count: 3
       initialDelay: 1m
       interval: 30s
       name: route-errors
@@ -20658,7 +20661,8 @@ spec:
         web:
           url: http://{{args.rollout}}-preview.{{args.namespace}}.svc.cluster.local:{{args.port}}{{args.path}}
       successCondition: result == "OK"
-    - count: 3
+    - consecutiveErrorLimit: 18
+      count: 3
       initialDelay: 1m
       interval: 30s
       name: preview-restarts
