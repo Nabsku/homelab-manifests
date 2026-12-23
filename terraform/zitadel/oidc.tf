@@ -9,6 +9,7 @@ locals {
     jellystat  = "Jellystat"
     digarr     = "Digarr"
     executor   = "Executor"
+    kubernetes = "Kubernetes MCP"
     paperless  = "Paperless-ngx"
   }
 
@@ -24,18 +25,21 @@ locals {
     jellystat_owner     = { project = "jellystat", key = "jellystat_owner", name = "Jellystat owner" }
     digarr_owner        = { project = "digarr", key = "digarr_owner", name = "Digarr owner" }
     executor_owner      = { project = "executor", key = "executor_owner", name = "Executor owner" }
+    kubernetes_viewer   = { project = "kubernetes", key = "kubernetes_viewer", name = "Kubernetes viewer" }
+    kubernetes_operator = { project = "kubernetes", key = "kubernetes_operator", name = "Kubernetes operator" }
     paperless_user      = { project = "paperless", key = "paperless_user", name = "Paperless user" }
   }
 
   # The owner holds one grant per project. ZITADEL replaces a grant's complete
   # role set when it changes. Other household members are granted in ZITADEL.
   owner_grants = {
-    platform  = ["argocd_admin", "grafana_admin", "vaultsmith_operator", "wanderer_user", "burrito_operator", "prometheus_operator"]
-    jellyfin  = ["jellyfin_user"]
-    jellystat = ["jellystat_owner"]
-    digarr    = ["digarr_owner"]
-    executor  = ["executor_owner"]
-    paperless = ["paperless_user"]
+    platform   = ["argocd_admin", "grafana_admin", "vaultsmith_operator", "wanderer_user", "burrito_operator", "prometheus_operator"]
+    jellyfin   = ["jellyfin_user"]
+    jellystat  = ["jellystat_owner"]
+    digarr     = ["digarr_owner"]
+    executor   = ["executor_owner"]
+    kubernetes = ["kubernetes_operator"]
+    paperless  = ["paperless_user"]
   }
 
   # Attributes left null keep the provider default.
@@ -51,6 +55,8 @@ locals {
   }
 
   oidc_apps = { for key, app in {
+    kube_link      = { name = "Executor Kubernetes", project = "kubernetes", host = "executor", redirect_paths = ["/api/oauth/callback"], post_logout_redirect_uris = [], refresh_tokens = true, role_assertion = true, access_token_type = "OIDC_TOKEN_TYPE_JWT" }
+    kube_exchange  = { name = "Kubernetes MCP exchange", project = "kubernetes", host = "unused", redirect_paths = [], post_logout_redirect_uris = [], role_assertion = true, access_token_type = "OIDC_TOKEN_TYPE_JWT" }
     argocd         = { name = "Argo CD", host = "argocd", redirect_paths = ["/auth/callback"], role_assertion = true }
     grafana        = { name = "Grafana", host = "grafana", redirect_paths = ["/login/generic_oauth"], role_assertion = true, refresh_tokens = true, access_token_type = "OIDC_TOKEN_TYPE_JWT" }
     vaultsmith     = { name = "Vaultsmith", host = "vaultsmith", redirect_paths = ["/auth/callback"], role_assertion = true, refresh_tokens = true }
@@ -109,10 +115,10 @@ resource "zitadel_application_oidc" "this" {
   name                        = each.value.name
   org_id                      = zitadel_organization.homelab.id
   project_id                  = zitadel_project.this[each.value.project].id
-  redirect_uris               = [for path in each.value.redirect_paths : "${each.value.url}${path}"]
+  redirect_uris               = each.key == "kube_exchange" ? ["https://unused.invalid/callback"] : [for path in each.value.redirect_paths : "${each.value.url}${path}"]
   post_logout_redirect_uris   = each.value.post_logout_redirect_uris == null ? [each.value.url] : length(each.value.post_logout_redirect_uris) == 0 ? null : [for path in each.value.post_logout_redirect_uris : "${each.value.url}${path}"]
   response_types              = ["OIDC_RESPONSE_TYPE_CODE"]
-  grant_types                 = concat(["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"], each.value.refresh_tokens ? ["OIDC_GRANT_TYPE_REFRESH_TOKEN"] : [])
+  grant_types                 = concat(["OIDC_GRANT_TYPE_AUTHORIZATION_CODE"], each.value.refresh_tokens ? ["OIDC_GRANT_TYPE_REFRESH_TOKEN"] : [], each.key == "kube_exchange" ? ["OIDC_GRANT_TYPE_TOKEN_EXCHANGE"] : [])
   app_type                    = "OIDC_APP_TYPE_WEB"
   auth_method_type            = each.value.auth_method_type
   version                     = "OIDC_VERSION_1_0"

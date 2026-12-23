@@ -24,7 +24,8 @@ module "organization" {
   }
 
   folders = {
-    executor = { project = "homelab", environment = "prod", name = "Executor", path = "/kubernetes" }
+    kubernetes_mcp = { project = "homelab", environment = "prod", name = "KubernetesMCP", path = "/kubernetes" }
+    executor       = { project = "homelab", environment = "prod", name = "Executor", path = "/kubernetes" }
   }
 
   identities = {
