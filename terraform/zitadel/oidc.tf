@@ -9,7 +9,7 @@ locals {
     jellystat  = "Jellystat"
     digarr     = "Digarr"
     executor   = "Executor"
-    kubernetes = "Kubernetes MCP"
+    kubernetes = "Kubernetes"
     paperless  = "Paperless-ngx"
   }
 
@@ -25,6 +25,7 @@ locals {
     jellystat_owner     = { project = "jellystat", key = "jellystat_owner", name = "Jellystat owner" }
     digarr_owner        = { project = "digarr", key = "digarr_owner", name = "Digarr owner" }
     executor_owner      = { project = "executor", key = "executor_owner", name = "Executor owner" }
+    kubernetes_admin    = { project = "kubernetes", key = "kubernetes_admin", name = "Kubernetes administrator" }
     kubernetes_viewer   = { project = "kubernetes", key = "kubernetes_viewer", name = "Kubernetes viewer" }
     kubernetes_operator = { project = "kubernetes", key = "kubernetes_operator", name = "Kubernetes operator" }
     paperless_user      = { project = "paperless", key = "paperless_user", name = "Paperless user" }
@@ -38,7 +39,7 @@ locals {
     jellystat  = ["jellystat_owner"]
     digarr     = ["digarr_owner"]
     executor   = ["executor_owner"]
-    kubernetes = ["kubernetes_operator"]
+    kubernetes = ["kubernetes_admin", "kubernetes_operator"]
     paperless  = ["paperless_user"]
   }
 

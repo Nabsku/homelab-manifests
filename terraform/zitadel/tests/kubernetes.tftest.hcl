@@ -18,7 +18,10 @@ run "kubernetes_clients" {
   assert {
     condition = (
       zitadel_project.this["kubernetes"].project_role_check &&
-      local.owner_grants.kubernetes == ["kubernetes_operator"] &&
+      local.owner_grants.kubernetes == ["kubernetes_admin", "kubernetes_operator"] &&
+      zitadel_application_oidc.kubectl.auth_method_type == "OIDC_AUTH_METHOD_TYPE_NONE" &&
+      zitadel_application_oidc.kubectl.id_token_role_assertion &&
+      !contains(zitadel_application_oidc.kubectl.grant_types, "OIDC_GRANT_TYPE_TOKEN_EXCHANGE") &&
       local.oidc_apps.kube_link.project == "kubernetes" &&
       local.oidc_apps.kube_exchange.project == "kubernetes" &&
       local.oidc_apps.executor.project == "executor"
@@ -34,6 +37,6 @@ run "kubernetes_clients" {
       one([for key, app in zitadel_application_oidc.this : key if contains(app.grant_types, "OIDC_GRANT_TYPE_TOKEN_EXCHANGE")]) == "kube_exchange" &&
       local.oidc_keys.KUBE_EXCHANGE_OIDC_CLIENT_SECRET.folder != local.oidc_keys.KUBE_LINK_OIDC_CLIENT_SECRET.folder
     )
-    error_message = "Only the broker can exchange tokens; only the linked account can refresh them."
+    error_message = "Only the broker can exchange tokens; the broker cannot refresh them."
   }
 }
