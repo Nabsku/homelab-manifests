@@ -530,6 +530,60 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: trust-manager-role
+  namespace: argo-rollouts
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - configmaps
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+  - apiGroups:
+      - ""
+      - events.k8s.io
+    resources:
+      - events
+    verbs:
+      - create
+      - patch
+  - apiGroups:
+      - ""
+    resourceNames:
+      - monitoring-trust
+    resources:
+      - configmaps
+    verbs:
+      - patch
+      - delete
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  labels:
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+  name: trust-manager
+  namespace: cert-manager
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - secrets
+    verbs:
+      - get
+      - list
+      - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: trust-manager-role
   namespace: cert-manager
 rules:
   - apiGroups:
@@ -598,6 +652,15 @@ rules:
   - apiGroups:
       - ""
     resourceNames:
+      - monitoring-trust
+    resources:
+      - configmaps
+    verbs:
+      - patch
+      - delete
+  - apiGroups:
+      - ""
+    resourceNames:
       - iron-trust
     resources:
       - configmaps
@@ -608,29 +671,22 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
-  labels:
-    app.kubernetes.io/instance: trust-manager
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: trust-manager
-    app.kubernetes.io/version: v0.26.0
-    helm.sh/chart: trust-manager-v0.26.0
   name: trust-manager
   namespace: iron-proxy
-rules:
-  - apiGroups:
-      - ""
-    resources:
-      - secrets
-    verbs:
-      - get
-      - list
-      - watch
+rules: []
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
   name: trust-manager-role
   namespace: iron-proxy
+rules: []
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: trust-manager-role
+  namespace: monitoring
 rules:
   - apiGroups:
       - ""
@@ -640,6 +696,7 @@ rules:
       - get
       - list
       - watch
+      - create
   - apiGroups:
       - ""
       - events.k8s.io
@@ -648,6 +705,15 @@ rules:
     verbs:
       - create
       - patch
+  - apiGroups:
+      - ""
+    resourceNames:
+      - monitoring-trust
+    resources:
+      - configmaps
+    verbs:
+      - patch
+      - delete
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
@@ -688,6 +754,40 @@ rules:
       - get
       - list
       - watch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: trust-manager-role-binding
+  namespace: argo-rollouts
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: trust-manager-role
+subjects:
+  - kind: ServiceAccount
+    name: trust-manager
+    namespace: cert-manager
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  labels:
+    app.kubernetes.io/instance: trust-manager
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: trust-manager
+    app.kubernetes.io/version: v0.26.0
+    helm.sh/chart: trust-manager-v0.26.0
+  name: trust-manager
+  namespace: cert-manager
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: trust-manager
+subjects:
+  - kind: ServiceAccount
+    name: trust-manager
+    namespace: cert-manager
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -740,28 +840,30 @@ subjects:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
-  labels:
-    app.kubernetes.io/instance: trust-manager
-    app.kubernetes.io/managed-by: Helm
-    app.kubernetes.io/name: trust-manager
-    app.kubernetes.io/version: v0.26.0
-    helm.sh/chart: trust-manager-v0.26.0
   name: trust-manager
   namespace: iron-proxy
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: trust-manager
-subjects:
-  - kind: ServiceAccount
-    name: trust-manager
-    namespace: cert-manager
+subjects: []
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
 metadata:
   name: trust-manager-role-binding
   namespace: iron-proxy
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: trust-manager-role
+subjects: []
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: trust-manager-role-binding
+  namespace: monitoring
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
@@ -873,12 +975,12 @@ spec:
             - --leader-elect=true
             - --leader-election-lease-duration=15s
             - --leader-election-renew-deadline=10s
-            - --trust-namespace=iron-proxy
+            - --trust-namespace=cert-manager
             - --webhook-host=0.0.0.0
             - --webhook-port=6443
             - --webhook-certificate-dir=/tls
             - --filter-non-ca-certs=true
-            - --target-namespaces=hermes-default
+            - --target-namespaces=argo-rollouts,hermes-default,monitoring
           image: quay.io/jetstack/trust-manager:v0.26.0@sha256:783afe31d39f122a811b96ac3aedab9f358488088df21622ae5b057b4a38b5c2
           imagePullPolicy: IfNotPresent
           name: trust-manager

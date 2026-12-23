@@ -286,7 +286,7 @@ spec:
             - -I
             - -B
             - /check/verify.py
-          image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
+          image: docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
           name: verify
           resources:
             limits:
@@ -323,11 +323,11 @@ spec:
         - name: identity
           projected:
             sources:
-              - secret:
+              - configMap:
                   items:
                     - key: ca.crt
                       path: ca.crt
-                  name: vmauth-tls
+                  name: monitoring-trust
               - serviceAccountToken:
                   audience: vmauth.monitoring.svc
                   expirationSeconds: 600
@@ -378,8 +378,8 @@ spec:
   duration: 2160h
   issuerRef:
     group: cert-manager.io
-    kind: Issuer
-    name: monitoring-ca
+    kind: ClusterIssuer
+    name: monitoring-root-ca
   privateKey:
     algorithm: MLDSA
     encoding: PKCS8
@@ -536,6 +536,14 @@ spec:
     matchLabels:
       app.kubernetes.io/instance: vmauth
   ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: argo-rollouts
+            k8s:io.kubernetes.pod.namespace: argo-rollouts
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
     - fromEndpoints:
         - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: hermes-default-observer
@@ -717,7 +725,23 @@ spec:
                   headers: *strip_credentials
                   drop_src_path_prefix_parts: 1
                   url_prefix: http://kube-prometheus-stack-alertmanager.monitoring.svc.cluster.local:9093
+            - name: argo-rollouts
+              jwt:
+                default_vm_access_claim: {}
+                match_claims:
+                  iss: '^https://10\.10\.10\.10:6443$'
+                  aud: '^vmauth\.monitoring\.svc$'
+                  sub: '^system:serviceaccount:argo-rollouts:argo-rollouts$'
+                public_keys:
+                  - {{ .issuerPublicKey | toJson }}
+              url_map:
+                - src_paths: [/prometheus/api/v1/query]
+                  headers: *strip_credentials
+                  drop_src_path_prefix_parts: 1
+                  url_prefix: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
             - name: hermes-default-observer
+              # Per replica, across all observer routes. Leave capacity for Grafana.
+              max_concurrent_requests: 1
               jwt:
                 default_vm_access_claim: {}
                 match_claims:
@@ -776,7 +800,11 @@ spec:
         - alert: VMAuthCertificateExpiring
           annotations:
             summary: Monitoring certificate {{ $labels.name }} expires in less than 14 days
-          expr: min by (name) (certmanager_certificate_expiration_timestamp_seconds{exported_namespace="monitoring",name=~"vmauth-tls|monitoring-ca"}) - time() < 14 * 86400
+          expr: |-
+            min by (name) (
+              certmanager_certificate_expiration_timestamp_seconds{exported_namespace="monitoring",name=~"vmauth-tls|monitoring-ca"}
+              or certmanager_certificate_expiration_timestamp_seconds{exported_namespace="cert-manager",name="monitoring-root-ca"}
+            ) - time() < 14 * 86400
           for: 15m
           labels:
             severity: warning
@@ -800,9 +828,9 @@ spec:
       scheme: https
       tlsConfig:
         ca:
-          secret:
+          configMap:
             key: ca.crt
-            name: vmauth-tls
+            name: monitoring-trust
         minVersion: TLS13
         serverName: vmauth.monitoring.svc
   namespaceSelector:

@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5319a3cb3e370c896daf33543cbebe6360d708cc",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-23T15:30:25Z",
-  "subject": "chore(deps): Update docker.io/library/python Docker tag to v3.13"
+  "drySha": "6e61b50e357c4fee5d50421458d6ccc15e701ffe",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-23T17:03:50Z",
+  "subject": "Merge pull request #1312 from Nabsku/feat/vmauth-central-ca"
 }
