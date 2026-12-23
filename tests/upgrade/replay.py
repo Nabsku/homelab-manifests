@@ -122,8 +122,18 @@ def overrides(work: Path, report: Path, selected: Selection, head: str, bootstra
         with tempfile.TemporaryDirectory() as source:
             archive(Path(source), bootstrap, "platform/argo-rollouts")
             chart = Path(source) / "platform/argo-rollouts"
-            run("yq", "-i", "del(.controller.trafficRouterPlugins, .controller.metrics)", chart / "values.yaml")
-            run("yq", "-i", "del(.resources, .configurations, .configMapGenerator)", chart / "kustomization.yaml")
+            run(
+                "yq",
+                "-i",
+                'del(.controller.trafficRouterPlugins, .controller.metrics, .controller.deploymentAnnotations."monitoring.homeops.wahner.dev/prometheus-query")',
+                chart / "values.yaml",
+            )
+            run(
+                "yq",
+                "-i",
+                "del(.resources, .configurations, .configMapGenerator, .components, .patches)",
+                chart / "kustomization.yaml",
+            )
             (work / "rollouts.yaml").write_bytes(build(chart))
 
 

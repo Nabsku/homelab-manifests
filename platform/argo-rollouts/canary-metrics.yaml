@@ -16,7 +16,7 @@ spec:
       successCondition: len(result) == 1 && result[0] == 0
       provider:
         prometheus:
-          address: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+          address: http://127.0.0.1:18090
           query: |
             sum(kube_pod_container_status_restarts_total{
               namespace="{{args.namespace}}",
@@ -29,7 +29,7 @@ spec:
       successCondition: len(result) > 0
       provider:
         prometheus:
-          address: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+          address: http://127.0.0.1:18090
           query: |
             envoy_cluster_upstream_rq_total{
               envoy_cluster_name="{{args.envoy-cluster}}"
@@ -41,7 +41,7 @@ spec:
       successCondition: len(result) == 1 && result[0] == 0
       provider:
         prometheus:
-          address: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+          address: http://127.0.0.1:18090
           query: |
             (sum(envoy_cluster_upstream_rq{
               envoy_cluster_name="{{args.envoy-cluster}}",

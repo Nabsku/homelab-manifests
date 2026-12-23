@@ -100,3 +100,28 @@ deny contains message if {
   not input.metadata.annotations["homelab.wahner.dev/replicas-reason"]
   message := sprintf("%s %s: %d replicas need metadata.annotations homelab.wahner.dev/replicas-reason", [input.kind, input.metadata.name, replicas])
 }
+
+deny contains message if {
+  input.kind == "ClusterAnalysisTemplate"
+  some metric in input.spec.metrics
+  metric.provider.prometheus.address != "http://127.0.0.1:18090"
+  message := sprintf("%s/%s: use the authenticated Prometheus sidecar", [input.metadata.name, metric.name])
+}
+
+deny contains message if {
+  input.kind == "Deployment"
+  input.metadata.namespace == "argo-rollouts"
+  input.metadata.name == "argo-rollouts"
+  not has_query_sidecar
+  message := "Argo Rollouts requires the Prometheus query sidecar"
+}
+
+has_query_sidecar if {
+  some container in input.spec.template.spec.initContainers
+  container.name == "prometheus-query"
+  container.restartPolicy == "Always"
+  some volume in input.spec.template.spec.volumes
+  volume.name == "monitoring-identity"
+  some source in volume.projected.sources
+  source.serviceAccountToken.audience == "vmauth.monitoring.svc"
+}

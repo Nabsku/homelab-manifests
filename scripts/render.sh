@@ -11,6 +11,9 @@ cd "$root"
 # Helm downloads charts next to each Kustomization, so render from a copy.
 cp -R apps cluster platform "$tmp/"
 while IFS= read -r kustomization; do
+  if [[ $(yq -r '.kind' "$kustomization") == Component ]]; then
+    continue
+  fi
   directory="${kustomization%/kustomization.yaml}"
   printf 'render: %s\n' "$directory"
   kustomize build "$tmp/$directory" --enable-helm --helm-kube-version 1.37.4 >"$output/${directory//\//-}.yaml"
