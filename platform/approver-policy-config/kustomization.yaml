@@ -18,6 +18,7 @@ resources:
   - approve-trust-manager.yaml
   - approve-vmauth-tls.yaml
   - internal-iron-server.yaml
+  - internal-iron-signing-ca.yaml
   - internal-vmauth-server.yaml
   - use.yaml
   - binding.yaml
