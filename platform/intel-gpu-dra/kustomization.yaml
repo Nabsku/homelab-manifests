@@ -66,6 +66,19 @@ patches:
           message: The Intel plugin may only manage its own ResourceSlices.
   - target:
       group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      name: intel-gpu-resource-driver-role
+    patch: |-
+      - op: test
+        path: /rules/1
+        value:
+          apiGroups: [""]
+          resources: ["pods"]
+          verbs: ["list", "watch"]
+      - op: remove
+        path: /rules/1
+  - target:
+      group: rbac.authorization.k8s.io
       kind: ClusterRole(Binding)?
     patch: |-
       - op: remove
