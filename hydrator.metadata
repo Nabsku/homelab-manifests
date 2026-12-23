@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "32d1ac92e3083bf3867338f6d9b3d7473f6d706a",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T12:18:04Z",
-  "subject": "Merge pull request #1271 from Nabsku/feat/central-listener-policies"
+  "drySha": "dcadd4b24e9f24a924ceeec85d4daca28d1ec2c3",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-23T18:49:58Z",
+  "subject": "feat(approver-policy-config): allow the Iron intermediate CA"
 }
