@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "a4d9d45f044dcabae484e55d1ca8010aadf6f261",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-23T15:58:13Z",
-  "subject": "chore(deps): Update Hotio image rebuilds"
+  "drySha": "feeb72962ea1b1253b5a01b0a1fcc266a8f804cf",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-23T13:31:45Z",
+  "subject": "Merge pull request #1167 from Nabsku/renovate/kubernetes"
 }
