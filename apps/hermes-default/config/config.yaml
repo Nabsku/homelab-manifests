@@ -8,6 +8,18 @@ auxiliary:
   title_generation:
     provider: openai-codex
     model: gpt-6-luna
+stt:
+  enabled: true
+  provider: openai
+  language: ""
+  use_gateway: false
+  openai:
+    base_url: http://127.0.0.1:18081/v1
+    language: ""
+    api_key: ""
+    model: cohere-transcribe-2-nano
+    timeout: 300
+    max_retries: 0
 agent:
   reasoning_effort: medium
 terminal:

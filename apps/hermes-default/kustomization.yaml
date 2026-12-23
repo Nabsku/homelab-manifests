@@ -36,6 +36,7 @@ configMapGenerator:
       - tools/gh
       - tools/gitconfig
       - tools/iron.yaml
+      - tools/inference-sds.yaml
       - tools/stage2.py
       - tools/bytecode.py
       - monitor=tools/monitor.py
@@ -63,6 +64,7 @@ configMapGenerator:
       - tools/gh
       - tools/gitconfig
       - tools/iron.yaml
+      - tools/inference-sds.yaml
       - tools/stage2.py
       - tools/bytecode.py
       - monitor=tools/monitor.py

@@ -188,6 +188,9 @@ spec:
             - name: tools-config
               mountPath: /config
               readOnly: true
+            - name: inference-identity
+              mountPath: /var/run/secrets/inference
+              readOnly: true
             - name: iron-trust
               mountPath: /etc/iron
               readOnly: true
@@ -288,9 +291,6 @@ spec:
             - name: tools
               mountPath: /usr/local/bin/helm
               subPath: mise/installs/helm/latest/linux-amd64/helm
-              readOnly: true
-            - name: inference-identity
-              mountPath: /var/run/secrets/inference
               readOnly: true
             - name: monitoring-identity
               mountPath: /var/run/secrets/monitoring
