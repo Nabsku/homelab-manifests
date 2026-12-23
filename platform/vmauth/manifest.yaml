@@ -538,6 +538,14 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: argo-rollouts
+            k8s:io.kubernetes.pod.namespace: argo-rollouts
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: hermes-default-observer
             k8s:io.kubernetes.pod.namespace: hermes-default
       toPorts:
@@ -717,6 +725,20 @@ spec:
                   headers: *strip_credentials
                   drop_src_path_prefix_parts: 1
                   url_prefix: http://kube-prometheus-stack-alertmanager.monitoring.svc.cluster.local:9093
+            - name: argo-rollouts
+              jwt:
+                default_vm_access_claim: {}
+                match_claims:
+                  iss: '^https://10\.10\.10\.10:6443$'
+                  aud: '^vmauth\.monitoring\.svc$'
+                  sub: '^system:serviceaccount:argo-rollouts:argo-rollouts$'
+                public_keys:
+                  - {{ .issuerPublicKey | toJson }}
+              url_map:
+                - src_paths: [/prometheus/api/v1/query]
+                  headers: *strip_credentials
+                  drop_src_path_prefix_parts: 1
+                  url_prefix: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
             - name: hermes-default-observer
               # Per replica, across all observer routes. Leave capacity for Grafana.
               max_concurrent_requests: 1
