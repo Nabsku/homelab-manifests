@@ -13,7 +13,7 @@ helmCharts:
     skipTests: true
 images:
   - name: ghcr.io/intel/intel-gpu-resource-driver
-    newTag: v0.12.1@sha256:1479956240397c7207c3d38c0d296bd591cd66f26d432452f9a2d75336843776
+    newTag: v0.13.0@sha256:e1f385048a7ef5b2d0f3c7e5978612d74e47176037a2230be45f328a9201b3c1
 patches:
   # Discover the GPU without exposing container or VM allocations.
   - patch: |-
