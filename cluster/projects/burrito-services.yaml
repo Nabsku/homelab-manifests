@@ -20,3 +20,5 @@ spec:
       kind: TerraformRepository
     - group: external-secrets.io
       kind: ExternalSecret
+    - group: policies.kyverno.io
+      kind: NamespacedMutatingPolicy

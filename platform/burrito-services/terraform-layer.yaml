@@ -46,10 +46,14 @@ spec:
             valueFrom:
               fieldRef:
                 fieldPath: metadata.labels['burrito/action']
-          - name: POD
+          - name: RUN_NAME
             valueFrom:
               fieldRef:
-                fieldPath: metadata.name
+                fieldPath: metadata.annotations['burrito/run-name']
+          - name: RUN_UID
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.annotations['burrito/run-uid']
     resources:
       requests:
         cpu: 50m

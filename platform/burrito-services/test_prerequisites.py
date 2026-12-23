@@ -26,19 +26,28 @@ class Prerequisites(unittest.TestCase):
     def test_plans_do_not_require_approval(self):
         gate.main()
 
-    @patch.dict(os.environ, ACTION="apply", POD="runner")
+    @patch.dict(os.environ, ACTION="apply", RUN_NAME="apply", RUN_UID="uid")
     def test_apply_after_unrelated_commit(self):
-        pod = dict(metadata=dict(ownerReferences=[dict(name="apply", uid="uid")]))
         apply = dict(metadata=dict(uid="uid"), spec=dict(action="apply", artifact=dict(run="plan"),
                                                          layer=dict(revision="current")))
         plan = dict(spec=dict(action="plan", layer=dict(name="zitadel")),
                     status=dict(state="Succeeded", commit="current"))
-        with patch.object(gate, "kubernetes", side_effect=[pod, apply, plan]):
+        runs = "apis/config.terraform.padok.cloud/v1alpha1/namespaces/burrito-services/terraformruns/"
+        responses = {runs + "apply": apply, runs + "plan": plan}
+        with patch.object(gate, "kubernetes", side_effect=responses.__getitem__):
             gate.main()
-        plan["status"]["commit"] = "old"
-        with patch.object(gate, "kubernetes", side_effect=[pod, apply, plan]):
+            apply["metadata"]["uid"] = "replacement"
+            with self.assertRaisesRegex(SystemExit, "owned"):
+                gate.main()
+            apply["metadata"]["uid"] = "uid"
+            plan["status"]["commit"] = "old"
             with self.assertRaisesRegex(SystemExit, "matching"):
                 gate.main()
+
+    @patch.dict(os.environ, ACTION="apply", RUN_NAME="", RUN_UID="")
+    def test_missing_owner(self):
+        with self.assertRaisesRegex(SystemExit, "owner"):
+            gate.main()
 
     def test_pending_or_failed(self):
         for conclusion in (None, "failure"):
