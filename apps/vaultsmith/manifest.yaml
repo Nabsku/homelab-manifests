@@ -424,7 +424,7 @@ spec:
           env:
             - name: VALKEY_LOG_LEVEL
               value: notice
-          image: docker.io/valkey/valkey:9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+          image: docker.io/valkey/valkey:9.2.2@sha256:4f4df4329a2987d49cc51196136f523cbba2f8bd331cca23a7d85ca058e2d28d
           imagePullPolicy: IfNotPresent
           livenessProbe:
             exec:
@@ -469,7 +469,7 @@ spec:
       initContainers:
         - command:
             - /scripts/init.sh
-          image: docker.io/valkey/valkey:9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+          image: docker.io/valkey/valkey:9.2.2@sha256:4f4df4329a2987d49cc51196136f523cbba2f8bd331cca23a7d85ca058e2d28d
           imagePullPolicy: IfNotPresent
           name: vaultsmith-valkey-init
           resources:
@@ -720,7 +720,7 @@ spec:
           echo "✓ Received expected error: $PING_RESULT"
           echo "⚠ Manual verification recommended for usersExistingSecret configuration"
           exit 0
-      image: docker.io/valkey/valkey:9.2.2@sha256:1789cb9924bde095461d6d1f4543deefa5929aaff7808a86f4b8f0f275a60b91
+      image: docker.io/valkey/valkey:9.2.2@sha256:4f4df4329a2987d49cc51196136f523cbba2f8bd331cca23a7d85ca058e2d28d
       name: test-auth
       resources:
         requests:

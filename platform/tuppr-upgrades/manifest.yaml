@@ -4,7 +4,7 @@ metadata:
   name: kubernetes
 spec:
   kubernetes:
-    version: v1.38.0
+    version: v1.37.4
 ---
 apiVersion: tuppr.home-operations.com/v1alpha1
 kind: TalosUpgrade
@@ -35,4 +35,4 @@ spec:
           value: ^(KubeNodeNotReady|KubeNodeUnreachable|TargetDown|etcdHighNumberOfLeaderChanges|LonghornVolumeDegraded)$
       maxDuration: 2h
   talos:
-    version: v1.14.8
+    version: v1.15.0
