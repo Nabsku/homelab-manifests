@@ -47,12 +47,13 @@ def check(revision):
 def main():
     if os.environ["ACTION"] == "plan":
         return
-    pod = kubernetes("api/v1/namespaces/burrito-services/pods/" + os.environ["POD"])
-    owner, = pod["metadata"]["ownerReferences"]
+    name, uid = os.environ["RUN_NAME"], os.environ["RUN_UID"]
+    if not name or not uid:
+        raise SystemExit("Missing TerraformRun owner annotations")
     runs = "apis/config.terraform.padok.cloud/v1alpha1/namespaces/burrito-services/terraformruns/"
-    apply = kubernetes(runs + owner["name"])
+    apply = kubernetes(runs + name)
     spec = apply["spec"]
-    if apply["metadata"]["uid"] != owner["uid"] or spec["action"] != "apply":
+    if apply["metadata"]["uid"] != uid or spec["action"] != "apply":
         raise SystemExit("Expected an apply owned by the current TerraformRun")
     plan = kubernetes(runs + spec["artifact"]["run"])
     revision = spec["layer"]["revision"]

@@ -14,6 +14,7 @@ resources:
   - external-secrets-externalsecret-zitadel-state.yaml
   - terraform-repository.yaml
   - terraform-layer.yaml
+  - zitadel-run-owner.yaml
 configMapGenerator:
   - name: zitadel-prerequisites
     namespace: burrito-services
