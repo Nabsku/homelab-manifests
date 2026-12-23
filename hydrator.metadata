@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "cb97f485be5d56a7f2bcba188d1f7c5cef0a8410",
+  "drySha": "91c45211dbe48312e0db166da0765bf9a62bd296",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T11:35:16Z",
-  "subject": "Merge pull request #1147 from Nabsku/feat/grafana-victorialogs-oidc"
+  "date": "2026-12-23T12:18:36Z",
+  "subject": "Merge pull request #1269 from Nabsku/renovate/cilium-images"
 }
