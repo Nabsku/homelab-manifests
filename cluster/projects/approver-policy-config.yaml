@@ -60,6 +60,12 @@ spec:
     - group: policy.cert-manager.io
       kind: CertificateRequestPolicy
       name: approve-vmauth-tls
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: internal-iron-server
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
+      name: internal-vmauth-server
     - group: rbac.authorization.k8s.io
       kind: ClusterRole
       name: cert-manager:use-approval-policies

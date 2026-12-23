@@ -1,0 +1,25 @@
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: internal-iron-server
+spec:
+  selector:
+    issuerRef:
+      name: iron-root-ca
+      kind: ClusterIssuer
+      group: cert-manager.io
+    namespace:
+      matchNames: [iron-proxy]
+  allowed:
+    isCA: false
+    dnsNames:
+      required: true
+      values:
+        - iron-proxy.iron-proxy.svc.cluster.local
+    usages: [digital signature, server auth]
+  constraints:
+    maxDuration: 2160h
+    privateKey:
+      algorithm: ECDSA
+      minSize: 384
+      maxSize: 384

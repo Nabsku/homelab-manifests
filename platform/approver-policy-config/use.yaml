@@ -22,4 +22,6 @@ rules:
       - approve-self-signed-cert-for-mutating-webhook
       - approve-trust-manager
       - approve-vmauth-tls
+      - internal-iron-server
+      - internal-vmauth-server
     verbs: [use]
