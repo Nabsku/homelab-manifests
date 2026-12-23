@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "3558a169abda705d3826393c43e0eee1c016fb27",
+  "drySha": "e921750934f4c9383407a859328c68b5d646eab3",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T14:16:26Z",
-  "subject": "Merge pull request #1189 from Nabsku/feat/grafana-no-direct-alertmanager"
+  "date": "2026-12-23T07:09:10Z",
+  "subject": "Merge pull request #1243 from Nabsku/renovate/ghcr.io-pglayers-pgx-pgvectorscale-18-0.9.1"
 }
