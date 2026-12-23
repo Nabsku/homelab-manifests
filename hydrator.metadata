@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "acca0bcff93dd823c45dd7c22aa42a87e14900b6",
+  "drySha": "5319a3cb3e370c896daf33543cbebe6360d708cc",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-21T14:49:20Z",
-  "subject": "chore(deps): Update docker.io/library/busybox Docker tag to v1.38"
+  "date": "2026-12-23T15:30:25Z",
+  "subject": "chore(deps): Update docker.io/library/python Docker tag to v3.13"
 }
