@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "af48ad356ddb090ad92964d838be704789c9cf78",
+  "drySha": "82e16fedba5fb0d15a020aecea8c4d65eb204897",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T16:58:09Z",
-  "subject": "Merge pull request #1197 from Nabsku/fix/inference-extproc-requests"
+  "date": "2026-12-23T09:05:10Z",
+  "subject": "Merge pull request #1263 from Nabsku/fix/rollouts-monitoring-trust"
 }
