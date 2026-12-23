@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "feeb72962ea1b1253b5a01b0a1fcc266a8f804cf",
+  "drySha": "64c3a97f805ca97e12b79c3c164fdba2527c166c",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T13:31:45Z",
-  "subject": "Merge pull request #1167 from Nabsku/renovate/kubernetes"
+  "date": "2026-12-23T16:47:25Z",
+  "subject": "Merge pull request #1309 from Nabsku/feat/vmauth-overlap-trust"
 }
