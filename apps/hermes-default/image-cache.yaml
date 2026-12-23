@@ -42,6 +42,13 @@ spec:
               drop: ["ALL"]
           resources:
             requests: {cpu: 5m, memory: 8Mi}
+        - name: prepare-git
+          imagePullPolicy: IfNotPresent
+          command: ["/usr/bin/git"]
+          args: ["--version"]
+          securityContext: *restricted
+          resources:
+            requests: {cpu: 5m, memory: 8Mi}
         - name: iron-client
           imagePullPolicy: IfNotPresent
           args: ["--version"]

@@ -98,6 +98,30 @@ spec:
               readOnly: true
             - name: tools-tmp
               mountPath: /tmp
+        - name: prepare-git
+          image: docker.io/alpine/git:2.56.1@sha256:9715cfe170c5ace9f686bf65e325bca30296b8ad7ba20a910e4db2df17a224d5
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              loader=/lib/ld-musl-x86_64.so.1
+              helper=/usr/libexec/git-core/git-remote-https
+              deps=$("$loader" --list "$helper")
+              cp -L "$loader" "$helper" /transport/
+              printf '%s\n' "$deps" | while read -r name arrow path rest; do
+                if [ "$arrow" = '=>' ]; then cp -L "$path" "/transport/$name"; fi
+              done
+              /transport/ld-musl-x86_64.so.1 --library-path /transport --list /transport/git-remote-https
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - name: git-https
+              mountPath: /transport
         - name: preflight
           image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
           workingDir: /opt/hermes
@@ -111,6 +135,12 @@ spec:
                 chmod 00700 /mnt/private
                 test "$(stat -c '%u:%g:%a' /mnt/private)" = '10000:10000:700'
               )
+              # Preserve the image's Git helpers except for the HTTPS dispatcher.
+              core=$(git --exec-path)
+              test -x "$core/git-remote-https"
+              mkdir -p /mnt/git-core
+              ln -sfn "$core"/* /mnt/git-core/
+              ln -sfn /usr/local/libexec/git-remote-https /mnt/git-core/git-remote-https
               # Never bootstrap an empty profile over an unprepared or partial restore.
               test "$(stat -c '%u:%g:%a' /opt/data)" = '10000:10000:700' || {
                 echo 'Expected state/hermes-home owned by 10000:10000 with mode 0700; check the offline restore' >&2
@@ -210,6 +240,8 @@ spec:
           args: ["sleep", "infinity"]
           workingDir: /workspace
           env:
+            - name: GIT_EXEC_PATH
+              value: /opt/git-core
             - name: HERMES_REVISION
               value: hermes-revision
             - name: TELEGRAM_BOT_TOKEN
@@ -317,6 +349,17 @@ spec:
             - name: github-tools
               mountPath: /usr/local/bin/gh
               subPath: gh
+              readOnly: true
+            - name: runtime
+              mountPath: /opt/git-core
+              subPath: git-core
+              readOnly: true
+            - name: git-https
+              mountPath: /opt/git-https
+              readOnly: true
+            - name: github-tools
+              mountPath: /usr/local/libexec/git-remote-https
+              subPath: git-remote-https
               readOnly: true
             - name: github-tools
               mountPath: /etc/gitconfig
@@ -426,6 +469,8 @@ spec:
         - name: hindsight-config
           configMap:
             name: hermes-hindsight
+        - name: git-https
+          emptyDir: {sizeLimit: 64Mi}
         - name: github-tools
           configMap:
             name: hermes-tools
@@ -435,6 +480,9 @@ spec:
                 mode: 365
               - key: monitor
                 path: monitor
+                mode: 365
+              - key: git-remote-https
+                path: git-remote-https
                 mode: 365
               - key: gitconfig
                 path: gitconfig

@@ -19,6 +19,29 @@ def changed(*paths: str) -> bool:
     return bool(subprocess.check_output(["git", "diff", "--name-only", base, "--", *files]))
 
 
+def check_git(transport: dict, gateway: dict, launcher: str) -> None:
+    if not changed("tools/git-remote-https"):
+        return
+    docker = ["docker", "run", "--rm", "--network=none", "--read-only", "--user", "10000:10000",
+              "--cap-drop=ALL", "--entrypoint", "/bin/sh"]
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        staged = root / "transport"
+        staged.mkdir()
+        staged.chmod(0o777)
+        helper = root / "git-remote-https"
+        helper.write_text(launcher)
+        helper.chmod(0o555)
+        subprocess.run([*docker, "-v", f"{staged}:/transport", transport["image"], "-ec", transport["args"][0]],
+                       check=True, timeout=180)
+        result = subprocess.check_output([
+            *docker, "-v", f"{staged}:/opt/git-https:ro", "-v", f"{helper}:/opt/git-core/git-remote-https:ro",
+            "-e", "GIT_EXEC_PATH=/opt/git-core", gateway["image"], "-ec",
+            'git remote-https origin "https://github.com/example/repo.git"',
+        ], input=b"capabilities\n\n", timeout=180)
+        assert {b"fetch", b"push"} <= set(result.splitlines())
+
+
 def check_tools(installer: dict, data: dict) -> None:
     if not changed("tools-cache.yaml", "tools/mise.toml", "tools/mise.lock", "cilium-network-policy.yaml"):
         return
@@ -118,7 +141,16 @@ def render(root: Path, *, smoke: bool = False) -> str:
         }}]
     preflight, = [c for c in containers if c["name"] == "preflight"]
     gateway, = [c for c in containers if c["name"] == "gateway"]
-    assert [c["name"] for c in pod["initContainers"]] == ["prepare-tools", "preflight", "iron-client"]
+    assert [c["name"] for c in pod["initContainers"]] == ["prepare-tools", "prepare-git", "preflight", "iron-client"]
+    transport = pod["initContainers"][1]
+    assert transport["image"].startswith("docker.io/alpine/git:")
+    assert transport["volumeMounts"] == [{"name": "git-https", "mountPath": "/transport"}]
+    assert {"name": "GIT_EXEC_PATH", "value": "/opt/git-core"} in gateway["env"]
+    assert {"name": "runtime", "mountPath": "/opt/git-core", "subPath": "git-core", "readOnly": True} in gateway["volumeMounts"]
+    assert {"name": "git-https", "mountPath": "/opt/git-https", "readOnly": True} in gateway["volumeMounts"]
+    assert {"name": "github-tools", "mountPath": "/usr/local/libexec/git-remote-https",
+            "subPath": "git-remote-https", "readOnly": True} in gateway["volumeMounts"]
+    assert "git --exec-path" in preflight["args"][0]
     installer = pod["initContainers"][0]
     (cache,) = [obj for obj in objects if obj["kind"] == "DaemonSet"]
     template = cache["spec"]["template"]
@@ -240,6 +272,7 @@ def render(root: Path, *, smoke: bool = False) -> str:
             sidecar["image"], "--mode", "validate", *sidecar["args"],
         ], check=True)
     if smoke:
+        check_git(transport, gateway, tools["data"]["git-remote-https"])
         check_managed(gateway["image"], config["data"])
         check_tools(installer, tools["data"])
         check_image(gateway["image"], script, tools["data"]["bytecode.py"])

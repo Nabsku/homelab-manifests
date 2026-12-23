@@ -1,0 +1,8 @@
+#!/bin/sh
+set -eu
+case "${2:-$1}" in
+  https://github.com/*)
+    exec /opt/git-https/ld-musl-x86_64.so.1 --library-path /opt/git-https \
+      /opt/git-https/git-remote-https "$@" ;;
+  *) exec /usr/lib/git-core/git-remote-https "$@" ;;
+esac
