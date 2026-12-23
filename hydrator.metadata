@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "326ee761b225e7ec5b5f8db08e5415196b3b4430",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-23T16:21:06Z",
-  "subject": "fix(hermes-default): select Kata workers before DaemonSet pod admission"
+  "drySha": "5319a3cb3e370c896daf33543cbebe6360d708cc",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-23T15:30:25Z",
+  "subject": "chore(deps): Update docker.io/library/python Docker tag to v3.13"
 }
