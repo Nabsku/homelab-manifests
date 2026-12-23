@@ -14,7 +14,13 @@ spec:
   clusterResourceWhitelist:
     - group: cert-manager.io
       kind: ClusterIssuer
+      name: iron-root-ca
+    - group: cert-manager.io
+      kind: ClusterIssuer
       name: letsencrypt-cloudflare
+    - group: cert-manager.io
+      kind: ClusterIssuer
+      name: monitoring-root-ca
   namespaceResourceWhitelist:
     - group: cert-manager.io
       kind: Issuer
