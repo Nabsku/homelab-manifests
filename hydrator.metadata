@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "b1c3f5abd1db160bbae3e97f255340b649ab3b0f",
-  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2026-12-21T14:59:04Z",
-  "subject": "feat(gpu-dra): select Intel and AMD drivers by PCI display and kernel module"
+  "drySha": "d572631c93b667d4e91d75ca2285a1a50f1ac2e6",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-23T12:18:57Z",
+  "subject": "Merge pull request #1270 from Nabsku/renovate/ghcr.io-intel-intel-gpu-resource-driver-0.x"
 }
