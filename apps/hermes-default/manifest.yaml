@@ -148,6 +148,18 @@ data:
       title_generation:
         provider: openai-codex
         model: gpt-6-luna
+    stt:
+      enabled: true
+      provider: openai
+      language: ""
+      use_gateway: false
+      openai:
+        base_url: http://127.0.0.1:18081/v1
+        language: ""
+        api_key: ""
+        model: cohere-transcribe-2-nano
+        timeout: 300
+        max_retries: 0
     agent:
       reasoning_effort: medium
     terminal:
@@ -159,6 +171,11 @@ data:
       creation_nudge_interval: 15
     display:
       cleanup_progress: false
+    sessions:
+      auto_prune: true
+      retention_days: 90
+      min_interval_hours: 24
+      vacuum_after_prune: false
     group_sessions_per_user: true
     plugins:
       enabled: [hindsight]
@@ -196,18 +213,34 @@ data:
 
     from hermes_cli.env_loader import selected_config_backend_name
     from hermes_cli.managed_scope import load_managed_config
+    from tools.tool_backend_helpers import read_selection
 
     if selected_config_backend_name(Path.home()) != "file":
         raise SystemExit("Managed configuration requires the file backend")
 
-    executor = load_managed_config(strict=True)["mcp_servers"]["executor"]
+    managed = load_managed_config(strict=True)
+    sessions = managed["sessions"]
+    if (sessions["auto_prune"] is not True or sessions["retention_days"] != 90
+            or sessions["min_interval_hours"] != 24 or sessions["vacuum_after_prune"] is not False):
+        raise SystemExit("Invalid session retention policy")
+
+    executor = managed["mcp_servers"]["executor"]
     if executor["tools"]["include"] != ["search", "describe", "skills", "execute"]:
         raise SystemExit("Invalid Executor tool policy")
     if executor["elicitation"]["enabled"] is not True or executor["sampling"]["enabled"] is not False:
         raise SystemExit("Invalid Executor interaction policy")
+
+    # Hermes checks the raw profile selection before it resolves the managed endpoint.
+    if read_selection("stt") != "openai":
+        raise SystemExit("Invalid transcription selection")
+    stt = managed["stt"]
+    if stt["enabled"] is not True or stt["provider"] != "openai" or stt["use_gateway"] is not False:
+        raise SystemExit("Invalid transcription policy")
+    if stt["openai"]["base_url"] != "http://127.0.0.1:18081/v1" or stt["openai"]["api_key"] != "":
+        raise SystemExit("Transcription requires the local inference listener")
 kind: ConfigMap
 metadata:
-  name: hermes-managed-c5cgk48k9f
+  name: hermes-managed-fk4bh8979c
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -270,6 +303,18 @@ data:
       title_generation:
         provider: openai-codex
         model: gpt-6-luna
+    stt:
+      enabled: true
+      provider: openai
+      language: ""
+      use_gateway: false
+      openai:
+        base_url: http://127.0.0.1:18081/v1
+        language: ""
+        api_key: ""
+        model: cohere-transcribe-2-nano
+        timeout: 300
+        max_retries: 0
     agent:
       reasoning_effort: medium
     terminal:
@@ -281,6 +326,11 @@ data:
       creation_nudge_interval: 15
     display:
       cleanup_progress: false
+    sessions:
+      auto_prune: true
+      retention_days: 90
+      min_interval_hours: 24
+      vacuum_after_prune: false
     group_sessions_per_user: true
     plugins:
       enabled: [hindsight]
@@ -340,8 +390,15 @@ data:
         "reranker": 0.05
       }
     }
+  inference-sds.yaml: |
+    resources:
+      - "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.Secret
+        name: inference
+        generic_secret:
+          secret: {filename: /var/run/secrets/inference/token}
   iron.yaml: |
     # Keep proxy settings and CA trust out of the gateway process.
+    node: {id: hermes-default, cluster: hermes-default}
     static_resources:
       listeners:
         - name: hermes-apis
@@ -376,7 +433,66 @@ data:
                       - name: envoy.filters.http.router
                         typed_config:
                           "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+        - name: inference
+          address:
+            socket_address: {address: 127.0.0.1, port_value: 18081}
+          filter_chains:
+            - filters:
+                - name: envoy.filters.network.http_connection_manager
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                    stat_prefix: inference
+                    route_config:
+                      name: inference
+                      virtual_hosts:
+                        - name: inference
+                          domains: ["127.0.0.1:18081"]
+                          routes:
+                            - match:
+                                path: /v1/audio/transcriptions
+                                headers:
+                                  - name: ":method"
+                                    string_match: {exact: POST}
+                              route: {cluster: inference, host_rewrite_literal: inference.apps.homeops.wahner.dev, timeout: 300s}
+                    http_filters:
+                      - name: envoy.filters.http.credential_injector
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.credential_injector.v3.CredentialInjector
+                          overwrite: true
+                          credential:
+                            name: envoy.http.injected_credentials.generic
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.http.injected_credentials.generic.v3.Generic
+                              header_value_prefix: "Bearer "
+                              credential:
+                                name: inference
+                                sds_config:
+                                  resource_api_version: V3
+                                  path_config_source: {path: /config/inference-sds.yaml, poll_interval: 5s}
+                      - name: envoy.filters.http.router
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
       clusters:
+        - name: inference
+          type: STRICT_DNS
+          dns_lookup_family: V4_ONLY
+          connect_timeout: 5s
+          load_assignment:
+            cluster_name: inference
+            endpoints:
+              - lb_endpoints:
+                  - endpoint:
+                      address:
+                        socket_address: {address: inference.envoy-gateway-system.svc.cluster.local, port_value: 443}
+          transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+              sni: inference.apps.homeops.wahner.dev
+              auto_sni_san_validation: true
+              common_tls_context:
+                validation_context:
+                  trusted_ca: {filename: /etc/ssl/certs/ca-certificates.crt}
         - name: iron
           type: STRICT_DNS
           dns_lookup_family: V4_ONLY
@@ -440,6 +556,15 @@ data:
     url = "https://github.com/pimalaya/himalaya/releases/download/v3.0.0/himalaya.x86_64-linux.tgz"
     url_api = "https://api.github.com/repos/pimalaya/himalaya/releases/assets/796965050"
 
+    [[tools.helm]]
+    version = "4.3.3"
+    backend = "aqua:helm/helm"
+    specifiers = ["4.3.3"]
+
+    [tools.helm."platforms.linux-x64"]
+    checksum = "sha256:6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656"
+    url = "https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz"
+
     [[tools.kubectl]]
     version = "1.38.0"
     backend = "aqua:kubernetes/kubernetes/kubectl"
@@ -453,7 +578,443 @@ data:
     "github:pimalaya/himalaya" = "3.0.0"
     "github:cli/cli" = "2.108.0"
     "github:mikefarah/yq" = "4.55.1"
+    helm = "4.3.3"
     kubectl = "1.38.0"
+  monitor: |
+    #!/opt/hermes/.venv/bin/python -IB
+    """Read from the homelab monitoring gateway, without logging credentials."""
+
+    import argparse
+    import http.client
+    import json
+    import random
+    import re
+    import signal
+    import ssl
+    import sys
+    import time
+    import urllib.parse
+    from collections import Counter
+    from pathlib import Path
+    from types import FrameType
+    from typing import Never, TypedDict
+
+    MAX_BYTES = 1 << 20
+    AM = {"alerts": "alerts", "groups": "alerts/groups", "silences": "silences", "receivers": "receivers"}
+
+
+    CA = Path("/var/run/monitoring-trust/ca.crt")
+    TOKEN = Path("/var/run/secrets/monitoring/token")
+
+
+    class Failure(Exception):
+        """Only fixed, safe diagnostics may reach the console."""
+
+
+    class Transient(Failure):
+        pass
+
+
+    def expired(signum: int, frame: FrameType | None) -> None:
+        raise Failure("deadline timeout")
+
+
+    def trust() -> ssl.SSLContext:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_3
+        try:
+            ctx.load_verify_locations(cafile=str(CA))
+        except OSError:
+            raise Failure("monitoring CA unavailable or invalid") from None
+        return ctx
+
+
+    def request(path: str, params: dict[str, object], timeout: float) -> object:
+        ctx = trust()
+        try:
+            token = TOKEN.read_text(encoding="ascii").strip()
+        except (OSError, UnicodeError):
+            raise Failure("monitoring identity unavailable") from None
+        if not token:
+            raise Failure("monitoring identity unavailable")
+        conn = http.client.HTTPSConnection("vmauth.monitoring.svc.cluster.local", 8427, timeout=timeout, context=ctx)
+        headers = {"Authorization": "Bearer " + token}
+        try:
+            form = urllib.parse.urlencode(params, doseq=True)
+            if path.endswith(("/query", "/query_range")):
+                headers["Content-Type"] = "application/x-www-form-urlencoded"
+                conn.request("POST", path, form, headers)
+            else:
+                conn.request("GET", path + ("?" + form if form else ""), headers=headers)
+            res = conn.getresponse()
+            if res.status in (502, 503, 504):
+                raise Transient(f"backend unavailable (HTTP {res.status})")
+            if res.status != 200:
+                reason = {401: "authentication failed", 403: "authorization denied", 429: "rate limited"}.get(
+                    res.status, "query rejected"
+                )
+                raise Failure(f"{reason} (HTTP {res.status})")
+            data = res.read(MAX_BYTES + 1)
+            if len(data) > MAX_BYTES:
+                raise Failure("Response exceeds 1 MiB; narrow the query or time range")
+            if isinstance(res.length, int) and res.length > 0:
+                raise Failure("incomplete response")
+            if path.startswith("/victorialogs/"):
+                return [json.loads(line) for line in data.splitlines() if line.strip()]
+            return json.loads(data)
+        finally:
+            conn.close()
+
+
+    PROM = "/prometheus/api/v1/"
+
+
+    def fetch(deadline: float, path: str, **params: object) -> object:
+        for attempt in range(2):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise Failure("deadline timeout")
+            try:
+                return request(path, params, min(remaining, 13.0))
+            except ssl.SSLError:
+                raise Failure("TLS verification or handshake failed") from None
+            except TimeoutError:
+                raise Failure("request timeout") from None
+            except (Transient, OSError, http.client.RemoteDisconnected) as exc:
+                if attempt or deadline - time.monotonic() < 0.5:
+                    raise Failure(str(exc) if isinstance(exc, Transient) else "backend unreachable") from None
+                time.sleep(random.uniform(0.1, 0.25))
+        raise Failure("backend unavailable")
+
+
+    def obj(value: object) -> dict[str, object]:
+        if not isinstance(value, dict):
+            raise TypeError
+        return value
+
+
+    def array(value: object) -> list[object]:
+        if not isinstance(value, list):
+            raise TypeError
+        return value
+
+
+    def text(value: object) -> str:
+        if not isinstance(value, str):
+            raise TypeError
+        return value
+
+
+    def count(value: object) -> int:
+        if not re.fullmatch("[0-9]{1,20}", text(value)):
+            raise ValueError
+        return int(text(value))
+
+
+    def duration(value: str) -> int:
+        m = re.fullmatch(r"([1-9][0-9]{0,5})([smhd])", value)
+        if m:
+            seconds = int(m[1]) * {"s": 1, "m": 60, "h": 3600, "d": 86400}[m[2]]
+            if seconds <= 7 * 86400:
+                return seconds
+        raise argparse.ArgumentTypeError("use 30s, 5m, 1h or 1d (maximum 7d)")
+
+
+    def limit(value: str) -> int:
+        if not 1 <= int(value) <= 100:
+            raise argparse.ArgumentTypeError("limit must be 1..100")
+        return int(value)
+
+
+    def prom(deadline: float, path: str, **params: object) -> object:
+        response = obj(fetch(deadline, PROM + path, **params))
+        if response["status"] != "success":
+            raise Failure("Prometheus query failed")
+        if response.get("warnings") == ["results truncated due to limit"] and "limit" in params:
+            print("Prometheus truncated results at the requested limit", file=sys.stderr)
+        elif response.get("warnings"):
+            raise Failure("Prometheus issued warnings; result may be partial")
+        return response["data"]
+
+
+    def sample(value: object, histogram: bool = False) -> str:
+        stamp, point = array(value)
+        if not isinstance(stamp, (float, int)):
+            raise TypeError
+        if histogram:
+            return "histogram count=" + text(obj(point)["count"])
+        return text(point)
+
+
+    def series(row: dict[str, object]) -> str:
+        labels = " ".join(f"{key}={text(value)}" for key, value in obj(row["metric"]).items())
+        parts = []
+        for key in ("value", "histogram", "values", "histograms"):
+            if key not in row:
+                continue
+            hist = key.startswith("histogram")
+            if key.endswith("s"):
+                points = [sample(item, hist) for item in array(row[key])]
+                parts.append(f"{len(points)} samples; first={points[0]} last={points[-1]}")
+            else:
+                parts.append(sample(row[key], hist))
+        if not parts:
+            raise ValueError
+        return " ".join([labels, *parts]).strip()
+
+
+    LOGS = "/victorialogs/select/logsql/query"
+
+
+    def query(deadline: float, args: argparse.Namespace) -> list[object]:
+        params: dict[str, object]
+        cmd = args.cmd
+        if cmd == "logs":
+            params = {"query": args.query, "start": f"-{args.since}s", "end": "now", "limit": args.limit}
+            if args.namespace:
+                params["extra_filters"] = "namespace:=" + json.dumps(args.namespace)
+            return array(fetch(deadline, LOGS, **params))
+        if cmd in AM:
+            params = {}
+            if getattr(args, "severity", None):
+                params["filter"] = "severity=" + args.severity
+            return array(fetch(deadline, "/alertmanager/api/v2/" + AM[cmd], **params))
+        if cmd == "prom":
+            params = {"query": args.query, "limit": args.limit, "timeout": "12s"}
+            if args.since:
+                now = int(time.time())
+                params.update(start=now - args.since, end=now, step=args.step)
+            data = obj(prom(deadline, "query_range" if args.since else "query", **params))
+            if data["resultType"] in ("scalar", "string"):
+                return [{"metric": {}, "value": data["result"]}]
+            if data["resultType"] not in ("matrix", "vector"):
+                raise ValueError
+            return array(data["result"])
+        path = "labels" if cmd == "labels" else f"label/{args.label}/values"
+        params = {"limit": args.limit}
+        if args.match:
+            params["match[]"] = args.match
+        return array(prom(deadline, path, **params))
+
+
+    SECRET = r"(?:password|passwd|secret|token|authorization|cookie|api[-_]?key|private[-_]?key|credentials?)"
+    SENSITIVE = re.compile(rf"(?i)(?:^|[^a-z0-9]|access|refresh|client|auth|id|session|bearer){SECRET}(?:$|[.\-\[])")
+    CREDENTIAL = re.compile(
+        r"(?i)\b(?:bearer|basic)\s+\S+|\beyJ[\w-]+\.[\w-]+\.[\w-]+|://[^/\s]+@|\b(?:gh[pousr]_|github_pat_|glpat-|xox[baprs]-)\S+|-----BEGIN [^-]*PRIVATE KEY-----"
+    )
+    ASSIGN = re.compile(rf"(?i){SECRET}['\"]?(?:\s*[:=]|\s+\S)")
+
+
+    def scrub(value: str) -> str:
+        return "[redacted]" if CREDENTIAL.search(value) or ASSIGN.search(value) else value
+
+
+    def clean(value: object) -> object:
+        if isinstance(value, dict):
+            return {scrub(k): "[redacted]" if SENSITIVE.search(k) else clean(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [clean(v) for v in value]
+        return scrub(value) if isinstance(value, str) else value
+
+
+    class Snapshot(TypedDict):
+        targets: dict[str, int] | None
+        logs_5m: int | None
+        active_alerts: dict[str, int] | None
+        errors: dict[str, str]
+
+
+    BAD = (ValueError, TypeError, KeyError, IndexError, RecursionError, OverflowError, http.client.HTTPException)
+
+
+    def targets(deadline: float) -> dict[str, int]:
+        data = obj(prom(deadline, "query", query='count_values("state", up)', timeout="5s"))
+        if data.get("resultType", "vector") != "vector":
+            raise ValueError
+        counts: dict[str, int] = {}
+        for raw in array(data["result"]):
+            row = obj(raw)
+            state = text(obj(row["metric"])["state"])
+            if state not in ("0", "1") or state in counts:
+                raise ValueError
+            counts[state] = count(sample(row["value"]))
+        if not sum(counts.values()):
+            raise Failure("no scrape targets reported")
+        return {"up": counts.get("1", 0), "down": counts.get("0", 0)}
+
+
+    def active_alerts(deadline: float) -> dict[str, int]:
+        active: Counter[str] = Counter()
+        for item in array(fetch(deadline, "/alertmanager/api/v2/alerts")):
+            row = obj(item)
+            state = obj(row["status"])["state"]
+            if state not in ("active", "suppressed", "unprocessed"):
+                raise ValueError
+            if state == "active":
+                active[text(obj(row["labels"]).get("severity", "unknown"))] += 1
+        return dict(active)
+
+
+    def health(deadline: float) -> Snapshot:
+        result: Snapshot = {"targets": None, "logs_5m": None, "active_alerts": None, "errors": {}}
+        for backend in ("prometheus", "victorialogs", "alertmanager"):
+            try:
+                end = min(deadline, time.monotonic() + 6)
+                remaining = end - time.monotonic()
+                if remaining <= 0:
+                    raise Failure("deadline timeout")
+                signal.setitimer(signal.ITIMER_REAL, remaining)
+                if backend == "prometheus":
+                    result["targets"] = targets(end)
+                elif backend == "victorialogs":
+                    (row,) = array(fetch(end, LOGS, query="* | stats count()", start="-5m", end="now"))
+                    result["logs_5m"] = count(obj(row)["count(*)"])
+                else:
+                    result["active_alerts"] = active_alerts(end)
+            except Failure as err:
+                result["errors"][backend] = str(err)
+            except TimeoutError:
+                result["errors"][backend] = "request timeout"
+            except BAD:
+                result["errors"][backend] = "malformed response"
+            finally:
+                signal.setitimer(signal.ITIMER_REAL, 0)
+        return result
+
+
+    def status(snapshot: Snapshot, check: bool) -> int:
+        alerts = snapshot["active_alerts"]
+        scrapes = snapshot["targets"]
+        if snapshot["errors"] or alerts is None or scrapes is None or snapshot["logs_5m"] is None:
+            return 3
+        if not check:
+            return 0
+        if scrapes["down"] or alerts.get("critical"):
+            return 2
+        return int(not snapshot["logs_5m"] or bool(alerts.get("warning")))
+
+
+    def summary(cmd: str, value: object) -> str:
+        if cmd in ("labels", "values", "metrics"):
+            return text(value)
+        row = obj(value)
+        if cmd == "prom":
+            return series(row)
+        if cmd == "alerts":
+            labels = obj(row["labels"])
+            return " ".join(
+                text(v)
+                for v in (
+                    labels.get("severity", "-"),
+                    labels.get("alertname", "-"),
+                    obj(row.get("status", {})).get("state"),
+                    labels.get("namespace"),
+                    labels.get("pod") or labels.get("instance"),
+                )
+                if v
+            )
+        if cmd == "groups":
+            return f"{text(obj(row['receiver'])['name'])} {len(array(row['alerts']))} alerts {obj(row['labels'])}"
+        if cmd == "receivers":
+            return text(row["name"])
+        if cmd == "silences":
+            return (
+                f"{text(obj(row['status'])['state'])} {text(row['id'])} ends={text(row['endsAt'])} {array(row['matchers'])}"
+            )
+        if "_msg" in row:
+            return " ".join(str(row.get(k, "")) for k in ("_time", "namespace", "pod", "_msg")).strip()
+        return " ".join(f"{k}={v}" for k, v in row.items())
+
+
+    class Parser(argparse.ArgumentParser):
+        def error(self, message: str) -> Never:
+            self.exit(64, "monitor: invalid arguments; use --help for usage" + chr(10))
+
+
+    def main(argv: list[str] | None = None) -> int:
+        parser = Parser(
+            prog="monitor",
+            description=__doc__,
+            epilog="Exit: 0 success, 3 incomplete or failed, 64 usage. See health --help for --check.",
+        )
+        subs = parser.add_subparsers(dest="cmd", required=True)
+        common = Parser(add_help=False)
+        common.add_argument("--json", action="store_true", help="emit JSON instead of text")
+        common.add_argument("--limit", type=limit, default=20, help="rows, 1..100 (default 20)")
+        for key in AM:
+            sub = subs.add_parser(key, parents=[common], help="list Alertmanager " + key)
+            if key == "alerts":
+                sub.add_argument("--severity", help="exact severity label")
+        sub = subs.add_parser("prom", parents=[common], help="instant PromQL, or range with --since")
+        sub.add_argument("query")
+        sub.add_argument("--since", type=duration, help="lookback, e.g. 1h (max 7d)")
+        sub.add_argument("--step", type=duration, help="range resolution (default about 120 samples)")
+        for key in ("metrics", "labels", "values"):
+            sub = subs.add_parser(key, parents=[common], help="discover Prometheus " + key)
+            sub.add_argument("--match", help="series selector, e.g. up")
+            if key == "values":
+                sub.add_argument("label")
+            else:
+                sub.set_defaults(label="__name__")
+        sub = subs.add_parser("logs", parents=[common], help="LogsQL search or aggregation")
+        sub.add_argument("query")
+        sub.add_argument("--namespace", help="exact namespace filter")
+        sub.add_argument("--since", type=duration, default=300, help="lookback (default 5m, max 7d)")
+        sub = subs.add_parser("health", help="scrape targets, recent logs and active alerts")
+        sub.add_argument("--json", action="store_true")
+        sub.add_argument(
+            "--check",
+            action="store_true",
+            help="0 healthy, 1 warning alert or zero logs, 2 critical alert or down targets, 3 incomplete (takes precedence). Without --check: 0 complete, 3 incomplete.",
+        )
+        args = parser.parse_args(argv)
+        if args.cmd == "values" and not re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9]*", args.label):
+            parser.error("invalid label name")
+        if args.cmd == "prom":
+            if args.step and not args.since:
+                parser.error("--step requires --since")
+            if args.since:
+                args.step = args.step or (args.since + 119) // 120
+                if args.since // args.step >= 1000:
+                    parser.error("increase --step to stay within 1000 samples per series")
+        previous = signal.signal(signal.SIGALRM, expired)
+        try:
+            deadline = time.monotonic() + 18
+            if args.cmd == "health":
+                snapshot = health(deadline)
+                result = obj(clean(snapshot))
+                if args.json:
+                    print(json.dumps(result))
+                else:
+                    for key, value in result.items():
+                        print(f"{key}: {json.dumps(value)}")
+                return status(snapshot, args.check)
+            signal.setitimer(signal.ITIMER_REAL, 18)
+            rows = query(deadline, args)
+            if len(rows) > args.limit:
+                print(f"Showing {args.limit} of {len(rows)} returned rows", file=sys.stderr)
+            rows = array(clean(rows[: args.limit]))
+            lines = [summary(args.cmd, item) for item in rows]
+            if args.json:
+                print(json.dumps(rows, allow_nan=False))
+            elif not rows:
+                print("No results")
+            else:
+                for line in lines:
+                    print("".join(c if c.isprintable() else " " for c in line[:500]))
+            return 0
+        except Failure as err:
+            print(f"monitor: {err}", file=sys.stderr)
+        except BAD:
+            print("monitor: malformed response", file=sys.stderr)
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous)
+        return 3
+
+
+    if __name__ == "__main__":
+        sys.exit(main())
   sandbox.yaml: |
     apiVersion: agents.x-k8s.io/v1beta1
     kind: Sandbox
@@ -469,6 +1030,15 @@ data:
             app.kubernetes.io/name: hermes-default
         spec:
           runtimeClassName: kata
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: In
+                        values: ["worker-kata-pve3"]
           dnsConfig:
             options:
               - name: ndots
@@ -493,6 +1063,7 @@ data:
               args:
                 - |
                   set -- /tools/mise/installs/kubectl/latest/kubectl \
+                    /tools/mise/installs/helm/latest/linux-amd64/helm \
                     /tools/mise/installs/github-mikefarah-yq/latest/yq \
                     /tools/mise/installs/github-pimalaya-himalaya/latest/himalaya \
                     /tools/mise/installs/github-cli-cli/latest/bin/gh
@@ -644,6 +1215,9 @@ data:
                 - name: tools-config
                   mountPath: /config
                   readOnly: true
+                - name: inference-identity
+                  mountPath: /var/run/secrets/inference
+                  readOnly: true
                 - name: iron-trust
                   mountPath: /etc/iron
                   readOnly: true
@@ -741,11 +1315,22 @@ data:
                   mountPath: /usr/local/bin/kubectl
                   subPath: mise/installs/kubectl/latest/kubectl
                   readOnly: true
+                - name: tools
+                  mountPath: /usr/local/bin/helm
+                  subPath: mise/installs/helm/latest/linux-amd64/helm
+                  readOnly: true
                 - name: monitoring-identity
                   mountPath: /var/run/secrets/monitoring
                   readOnly: true
+                - name: monitoring-trust
+                  mountPath: /var/run/monitoring-trust
+                  readOnly: true
                 - name: apiserver-identity
                   mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+                  readOnly: true
+                - name: github-tools
+                  mountPath: /usr/local/bin/monitor
+                  subPath: monitor
                   readOnly: true
                 - name: github-tools
                   mountPath: /usr/local/bin/gh
@@ -814,6 +1399,14 @@ data:
                 - name: tmp
                   mountPath: /tmp
           volumes:
+            - name: inference-identity
+              projected:
+                defaultMode: 288
+                sources:
+                  - serviceAccountToken:
+                      audience: inference.envoy-gateway-system.svc
+                      expirationSeconds: 600
+                      path: token
             - name: monitoring-identity
               projected:
                 defaultMode: 288
@@ -822,6 +1415,12 @@ data:
                       audience: vmauth.monitoring.svc
                       expirationSeconds: 600
                       path: token
+            - name: monitoring-trust
+              configMap:
+                name: monitoring-trust
+                # Missing trust disables queries without blocking gateway recovery.
+                optional: true
+                items: [{key: ca.crt, path: ca.crt}]
             - name: apiserver-identity
               projected:
                 defaultMode: 288
@@ -851,6 +1450,9 @@ data:
                 items:
                   - key: gh
                     path: gh
+                    mode: 365
+                  - key: monitor
+                    path: monitor
                     mode: 365
                   - key: gitconfig
                     path: gitconfig
@@ -1056,20 +1658,36 @@ data:
 
     from hermes_cli.env_loader import selected_config_backend_name
     from hermes_cli.managed_scope import load_managed_config
+    from tools.tool_backend_helpers import read_selection
 
     if selected_config_backend_name(Path.home()) != "file":
         raise SystemExit("Managed configuration requires the file backend")
 
-    executor = load_managed_config(strict=True)["mcp_servers"]["executor"]
+    managed = load_managed_config(strict=True)
+    sessions = managed["sessions"]
+    if (sessions["auto_prune"] is not True or sessions["retention_days"] != 90
+            or sessions["min_interval_hours"] != 24 or sessions["vacuum_after_prune"] is not False):
+        raise SystemExit("Invalid session retention policy")
+
+    executor = managed["mcp_servers"]["executor"]
     if executor["tools"]["include"] != ["search", "describe", "skills", "execute"]:
         raise SystemExit("Invalid Executor tool policy")
     if executor["elicitation"]["enabled"] is not True or executor["sampling"]["enabled"] is not False:
         raise SystemExit("Invalid Executor interaction policy")
+
+    # Hermes checks the raw profile selection before it resolves the managed endpoint.
+    if read_selection("stt") != "openai":
+        raise SystemExit("Invalid transcription selection")
+    stt = managed["stt"]
+    if stt["enabled"] is not True or stt["provider"] != "openai" or stt["use_gateway"] is not False:
+        raise SystemExit("Invalid transcription policy")
+    if stt["openai"]["base_url"] != "http://127.0.0.1:18081/v1" or stt["openai"]["api_key"] != "":
+        raise SystemExit("Transcription requires the local inference listener")
 kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-bk55m6694g
+  name: hermes-revision-47mftmbbk9
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -1245,8 +1863,15 @@ data:
         sslCAInfo = /etc/iron/ca.crt
     [credential "https://github.com"]
         helper =
+  inference-sds.yaml: |
+    resources:
+      - "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.Secret
+        name: inference
+        generic_secret:
+          secret: {filename: /var/run/secrets/inference/token}
   iron.yaml: |
     # Keep proxy settings and CA trust out of the gateway process.
+    node: {id: hermes-default, cluster: hermes-default}
     static_resources:
       listeners:
         - name: hermes-apis
@@ -1281,7 +1906,66 @@ data:
                       - name: envoy.filters.http.router
                         typed_config:
                           "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+        - name: inference
+          address:
+            socket_address: {address: 127.0.0.1, port_value: 18081}
+          filter_chains:
+            - filters:
+                - name: envoy.filters.network.http_connection_manager
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                    stat_prefix: inference
+                    route_config:
+                      name: inference
+                      virtual_hosts:
+                        - name: inference
+                          domains: ["127.0.0.1:18081"]
+                          routes:
+                            - match:
+                                path: /v1/audio/transcriptions
+                                headers:
+                                  - name: ":method"
+                                    string_match: {exact: POST}
+                              route: {cluster: inference, host_rewrite_literal: inference.apps.homeops.wahner.dev, timeout: 300s}
+                    http_filters:
+                      - name: envoy.filters.http.credential_injector
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.credential_injector.v3.CredentialInjector
+                          overwrite: true
+                          credential:
+                            name: envoy.http.injected_credentials.generic
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.http.injected_credentials.generic.v3.Generic
+                              header_value_prefix: "Bearer "
+                              credential:
+                                name: inference
+                                sds_config:
+                                  resource_api_version: V3
+                                  path_config_source: {path: /config/inference-sds.yaml, poll_interval: 5s}
+                      - name: envoy.filters.http.router
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
       clusters:
+        - name: inference
+          type: STRICT_DNS
+          dns_lookup_family: V4_ONLY
+          connect_timeout: 5s
+          load_assignment:
+            cluster_name: inference
+            endpoints:
+              - lb_endpoints:
+                  - endpoint:
+                      address:
+                        socket_address: {address: inference.envoy-gateway-system.svc.cluster.local, port_value: 443}
+          transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+              sni: inference.apps.homeops.wahner.dev
+              auto_sni_san_validation: true
+              common_tls_context:
+                validation_context:
+                  trusted_ca: {filename: /etc/ssl/certs/ca-certificates.crt}
         - name: iron
           type: STRICT_DNS
           dns_lookup_family: V4_ONLY
@@ -1345,6 +2029,15 @@ data:
     url = "https://github.com/pimalaya/himalaya/releases/download/v3.0.0/himalaya.x86_64-linux.tgz"
     url_api = "https://api.github.com/repos/pimalaya/himalaya/releases/assets/796965050"
 
+    [[tools.helm]]
+    version = "4.3.3"
+    backend = "aqua:helm/helm"
+    specifiers = ["4.3.3"]
+
+    [tools.helm."platforms.linux-x64"]
+    checksum = "sha256:6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656"
+    url = "https://get.helm.sh/helm-v4.3.3-linux-amd64.tar.gz"
+
     [[tools.kubectl]]
     version = "1.38.0"
     backend = "aqua:kubernetes/kubernetes/kubectl"
@@ -1358,7 +2051,443 @@ data:
     "github:pimalaya/himalaya" = "3.0.0"
     "github:cli/cli" = "2.108.0"
     "github:mikefarah/yq" = "4.55.1"
+    helm = "4.3.3"
     kubectl = "1.38.0"
+  monitor: |
+    #!/opt/hermes/.venv/bin/python -IB
+    """Read from the homelab monitoring gateway, without logging credentials."""
+
+    import argparse
+    import http.client
+    import json
+    import random
+    import re
+    import signal
+    import ssl
+    import sys
+    import time
+    import urllib.parse
+    from collections import Counter
+    from pathlib import Path
+    from types import FrameType
+    from typing import Never, TypedDict
+
+    MAX_BYTES = 1 << 20
+    AM = {"alerts": "alerts", "groups": "alerts/groups", "silences": "silences", "receivers": "receivers"}
+
+
+    CA = Path("/var/run/monitoring-trust/ca.crt")
+    TOKEN = Path("/var/run/secrets/monitoring/token")
+
+
+    class Failure(Exception):
+        """Only fixed, safe diagnostics may reach the console."""
+
+
+    class Transient(Failure):
+        pass
+
+
+    def expired(signum: int, frame: FrameType | None) -> None:
+        raise Failure("deadline timeout")
+
+
+    def trust() -> ssl.SSLContext:
+        ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+        ctx.minimum_version = ssl.TLSVersion.TLSv1_3
+        try:
+            ctx.load_verify_locations(cafile=str(CA))
+        except OSError:
+            raise Failure("monitoring CA unavailable or invalid") from None
+        return ctx
+
+
+    def request(path: str, params: dict[str, object], timeout: float) -> object:
+        ctx = trust()
+        try:
+            token = TOKEN.read_text(encoding="ascii").strip()
+        except (OSError, UnicodeError):
+            raise Failure("monitoring identity unavailable") from None
+        if not token:
+            raise Failure("monitoring identity unavailable")
+        conn = http.client.HTTPSConnection("vmauth.monitoring.svc.cluster.local", 8427, timeout=timeout, context=ctx)
+        headers = {"Authorization": "Bearer " + token}
+        try:
+            form = urllib.parse.urlencode(params, doseq=True)
+            if path.endswith(("/query", "/query_range")):
+                headers["Content-Type"] = "application/x-www-form-urlencoded"
+                conn.request("POST", path, form, headers)
+            else:
+                conn.request("GET", path + ("?" + form if form else ""), headers=headers)
+            res = conn.getresponse()
+            if res.status in (502, 503, 504):
+                raise Transient(f"backend unavailable (HTTP {res.status})")
+            if res.status != 200:
+                reason = {401: "authentication failed", 403: "authorization denied", 429: "rate limited"}.get(
+                    res.status, "query rejected"
+                )
+                raise Failure(f"{reason} (HTTP {res.status})")
+            data = res.read(MAX_BYTES + 1)
+            if len(data) > MAX_BYTES:
+                raise Failure("Response exceeds 1 MiB; narrow the query or time range")
+            if isinstance(res.length, int) and res.length > 0:
+                raise Failure("incomplete response")
+            if path.startswith("/victorialogs/"):
+                return [json.loads(line) for line in data.splitlines() if line.strip()]
+            return json.loads(data)
+        finally:
+            conn.close()
+
+
+    PROM = "/prometheus/api/v1/"
+
+
+    def fetch(deadline: float, path: str, **params: object) -> object:
+        for attempt in range(2):
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise Failure("deadline timeout")
+            try:
+                return request(path, params, min(remaining, 13.0))
+            except ssl.SSLError:
+                raise Failure("TLS verification or handshake failed") from None
+            except TimeoutError:
+                raise Failure("request timeout") from None
+            except (Transient, OSError, http.client.RemoteDisconnected) as exc:
+                if attempt or deadline - time.monotonic() < 0.5:
+                    raise Failure(str(exc) if isinstance(exc, Transient) else "backend unreachable") from None
+                time.sleep(random.uniform(0.1, 0.25))
+        raise Failure("backend unavailable")
+
+
+    def obj(value: object) -> dict[str, object]:
+        if not isinstance(value, dict):
+            raise TypeError
+        return value
+
+
+    def array(value: object) -> list[object]:
+        if not isinstance(value, list):
+            raise TypeError
+        return value
+
+
+    def text(value: object) -> str:
+        if not isinstance(value, str):
+            raise TypeError
+        return value
+
+
+    def count(value: object) -> int:
+        if not re.fullmatch("[0-9]{1,20}", text(value)):
+            raise ValueError
+        return int(text(value))
+
+
+    def duration(value: str) -> int:
+        m = re.fullmatch(r"([1-9][0-9]{0,5})([smhd])", value)
+        if m:
+            seconds = int(m[1]) * {"s": 1, "m": 60, "h": 3600, "d": 86400}[m[2]]
+            if seconds <= 7 * 86400:
+                return seconds
+        raise argparse.ArgumentTypeError("use 30s, 5m, 1h or 1d (maximum 7d)")
+
+
+    def limit(value: str) -> int:
+        if not 1 <= int(value) <= 100:
+            raise argparse.ArgumentTypeError("limit must be 1..100")
+        return int(value)
+
+
+    def prom(deadline: float, path: str, **params: object) -> object:
+        response = obj(fetch(deadline, PROM + path, **params))
+        if response["status"] != "success":
+            raise Failure("Prometheus query failed")
+        if response.get("warnings") == ["results truncated due to limit"] and "limit" in params:
+            print("Prometheus truncated results at the requested limit", file=sys.stderr)
+        elif response.get("warnings"):
+            raise Failure("Prometheus issued warnings; result may be partial")
+        return response["data"]
+
+
+    def sample(value: object, histogram: bool = False) -> str:
+        stamp, point = array(value)
+        if not isinstance(stamp, (float, int)):
+            raise TypeError
+        if histogram:
+            return "histogram count=" + text(obj(point)["count"])
+        return text(point)
+
+
+    def series(row: dict[str, object]) -> str:
+        labels = " ".join(f"{key}={text(value)}" for key, value in obj(row["metric"]).items())
+        parts = []
+        for key in ("value", "histogram", "values", "histograms"):
+            if key not in row:
+                continue
+            hist = key.startswith("histogram")
+            if key.endswith("s"):
+                points = [sample(item, hist) for item in array(row[key])]
+                parts.append(f"{len(points)} samples; first={points[0]} last={points[-1]}")
+            else:
+                parts.append(sample(row[key], hist))
+        if not parts:
+            raise ValueError
+        return " ".join([labels, *parts]).strip()
+
+
+    LOGS = "/victorialogs/select/logsql/query"
+
+
+    def query(deadline: float, args: argparse.Namespace) -> list[object]:
+        params: dict[str, object]
+        cmd = args.cmd
+        if cmd == "logs":
+            params = {"query": args.query, "start": f"-{args.since}s", "end": "now", "limit": args.limit}
+            if args.namespace:
+                params["extra_filters"] = "namespace:=" + json.dumps(args.namespace)
+            return array(fetch(deadline, LOGS, **params))
+        if cmd in AM:
+            params = {}
+            if getattr(args, "severity", None):
+                params["filter"] = "severity=" + args.severity
+            return array(fetch(deadline, "/alertmanager/api/v2/" + AM[cmd], **params))
+        if cmd == "prom":
+            params = {"query": args.query, "limit": args.limit, "timeout": "12s"}
+            if args.since:
+                now = int(time.time())
+                params.update(start=now - args.since, end=now, step=args.step)
+            data = obj(prom(deadline, "query_range" if args.since else "query", **params))
+            if data["resultType"] in ("scalar", "string"):
+                return [{"metric": {}, "value": data["result"]}]
+            if data["resultType"] not in ("matrix", "vector"):
+                raise ValueError
+            return array(data["result"])
+        path = "labels" if cmd == "labels" else f"label/{args.label}/values"
+        params = {"limit": args.limit}
+        if args.match:
+            params["match[]"] = args.match
+        return array(prom(deadline, path, **params))
+
+
+    SECRET = r"(?:password|passwd|secret|token|authorization|cookie|api[-_]?key|private[-_]?key|credentials?)"
+    SENSITIVE = re.compile(rf"(?i)(?:^|[^a-z0-9]|access|refresh|client|auth|id|session|bearer){SECRET}(?:$|[.\-\[])")
+    CREDENTIAL = re.compile(
+        r"(?i)\b(?:bearer|basic)\s+\S+|\beyJ[\w-]+\.[\w-]+\.[\w-]+|://[^/\s]+@|\b(?:gh[pousr]_|github_pat_|glpat-|xox[baprs]-)\S+|-----BEGIN [^-]*PRIVATE KEY-----"
+    )
+    ASSIGN = re.compile(rf"(?i){SECRET}['\"]?(?:\s*[:=]|\s+\S)")
+
+
+    def scrub(value: str) -> str:
+        return "[redacted]" if CREDENTIAL.search(value) or ASSIGN.search(value) else value
+
+
+    def clean(value: object) -> object:
+        if isinstance(value, dict):
+            return {scrub(k): "[redacted]" if SENSITIVE.search(k) else clean(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [clean(v) for v in value]
+        return scrub(value) if isinstance(value, str) else value
+
+
+    class Snapshot(TypedDict):
+        targets: dict[str, int] | None
+        logs_5m: int | None
+        active_alerts: dict[str, int] | None
+        errors: dict[str, str]
+
+
+    BAD = (ValueError, TypeError, KeyError, IndexError, RecursionError, OverflowError, http.client.HTTPException)
+
+
+    def targets(deadline: float) -> dict[str, int]:
+        data = obj(prom(deadline, "query", query='count_values("state", up)', timeout="5s"))
+        if data.get("resultType", "vector") != "vector":
+            raise ValueError
+        counts: dict[str, int] = {}
+        for raw in array(data["result"]):
+            row = obj(raw)
+            state = text(obj(row["metric"])["state"])
+            if state not in ("0", "1") or state in counts:
+                raise ValueError
+            counts[state] = count(sample(row["value"]))
+        if not sum(counts.values()):
+            raise Failure("no scrape targets reported")
+        return {"up": counts.get("1", 0), "down": counts.get("0", 0)}
+
+
+    def active_alerts(deadline: float) -> dict[str, int]:
+        active: Counter[str] = Counter()
+        for item in array(fetch(deadline, "/alertmanager/api/v2/alerts")):
+            row = obj(item)
+            state = obj(row["status"])["state"]
+            if state not in ("active", "suppressed", "unprocessed"):
+                raise ValueError
+            if state == "active":
+                active[text(obj(row["labels"]).get("severity", "unknown"))] += 1
+        return dict(active)
+
+
+    def health(deadline: float) -> Snapshot:
+        result: Snapshot = {"targets": None, "logs_5m": None, "active_alerts": None, "errors": {}}
+        for backend in ("prometheus", "victorialogs", "alertmanager"):
+            try:
+                end = min(deadline, time.monotonic() + 6)
+                remaining = end - time.monotonic()
+                if remaining <= 0:
+                    raise Failure("deadline timeout")
+                signal.setitimer(signal.ITIMER_REAL, remaining)
+                if backend == "prometheus":
+                    result["targets"] = targets(end)
+                elif backend == "victorialogs":
+                    (row,) = array(fetch(end, LOGS, query="* | stats count()", start="-5m", end="now"))
+                    result["logs_5m"] = count(obj(row)["count(*)"])
+                else:
+                    result["active_alerts"] = active_alerts(end)
+            except Failure as err:
+                result["errors"][backend] = str(err)
+            except TimeoutError:
+                result["errors"][backend] = "request timeout"
+            except BAD:
+                result["errors"][backend] = "malformed response"
+            finally:
+                signal.setitimer(signal.ITIMER_REAL, 0)
+        return result
+
+
+    def status(snapshot: Snapshot, check: bool) -> int:
+        alerts = snapshot["active_alerts"]
+        scrapes = snapshot["targets"]
+        if snapshot["errors"] or alerts is None or scrapes is None or snapshot["logs_5m"] is None:
+            return 3
+        if not check:
+            return 0
+        if scrapes["down"] or alerts.get("critical"):
+            return 2
+        return int(not snapshot["logs_5m"] or bool(alerts.get("warning")))
+
+
+    def summary(cmd: str, value: object) -> str:
+        if cmd in ("labels", "values", "metrics"):
+            return text(value)
+        row = obj(value)
+        if cmd == "prom":
+            return series(row)
+        if cmd == "alerts":
+            labels = obj(row["labels"])
+            return " ".join(
+                text(v)
+                for v in (
+                    labels.get("severity", "-"),
+                    labels.get("alertname", "-"),
+                    obj(row.get("status", {})).get("state"),
+                    labels.get("namespace"),
+                    labels.get("pod") or labels.get("instance"),
+                )
+                if v
+            )
+        if cmd == "groups":
+            return f"{text(obj(row['receiver'])['name'])} {len(array(row['alerts']))} alerts {obj(row['labels'])}"
+        if cmd == "receivers":
+            return text(row["name"])
+        if cmd == "silences":
+            return (
+                f"{text(obj(row['status'])['state'])} {text(row['id'])} ends={text(row['endsAt'])} {array(row['matchers'])}"
+            )
+        if "_msg" in row:
+            return " ".join(str(row.get(k, "")) for k in ("_time", "namespace", "pod", "_msg")).strip()
+        return " ".join(f"{k}={v}" for k, v in row.items())
+
+
+    class Parser(argparse.ArgumentParser):
+        def error(self, message: str) -> Never:
+            self.exit(64, "monitor: invalid arguments; use --help for usage" + chr(10))
+
+
+    def main(argv: list[str] | None = None) -> int:
+        parser = Parser(
+            prog="monitor",
+            description=__doc__,
+            epilog="Exit: 0 success, 3 incomplete or failed, 64 usage. See health --help for --check.",
+        )
+        subs = parser.add_subparsers(dest="cmd", required=True)
+        common = Parser(add_help=False)
+        common.add_argument("--json", action="store_true", help="emit JSON instead of text")
+        common.add_argument("--limit", type=limit, default=20, help="rows, 1..100 (default 20)")
+        for key in AM:
+            sub = subs.add_parser(key, parents=[common], help="list Alertmanager " + key)
+            if key == "alerts":
+                sub.add_argument("--severity", help="exact severity label")
+        sub = subs.add_parser("prom", parents=[common], help="instant PromQL, or range with --since")
+        sub.add_argument("query")
+        sub.add_argument("--since", type=duration, help="lookback, e.g. 1h (max 7d)")
+        sub.add_argument("--step", type=duration, help="range resolution (default about 120 samples)")
+        for key in ("metrics", "labels", "values"):
+            sub = subs.add_parser(key, parents=[common], help="discover Prometheus " + key)
+            sub.add_argument("--match", help="series selector, e.g. up")
+            if key == "values":
+                sub.add_argument("label")
+            else:
+                sub.set_defaults(label="__name__")
+        sub = subs.add_parser("logs", parents=[common], help="LogsQL search or aggregation")
+        sub.add_argument("query")
+        sub.add_argument("--namespace", help="exact namespace filter")
+        sub.add_argument("--since", type=duration, default=300, help="lookback (default 5m, max 7d)")
+        sub = subs.add_parser("health", help="scrape targets, recent logs and active alerts")
+        sub.add_argument("--json", action="store_true")
+        sub.add_argument(
+            "--check",
+            action="store_true",
+            help="0 healthy, 1 warning alert or zero logs, 2 critical alert or down targets, 3 incomplete (takes precedence). Without --check: 0 complete, 3 incomplete.",
+        )
+        args = parser.parse_args(argv)
+        if args.cmd == "values" and not re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9]*", args.label):
+            parser.error("invalid label name")
+        if args.cmd == "prom":
+            if args.step and not args.since:
+                parser.error("--step requires --since")
+            if args.since:
+                args.step = args.step or (args.since + 119) // 120
+                if args.since // args.step >= 1000:
+                    parser.error("increase --step to stay within 1000 samples per series")
+        previous = signal.signal(signal.SIGALRM, expired)
+        try:
+            deadline = time.monotonic() + 18
+            if args.cmd == "health":
+                snapshot = health(deadline)
+                result = obj(clean(snapshot))
+                if args.json:
+                    print(json.dumps(result))
+                else:
+                    for key, value in result.items():
+                        print(f"{key}: {json.dumps(value)}")
+                return status(snapshot, args.check)
+            signal.setitimer(signal.ITIMER_REAL, 18)
+            rows = query(deadline, args)
+            if len(rows) > args.limit:
+                print(f"Showing {args.limit} of {len(rows)} returned rows", file=sys.stderr)
+            rows = array(clean(rows[: args.limit]))
+            lines = [summary(args.cmd, item) for item in rows]
+            if args.json:
+                print(json.dumps(rows, allow_nan=False))
+            elif not rows:
+                print("No results")
+            else:
+                for line in lines:
+                    print("".join(c if c.isprintable() else " " for c in line[:500]))
+            return 0
+        except Failure as err:
+            print(f"monitor: {err}", file=sys.stderr)
+        except BAD:
+            print("monitor: malformed response", file=sys.stderr)
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous)
+        return 3
+
+
+    if __name__ == "__main__":
+        sys.exit(main())
   stage2.py: |
     """Prepare reviewed startup overrides for the rootless Kata gateway."""
 
@@ -1571,6 +2700,16 @@ spec:
       labels:
         app.kubernetes.io/name: hermes-default
     spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - worker-kata-pve3
+              weight: 100
       automountServiceAccountToken: false
       containers:
         - args:
@@ -1578,7 +2717,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-bk55m6694g
+              value: hermes-revision-47mftmbbk9
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -1667,12 +2806,23 @@ spec:
               name: tools
               readOnly: true
               subPath: mise/installs/kubectl/latest/kubectl
+            - mountPath: /usr/local/bin/helm
+              name: tools
+              readOnly: true
+              subPath: mise/installs/helm/latest/linux-amd64/helm
             - mountPath: /var/run/secrets/monitoring
               name: monitoring-identity
+              readOnly: true
+            - mountPath: /var/run/monitoring-trust
+              name: monitoring-trust
               readOnly: true
             - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
               name: apiserver-identity
               readOnly: true
+            - mountPath: /usr/local/bin/monitor
+              name: github-tools
+              readOnly: true
+              subPath: monitor
             - mountPath: /usr/local/bin/gh
               name: github-tools
               readOnly: true
@@ -1749,6 +2899,7 @@ spec:
         - args:
             - |
               set -- /tools/mise/installs/kubectl/latest/kubectl \
+                /tools/mise/installs/helm/latest/linux-amd64/helm \
                 /tools/mise/installs/github-mikefarah-yq/latest/yq \
                 /tools/mise/installs/github-pimalaya-himalaya/latest/himalaya \
                 /tools/mise/installs/github-cli-cli/latest/bin/gh
@@ -1917,6 +3068,9 @@ spec:
             - mountPath: /config
               name: tools-config
               readOnly: true
+            - mountPath: /var/run/secrets/inference
+              name: inference-identity
+              readOnly: true
             - mountPath: /etc/iron
               name: iron-trust
               readOnly: true
@@ -1932,6 +3086,14 @@ spec:
       serviceAccountName: hermes-default-observer
       terminationGracePeriodSeconds: 60
       volumes:
+        - name: inference-identity
+          projected:
+            defaultMode: 288
+            sources:
+              - serviceAccountToken:
+                  audience: inference.envoy-gateway-system.svc
+                  expirationSeconds: 600
+                  path: token
         - name: monitoring-identity
           projected:
             defaultMode: 288
@@ -1940,6 +3102,13 @@ spec:
                   audience: vmauth.monitoring.svc
                   expirationSeconds: 600
                   path: token
+        - configMap:
+            items:
+              - key: ca.crt
+                path: ca.crt
+            name: monitoring-trust
+            optional: true
+          name: monitoring-trust
         - name: apiserver-identity
           projected:
             defaultMode: 288
@@ -1958,7 +3127,7 @@ spec:
                         fieldPath: metadata.namespace
                       path: namespace
         - configMap:
-            name: hermes-managed-c5cgk48k9f
+            name: hermes-managed-fk4bh8979c
           name: managed-config
         - configMap:
             name: hermes-hindsight
@@ -1968,6 +3137,9 @@ spec:
               - key: gh
                 mode: 365
                 path: gh
+              - key: monitor
+                mode: 365
+                path: monitor
               - key: gitconfig
                 path: gitconfig
             name: hermes-tools
@@ -2018,6 +3190,90 @@ spec:
           name: tmp
   service: false
 ---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: hermes-image-cache
+  namespace: hermes-default
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: hermes-image-cache
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hermes-image-cache
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - infinity
+          command:
+            - /bin/sleep
+          image: docker.io/nousresearch/hermes-agent:v1.0.8@sha256:9e2becbb852d515be0261ae813bffbfc5bd0389446e90e7518f93b4d58be90a0
+          imagePullPolicy: IfNotPresent
+          name: gateway
+          resources:
+            requests:
+              cpu: 5m
+              memory: 8Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+      enableServiceLinks: false
+      initContainers:
+        - args:
+            - exit 0
+          command:
+            - /bin/sh
+            - -c
+          image: ghcr.io/jdx/mise:2026.12.15-debian@sha256:e6f6997b8df5a28acc2038182023fe3c8e4f2662adca6364273dad9686f69690
+          imagePullPolicy: IfNotPresent
+          name: prepare-tools
+          resources:
+            requests:
+              cpu: 5m
+              memory: 8Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+        - args:
+            - --version
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:16e0d4dac937ffa34103aa6ba1013dc2030b9de2a249273c8d23c7c5c2989664
+          imagePullPolicy: IfNotPresent
+          name: iron-client
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+      nodeSelector:
+        homelab.wahner.dev/runtime: kata
+      runtimeClassName: kata
+      securityContext:
+        runAsGroup: 10000
+        runAsNonRoot: true
+        runAsUser: 10000
+        seccompProfile:
+          type: RuntimeDefault
+      terminationGracePeriodSeconds: 5
+      tolerations:
+        - effect: NoSchedule
+          key: homelab.wahner.dev/runtime
+          operator: Equal
+          value: kata
+---
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -2040,7 +3296,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-bk55m6694g
+              value: hermes-revision-47mftmbbk9
           image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
           name: rollout
           resources:
@@ -2117,6 +3373,7 @@ spec:
             dns:
               - matchName: iron-proxy.iron-proxy.svc.cluster.local
               - matchName: vmauth.monitoring.svc.cluster.local
+              - matchName: inference.envoy-gateway-system.svc.cluster.local
               - matchName: executor.apps.homeops.wahner.dev
               - matchName: imap.web.de
               - matchName: imap.gmx.net
@@ -2132,6 +3389,16 @@ spec:
               - matchName: ghcr.io
               - matchName: dl.k8s.io
               - matchName: cdn.dl.k8s.io
+              - matchName: get.helm.sh
+              - matchName: charts.jetstack.io
+              - matchName: quay.io
+              - matchName: cdn.quay.io
+              - matchName: cdn01.quay.io
+              - matchName: cdn02.quay.io
+              - matchName: cdn03.quay.io
+              - matchName: cdn04.quay.io
+              - matchName: cdn05.quay.io
+              - matchName: cdn06.quay.io
               - matchName: pkg-containers.githubusercontent.com
               - matchName: pypi.org
               - matchName: files.pythonhosted.org
@@ -2166,6 +3433,16 @@ spec:
         - matchName: ghcr.io
         - matchName: dl.k8s.io
         - matchName: cdn.dl.k8s.io
+        - matchName: get.helm.sh
+        - matchName: charts.jetstack.io
+        - matchName: quay.io
+        - matchName: cdn.quay.io
+        - matchName: cdn01.quay.io
+        - matchName: cdn02.quay.io
+        - matchName: cdn03.quay.io
+        - matchName: cdn04.quay.io
+        - matchName: cdn05.quay.io
+        - matchName: cdn06.quay.io
         - matchName: pkg-containers.githubusercontent.com
         - matchName: pypi.org
         - matchName: files.pythonhosted.org
@@ -2192,6 +3469,16 @@ spec:
             - ghcr.io
             - dl.k8s.io
             - cdn.dl.k8s.io
+            - get.helm.sh
+            - charts.jetstack.io
+            - quay.io
+            - cdn.quay.io
+            - cdn01.quay.io
+            - cdn02.quay.io
+            - cdn03.quay.io
+            - cdn04.quay.io
+            - cdn05.quay.io
+            - cdn06.quay.io
             - pkg-containers.githubusercontent.com
             - pypi.org
             - files.pythonhosted.org
@@ -2214,6 +3501,18 @@ spec:
               protocol: TCP
           serverNames:
             - executor.apps.homeops.wahner.dev
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/component: proxy
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: inference
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+          serverNames:
+            - inference.apps.homeops.wahner.dev
     - toEndpoints:
         - matchLabels:
             app.kubernetes.io/instance: iron-proxy
