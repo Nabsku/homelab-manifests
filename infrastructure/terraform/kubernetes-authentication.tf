@@ -6,7 +6,12 @@ variable "kubernetes_identity" {
     native_client_id   = string
     exchange_client_id = optional(string)
   })
-  default = null
+  default = {
+    project_id         = "405254530482045809"
+    org_id             = "388160477949133733"
+    native_client_id   = "405254530582709193"
+    exchange_client_id = "405254530599486321"
+  }
 
   validation {
     condition = var.kubernetes_identity == null ? true : alltrue([
