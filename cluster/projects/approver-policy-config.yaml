@@ -29,6 +29,9 @@ spec:
       name: approve-burrito-datastore
     - group: policy.cert-manager.io
       kind: CertificateRequestPolicy
+      name: approve-canary
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
       name: approve-controller-manager-metrics-tls
     - group: policy.cert-manager.io
       kind: CertificateRequestPolicy

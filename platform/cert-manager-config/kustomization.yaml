@@ -6,3 +6,4 @@ resources:
   - internal-root-bootstrap.yaml
   - monitoring-root-ca.yaml
   - iron-root-ca.yaml
+  - approval-canary.yaml
