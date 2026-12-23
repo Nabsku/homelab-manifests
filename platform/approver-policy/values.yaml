@@ -24,7 +24,9 @@ app:
         labels:
           release: kube-prometheus-stack
   approveSignerNames:
+    - clusterissuers.cert-manager.io/iron-root-ca
     - clusterissuers.cert-manager.io/letsencrypt-cloudflare
+    - clusterissuers.cert-manager.io/monitoring-root-ca
     - issuers.cert-manager.io/burrito-system.burrito-ca-issuer
     - issuers.cert-manager.io/burrito-system.burrito-selfsigned-issuer
     - issuers.cert-manager.io/cert-manager.internal-root-bootstrap
