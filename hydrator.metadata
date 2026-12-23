@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5400c01d2ff4b67915d622e40191d4df7a61fc52",
+  "drySha": "2591fa2dab428ec0a9572bdb7d2d6adf15c6b5bc",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T21:54:39Z",
-  "subject": "Merge pull request #1238 from Nabsku/feat/certificate-approval"
+  "date": "2026-12-23T10:02:57Z",
+  "subject": "Merge pull request #1268 from Nabsku/feat/hermes-session-retention"
 }

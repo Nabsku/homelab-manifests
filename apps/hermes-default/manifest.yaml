@@ -171,6 +171,11 @@ data:
       creation_nudge_interval: 15
     display:
       cleanup_progress: false
+    sessions:
+      auto_prune: true
+      retention_days: 90
+      min_interval_hours: 24
+      vacuum_after_prune: false
     group_sessions_per_user: true
     plugins:
       enabled: [hindsight]
@@ -214,6 +219,11 @@ data:
         raise SystemExit("Managed configuration requires the file backend")
 
     managed = load_managed_config(strict=True)
+    sessions = managed["sessions"]
+    if (sessions["auto_prune"] is not True or sessions["retention_days"] != 90
+            or sessions["min_interval_hours"] != 24 or sessions["vacuum_after_prune"] is not False):
+        raise SystemExit("Invalid session retention policy")
+
     executor = managed["mcp_servers"]["executor"]
     if executor["tools"]["include"] != ["search", "describe", "skills", "execute"]:
         raise SystemExit("Invalid Executor tool policy")
@@ -230,7 +240,7 @@ data:
         raise SystemExit("Transcription requires the local inference listener")
 kind: ConfigMap
 metadata:
-  name: hermes-managed-hb2cmf2744
+  name: hermes-managed-fk4bh8979c
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -316,6 +326,11 @@ data:
       creation_nudge_interval: 15
     display:
       cleanup_progress: false
+    sessions:
+      auto_prune: true
+      retention_days: 90
+      min_interval_hours: 24
+      vacuum_after_prune: false
     group_sessions_per_user: true
     plugins:
       enabled: [hindsight]
@@ -1640,6 +1655,11 @@ data:
         raise SystemExit("Managed configuration requires the file backend")
 
     managed = load_managed_config(strict=True)
+    sessions = managed["sessions"]
+    if (sessions["auto_prune"] is not True or sessions["retention_days"] != 90
+            or sessions["min_interval_hours"] != 24 or sessions["vacuum_after_prune"] is not False):
+        raise SystemExit("Invalid session retention policy")
+
     executor = managed["mcp_servers"]["executor"]
     if executor["tools"]["include"] != ["search", "describe", "skills", "execute"]:
         raise SystemExit("Invalid Executor tool policy")
@@ -1658,7 +1678,7 @@ kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-dk52hktb5c
+  name: hermes-revision-dfd9mcd2cg
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -2678,7 +2698,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-dk52hktb5c
+              value: hermes-revision-dfd9mcd2cg
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -3088,7 +3108,7 @@ spec:
                         fieldPath: metadata.namespace
                       path: namespace
         - configMap:
-            name: hermes-managed-hb2cmf2744
+            name: hermes-managed-fk4bh8979c
           name: managed-config
         - configMap:
             name: hermes-hindsight
@@ -3173,7 +3193,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-dk52hktb5c
+              value: hermes-revision-dfd9mcd2cg
           image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
           name: rollout
           resources:
