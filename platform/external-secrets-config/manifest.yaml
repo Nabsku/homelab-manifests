@@ -16,12 +16,14 @@ spec:
   conditions:
     - namespaces:
         - argocd
+        - argocd-mcp
         - burrito-services
         - cert-manager
         - chaski
         - cloudflared
         - burrito-system
         - descheduler
+        - envoy-gateway-system
         - github-runners
         - kubiosity-runners
         - kubiosity-ci-store

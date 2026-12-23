@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "aa5828088f312f4e83318041c9e2255cb0ceaf8e",
+  "drySha": "32d1ac92e3083bf3867338f6d9b3d7473f6d706a",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T12:44:14Z",
-  "subject": "Merge pull request #1277 from Nabsku/fix/zitadel-init-requests"
+  "date": "2026-12-23T12:18:04Z",
+  "subject": "Merge pull request #1271 from Nabsku/feat/central-listener-policies"
 }

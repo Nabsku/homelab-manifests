@@ -78,6 +78,9 @@ spec:
             - --httpListenAddr=:9428
             - --loggerFormat=json
             - --retentionPeriod=15d
+            - --search.maxConcurrentRequests=6
+            - --search.maxQueryDuration=20s
+            - --search.maxQueryTimeRange=15d
             - --storageDataPath=/storage
           image: docker.io/victoriametrics/victoria-logs:v1.56.0@sha256:66f069eca6c23ac2480e4344df62e70875834d90659d54897ab8ab46380ab673
           imagePullPolicy: IfNotPresent
@@ -147,6 +150,18 @@ spec:
   ingress:
     - fromEndpoints:
         - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: vmauth
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9428"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^(GET|POST)$
+                path: ^/select/logsql/(query|hits|stats_query|stats_query_range|field_names|field_values|facets|streams|stream_field_names|stream_field_values|tail)(\?.*)?$
+    - fromEndpoints:
+        - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: vector
             k8s:io.kubernetes.pod.namespace: vector-logs
       toPorts:
@@ -159,18 +174,6 @@ spec:
                 path: ^/insert/jsonline(\?.*)?$
               - method: ^(GET|HEAD)$
                 path: ^/health$
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-grafana
-            k8s:io.kubernetes.pod.namespace: monitoring
-      toPorts:
-        - ports:
-            - port: "9428"
-              protocol: TCP
-          rules:
-            http:
-              - method: ^(GET|POST)$
-                path: ^/select/logsql/[a-z_]+(\?.*)?$
     - fromEndpoints:
         - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-prometheus
