@@ -11,7 +11,6 @@ rules:
       - approve-barman-cloud-server
       - approve-burrito-ca
       - approve-burrito-datastore
-      - approve-canary
       - approve-controller-manager-metrics-tls
       - approve-iron-ca
       - approve-iron-listener
