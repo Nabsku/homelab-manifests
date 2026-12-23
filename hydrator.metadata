@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "395619b699986963d01d168a45c0c7372833c8a7",
+  "drySha": "32d1ac92e3083bf3867338f6d9b3d7473f6d706a",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T12:47:47Z",
-  "subject": "Merge pull request #1153 from Nabsku/renovate/talos"
+  "date": "2026-12-23T12:18:04Z",
+  "subject": "Merge pull request #1271 from Nabsku/feat/central-listener-policies"
 }

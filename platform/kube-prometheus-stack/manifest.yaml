@@ -75157,6 +75157,10 @@ spec:
   probeSelector:
     matchLabels:
       release: kube-prometheus-stack
+  query:
+    maxConcurrency: 8
+    maxSamples: 20000000
+    timeout: 60s
   replicas: 1
   resources:
     limits:
