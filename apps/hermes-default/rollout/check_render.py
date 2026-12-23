@@ -111,6 +111,26 @@ def render(root: Path, *, smoke: bool = False) -> str:
     gateway, = [c for c in containers if c["name"] == "gateway"]
     assert [c["name"] for c in pod["initContainers"]] == ["prepare-tools", "preflight", "iron-client"]
     installer = pod["initContainers"][0]
+    (cache,) = [obj for obj in objects if obj["kind"] == "DaemonSet"]
+    template = cache["spec"]["template"]
+    warm = template["spec"]
+    assert template["metadata"]["labels"]["app.kubernetes.io/name"] == "hermes-image-cache"
+    assert warm["runtimeClassName"] == pod["runtimeClassName"] == "kata"
+    assert warm["automountServiceAccountToken"] is False
+    assert not warm.get("volumes") and not warm.get("serviceAccountName")
+    cached = warm["initContainers"] + warm["containers"]
+    assert {c["image"] for c in cached} == {c["image"] for c in containers}
+    for c in cached:
+        assert c["imagePullPolicy"] == "IfNotPresent" and "@sha256:" in c["image"]
+        assert not any(c.get(key) for key in ("volumeMounts", "env", "envFrom"))
+        assert c["securityContext"]["readOnlyRootFilesystem"] is True
+    if smoke and changed("image-cache.yaml"):
+        for c in cached:
+            command = c.get("command", [])
+            flags = ["--entrypoint", command[0]] if command else []
+            args = ["0"] if c["name"] == "gateway" else c["args"]
+            subprocess.run(["docker", "run", "--rm", "--network=none", "--read-only", "--user", "10000:10000",
+                            "--cap-drop=ALL", *flags, c["image"], *command[1:], *args], check=True, timeout=180)
     assert installer["command"] == ["/bin/sh", "-ec"] and "mise install --locked" in installer["args"][0]
     assert {"name": "tools", "persistentVolumeClaim": {"claimName": "tools"}} in pod["volumes"]
     assert any(o["kind"] == "PersistentVolumeClaim" and o["metadata"]["name"] == "tools" for o in objects)
