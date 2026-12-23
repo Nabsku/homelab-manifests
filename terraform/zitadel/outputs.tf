@@ -38,7 +38,7 @@ output "terraform_machine_key" {
 output "kubernetes_identity" {
   description = "Public identifiers for the Kubernetes JWT authenticator and MCP audience."
   value = {
-    project_id         = zitadel_project.this["kubernetes"].id
+    project_id         = zitadel_project.this["homelab"].id
     org_id             = zitadel_organization.homelab.id
     native_client_id   = nonsensitive(zitadel_application_oidc.kubectl.client_id)
     exchange_client_id = nonsensitive(zitadel_application_oidc.this["kube_exchange"].client_id)

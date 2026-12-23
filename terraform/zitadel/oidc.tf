@@ -9,7 +9,7 @@ locals {
     jellystat  = "Jellystat"
     digarr     = "Digarr"
     executor   = "Executor"
-    kubernetes = "Kubernetes"
+    homelab    = "Homelab identity"
     paperless  = "Paperless-ngx"
   }
 
@@ -25,22 +25,22 @@ locals {
     jellystat_owner     = { project = "jellystat", key = "jellystat_owner", name = "Jellystat owner" }
     digarr_owner        = { project = "digarr", key = "digarr_owner", name = "Digarr owner" }
     executor_owner      = { project = "executor", key = "executor_owner", name = "Executor owner" }
-    kubernetes_admin    = { project = "kubernetes", key = "kubernetes_admin", name = "Kubernetes administrator" }
-    kubernetes_viewer   = { project = "kubernetes", key = "kubernetes_viewer", name = "Kubernetes viewer" }
-    kubernetes_operator = { project = "kubernetes", key = "kubernetes_operator", name = "Kubernetes operator" }
+    homelab_admins      = { project = "homelab", key = "homelab-admins", name = "Homelab administrators" }
+    homelab_users       = { project = "homelab", key = "homelab-users", name = "Homelab users" }
+    homelab_operators   = { project = "homelab", key = "homelab-operators", name = "Homelab operators" }
     paperless_user      = { project = "paperless", key = "paperless_user", name = "Paperless user" }
   }
 
   # The owner holds one grant per project. ZITADEL replaces a grant's complete
   # role set when it changes. Other household members are granted in ZITADEL.
   owner_grants = {
-    platform   = ["argocd_admin", "grafana_admin", "vaultsmith_operator", "wanderer_user", "burrito_operator", "prometheus_operator"]
-    jellyfin   = ["jellyfin_user"]
-    jellystat  = ["jellystat_owner"]
-    digarr     = ["digarr_owner"]
-    executor   = ["executor_owner"]
-    kubernetes = ["kubernetes_admin", "kubernetes_operator"]
-    paperless  = ["paperless_user"]
+    platform  = ["argocd_admin", "grafana_admin", "vaultsmith_operator", "wanderer_user", "burrito_operator", "prometheus_operator"]
+    jellyfin  = ["jellyfin_user"]
+    jellystat = ["jellystat_owner"]
+    digarr    = ["digarr_owner"]
+    executor  = ["executor_owner"]
+    homelab   = ["homelab_admins"]
+    paperless = ["paperless_user"]
   }
 
   # Attributes left null keep the provider default.
@@ -56,8 +56,8 @@ locals {
   }
 
   oidc_apps = { for key, app in {
-    kube_link      = { name = "Executor Kubernetes", project = "kubernetes", host = "executor", redirect_paths = ["/api/oauth/callback"], post_logout_redirect_uris = [], refresh_tokens = true, role_assertion = true, access_token_type = "OIDC_TOKEN_TYPE_JWT" }
-    kube_exchange  = { name = "Kubernetes MCP exchange", project = "kubernetes", host = "unused", redirect_paths = [], post_logout_redirect_uris = [], role_assertion = true, access_token_type = "OIDC_TOKEN_TYPE_JWT" }
+    kube_link      = { name = "Executor Kubernetes", project = "homelab", host = "executor", redirect_paths = ["/api/oauth/callback"], post_logout_redirect_uris = [], refresh_tokens = true, role_assertion = true, access_token_type = "OIDC_TOKEN_TYPE_JWT" }
+    kube_exchange  = { name = "Kubernetes MCP exchange", project = "homelab", host = "unused", redirect_paths = [], post_logout_redirect_uris = [], role_assertion = true, access_token_type = "OIDC_TOKEN_TYPE_JWT" }
     argocd         = { name = "Argo CD", host = "argocd", redirect_paths = ["/auth/callback"], role_assertion = true }
     grafana        = { name = "Grafana", host = "grafana", redirect_paths = ["/login/generic_oauth"], role_assertion = true, refresh_tokens = true, access_token_type = "OIDC_TOKEN_TYPE_JWT" }
     vaultsmith     = { name = "Vaultsmith", host = "vaultsmith", redirect_paths = ["/auth/callback"], role_assertion = true, refresh_tokens = true }

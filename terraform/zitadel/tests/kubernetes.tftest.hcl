@@ -17,16 +17,16 @@ run "kubernetes_clients" {
 
   assert {
     condition = (
-      zitadel_project.this["kubernetes"].project_role_check &&
-      local.owner_grants.kubernetes == ["kubernetes_admin", "kubernetes_operator"] &&
+      zitadel_project.this["homelab"].project_role_check &&
+      local.owner_grants.homelab == ["homelab_admins"] &&
       zitadel_application_oidc.kubectl.auth_method_type == "OIDC_AUTH_METHOD_TYPE_NONE" &&
       zitadel_application_oidc.kubectl.id_token_role_assertion &&
       !contains(zitadel_application_oidc.kubectl.grant_types, "OIDC_GRANT_TYPE_TOKEN_EXCHANGE") &&
-      local.oidc_apps.kube_link.project == "kubernetes" &&
-      local.oidc_apps.kube_exchange.project == "kubernetes" &&
+      local.oidc_apps.kube_link.project == "homelab" &&
+      local.oidc_apps.kube_exchange.project == "homelab" &&
       local.oidc_apps.executor.project == "executor"
     )
-    error_message = "Kubernetes requires its own project and explicit grants."
+    error_message = "Use explicit homelab memberships independently of Executor sign-in."
   }
 
   assert {

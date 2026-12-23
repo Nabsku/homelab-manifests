@@ -1,7 +1,7 @@
 resource "zitadel_application_oidc" "kubectl" {
   name                        = "Kubernetes CLI"
   org_id                      = zitadel_organization.homelab.id
-  project_id                  = zitadel_project.this["kubernetes"].id
+  project_id                  = zitadel_project.this["homelab"].id
   redirect_uris               = ["http://localhost:8000", "http://localhost:18000"]
   response_types              = ["OIDC_RESPONSE_TYPE_CODE"]
   grant_types                 = ["OIDC_GRANT_TYPE_AUTHORIZATION_CODE", "OIDC_GRANT_TYPE_REFRESH_TOKEN"]
