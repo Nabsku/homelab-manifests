@@ -32,13 +32,6 @@ rules:
     verbs:
       - get
   - apiGroups:
-      - ""
-    resources:
-      - pods
-    verbs:
-      - list
-      - watch
-  - apiGroups:
       - resource.k8s.io
     resources:
       - resourceslices
@@ -134,7 +127,6 @@ spec:
       containers:
         - args:
             - --healthcheck-port=51516
-            - --manage-binding=false
             - --manage-binding=false
             - --cdi-root=/var/run/cdi
           command:
