@@ -17,5 +17,7 @@ resources:
   - approve-self-signed-cert-for-mutating-webhook.yaml
   - approve-trust-manager.yaml
   - approve-vmauth-tls.yaml
+  - internal-iron-server.yaml
+  - internal-vmauth-server.yaml
   - use.yaml
   - binding.yaml
