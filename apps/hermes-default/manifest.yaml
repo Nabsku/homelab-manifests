@@ -1030,6 +1030,15 @@ data:
             app.kubernetes.io/name: hermes-default
         spec:
           runtimeClassName: kata
+          affinity:
+            nodeAffinity:
+              preferredDuringSchedulingIgnoredDuringExecution:
+                - weight: 100
+                  preference:
+                    matchExpressions:
+                      - key: kubernetes.io/hostname
+                        operator: In
+                        values: ["worker-kata-pve3"]
           dnsConfig:
             options:
               - name: ndots
@@ -1678,7 +1687,7 @@ kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-dfd9mcd2cg
+  name: hermes-revision-47mftmbbk9
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -2691,6 +2700,16 @@ spec:
       labels:
         app.kubernetes.io/name: hermes-default
     spec:
+      affinity:
+        nodeAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - preference:
+                matchExpressions:
+                  - key: kubernetes.io/hostname
+                    operator: In
+                    values:
+                      - worker-kata-pve3
+              weight: 100
       automountServiceAccountToken: false
       containers:
         - args:
@@ -2698,7 +2717,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-dfd9mcd2cg
+              value: hermes-revision-47mftmbbk9
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -3277,7 +3296,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-dfd9mcd2cg
+              value: hermes-revision-47mftmbbk9
           image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
           name: rollout
           resources:
