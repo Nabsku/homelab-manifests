@@ -251,7 +251,7 @@ spec:
               value: ""
             - name: HOME
               value: /tmp
-          image: docker.io/amazon/aws-cli:2.43.6@sha256:02b9eea77480e2c5d9a784aced984fa12db3f63915a65fa6274b14656b6f3372
+          image: docker.io/amazon/aws-cli:2.44.6@sha256:b129cc8e37891960ec1b7cf75bcbea6eb0f8ebca0efb1367831b8394a31c07f2
           name: collector
           resources:
             requests:
@@ -279,7 +279,7 @@ spec:
             - "9100"
             - -h
             - /www
-          image: docker.io/library/busybox:1.38.0@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4
+          image: docker.io/library/busybox:1.38.0@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
           livenessProbe:
             tcpSocket:
               port: metrics

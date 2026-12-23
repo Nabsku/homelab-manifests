@@ -16,10 +16,14 @@ spec:
   conditions:
     - namespaces:
         - argocd
+        - argocd-mcp
         - burrito-services
         - cert-manager
+        - chaski
+        - cloudflared
         - burrito-system
         - descheduler
+        - envoy-gateway-system
         - github-runners
         - kubiosity-runners
         - kubiosity-ci-store
@@ -27,12 +31,16 @@ spec:
         - monitoring
         - homepage
         - digarr
+        - executor
+        - hermes-default
+        - iron-proxy
+        - hindsight
         - jellystat
+        - paperless
         - promoter-system
         - protect-stream
         - prowlarr
         - sabnzbd
-        - surplus-repricer
         - tailscale
         - vaultsmith
         - wanderer
@@ -40,14 +48,15 @@ spec:
   provider:
     infisical:
       auth:
-        universalAuthCredentials:
-          clientId:
-            key: client-id
-            name: infisical-machine-identity
+        jwtAuthCredentials:
+          identityId:
+            key: id
+            name: infisical-jwt-identity
             namespace: external-secrets
-          clientSecret:
-            key: client-secret
-            name: infisical-machine-identity
+          serviceAccountRef:
+            audiences:
+              - infisical
+            name: infisical-jwt
             namespace: external-secrets
       hostAPI: https://app.infisical.com/api
       secretsScope:
