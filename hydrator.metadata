@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "a9a85b1dd5ded8b5d96ee2fdd410805068571174",
+  "drySha": "aa5828088f312f4e83318041c9e2255cb0ceaf8e",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-21T22:10:57Z",
-  "subject": "Merge pull request #1046 from Nabsku/renovate/ghcr.io-jdx-mise-2026.x"
+  "date": "2026-12-23T12:44:14Z",
+  "subject": "Merge pull request #1277 from Nabsku/fix/zitadel-init-requests"
 }
