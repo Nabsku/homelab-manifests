@@ -35,7 +35,7 @@ def check_git(transport: dict, gateway: dict, launcher: str) -> None:
         subprocess.run([*docker, "-v", f"{staged}:/transport", transport["image"], "-ec", transport["args"][0]],
                        check=True, timeout=180)
         result = subprocess.check_output([
-            *docker, "-v", f"{staged}:/opt/git-https:ro", "-v", f"{helper}:/opt/git-core/git-remote-https:ro",
+            *docker, "-i", "-v", f"{staged}:/opt/git-https:ro", "-v", f"{helper}:/opt/git-core/git-remote-https:ro",
             "-e", "GIT_EXEC_PATH=/opt/git-core", gateway["image"], "-ec",
             'git remote-https origin "https://github.com/example/repo.git"',
         ], input=b"capabilities\n\n", timeout=180)
