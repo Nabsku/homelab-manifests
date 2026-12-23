@@ -10,6 +10,11 @@ if selected_config_backend_name(Path.home()) != "file":
     raise SystemExit("Managed configuration requires the file backend")
 
 managed = load_managed_config(strict=True)
+sessions = managed["sessions"]
+if (sessions["auto_prune"] is not True or sessions["retention_days"] != 90
+        or sessions["min_interval_hours"] != 24 or sessions["vacuum_after_prune"] is not False):
+    raise SystemExit("Invalid session retention policy")
+
 executor = managed["mcp_servers"]["executor"]
 if executor["tools"]["include"] != ["search", "describe", "skills", "execute"]:
     raise SystemExit("Invalid Executor tool policy")
