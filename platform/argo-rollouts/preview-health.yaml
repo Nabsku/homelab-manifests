@@ -21,6 +21,7 @@ spec:
       initialDelay: 1m
       count: 3
       interval: 30s
+      consecutiveErrorLimit: 18
       successCondition: len(result) == 1 && result[0] == 0
       provider:
         prometheus:
