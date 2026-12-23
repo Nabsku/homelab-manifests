@@ -1,0 +1,19 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: approval-canary
+  namespace: cert-manager
+spec:
+  secretName: approval-canary-tls
+  duration: 24h
+  isCA: false
+  dnsNames: [approval-canary.invalid]
+  usages: [digital signature]
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    name: internal-root-bootstrap
+    kind: Issuer
+    group: cert-manager.io
