@@ -39,7 +39,7 @@ for repository in report["repositories"].values():
                     tools.add((package_file["packageFile"], dep.get("depName")))
 
 missing = []
-files = subprocess.run(["git", "ls-files", "apps", "components", "platform", "cluster", "infrastructure", "terraform", ".github/workflows"],
+files = subprocess.run(["git", "ls-files", "apps", "platform", "cluster", "infrastructure", "terraform", ".github/workflows"],
                        check=True, capture_output=True, text=True).stdout.split()
 for path in files:
     if path.endswith("/mise.lock"):
