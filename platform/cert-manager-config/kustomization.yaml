@@ -8,3 +8,4 @@ resources:
   - internal-root-bootstrap.yaml
   - monitoring-root-ca.yaml
   - iron-root-ca.yaml
+  - iron-p521-root.yaml
