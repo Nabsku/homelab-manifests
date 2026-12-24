@@ -152,7 +152,7 @@ spec:
                   fieldPath: metadata.namespace
             - name: HEALTHCHECK_PORT
               value: "51515"
-          image: docker.io/rocm/k8s-gpu-dra-driver:v1.0.1@sha256:f173c8e78bc819e2b8adc15192afefaf69a11307d49fca5382bda82885975830
+          image: docker.io/rocm/k8s-gpu-dra-driver:v1.1.0@sha256:7f093b6abd1b138887abdf6a2e92bc75c1ec926477b03989ab542f3bb1586420
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 3
