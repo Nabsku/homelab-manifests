@@ -14,6 +14,7 @@ rules:
       - approve-controller-manager-metrics-tls
       - approve-iron-ca
       - approve-iron-listener
+      - approve-iron-p521-root
       - approve-iron-root-ca
       - approve-metrics-server
       - approve-monitoring-ca

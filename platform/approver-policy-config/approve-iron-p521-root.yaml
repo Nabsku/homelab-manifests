@@ -1,0 +1,24 @@
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-iron-p521-root
+spec:
+  selector:
+    issuerRef:
+      name: internal-root-bootstrap
+      kind: Issuer
+      group: cert-manager.io
+    namespace:
+      matchNames: [cert-manager]
+  allowed:
+    isCA: true
+    commonName:
+      required: true
+      value: Iron Proxy P-521 Root CA
+    usages: [cert sign, crl sign, digital signature]
+  constraints:
+    maxDuration: 43800h
+    privateKey:
+      algorithm: ECDSA
+      minSize: 521
+      maxSize: 521

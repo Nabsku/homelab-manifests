@@ -19,6 +19,6 @@ spec:
   constraints:
     maxDuration: 8760h
     privateKey:
-      algorithm: RSA
-      minSize: 3072
-      maxSize: 3072
+      algorithm: ECDSA
+      minSize: 521
+      maxSize: 521
