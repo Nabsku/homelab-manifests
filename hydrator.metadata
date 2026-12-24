@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "6e61b50e357c4fee5d50421458d6ccc15e701ffe",
+  "drySha": "f5ef9fd9b784873ce30312994bf6478aa7bfc76d",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T17:03:50Z",
-  "subject": "Merge pull request #1312 from Nabsku/feat/vmauth-central-ca"
+  "date": "2026-12-24T07:07:57Z",
+  "subject": "Merge pull request #1334 from Nabsku/feat/iron-p521-policy"
 }
