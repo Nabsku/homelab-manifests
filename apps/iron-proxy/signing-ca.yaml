@@ -13,8 +13,8 @@ spec:
   renewBefore: 2160h
   usages: [cert sign, crl sign]
   privateKey:
-    algorithm: RSA
-    size: 3072
+    algorithm: ECDSA
+    size: 521
     encoding: PKCS8
     rotationPolicy: Always
   issuerRef:
