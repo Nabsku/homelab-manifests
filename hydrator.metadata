@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "f5ef9fd9b784873ce30312994bf6478aa7bfc76d",
+  "drySha": "cd82a8170e94bd85228ec564a8f83f069345ee68",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-24T07:07:57Z",
-  "subject": "Merge pull request #1334 from Nabsku/feat/iron-p521-policy"
+  "date": "2026-12-24T06:34:44Z",
+  "subject": "Merge pull request #1332 from Nabsku/renovate/k8s-gpu-dra-driver-1.x"
 }
