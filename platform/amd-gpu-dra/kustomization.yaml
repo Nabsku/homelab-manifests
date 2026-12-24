@@ -6,7 +6,7 @@ resources:
 helmCharts:
   - name: k8s-gpu-dra-driver
     repo: https://rocm.github.io/k8s-gpu-dra-driver
-    version: v1.0.1
+    version: v1.1.0
     releaseName: amd-gpu-dra
     namespace: amd-gpu-dra
     valuesFile: values.yaml
