@@ -38,6 +38,9 @@ spec:
       name: approve-iron-listener
     - group: policy.cert-manager.io
       kind: CertificateRequestPolicy
+      name: approve-iron-p521-root
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
       name: approve-iron-root-ca
     - group: policy.cert-manager.io
       kind: CertificateRequestPolicy
