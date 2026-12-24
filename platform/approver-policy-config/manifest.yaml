@@ -14,6 +14,7 @@ rules:
       - approve-controller-manager-metrics-tls
       - approve-iron-ca
       - approve-iron-listener
+      - approve-iron-p521-root
       - approve-iron-root-ca
       - approve-metrics-server
       - approve-monitoring-ca
@@ -237,6 +238,35 @@ spec:
     namespace:
       matchNames:
         - iron-proxy
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-iron-p521-root
+spec:
+  allowed:
+    commonName:
+      required: true
+      value: Iron Proxy P-521 Root CA
+    isCA: true
+    usages:
+      - cert sign
+      - crl sign
+      - digital signature
+  constraints:
+    maxDuration: 43800h
+    privateKey:
+      algorithm: ECDSA
+      maxSize: 521
+      minSize: 521
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: internal-root-bootstrap
+    namespace:
+      matchNames:
+        - cert-manager
 ---
 apiVersion: policy.cert-manager.io/v1alpha1
 kind: CertificateRequestPolicy
@@ -480,9 +510,9 @@ spec:
   constraints:
     maxDuration: 8760h
     privateKey:
-      algorithm: RSA
-      maxSize: 3072
-      minSize: 3072
+      algorithm: ECDSA
+      maxSize: 521
+      minSize: 521
   selector:
     issuerRef:
       group: cert-manager.io
