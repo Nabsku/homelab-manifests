@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout 79177a529d5c187f36a5b14b5d82410cfea9d643
+git checkout cd82a8170e94bd85228ec564a8f83f069345ee68
 kustomize build ./platform/amd-gpu-dra --enable-helm
 ```

@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "79177a529d5c187f36a5b14b5d82410cfea9d643",
+  "drySha": "cd82a8170e94bd85228ec564a8f83f069345ee68",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-24T06:34:31Z",
-  "subject": "Merge pull request #1331 from Nabsku/renovate/docker.io-rocm-k8s-gpu-dra-driver-1.x"
+  "date": "2026-12-24T06:34:44Z",
+  "subject": "Merge pull request #1332 from Nabsku/renovate/k8s-gpu-dra-driver-1.x"
 }
