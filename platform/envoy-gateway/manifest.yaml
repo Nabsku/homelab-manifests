@@ -85485,7 +85485,7 @@ data:
       kubernetes:
         rateLimitDeployment:
           container:
-            image: docker.io/envoyproxy/ratelimit:master@sha256:8eafefed1c07b7b0314bbac10a4ab09cf8b779b58c5813aabc27e1996a471a09
+            image: docker.io/envoyproxy/ratelimit:master@sha256:848d935468de848db09be1b8dee5797ecb3d7864123fc36a3bf2a53bfa000c01
           patch:
             type: StrategicMerge
             value:
@@ -85953,7 +85953,7 @@ spec:
                 - -I
                 - -B
                 - /script/sync.py
-              image: docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+              image: docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
               name: sync
               resources:
                 limits:
