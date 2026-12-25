@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1644445368cbf2dbe79b88ceec5a2409da6ea860",
+  "drySha": "d2962c48308501f3dd576852b54b1b2a4330c54a",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-25T21:13:10Z",
-  "subject": "Merge pull request #1326 from Nabsku/feat/iron-signing-ca"
+  "date": "2026-12-25T09:18:22Z",
+  "subject": "Merge pull request #1341 from Nabsku/renovate/docker.io-envoyproxy-ratelimit-master"
 }
