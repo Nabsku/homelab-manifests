@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - network-policy.yaml
+  - downloads.yaml
+  - job.yaml
+configMapGenerator:
+  - name: recall
+    namespace: hindsight-check
+    files: [benchmark.py, cases.json, retain.json, models.ini, models.json]
