@@ -105,7 +105,7 @@ crds:
 configs:
   cm:
     kustomize.buildOptions: --enable-helm
-    accounts.argocd-mcp: apiKey
+    accounts.argocd-mcp: apiKey, login
     url: https://argocd.apps.homeops.wahner.dev
     oidc.config: |
       name: ZITADEL

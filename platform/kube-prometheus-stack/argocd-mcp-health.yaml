@@ -1,0 +1,23 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: argocd-mcp-health
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: argocd.mcp.credentials
+      rules:
+        - alert: ArgoCDMCPCredentialCheckStale
+          expr: |
+            absent(kube_cronjob_created{namespace="argocd-mcp",cronjob="argocd-mcp-rotation"})
+            or time() - max(
+              kube_cronjob_status_last_successful_time{namespace="argocd-mcp",cronjob="argocd-mcp-rotation"}
+              or kube_cronjob_created{namespace="argocd-mcp",cronjob="argocd-mcp-rotation"}
+            ) > 5400
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Argo CD MCP credential check is missing or overdue

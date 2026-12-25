@@ -1,0 +1,23 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: argocd-mcp-login
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: argocd-mcp-login
+    creationPolicy: Owner
+    template:
+      engineVersion: v2
+      data:
+        password: '{{ .password }}'
+        accounts.argocd-mcp.password: '{{ .password | bcrypt }}'
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: argocd-mcp-login

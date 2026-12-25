@@ -14,6 +14,7 @@ resources:
   - gitops-promoter-service-monitor.yaml
   - gitops-promoter-metrics-reader.yaml
   - arc-health.yaml
+  - argocd-mcp-health.yaml
   - backup-health.yaml
   - burrito-health.yaml
   - cert-manager-health.yaml

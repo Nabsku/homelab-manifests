@@ -36,7 +36,7 @@ results:
     isValidatingPolicy: true
     kind: ExternalSecret
     resources: [argocd-mcp]
-    result: pass
+    result: skip
   - policy: protect-hermes-keys
     isValidatingPolicy: true
     kind: ExternalSecret

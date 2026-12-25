@@ -55,6 +55,8 @@ spec:
       kind: ExternalSecret
     - group: grafana.integreatly.org
       kind: GrafanaDashboard
+    - group: generators.external-secrets.io
+      kind: Password
     - group: networking.k8s.io
       kind: NetworkPolicy
     - group: rbac.authorization.k8s.io
