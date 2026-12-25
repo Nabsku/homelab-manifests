@@ -41,7 +41,7 @@ jobs:
         run: |
           changes=$(git diff --name-only "$BASE" "$CANDIDATE" -- "platform/$COMPONENT/" "cluster/projects/$COMPONENT.yaml" tests/upgrade/ .github/workflows/upgrade.yml)
           if [[ -n "$changes" ]]; then echo "run=true" >> "$GITHUB_OUTPUT"; fi
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
         if: steps.changes.outputs.run == 'true'
       - name: Replay upgrade in kind
         id: replay
