@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "af48ad356ddb090ad92964d838be704789c9cf78",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T16:58:09Z",
-  "subject": "Merge pull request #1197 from Nabsku/fix/inference-extproc-requests"
+  "drySha": "2122cdb0bf251d03e2c2f43804f177f6bc899bc4",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-25T12:53:46Z",
+  "subject": "chore(deps): Update ghcr.io/jkroepke/kube-webhook-certgen Docker tag to v1.11.4"
 }
