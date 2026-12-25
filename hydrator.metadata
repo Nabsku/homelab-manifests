@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "32d1ac92e3083bf3867338f6d9b3d7473f6d706a",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T12:18:04Z",
-  "subject": "Merge pull request #1271 from Nabsku/feat/central-listener-policies"
+  "drySha": "e50b11b653f29f94efd698aff5779556fa7d5331",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-25T20:49:25Z",
+  "subject": "chore(deps): Update ghcr.io/hotio/bazarr:release-1.6.3 Docker digest to b8cf3d4"
 }
