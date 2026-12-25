@@ -19,6 +19,7 @@ resources:
   - ca.yaml
   - issuer.yaml
   - listener.yaml
+  - signing-ca.yaml
 configMapGenerator:
   - name: iron-config
     files: [proxy.yaml, envoy.yaml, listener-sds.yaml]
