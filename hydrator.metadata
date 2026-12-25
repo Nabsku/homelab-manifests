@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "b9b0ca1286ee3cc3abab617bdaa8761f6053dc50",
+  "drySha": "cd82a8170e94bd85228ec564a8f83f069345ee68",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-25T09:13:51Z",
-  "subject": "Merge pull request #1338 from Nabsku/renovate/docker.io-library-python-3.13-slim"
+  "date": "2026-12-24T06:34:44Z",
+  "subject": "Merge pull request #1332 from Nabsku/renovate/k8s-gpu-dra-driver-1.x"
 }
