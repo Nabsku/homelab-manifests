@@ -174,5 +174,6 @@ spec:
         - key: kubernetes.io/metadata.name
           operator: In
           values:
+            - argo-rollouts
             - hermes-default
             - monitoring

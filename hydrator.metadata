@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "bb9f5f69f85aa4f204e112281cf6bf0cdfe9cb90",
+  "drySha": "cd82a8170e94bd85228ec564a8f83f069345ee68",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-25T12:47:12Z",
-  "subject": "Merge pull request #1358 from Nabsku/renovate/patch-grafana"
+  "date": "2026-12-24T06:34:44Z",
+  "subject": "Merge pull request #1332 from Nabsku/renovate/k8s-gpu-dra-driver-1.x"
 }
