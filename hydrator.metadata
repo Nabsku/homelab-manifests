@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e50b11b653f29f94efd698aff5779556fa7d5331",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-25T20:49:25Z",
-  "subject": "chore(deps): Update ghcr.io/hotio/bazarr:release-1.6.3 Docker digest to b8cf3d4"
+  "drySha": "d2962c48308501f3dd576852b54b1b2a4330c54a",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-25T09:18:22Z",
+  "subject": "Merge pull request #1341 from Nabsku/renovate/docker.io-envoyproxy-ratelimit-master"
 }

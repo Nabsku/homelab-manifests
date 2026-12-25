@@ -74318,7 +74318,7 @@ spec:
             - --namespace=monitoring
             - --secret-name=kube-prometheus-stack-admission
             - --secret-type=kubernetes.io/tls
-          image: ghcr.io/jkroepke/kube-webhook-certgen:1.11.3@sha256:93ac24a189296873a8b30673649ed00da3d014d7009cb88dd817a99f84e45457
+          image: ghcr.io/jkroepke/kube-webhook-certgen:1.11.4@sha256:47ee819f8729d47e80fb1b030e1e28e751b78e77422192bbc929dc87ab01136d
           imagePullPolicy: IfNotPresent
           name: create
           resources:
@@ -74385,7 +74385,7 @@ spec:
             - --namespace=monitoring
             - --secret-name=kube-prometheus-stack-admission
             - --patch-failure-policy=
-          image: ghcr.io/jkroepke/kube-webhook-certgen:1.11.3@sha256:93ac24a189296873a8b30673649ed00da3d014d7009cb88dd817a99f84e45457
+          image: ghcr.io/jkroepke/kube-webhook-certgen:1.11.4@sha256:47ee819f8729d47e80fb1b030e1e28e751b78e77422192bbc929dc87ab01136d
           imagePullPolicy: IfNotPresent
           name: patch
           resources:
