@@ -9,6 +9,5 @@ helmCharts:
     valuesFile: values.yaml
     skipTests: true
 resources:
-  - external-secret.yaml
   - network-policy.yaml
   - cilium-network-policy.yaml

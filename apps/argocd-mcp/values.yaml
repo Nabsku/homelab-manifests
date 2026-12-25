@@ -5,7 +5,7 @@ global:
 controllers:
   main:
     type: deployment
-    replicas: 1
+    replicas: 0
     strategy: Recreate
     pod:
       automountServiceAccountToken: false
@@ -31,13 +31,15 @@ controllers:
           - http
           - --stateless
           - --json-response
-          - --allow-unauthenticated
           - --allowed-host-header
-          - argocd-mcp.argocd-mcp.svc.cluster.local
+          - argocd-mcp.apps.homeops.wahner.dev
         env:
           MCP_BIND_ADDRESS: "0.0.0.0"
-          ARGOCD_BASE_URL: http://argocd-server.argocd.svc.cluster.local
-          ARGOCD_TOKEN_REGISTRY_PATH: /credentials/registry.json
+          MCP_OAUTH_ISSUER: https://zitadel.apps.homeops.wahner.dev
+          MCP_PUBLIC_URL: https://argocd-mcp.apps.homeops.wahner.dev/mcp
+          MCP_OAUTH_TOKEN_TYPE_CHECK: scope
+          ARGOCD_BASE_URL: https://argocd.apps.homeops.wahner.dev
+          ARGOCD_TOKEN_EXCHANGE_REQUESTED_TOKEN_TYPE: jwt
         ports:
           - name: http
             containerPort: 3000
@@ -68,11 +70,3 @@ service:
       http:
         port: 3000
         targetPort: http
-persistence:
-  credentials:
-    type: secret
-    name: argocd-mcp
-    defaultMode: 0440
-    globalMounts:
-      - path: /credentials
-        readOnly: true
