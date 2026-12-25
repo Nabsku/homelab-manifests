@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "32d1ac92e3083bf3867338f6d9b3d7473f6d706a",
+  "drySha": "83421bb19f3a1fb1d45b8f50263e4cc046baeac9",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T12:18:04Z",
-  "subject": "Merge pull request #1271 from Nabsku/feat/central-listener-policies"
+  "date": "2026-12-25T09:13:25Z",
+  "subject": "Merge pull request #1336 from Nabsku/feat/iron-p521-root"
 }
