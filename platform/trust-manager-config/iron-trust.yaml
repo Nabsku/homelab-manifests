@@ -32,6 +32,9 @@ spec:
     - secret:
         name: iron-root-ca
         key: tls.crt
+    - secret:
+        name: iron-p521-root
+        key: tls.crt
   target:
     configMap:
       key: ca.crt
