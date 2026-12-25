@@ -32,7 +32,7 @@ controllers:
       bazarr:
         image:
           repository: ghcr.io/hotio/bazarr
-          tag: release-1.6.3@sha256:501bb269764e1a1aead03c259f143b5868188843e79fe659680c2f8accbad0e8
+          tag: release-1.6.3@sha256:b8cf3d448b33d342b04806e89fef0d75d650ea7f99d224fd095eef923fdc1ee1
         resources:
           requests:
             cpu: 80m
