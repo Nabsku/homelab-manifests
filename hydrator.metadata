@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5400c01d2ff4b67915d622e40191d4df7a61fc52",
+  "drySha": "bb9f5f69f85aa4f204e112281cf6bf0cdfe9cb90",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T21:54:39Z",
-  "subject": "Merge pull request #1238 from Nabsku/feat/certificate-approval"
+  "date": "2026-12-25T12:47:12Z",
+  "subject": "Merge pull request #1358 from Nabsku/renovate/patch-grafana"
 }
