@@ -88,15 +88,23 @@ def prepare_recovery(source: bytes) -> bytes:
     return source.replace(HEAD_START, b"_RECOVERY_HEAD_START_SECS = 0\n")
 
 
+# Preflight owns plugin selection. A second, profile-only refresh drops managed plugins.
+REFRESH = b'print("[stage2] dependency environment:", refresh_dependencies(root))\n'
+DEFAULTS = b"# --- Ensure default catalog plugins are installed before services start ---"
+AUTH = b"# auth.json: bootstrap from env on first boot only."
+
+
 def prepare(source: bytes, destination: Path, bootstrap: bytes) -> bool:
     matched = hashlib.sha256(source).hexdigest() == REVIEWED and source.count(LOOP) == 1
     if matched:
+        source = source.replace(REFRESH, b"", 1)
+        source = source[:source.index(DEFAULTS)] + source[source.index(AUTH):]
         source = source.replace(LOOP, LOOP.replace(b" installs cache/uv", b""))
         # Only the reviewed gateway is known to run sync_skills itself before connecting.
         if hashlib.sha256(bootstrap).hexdigest() == BOOTSTRAP_SHA and source.count(SYNC) == source.count(AFTER_SYNC) == 1:
             source = source[:source.index(SYNC)] + source[source.index(AFTER_SYNC):]
     else:
-        print("Unrecognized Hermes stage2 hook; keeping upstream ownership checks", file=sys.stderr)
+        print("Unrecognized Hermes stage2 hook", file=sys.stderr)
     destination.write_bytes(source)
     destination.chmod(0o755)
     return matched
@@ -107,6 +115,8 @@ if __name__ == "__main__":
     original = HOOK.read_bytes()
     bootstrap = BOOTSTRAP.read_bytes()
     applied = prepare(original, output, bootstrap)
+    if not applied:
+        sys.exit("Review stage2 before allowing a second dependency refresh")
     timed = prepare_bootstrap(bootstrap)
     reconcile = RECONCILE.read_bytes()
     recovery = prepare_recovery(reconcile) if applied and timed != bootstrap else reconcile
@@ -132,21 +142,24 @@ if __name__ == "__main__":
         assert timed.count(b'_boot_mark("mcp_discovery")\n        success = await runner.start()') == 1
         assert patched != adapter, "Review the Telegram adapter or remove the first-poll override"
         assert prepare_adapter(adapter + b"\n") == adapter + b"\n"
-        if not applied:
-            sys.exit("Review the updated hook or remove the workaround")
         launcher = Path("/etc/cont-init.d/01-hermes-setup").read_text()
         assert f"exec {HOOK}" in launcher.splitlines()
         assert recovery != reconcile, "Review the plugin recovery head start"
         assert prepare_recovery(reconcile + b"\n") == reconcile + b"\n"
         assert bootstrap.count(b"sync_skills(quiet=True)") == 1 and b"_best_effort(_sync_skills)" in bootstrap
-        ownership_only = original.replace(b"cron installs cache/uv platforms", b"cron platforms", 1)
+        expected = original.replace(b"cron installs cache/uv platforms", b"cron platforms", 1)
+        expected = expected.replace(REFRESH, b"", 1)
+        expected = expected[:expected.index(DEFAULTS)] + expected[expected.index(AUTH):]
+        assert b"refresh_dependencies(root)" not in output.read_bytes()
+        assert b"default_plugins ensure" not in output.read_bytes()
+        assert b"collect_generations(root, min_age_seconds=0)" in output.read_bytes()
         assert SYNC not in output.read_bytes()
         assert b"skills_sync.py" not in output.read_bytes()
-        assert output.read_bytes() == ownership_only.split(SYNC)[0] + ownership_only[ownership_only.index(AFTER_SYNC):]
+        assert output.read_bytes() == expected.split(SYNC)[0] + expected[expected.index(AFTER_SYNC):]
         subprocess.run(["/bin/sh", "-n", str(output)], check=True)
         changed = original + b"\n# upstream change\n"
         fallback = output.with_suffix(".fallback")
         assert prepare(original, fallback, bootstrap + b"\n")
-        assert fallback.read_bytes() == ownership_only
+        assert fallback.read_bytes() == expected
         assert not prepare(changed, fallback, bootstrap)
         assert fallback.read_bytes() == changed
