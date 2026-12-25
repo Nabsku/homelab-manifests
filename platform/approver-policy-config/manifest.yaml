@@ -14,6 +14,7 @@ rules:
       - approve-controller-manager-metrics-tls
       - approve-iron-ca
       - approve-iron-listener
+      - approve-iron-p521-root
       - approve-iron-root-ca
       - approve-metrics-server
       - approve-monitoring-ca
@@ -22,6 +23,9 @@ rules:
       - approve-self-signed-cert-for-mutating-webhook
       - approve-trust-manager
       - approve-vmauth-tls
+      - internal-iron-server
+      - internal-iron-signing-ca
+      - internal-vmauth-server
     resources:
       - certificaterequestpolicies
     verbs:
@@ -238,6 +242,35 @@ spec:
 apiVersion: policy.cert-manager.io/v1alpha1
 kind: CertificateRequestPolicy
 metadata:
+  name: approve-iron-p521-root
+spec:
+  allowed:
+    commonName:
+      required: true
+      value: Iron Proxy P-521 Root CA
+    isCA: true
+    usages:
+      - cert sign
+      - crl sign
+      - digital signature
+  constraints:
+    maxDuration: 43800h
+    privateKey:
+      algorithm: ECDSA
+      maxSize: 521
+      minSize: 521
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: internal-root-bootstrap
+    namespace:
+      matchNames:
+        - cert-manager
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
   name: approve-iron-root-ca
 spec:
   allowed:
@@ -428,6 +461,89 @@ spec:
       group: cert-manager.io
       kind: Issuer
       name: monitoring-ca
+    namespace:
+      matchNames:
+        - monitoring
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: internal-iron-server
+spec:
+  allowed:
+    dnsNames:
+      required: true
+      values:
+        - iron-proxy.iron-proxy.svc.cluster.local
+    isCA: false
+    usages:
+      - digital signature
+      - server auth
+  constraints:
+    maxDuration: 2160h
+    privateKey:
+      algorithm: ECDSA
+      maxSize: 384
+      minSize: 384
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: ClusterIssuer
+      name: iron-root-ca
+    namespace:
+      matchNames:
+        - iron-proxy
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: internal-iron-signing-ca
+spec:
+  allowed:
+    commonName:
+      required: true
+      value: Iron Proxy Signing CA
+    isCA: true
+    usages:
+      - cert sign
+      - crl sign
+  constraints:
+    maxDuration: 8760h
+    privateKey:
+      algorithm: ECDSA
+      maxSize: 521
+      minSize: 521
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: ClusterIssuer
+      name: iron-root-ca
+    namespace:
+      matchNames:
+        - iron-proxy
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: internal-vmauth-server
+spec:
+  allowed:
+    dnsNames:
+      required: true
+      values:
+        - vmauth.monitoring.svc.cluster.local
+        - vmauth.monitoring.svc
+    isCA: false
+    usages:
+      - digital signature
+      - server auth
+  constraints:
+    maxDuration: 2160h
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: ClusterIssuer
+      name: monitoring-root-ca
     namespace:
       matchNames:
         - monitoring
