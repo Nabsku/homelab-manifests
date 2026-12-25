@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "2122cdb0bf251d03e2c2f43804f177f6bc899bc4",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-25T12:53:46Z",
-  "subject": "chore(deps): Update ghcr.io/jkroepke/kube-webhook-certgen Docker tag to v1.11.4"
+  "drySha": "cd82a8170e94bd85228ec564a8f83f069345ee68",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-24T06:34:44Z",
+  "subject": "Merge pull request #1332 from Nabsku/renovate/k8s-gpu-dra-driver-1.x"
 }

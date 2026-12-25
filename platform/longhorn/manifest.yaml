@@ -6224,6 +6224,7 @@ data:
     auto-delete-pod-when-volume-detached-unexpectedly: true
     disable-scheduling-on-cordoned-node: true
     node-down-pod-deletion-policy: "delete-both-statefulset-and-deployment-pod"
+    node-drain-policy: "allow-if-replica-is-stopped"
     concurrent-replica-rebuild-per-node-limit: "2"
     disable-revision-counter: "{\"v1\":\"true\"}"
     allow-volume-creation-with-degraded-availability: true

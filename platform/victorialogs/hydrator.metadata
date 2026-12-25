@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "bd4171c5d93f6d25dfcdd9bfc5ea5c2465b1a221",
+  "drySha": "678dd9dd1fbd1abdf87724e759972e8af8b0d23b",
   "commands": [
     "kustomize build ./platform/victorialogs --enable-helm"
   ]
