@@ -1057,7 +1057,7 @@ data:
           terminationGracePeriodSeconds: 60
           initContainers:
             - name: prepare-tools
-              image: ghcr.io/jdx/mise:2026.12.16-debian@sha256:dec4e9f65533b5d5c5ade66799c8fdb88cc338e781d28cef3322f345b6925e9a
+              image: ghcr.io/jdx/mise:2026.12.17-debian@sha256:8add90a63859b03ccc6a38ed2a0df5d862daf568bd50a816a00016a59cc379c4
               workingDir: /config
               command: ["/bin/sh", "-ec"]
               args:
@@ -1687,7 +1687,7 @@ kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-6kmf66t77f
+  name: hermes-revision-48dm24f985
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -2717,7 +2717,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-6kmf66t77f
+              value: hermes-revision-48dm24f985
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -2936,7 +2936,7 @@ spec:
               value: /tmp/cache
             - name: MISE_STATE_DIR
               value: /tmp/state
-          image: ghcr.io/jdx/mise:2026.12.16-debian@sha256:dec4e9f65533b5d5c5ade66799c8fdb88cc338e781d28cef3322f345b6925e9a
+          image: ghcr.io/jdx/mise:2026.12.17-debian@sha256:8add90a63859b03ccc6a38ed2a0df5d862daf568bd50a816a00016a59cc379c4
           name: prepare-tools
           resources:
             limits:
@@ -3230,7 +3230,7 @@ spec:
           command:
             - /bin/sh
             - -c
-          image: ghcr.io/jdx/mise:2026.12.16-debian@sha256:dec4e9f65533b5d5c5ade66799c8fdb88cc338e781d28cef3322f345b6925e9a
+          image: ghcr.io/jdx/mise:2026.12.17-debian@sha256:8add90a63859b03ccc6a38ed2a0df5d862daf568bd50a816a00016a59cc379c4
           imagePullPolicy: IfNotPresent
           name: prepare-tools
           resources:
@@ -3296,7 +3296,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-6kmf66t77f
+              value: hermes-revision-48dm24f985
           image: docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
           name: rollout
           resources:
