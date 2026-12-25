@@ -118,7 +118,7 @@ metadata:
   labels:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/name: grafana
-    app.kubernetes.io/version: 13.4.0
+    app.kubernetes.io/version: 13.4.1
     helm.sh/chart: grafana-15.0.0
   name: kube-prometheus-stack-grafana
   namespace: monitoring
@@ -129,7 +129,7 @@ metadata:
   labels:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/name: grafana
-    app.kubernetes.io/version: 13.4.0
+    app.kubernetes.io/version: 13.4.1
     helm.sh/chart: grafana-15.0.0
   name: kube-prometheus-stack-grafana
   namespace: monitoring
@@ -167,7 +167,7 @@ metadata:
   labels:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/name: grafana
-    app.kubernetes.io/version: 13.4.0
+    app.kubernetes.io/version: 13.4.1
     helm.sh/chart: grafana-15.0.0
   name: kube-prometheus-stack-grafana
   namespace: monitoring
@@ -190,7 +190,7 @@ spec:
       labels:
         app.kubernetes.io/instance: kube-prometheus-stack
         app.kubernetes.io/name: grafana
-        app.kubernetes.io/version: 13.4.0
+        app.kubernetes.io/version: 13.4.1
     spec:
       automountServiceAccountToken: true
       containers:
@@ -225,7 +225,7 @@ spec:
             - secretRef:
                 name: grafana-oidc
                 optional: false
-          image: docker.io/grafana/grafana:13.4.0-distroless@sha256:c8375d4bd9cdcf5c1fb69c501ed108a775df732778a7e1926f8570ab2b64b88c
+          image: docker.io/grafana/grafana:13.4.1-distroless@sha256:f7c88e29d25c4fa73c4fdce494830fa7141a7ade75d1afcb03df277590eddf4c
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 10
@@ -626,7 +626,7 @@ metadata:
   labels:
     app.kubernetes.io/instance: kube-prometheus-stack
     app.kubernetes.io/name: grafana
-    app.kubernetes.io/version: 13.4.0
+    app.kubernetes.io/version: 13.4.1
     helm.sh/chart: grafana-15.0.0
     release: kube-prometheus-stack
   name: kube-prometheus-stack-grafana

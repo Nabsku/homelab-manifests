@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d6802027cdf94d0453e84395fb26aadda1f98f49",
+  "drySha": "d2962c48308501f3dd576852b54b1b2a4330c54a",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-25T14:59:55Z",
-  "subject": "Merge pull request #1361 from Nabsku/renovate/ghcr.io-jdx-mise-2026.x"
+  "date": "2026-12-25T09:18:22Z",
+  "subject": "Merge pull request #1341 from Nabsku/renovate/docker.io-envoyproxy-ratelimit-master"
 }
