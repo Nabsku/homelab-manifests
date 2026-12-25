@@ -43,6 +43,7 @@ def check_tools(installer: dict, data: dict) -> None:
 
 
 def check_image(image: str, script: str, bytecode: str) -> None:
+    compile(script, "stage2.py", "exec")
     if not changed("tools/stage2.py", "rollout/check_poll.py", "rollout/check_recovery.py", "tools/bytecode.py", "rollout/check_bytecode.py"):
         return
     print(f"Checking Hermes stage2 compatibility: {image}", flush=True)
@@ -227,8 +228,8 @@ def render(root: Path, *, smoke: bool = False) -> str:
         ("gateway", {"name": "github-tools", "mountPath": "/usr/local/bin/monitor",
                      "subPath": "monitor", "readOnly": True}),
     ]
-    script = tools["data"]["stage2.py"]
-    assert script == (root / "tools/stage2.py").read_text()
+    stage2 = tools["data"]["stage2.py"]
+    assert stage2 == (root / "tools/stage2.py").read_text()
     managed, = [v for v in pod["volumes"] if v["name"] == "managed-config"]
     config_name = managed["configMap"]["name"]
     assert config_name.startswith("hermes-managed-")
@@ -251,7 +252,7 @@ def render(root: Path, *, smoke: bool = False) -> str:
     if smoke:
         check_managed(gateway["image"], config["data"])
         check_tools(installer, tools["data"])
-        check_image(gateway["image"], script, tools["data"]["bytecode.py"])
+        check_image(gateway["image"], stage2, tools["data"]["bytecode.py"])
     bindings = [obj for obj in objects if obj["kind"] == "ClusterRoleBinding"]
     assert sorted(b["roleRef"]["name"] for b in bindings) == [observer, "view"]
     for binding in bindings:
