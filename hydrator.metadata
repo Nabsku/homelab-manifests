@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "cd82a8170e94bd85228ec564a8f83f069345ee68",
+  "drySha": "d2962c48308501f3dd576852b54b1b2a4330c54a",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-24T06:34:44Z",
-  "subject": "Merge pull request #1332 from Nabsku/renovate/k8s-gpu-dra-driver-1.x"
+  "date": "2026-12-25T09:18:22Z",
+  "subject": "Merge pull request #1341 from Nabsku/renovate/docker.io-envoyproxy-ratelimit-master"
 }
