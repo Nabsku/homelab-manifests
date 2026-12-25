@@ -10,7 +10,7 @@ REVIEWED = "4d4975d00804bf53036ce6863e6b9c703bbeb600fb889161bafd132c274d62c2"
 LOOP = b"for sub in profiles cron installs cache/uv platforms/pairing pairing; do"
 
 ADAPTER = Path("/opt/hermes/plugins/platforms/telegram/adapter.py")
-ADAPTER_SHA = "9076b5dec216bd9fdd0a5187ac51a03b767ecac3463211acf6edbe88c53488ce"
+ADAPTER_SHA = "8d7b2d590f2701dc8aa9fc0d20df8e12f3de9e154d936a76dc9f411b4103a36e"
 START = b"        context_token = _POLLING_GENERATION_CONTEXT.set(generation)\n"
 SEND = b"                result = await super().do_request(*args, **kwargs)\n"
 # NousResearch/hermes-agent#160841: keep PTB's one updater, offset and readiness gate.
@@ -25,15 +25,15 @@ FIRST_POLL = b'''                if generation is not None and generation == get
 
 
 BOOTSTRAP = Path("/opt/hermes/gateway/run_bootstrap.py")
-BOOTSTRAP_SHA = "9a618849fd2ad14d58b89b158bb653ca76a298fb7322f27a11b8302321e99f72"
+BOOTSTRAP_SHA = "a65cf4f811e9d12a28591c270cf49f26609fa45165d0c0c8463655d1f10f9bc1"
 # End-of-phase checkpoints in the reviewed bootstrap. No arguments or profile data.
 CHECKPOINTS = {
-    994: "entry", 1048: "environment", 1052: "fingerprint", 1056: "platform_baseline",
-    1057: "config", 1061: "environment_probe", 1073: "host_attach", 1098: "ownership",
-    186: "skills_sync", 190: "logging", 202: "security_audit", 1108: "plugin_recovery",
-    1113: "store_pin", 1115: "runner_init", 1120: "runtime_init", 1170: "control_socket",
-    1175: "host_record", 874: "runtime_api", 909: "ledger_keepalive", 911: "stop_preload",
-    931: "runner_start", 1194: "ready",
+    1013: "entry", 1067: "environment", 1071: "fingerprint", 1075: "platform_baseline",
+    1076: "config", 1080: "environment_probe", 1092: "host_attach", 1117: "ownership",
+    195: "skills_sync", 199: "logging", 211: "security_audit", 1127: "plugin_recovery",
+    1132: "store_pin", 1134: "runner_init", 1139: "runtime_init", 1189: "control_socket",
+    1194: "host_record", 891: "runtime_api", 926: "ledger_keepalive", 928: "stop_preload",
+    948: "runner_start", 1215: "ready",
 }
 TIMER = b'''
 
@@ -61,7 +61,8 @@ def prepare_bootstrap(source: bytes) -> bytes:
         indent = line[:len(line) - len(line.lstrip())]
         lines[number - 1] += indent + f'_boot_mark("{phase}")\n'.encode()
     # Outside the discovery exception handler, including when a provider fails.
-    lines[930] = b'        _boot_mark("mcp_discovery")\n' + lines[930]
+    start = next(n for n, phase in CHECKPOINTS.items() if phase == "runner_start") - 1
+    lines[start] = b'        _boot_mark("mcp_discovery")\n' + lines[start]
     return b"".join(lines) + TIMER
 
 
@@ -74,7 +75,7 @@ def prepare_adapter(source: bytes) -> bytes:
 
 
 RECONCILE = BOOTSTRAP.with_name("run_platform_reconcile.py")
-RECONCILE_SHA = "34a8ca103e3202b20beb626c5fbbfb51e32b28380ea3066c68e8264b4ceb8818"
+RECONCILE_SHA = "2429e6416d58fa03ba234c6d2e25a8d002026400a30a1d882a4b45f45d5f4584"
 HEAD_START = b"_RECOVERY_HEAD_START_SECS = 5.0\n"
 SYNC = b"# --- Sync bundled skills ---"
 AFTER_SYNC = b"# --- Check the pinned Chromium binary ---"
@@ -128,6 +129,7 @@ if __name__ == "__main__":
         clean = b"".join(line for line in timed.removesuffix(TIMER).splitlines(keepends=True)
                          if not line.lstrip().startswith(b'_boot_mark("'))
         assert clean == bootstrap
+        assert timed.count(b'_boot_mark("mcp_discovery")\n        success = await runner.start()') == 1
         assert patched != adapter, "Review the Telegram adapter or remove the first-poll override"
         assert prepare_adapter(adapter + b"\n") == adapter + b"\n"
         if not applied:
