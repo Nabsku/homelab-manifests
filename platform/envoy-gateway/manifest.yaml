@@ -84822,6 +84822,13 @@ metadata:
   name: envoy-gateway
   namespace: envoy-gateway-system
 ---
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  name: inference-jwks
+  namespace: envoy-gateway-system
+---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
@@ -84832,11 +84839,19 @@ rules:
       - ""
     resources:
       - services
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
+      - ""
+    resources:
       - pods
     verbs:
       - get
       - list
       - watch
+      - patch
   - apiGroups:
       - ""
     resources:
@@ -84870,6 +84885,14 @@ rules:
       - get
       - list
       - watch
+  - apiGroups:
+      - gateway.networking.k8s.io
+    resourceNames:
+      - inference
+    resources:
+      - gateways
+    verbs:
+      - patch
   - apiGroups:
       - gateway.networking.k8s.io
     resources:
@@ -85055,10 +85078,33 @@ rules:
       - patch
 ---
 apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: inference-jwks
+  namespace: envoy-gateway-system
+rules:
+  - apiGroups:
+      - ""
+    resourceNames:
+      - inference-jwks
+    resources:
+      - configmaps
+    verbs:
+      - get
+      - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: ai-gateway-controller
 rules:
+  - apiGroups:
+      - aigateway.envoyproxy.io
+    resources:
+      - aigatewayroutes
+      - mcproutes
+    verbs:
+      - list
   - apiGroups:
       - apiextensions.k8s.io
     resources:
@@ -85334,6 +85380,20 @@ subjects:
     namespace: envoy-gateway-system
 ---
 apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: inference-jwks
+  namespace: envoy-gateway-system
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: inference-jwks
+subjects:
+  - kind: ServiceAccount
+    name: inference-jwks
+    namespace: envoy-gateway-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
   name: ai-gateway-controller
@@ -85425,7 +85485,7 @@ data:
       kubernetes:
         rateLimitDeployment:
           container:
-            image: docker.io/envoyproxy/ratelimit:master@sha256:fb0db8c9255c23ba4cd213f7425d5c8af6eb6f26d291063fb2b1d3d5d791d434
+            image: docker.io/envoyproxy/ratelimit:master@sha256:848d935468de848db09be1b8dee5797ecb3d7864123fc36a3bf2a53bfa000c01
           patch:
             type: StrategicMerge
             value:
@@ -85447,6 +85507,81 @@ metadata:
     app.kubernetes.io/version: v1.10.1
     helm.sh/chart: gateway-helm-1.10.1
   name: envoy-gateway-config
+  namespace: envoy-gateway-system
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: inference-jwks
+  namespace: envoy-gateway-system
+---
+apiVersion: v1
+data:
+  sync.py: |
+    import base64
+    import json
+    import os
+    import ssl
+    from http.client import HTTPSConnection
+    from pathlib import Path
+
+
+    IDENTITY = Path("/identity")
+    TARGET = "/api/v1/namespaces/envoy-gateway-system/configmaps/inference-jwks"
+
+
+    def request(method, path, body=None):
+        context = ssl.create_default_context(cafile=str(IDENTITY / "ca.crt"))
+        conn = HTTPSConnection(os.environ["KUBERNETES_SERVICE_HOST"], 443, context=context, timeout=10)
+        headers = {"Authorization": "Bearer " + (IDENTITY / "token").read_text().strip()}
+        if body is not None:
+            headers["Content-Type"] = "application/merge-patch+json"
+        try:
+            conn.request(method, path, body, headers)
+            response = conn.getresponse()
+            if response.status != 200:
+                raise RuntimeError(f"{method} {path}: HTTP {response.status}")
+            return json.load(response)
+        finally:
+            conn.close()
+
+
+    def validated(document):
+        keys = document["keys"]
+        if not isinstance(keys, list) or not keys:
+            raise ValueError("Missing signing keys")
+        seen = set()
+        for key in keys:
+            if (key.get("use") != "sig" or key.get("kty") != "RSA" or key.get("alg") != "RS256"
+                    or not all(isinstance(key.get(k), str) and key[k] for k in ("kid", "n", "e"))):
+                raise ValueError("Expected Kubernetes RS256 signing keys")
+            if set(key) != {"use", "kty", "kid", "alg", "n", "e"} or key["kid"] in seen:
+                raise ValueError("Unexpected or duplicate signing key")
+            seen.add(key["kid"])
+            for field in ("n", "e"):
+                value = key[field]
+                raw = base64.b64decode(value + "=" * (-len(value) % 4), altchars=b"-_", validate=True)
+                if not raw or raw[0] == 0 or base64.urlsafe_b64encode(raw).decode().rstrip("=") != value:
+                    raise ValueError("Invalid key encoding")
+        return json.dumps({"keys": keys}, sort_keys=True, separators=(",", ":"))
+
+
+    def main():
+        jwks = validated(request("GET", "/openid/v1/jwks"))
+        if request("GET", TARGET).get("data", {}).get("jwks") == jwks:
+            print("JWKS unchanged")
+            return
+        request("PATCH", TARGET, json.dumps({"data": {"jwks": jwks}}))
+        if request("GET", TARGET)["data"]["jwks"] != jwks:
+            raise RuntimeError("JWKS read-back mismatch")
+        print("JWKS updated")
+
+
+    if __name__ == "__main__":
+        main()
+kind: ConfigMap
+metadata:
+  name: inference-jwks-script-t5t6979999
   namespace: envoy-gateway-system
 ---
 apiVersion: v1
@@ -85797,6 +85932,76 @@ spec:
         - emptyDir: {}
           name: wasm-cache
 ---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: inference-jwks
+  namespace: envoy-gateway-system
+spec:
+  concurrencyPolicy: Forbid
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 100
+      backoffLimit: 1
+      template:
+        spec:
+          automountServiceAccountToken: false
+          containers:
+            - command:
+                - python3
+                - -I
+                - -B
+                - /script/sync.py
+              image: docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
+              name: sync
+              resources:
+                limits:
+                  memory: 96Mi
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop:
+                    - ALL
+                readOnlyRootFilesystem: true
+              volumeMounts:
+                - mountPath: /script
+                  name: script
+                  readOnly: true
+                - mountPath: /identity
+                  name: identity
+                  readOnly: true
+          enableServiceLinks: false
+          restartPolicy: Never
+          securityContext:
+            runAsGroup: 10001
+            runAsNonRoot: true
+            runAsUser: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          serviceAccountName: inference-jwks
+          volumes:
+            - configMap:
+                name: inference-jwks-script-t5t6979999
+              name: script
+            - name: identity
+              projected:
+                sources:
+                  - serviceAccountToken:
+                      expirationSeconds: 600
+                      path: token
+                  - configMap:
+                      items:
+                        - key: ca.crt
+                          path: ca.crt
+                      name: kube-root-ca.crt
+  schedule: '*/5 * * * *'
+  startingDeadlineSeconds: 120
+  successfulJobsHistoryLimit: 1
+---
 apiVersion: admissionregistration.k8s.io/v1
 kind: ValidatingAdmissionPolicy
 metadata:
@@ -85847,6 +86052,85 @@ spec:
   policyName: safe-upgrades.gateway.networking.k8s.io
   validationActions:
     - Deny
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIGatewayRoute
+metadata:
+  name: speech-to-text
+  namespace: envoy-gateway-system
+spec:
+  hostnames:
+    - inference.apps.homeops.wahner.dev
+  parentRefs:
+    - name: inference
+  rules:
+    - backendRefs:
+        - name: speech-to-text-amd
+          weight: 71
+        - name: speech-to-text-intel-adl
+          weight: 21
+        - name: speech-to-text-intel-cml
+          weight: 8
+      matches:
+        - headers:
+            - name: x-ai-eg-model
+              type: Exact
+              value: cohere-transcribe-2-nano
+      name: transcribe
+      timeouts:
+        request: 300s
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: speech-to-text-amd
+  namespace: envoy-gateway-system
+spec:
+  backendRef:
+    group: gateway.envoyproxy.io
+    kind: Backend
+    name: speech-to-text-amd
+  schema:
+    name: OpenAI
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: speech-to-text-intel-adl
+  namespace: envoy-gateway-system
+spec:
+  backendRef:
+    group: gateway.envoyproxy.io
+    kind: Backend
+    name: speech-to-text-intel-adl
+  schema:
+    name: OpenAI
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: speech-to-text-intel-cml
+  namespace: envoy-gateway-system
+spec:
+  backendRef:
+    group: gateway.envoyproxy.io
+    kind: Backend
+    name: speech-to-text-intel-cml
+  schema:
+    name: OpenAI
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: GatewayConfig
+metadata:
+  name: inference
+  namespace: envoy-gateway-system
+spec:
+  extProc:
+    kubernetes:
+      resources:
+        requests:
+          cpu: 100m
+          memory: 256Mi
 ---
 apiVersion: batch/v1
 kind: Job
@@ -85987,6 +86271,94 @@ spec:
       data:
         seed: '{{ .password }}'
 ---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: inference-clients
+  namespace: envoy-gateway-system
+spec:
+  dataFrom:
+    - find:
+        name:
+          regexp: ^INFERENCE_[A-Z0-9_]+$
+        path: /kubernetes/Inference/Clients
+  refreshInterval: 1m
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Delete
+    name: inference-clients
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: speech-to-text-amd
+  namespace: envoy-gateway-system
+spec:
+  endpoints:
+    - fqdn:
+        hostname: speech-to-text-amd.speech-to-text.svc.cluster.local
+        port: 8080
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: speech-to-text-intel-adl
+  namespace: envoy-gateway-system
+spec:
+  endpoints:
+    - fqdn:
+        hostname: speech-to-text-intel-adl.speech-to-text.svc.cluster.local
+        port: 8080
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: speech-to-text-intel-cml
+  namespace: envoy-gateway-system
+spec:
+  endpoints:
+    - fqdn:
+        hostname: speech-to-text-intel-cml.speech-to-text.svc.cluster.local
+        port: 8080
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: inference-upload
+  namespace: envoy-gateway-system
+spec:
+  requestBuffer:
+    limit: 26Mi
+    mode: BufferAndLimit
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: speech-to-text
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: inference
+  namespace: envoy-gateway-system
+spec:
+  connection:
+    bufferLimit: 26Mi
+  headers:
+    earlyRequestHeaders:
+      remove:
+        - x-ai-eg-model
+        - x-inference-client
+        - x-envoy-retry-on
+        - x-envoy-retry-grpc-on
+        - x-envoy-max-retries
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: inference
+---
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: EnvoyProxy
 metadata:
@@ -85998,6 +86370,10 @@ spec:
       envoyDeployment:
         container:
           image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:09ca6f2140a61ad8df11779a4a30d52b48433d444466328494f9188c9c35eded
+          resources:
+            requests:
+              cpu: 50m
+              memory: 512Mi
       envoyService:
         externalTrafficPolicy: Cluster
     type: Kubernetes
@@ -86047,6 +86423,10 @@ spec:
       envoyDeployment:
         container:
           image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:09ca6f2140a61ad8df11779a4a30d52b48433d444466328494f9188c9c35eded
+          resources:
+            requests:
+              cpu: 50m
+              memory: 512Mi
       envoyService:
         annotations:
           tailscale.com/hostname: gateway-tailscale
@@ -86119,11 +86499,87 @@ spec:
               response_flags: '%RESPONSE_FLAGS%'
               route_name: '%ROUTE_NAME%'
               start_time: '%START_TIME%'
+              upstream_cluster: '%UPSTREAM_CLUSTER%'
             type: JSON
           sinks:
             - file:
                 path: /dev/stdout
               type: File
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: inference-cluster
+  namespace: envoy-gateway-system
+spec:
+  authorization:
+    defaultAction: Deny
+    rules:
+      - action: Allow
+        name: hermes-transcription
+        operation:
+          methods:
+            - POST
+          path:
+            type: Exact
+            value: /v1/audio/transcriptions
+        principal:
+          jwt:
+            claims:
+              - name: sub
+                valueType: String
+                values:
+                  - system:serviceaccount:hermes-default:hermes-default-observer
+            provider: kubernetes
+  jwt:
+    providers:
+      - audiences:
+          - inference.envoy-gateway-system.svc
+        extractFrom:
+          headers:
+            - name: Authorization
+              valuePrefix: 'Bearer '
+        issuer: https://10.10.10.10:6443
+        localJWKS:
+          type: ValueRef
+          valueRef:
+            group: ""
+            kind: ConfigMap
+            name: inference-jwks
+        name: kubernetes
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: inference
+      sectionName: cluster
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: inference-tailnet
+  namespace: envoy-gateway-system
+spec:
+  apiKeyAuth:
+    credentialRefs:
+      - group: ""
+        kind: Secret
+        name: inference-clients
+    extractFrom:
+      - headers:
+          - Authorization
+    forwardClientIDHeader: X-Inference-Client
+    sanitize: true
+  authorization:
+    defaultAction: Deny
+    rules:
+      - action: Allow
+        cel: request.method == 'POST' && request.path == '/v1/audio/transcriptions'
+        name: client-transcription
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: inference
+      sectionName: tailnet
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
@@ -86131,11 +86587,10 @@ metadata:
   name: homelab
   namespace: envoy-gateway-system
 spec:
-  addresses:
-    - type: IPAddress
-      value: 10.10.10.129
   gatewayClassName: envoy-gateway
   infrastructure:
+    annotations:
+      lbipam.cilium.io/ips: 10.10.10.129
     parametersRef:
       group: gateway.envoyproxy.io
       kind: EnvoyProxy
@@ -86220,6 +86675,8 @@ spec:
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
+  annotations:
+    aigateway.envoyproxy.io/gateway-config: inference
   name: inference
   namespace: envoy-gateway-system
 spec:
@@ -86231,12 +86688,10 @@ spec:
       name: inference
   listeners:
     - allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
         namespaces:
-          from: Selector
-          selector:
-            matchExpressions:
-              - key: kubernetes.io/metadata.name
-                operator: DoesNotExist
+          from: Same
       hostname: inference.apps.homeops.wahner.dev
       name: cluster
       port: 443
@@ -86247,12 +86702,10 @@ spec:
             name: apps-wildcard-tls
         mode: Terminate
     - allowedRoutes:
+        kinds:
+          - kind: HTTPRoute
         namespaces:
-          from: Selector
-          selector:
-            matchExpressions:
-              - key: kubernetes.io/metadata.name
-                operator: DoesNotExist
+          from: Same
       hostname: inference.apps.homeops.wahner.dev
       name: tailnet
       port: 11443

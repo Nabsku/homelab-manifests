@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "3411d9fe9fac3be999b8375cf8949ac06f6f9f37",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-25T20:43:00Z",
-  "subject": "fix(topolvm): scope LVM commands to the dedicated local disk"
+  "drySha": "d2962c48308501f3dd576852b54b1b2a4330c54a",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-25T09:18:22Z",
+  "subject": "Merge pull request #1341 from Nabsku/renovate/docker.io-envoyproxy-ratelimit-master"
 }
