@@ -4,4 +4,4 @@ metadata:
   name: iron-root-ca
 spec:
   ca:
-    secretName: iron-root-ca
+    secretName: iron-p521-root
