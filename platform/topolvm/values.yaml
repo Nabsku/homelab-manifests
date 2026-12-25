@@ -7,6 +7,22 @@ storageClasses:
       allowVolumeExpansion: true
 
 lvmd:
+  # Match the dedicated disk by its Proxmox serial, not its kernel name.
+  additionalLVMDYamlContent:
+    lvm-command-prefix:
+      - /bin/sh
+      - -ec
+      - &localLvm |
+        pv=
+        for disk in /dev/disk/by-id/virtio-local-lvm-*; do
+          if [ ! -b "$disk" ] || [ -n "$pv" ]; then
+            echo "Expected exactly one local-lvm block device; check the VM disk serial" >&2
+            exit 1
+          fi
+          pv=$disk
+        done
+        exec /usr/bin/nsenter -m -u -i -n -p -t 1 -- /sbin/lvm "$@" --devices "$pv"
+      - local-lvm
   deviceClasses:
     - name: local
       volume-group: local-lvm
@@ -24,7 +40,10 @@ lvmd:
   # Talos may leave LVs inactive after a reboot. Never initialize or wipe disks here.
   initContainers:
     - name: activate-local-lvm
-      command: [/usr/bin/nsenter, -t, "1", -m, --, /sbin/lvm, vgchange, -ay, local-lvm]
+      command: [/bin/sh, -ec, *localLvm, local-lvm, vgchange, -ay, local-lvm]
+      volumeMounts:
+        - name: devices-dir
+          mountPath: /dev
       securityContext:
         privileged: true
       resources: &lvmResources
