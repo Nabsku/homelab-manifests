@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c947de6dafe7e2f38d2e0a35c4b5d2b7ea897a29",
+  "drySha": "bb9f5f69f85aa4f204e112281cf6bf0cdfe9cb90",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T20:20:01Z",
-  "subject": "Merge pull request #1217 from Nabsku/feat/argocd-mcp"
+  "date": "2026-12-25T12:47:12Z",
+  "subject": "Merge pull request #1358 from Nabsku/renovate/patch-grafana"
 }
