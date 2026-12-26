@@ -286,7 +286,7 @@ spec:
             - -I
             - -B
             - /check/verify.py
-          image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
+          image: docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
           name: verify
           resources:
             limits:
@@ -323,11 +323,11 @@ spec:
         - name: identity
           projected:
             sources:
-              - secret:
+              - configMap:
                   items:
                     - key: ca.crt
                       path: ca.crt
-                  name: vmauth-tls
+                  name: monitoring-trust
               - serviceAccountToken:
                   audience: vmauth.monitoring.svc
                   expirationSeconds: 600
@@ -378,8 +378,8 @@ spec:
   duration: 2160h
   issuerRef:
     group: cert-manager.io
-    kind: Issuer
-    name: monitoring-ca
+    kind: ClusterIssuer
+    name: monitoring-root-ca
   privateKey:
     algorithm: MLDSA
     encoding: PKCS8
@@ -800,7 +800,11 @@ spec:
         - alert: VMAuthCertificateExpiring
           annotations:
             summary: Monitoring certificate {{ $labels.name }} expires in less than 14 days
-          expr: min by (name) (certmanager_certificate_expiration_timestamp_seconds{exported_namespace="monitoring",name=~"vmauth-tls|monitoring-ca"}) - time() < 14 * 86400
+          expr: |-
+            min by (name) (
+              certmanager_certificate_expiration_timestamp_seconds{exported_namespace="monitoring",name=~"vmauth-tls|monitoring-ca"}
+              or certmanager_certificate_expiration_timestamp_seconds{exported_namespace="cert-manager",name="monitoring-root-ca"}
+            ) - time() < 14 * 86400
           for: 15m
           labels:
             severity: warning
@@ -824,9 +828,9 @@ spec:
       scheme: https
       tlsConfig:
         ca:
-          secret:
+          configMap:
             key: ca.crt
-            name: vmauth-tls
+            name: monitoring-trust
         minVersion: TLS13
         serverName: vmauth.monitoring.svc
   namespaceSelector:

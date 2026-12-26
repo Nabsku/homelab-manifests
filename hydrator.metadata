@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "a66834b3633e624141e4a2cc36dcbb6b8db2529f",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-26T06:33:25Z",
-  "subject": "fix(longhorn): align the V2 instance manager and buffers with 1.13.1"
+  "drySha": "ab57607bcb4726cb496f8efffbeaf677309bab27",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-25T21:33:41Z",
+  "subject": "Merge pull request #1374 from Nabsku/test/hindsight-recall"
 }
