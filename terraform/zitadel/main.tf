@@ -5,14 +5,22 @@ locals {
         return;
       }
 
+      const client = ctx.v1.application.getClientId();
+      if (client === "${nonsensitive(zitadel_application_oidc.argocd_mcp.client_id)}") return;
       let grants = [];
+      let nativeAdmin = false;
       ctx.v1.user.grants.grants.forEach((claim) => {
         claim.roles.forEach((role) => {
+          if (role === "admin" && claim.projectId === "${zitadel_project.this["platform"].id}" &&
+              claim.userGrantResourceOwner === "${zitadel_organization.homelab.id}") nativeAdmin = true;
           grants.push(role);
         });
       });
 
       api.v1.claims.setClaim("groups", grants);
+      if (client === "${nonsensitive(zitadel_application_oidc.this["argocd"].client_id)}" && nativeAdmin) {
+        api.v1.claims.setClaim("argocd_groups", ["native:argocd-admins"]);
+      }
     }
   EOT
 }
@@ -47,7 +55,7 @@ resource "zitadel_trigger_actions" "argocd_groups_pre_userinfo" {
 }
 
 resource "zitadel_trigger_actions" "argocd_groups_pre_access_token" {
-  action_ids   = [zitadel_action.argocd_groups_claim.id]
+  action_ids   = [zitadel_action.argocd_groups_claim.id, zitadel_action.argocd_access.id]
   flow_type    = "FLOW_TYPE_CUSTOMISE_TOKEN"
   org_id       = zitadel_organization.homelab.id
   trigger_type = "TRIGGER_TYPE_PRE_ACCESS_TOKEN_CREATION"

@@ -27,7 +27,7 @@ resources:
   - ../../apps/hindsight/external-secret.yaml
   - ../../apps/executor/external-secret.yaml
   - executor-foreign.yaml
-  - ../../apps/argocd-mcp/external-secret.yaml
+  - argocd-mcp-legacy.yaml
   - argocd-mcp-foreign.yaml
   - argocd-mcp-wrong-key.yaml
   - ../../platform/chaski/httproute.yaml

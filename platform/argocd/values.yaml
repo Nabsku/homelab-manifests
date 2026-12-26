@@ -105,7 +105,6 @@ crds:
 configs:
   cm:
     kustomize.buildOptions: --enable-helm
-    accounts.argocd-mcp: apiKey
     url: https://argocd.apps.homeops.wahner.dev
     oidc.config: |
       name: ZITADEL
@@ -504,17 +503,14 @@ configs:
   rbac:
     policy.default: ""
     policy.csv: |
-      g, admin, role:admin
-      p, argocd-mcp, applications, get, */*, allow
-      p, argocd-mcp, applications, sync, */*, allow
-      p, argocd-mcp, projects, get, *, allow
-      p, argocd-mcp, clusters, get, *, allow
-      p, argocd-mcp, logs, get, */*, allow
-      p, argocd-mcp, applications, action/apps/Deployment/restart, */*, allow
-      p, argocd-mcp, applications, action/apps/StatefulSet/restart, */*, allow
-      p, argocd-mcp, applications, action/apps/DaemonSet/restart, */*, allow
-      p, argocd-mcp, applications, action/batch/CronJob/create-job, */*, allow
-    scopes: "[groups]"
+      g, native:argocd-admins, role:admin
+      g, delegated:argocd-operators, role:argocd-operator
+      p, role:argocd-operator, applications, get, */*, allow
+      p, role:argocd-operator, applications, sync, */*, allow
+      p, role:argocd-operator, projects, get, *, allow
+      p, role:argocd-operator, clusters, get, *, allow
+      p, role:argocd-operator, logs, get, */*, allow
+    scopes: "[argocd_groups]"
 dex:
   enabled: false
 notifications:
