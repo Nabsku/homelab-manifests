@@ -13,11 +13,12 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 
+from corpus import corpus
+
 ROOT = Path(__file__).parent
 BANK = "synthetic"
 DB = "HINDSIGHT_API_DATABASE_URL"
 MODELS = {
-    "qwen": (1024, "Instruct: Given a question, retrieve relevant memories.\nQuery: ", ""),
     "gemma": (768, "task: search result | query: ", "title: none | text: "),
     "bge": (1024, "", ""),
 }
@@ -41,6 +42,7 @@ def rank(ids: list[str], key: str) -> int:
 
 def summarize(ranks: list[int]) -> dict[str, float]:
     return {
+        "hit_at_1": statistics.mean(r == 1 for r in ranks),
         "hit_at_5": statistics.mean(0 < r <= 5 for r in ranks),
         "mrr_at_5": statistics.mean(1 / r if 0 < r <= 5 else 0 for r in ranks),
     }
@@ -58,14 +60,14 @@ async def measure(model: str) -> None:
     await engine.initialize()
     conn = await asyncpg.connect(uri)
     try:
-        items = json.loads((ROOT / "retain.json").read_text())["items"]
-        cases = json.loads((ROOT / "cases.json").read_text())
+        items, cases = corpus()
         if model == "seed":
-            for item in items:
-                await engine.retain_async(
-                    bank_id=BANK, content=item["content"], document_id=item["document_id"],
-                    event_date=datetime.fromisoformat(item["timestamp"]), request_context=ctx,
-                )
+            for offset in range(0, len(items), 32):
+                batch = [dict(content=item["content"], document_id=item["document_id"],
+                              event_date=datetime.fromisoformat(item["timestamp"]))
+                         for item in items[offset:offset + 32]]
+                await engine.retain_batch_async(bank_id=BANK, contents=batch, request_context=ctx)
+                print(f"Seeded {offset + len(batch)}/{len(items)}")
         dim = MODELS[model][0] if model in MODELS else 384
         rows = await conn.fetch(
             "SELECT document_id, vector_dims(embedding) AS width FROM memory_units WHERE bank_id=$1", BANK
@@ -85,30 +87,36 @@ async def measure(model: str) -> None:
             return [fact.document_id for fact in response.results]
 
         dense, final, timings = [], [], []
+        contrast_wins = 0
         await recall(cases[0]["request"])
         for case in cases:
             request = case["request"]
             vector, = await engine.embeddings.encode_query([request["query"]])
             if len(vector) != dim or not all(map(math.isfinite, vector)) or not any(vector):
                 raise ValueError(f"Invalid query vector: {model}")
+            # Keep the reference ranking exact instead of using the approximate vector index.
             ordered = await conn.fetch(
-                "SELECT document_id FROM memory_units WHERE bank_id=$1 ORDER BY embedding <=> $2::vector, document_id",
+                "SELECT document_id FROM memory_units WHERE bank_id=$1 ORDER BY (embedding <=> $2::vector) + 0, document_id",
                 BANK, json.dumps([float(x) for x in vector]),
             )
             target = case["expected"]
             dense.append(rank([row["document_id"] for row in ordered], target))
             ids = await recall(request)
             final.append(rank(ids, target))
+            other = rank(ids, case["contrast"])
+            contrast_wins += int(other > 0 and (not final[-1] or other < final[-1]))
             print(json.dumps(dict(model=model, category=case["category"], target=target, dense=dense[-1],
-                                  final=final[-1], contrast=rank(ids, case["contrast"]))))
-        for order in (cases, cases[::-1], cases):
-            for case in order:
-                start = time.monotonic()
-                await recall(case["request"])
-                timings.append(1000 * (time.monotonic() - start))
+                                  final=final[-1], contrast=other)))
+        for case in reversed(cases):
+            start = time.monotonic()
+            await recall(case["request"])
+            timings.append(1000 * (time.monotonic() - start))
+        if not all(dense):
+            raise ValueError(f"Incomplete reference ranking: {model}")
         if not any(final):
             raise ValueError(f"No matching recall results: {model}")
-        print(json.dumps(dict(model=model, queries=len(cases), dense=summarize(dense), final=summarize(final),
+        print(json.dumps(dict(model=model, documents=len(items), queries=len(cases),
+                              contrast_wins=contrast_wins, dense=summarize(dense), final=summarize(final),
                               samples=len(timings), median_ms=statistics.median(timings),
                               p95_ms=sorted(timings)[math.ceil(len(timings) * 0.95) - 1])))
     finally:
