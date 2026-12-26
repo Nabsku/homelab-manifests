@@ -16,6 +16,10 @@ resources:
   - cilium-network-policy.yaml
   - quota.yaml
   - probe.yaml
+  - role.yaml
+  - binding.yaml
+  - routine-role.yaml
+  - routine-binding.yaml
 images:
   - name: ghcr.io/containers/kubernetes-mcp-server
     newTag: v0.2.0
