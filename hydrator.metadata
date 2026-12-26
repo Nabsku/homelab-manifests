@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "536f87c0e7fa47bea555d1ebb660597b5a3921f4",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-19T13:56:08Z",
-  "subject": "chore(deps): Update ghcr.io/pglayers/pgx-pgvectorscale:18-0.9.1 Docker digest to 1131ddd"
+  "drySha": "621cc05218723e0867208060e73dd75b86dcffd2",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-26T06:30:17Z",
+  "subject": "feat(monitoring): report Longhorn mount and device state"
 }
