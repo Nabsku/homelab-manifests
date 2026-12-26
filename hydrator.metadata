@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "feeb72962ea1b1253b5a01b0a1fcc266a8f804cf",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T13:31:45Z",
-  "subject": "Merge pull request #1167 from Nabsku/renovate/kubernetes"
+  "drySha": "6a5535000d97f1329353504fc9fd6e9937a184a8",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-26T07:02:28Z",
+  "subject": "chore(deps): Update ghcr.io/hotio/sonarr:release-4.0.20.3014 Docker digest to 6e0eee3"
 }
