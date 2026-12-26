@@ -11,13 +11,6 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: kubernetes-mcp
-  clusterResourceWhitelist:
-    - group: rbac.authorization.k8s.io
-      kind: ClusterRole
-      name: kubernetes-mcp-routine
-    - group: rbac.authorization.k8s.io
-      kind: ClusterRoleBinding
-      name: kubernetes-mcp-routine
   namespaceResourceWhitelist:
     - group: ""
       kind: ConfigMap
@@ -33,10 +26,6 @@ spec:
       kind: CiliumNetworkPolicy
     - group: networking.k8s.io
       kind: NetworkPolicy
-    - group: rbac.authorization.k8s.io
-      kind: Role
-    - group: rbac.authorization.k8s.io
-      kind: RoleBinding
     - group: cert-manager.io
       kind: Certificate
     - group: external-secrets.io
