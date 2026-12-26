@@ -6,6 +6,9 @@ metadata:
 spec:
   failurePolicy: Ignore
   evaluation:
+    # Certificate updates trigger rotation; reporting scans cannot list certificates/status.
+    background:
+      enabled: false
     mutateExisting:
       enabled: true
   matchConstraints:
