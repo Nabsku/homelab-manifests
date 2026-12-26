@@ -104,7 +104,7 @@ persistence:
         readOnly: true
   issuer:
     type: secret
-    name: iron-ca
+    name: iron-signing-ca
     items:
       - {key: tls.crt, path: signing.crt}
       - {key: tls.key, path: signing.key}
