@@ -12,6 +12,7 @@ resources:
   - network-policy.yaml
   - inference-ingress.yaml
   - downloads.yaml
+  - job.yaml
   - class-amd.yaml
   - class-intel.yaml
   - claim-amd.yaml
