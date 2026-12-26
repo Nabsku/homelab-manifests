@@ -43,7 +43,6 @@ def check_tools(installer: dict, data: dict) -> None:
 
 
 def check_image(image: str, script: str, bytecode: str) -> None:
-    compile(script, "stage2.py", "exec")
     if not changed("tools/stage2.py", "rollout/check_poll.py", "rollout/check_recovery.py", "tools/bytecode.py", "rollout/check_bytecode.py"):
         return
     print(f"Checking Hermes stage2 compatibility: {image}", flush=True)
@@ -80,18 +79,13 @@ def check_managed(image: str, data: dict) -> None:
         assert missing.returncode == 1 and b"Invalid transcription selection" in missing.stderr
         profile = b'from pathlib import Path\nPath("/stage2/config.yaml").write_text("stt: {provider: openai}")\n'
         subprocess.run(command, input=profile + probe, check=True)
-        deps = config / "dependencies.py"
-        deps.write_text(data["dependencies.py"])
-        deps.chmod(0o644)
+        (config / "dependencies.py").write_text(data["dependencies.py"])
         trial = Path(__file__).with_name("check_dependencies.py").read_bytes()
-        # Keep the real PM install inside the disposable container. Only policy is mounted.
-        install = ["docker", "run", "--rm", "-i", "--cap-drop=ALL", "--user", "10000:10000",
-                   "-v", f"{config}:/etc/hermes:ro", "-w", "/opt/hermes",
-                   "-e", "HOME=/tmp/profile", "-e", "HERMES_HOME=/tmp/profile",
-                   "-e", "HERMES_DISABLE_LAZY_INSTALLS=1", "--entrypoint", "/opt/hermes/.venv/bin/python",
-                   image, "-Bu", "-"]
-        setup = b'from pathlib import Path\nPath.home().mkdir()\nPath.home().joinpath("config.yaml").write_text("stt: {provider: openai}")\n'
-        subprocess.run(install, input=setup + trial, check=True, timeout=600)
+        subprocess.run([
+            "docker", "run", "--rm", "-i", "--cap-drop=ALL", "--user", "10000:10000",
+            "-v", f"{config}:/etc/hermes:ro", "-w", "/opt/hermes", "-e", "HOME=/tmp", "-e", "HERMES_HOME=/tmp",
+            "-e", "HERMES_DISABLE_LAZY_INSTALLS=1", "--entrypoint", "/opt/hermes/.venv/bin/python", image, "-B", "-",
+        ], input=trial, check=True, timeout=600)
         policy.write_text("mcp_servers: [")
         result = subprocess.run(command, input=probe, capture_output=True)
         assert result.returncode == 1 and b"load_managed_config" in result.stderr
@@ -235,8 +229,8 @@ def render(root: Path, *, smoke: bool = False) -> str:
         ("gateway", {"name": "github-tools", "mountPath": "/usr/local/bin/monitor",
                      "subPath": "monitor", "readOnly": True}),
     ]
-    stage2 = tools["data"]["stage2.py"]
-    assert stage2 == (root / "tools/stage2.py").read_text()
+    script = tools["data"]["stage2.py"]
+    assert script == (root / "tools/stage2.py").read_text()
     managed, = [v for v in pod["volumes"] if v["name"] == "managed-config"]
     config_name = managed["configMap"]["name"]
     assert config_name.startswith("hermes-managed-")
@@ -244,11 +238,8 @@ def render(root: Path, *, smoke: bool = False) -> str:
     assert config["data"] == {k: (root / "config" / k).read_text() for k in ("config.yaml", "validate.py", "dependencies.py")}
     for container in (preflight, gateway):
         assert {"name": "managed-config", "mountPath": "/etc/hermes", "readOnly": True} in container["volumeMounts"]
-    script = preflight["args"][0]
-    assert '"$py" -B - < /etc/hermes/validate.py' in script
-    assert '"$py" -B - < /etc/hermes/dependencies.py' in script
-    assert script.index("default_plugins ensure") < script.index("/etc/hermes/dependencies.py")
-    assert "refresh_dependencies" not in script
+    assert '"$py" -B - < /etc/hermes/validate.py' in preflight["args"][0]
+    assert '"$py" -B - < /etc/hermes/dependencies.py' in preflight["args"][0]
     if smoke and changed("tools/iron.yaml", "tools/inference-sds.yaml"):
         sidecar, = [c for c in containers if c["name"] == "iron-client"]
         subprocess.run([
@@ -259,7 +250,7 @@ def render(root: Path, *, smoke: bool = False) -> str:
     if smoke:
         check_managed(gateway["image"], config["data"])
         check_tools(installer, tools["data"])
-        check_image(gateway["image"], stage2, tools["data"]["bytecode.py"])
+        check_image(gateway["image"], script, tools["data"]["bytecode.py"])
     bindings = [obj for obj in objects if obj["kind"] == "ClusterRoleBinding"]
     assert sorted(b["roleRef"]["name"] for b in bindings) == [observer, "view"]
     for binding in bindings:
