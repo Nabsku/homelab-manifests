@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout 6e07345283919d0ed2a744cbdba22c0a60c3cd39
+git checkout 264ee730b008ea8f2e17cf362080ea749b7bcf6c
 kustomize build ./apps/iron-proxy --enable-helm
 ```
