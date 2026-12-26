@@ -15,7 +15,7 @@ spec:
     dnsNames:
       required: true
       values:
-        - kubernetes-mcp-user.kubernetes-mcp.svc.cluster.local
+        - kubernetes-mcp.kubernetes-mcp.svc.cluster.local
     usages: [digital signature, server auth]
   constraints:
     maxDuration: 2160h

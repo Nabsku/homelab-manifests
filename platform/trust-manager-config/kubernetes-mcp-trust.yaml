@@ -5,7 +5,7 @@ metadata:
 spec:
   sources:
     - secret:
-        name: iron-root-ca
+        name: iron-p521-root
         key: tls.crt
   target:
     configMap:

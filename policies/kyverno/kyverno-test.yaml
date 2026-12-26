@@ -28,7 +28,7 @@ resources:
   - ../../apps/executor/external-secret.yaml
   - executor-foreign.yaml
   - ../../apps/argocd-mcp/external-secret.yaml
-  - ../../apps/kubernetes-mcp/user-secret.yaml
+  - ../../apps/kubernetes-mcp/external-secret.yaml
   - kubernetes-mcp-foreign.yaml
   - kubernetes-mcp-wrong-key.yaml
   - argocd-mcp-foreign.yaml
@@ -38,7 +38,7 @@ results:
   - policy: protect-hermes-keys
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [argocd-mcp, kubernetes-mcp-user]
+    resources: [argocd-mcp, kubernetes-mcp-exchange]
     result: pass
   - policy: protect-hermes-keys
     isValidatingPolicy: true

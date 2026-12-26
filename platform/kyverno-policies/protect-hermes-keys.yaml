@@ -71,7 +71,7 @@ spec:
       message: Argo CD MCP can import only its own API token.
     - expression: >-
         request.namespace != 'kubernetes-mcp' || (
-          object.metadata.name == 'kubernetes-mcp-user' &&
+          object.metadata.name == 'kubernetes-mcp-exchange' &&
           has(object.spec.secretStoreRef) && object.spec.secretStoreRef.kind == 'ClusterSecretStore' &&
           object.spec.secretStoreRef.name == 'homelab-infisical' &&
           has(object.spec.target) && object.spec.target.name == object.metadata.name &&
