@@ -370,7 +370,7 @@ spec:
                 path: signing.crt
               - key: tls.key
                 path: signing.key
-            secretName: iron-ca
+            secretName: iron-signing-ca
         - name: listener
           secret:
             secretName: iron-listener
