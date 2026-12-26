@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "8d456f6630325492dc2c5c72484a803bd0729cb2",
+  "drySha": "d1570b61d571c3d6fde87c584fba9dcea84b9fd0",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-26T07:40:05Z",
-  "subject": "Merge pull request #1383 from Nabsku/test/hindsight-scale"
+  "date": "2026-12-26T14:08:30Z",
+  "subject": "Merge pull request #1394 from Nabsku/test/hindsight-ranking"
 }
