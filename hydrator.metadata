@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "8d456f6630325492dc2c5c72484a803bd0729cb2",
+  "drySha": "0696257c46edbd7215d25432cd0a1cdfcd159653",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-26T07:40:05Z",
-  "subject": "Merge pull request #1383 from Nabsku/test/hindsight-scale"
+  "date": "2026-12-26T14:08:46Z",
+  "subject": "Merge pull request #1396 from Nabsku/fix/hermes-profile-selectors"
 }
