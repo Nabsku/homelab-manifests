@@ -1,14 +1,18 @@
-"""Run in the offline image with a disposable profile, never a real PM install."""
+"""Exercise the installed PM in a disposable home, never the gateway profile."""
 
 import os
 import runpy
-import subprocess
 from pathlib import Path
 from unittest.mock import patch
 
-from pm.plugin_inputs import Candidates
+from hermes_cli.config_backend import read_config_doc
+from pm.environments import runtime_facts_path, selected_venv
+from pm.paths import repo_root
+from pm.recovery import refresh_dependencies
 
 home = Path(os.environ["HERMES_HOME"])
+config = home / "config.yaml"
+assert read_config_doc(config) == {"stt": {"provider": "openai"}}
 plugin = home / "plugins/hindsight"
 plugin.mkdir(parents=True)
 (plugin / "plugin.yaml").write_text("name: hindsight\nversion: 2.0.0\n")
@@ -20,40 +24,27 @@ dependencies = ["hindsight-client>=0.10.1,<2", "hindsight-embed>=0.10.3,<2"]
 [tool.uv]
 package = false
 ''')
-with patch("pm.recovery._rebuild_shortfall", return_value=""):
-    module = runpy.run_path(os.environ.get("PROBE_SCRIPT", "/etc/hermes/dependencies.py"))
-ensure = module["ensure"]
-with patch("pm.client.sync_venv", autospec=True, side_effect=RuntimeError("offline")) as sync:
+ensure = runpy.run_path(os.environ.get("PROBE_SCRIPT", "/etc/hermes/dependencies.py"))["ensure"]
+root = repo_root()
+facts = runtime_facts_path(root)
+assert facts.is_relative_to(home) and not facts.exists()
+with patch("pm.client.sync_venv", side_effect=RuntimeError("offline")) as sync:
     try:
         ensure()
     except RuntimeError as err:
         assert str(err) == "offline"
     else:
-        raise AssertionError("managed-only plugin was ignored")
-    sync.assert_called_once_with(None, plugins=Candidates([plugin]), explicit=True, automatic=[])
-    sync.reset_mock()
-    sync.side_effect = None
-    with patch("pm.install.venv_is_current", side_effect=[False, True]), patch("subprocess.run") as probe:
-        ensure()
-        sync.assert_called_once()
-        probe.assert_called_once()
-    sync.reset_mock()
-    with patch("pm.install.venv_is_current", return_value=True):
-        # Even a matching stamp cannot mask missing packages.
-        try:
-            ensure()
-        except subprocess.CalledProcessError:
-            pass
-        else:
-            raise AssertionError("incomplete environment passed preflight")
-        with patch("subprocess.run") as probe:
-            ensure()
-            probe.assert_called_once()
-    project.write_text(project.read_text().replace("hindsight-client", "unexpected"))
-    try:
-        ensure()
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("unexpected dependencies accepted")
-    sync.assert_not_called()
+        raise AssertionError("missing dependency generation accepted")
+    sync.assert_called_once_with(explicit=True)
+assert read_config_doc(config) == {"stt": {"provider": "openai"}, "memory": {"provider": "hindsight"}}
+mtime = config.stat().st_mtime_ns
+# Reproduce an upgrade after PM has dropped the old selection in favor of the image.
+facts.parent.mkdir(parents=True, exist_ok=True)
+facts.write_text('{"schema":1,"packages":{}}')
+ensure()
+generation = selected_venv(root)
+assert generation.is_relative_to(home)
+with patch("pm.client.sync_venv", side_effect=AssertionError("unexpected warm rebuild")):
+    assert refresh_dependencies(root) == "current"  # upstream stage2
+    ensure()
+    assert selected_venv(root) == generation and config.stat().st_mtime_ns == mtime

@@ -84,7 +84,14 @@ def check_managed(image: str, data: dict) -> None:
         deps.write_text(data["dependencies.py"])
         deps.chmod(0o644)
         trial = Path(__file__).with_name("check_dependencies.py").read_bytes()
-        subprocess.run(command, input=profile + trial, check=True, timeout=60)
+        # Keep the real PM install inside the disposable container. Only policy is mounted.
+        install = ["docker", "run", "--rm", "-i", "--cap-drop=ALL", "--user", "10000:10000",
+                   "-v", f"{config}:/etc/hermes:ro", "-w", "/opt/hermes",
+                   "-e", "HOME=/tmp/profile", "-e", "HERMES_HOME=/tmp/profile",
+                   "-e", "HERMES_DISABLE_LAZY_INSTALLS=1", "--entrypoint", "/opt/hermes/.venv/bin/python",
+                   image, "-Bu", "-"]
+        setup = b'from pathlib import Path\nPath.home().mkdir()\nPath.home().joinpath("config.yaml").write_text("stt: {provider: openai}")\n'
+        subprocess.run(install, input=setup + trial, check=True, timeout=600)
         policy.write_text("mcp_servers: [")
         result = subprocess.run(command, input=probe, capture_output=True)
         assert result.returncode == 1 and b"load_managed_config" in result.stderr

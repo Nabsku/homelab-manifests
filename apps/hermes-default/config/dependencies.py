@@ -5,13 +5,14 @@ import subprocess
 import tomllib
 from pathlib import Path
 
+from hermes_cli.config_backend import read_config_doc, write_config_key
 from hermes_cli.managed_scope import load_managed_config
 from pm import client, install
 from pm.environments import selected_venv, venv_command
 from pm.paths import repo_root
 from pm.plugin_declarations import read_python_declaration
-from pm.plugin_inputs import Candidates
-from pm.recovery import _baseline_gaps, _rebuild_shortfall
+from pm.plugins_state import enabled_plugins_ordered
+from pm.recovery import refresh_dependencies
 
 REQUIREMENTS = ("hindsight-client>=0.10.1,<2", "hindsight-embed>=0.10.3,<2")
 PROBE = """
@@ -44,16 +45,24 @@ def ensure():
     if declaration.manifest["name"] != "hindsight" or declaration.install_requirements != REQUIREMENTS:
         raise ValueError("Review the Hindsight plugin dependencies")
 
-    # PM discovers local profiles, not /etc/hermes. Add to that union without editing profiles.
+    # PM reads the local file, not the managed layer. Mirror only the selector.
+    config = plugin.parent.parent / "config.yaml"
+    if config.is_symlink():
+        raise ValueError("Refusing a linked profile configuration")
+    provider = policy["memory"]["provider"]
+    if (read_config_doc(config).get("memory") or {}).get("provider") != provider:
+        write_config_key(config, "memory.provider", provider)
+    if provider not in enabled_plugins_ordered().get(plugin.parent, ()):
+        raise RuntimeError("Local plugin selection excludes managed Hindsight")
+
     root = repo_root()
-    plugins = Candidates([plugin])
-    missing = _baseline_gaps(root)
-    if missing or not install.venv_is_current(plugins=plugins):
-        if reason := _rebuild_shortfall():
-            raise RuntimeError(reason)
-        client.sync_venv(missing or None, plugins=plugins, explicit=True, automatic=missing)
-        if not install.venv_is_current(plugins=plugins):
-            raise RuntimeError("PM did not select the managed plugin environment")
+    result = refresh_dependencies(root)
+    print("dependency refresh", result, flush=True)
+    # Native refresh skips homes with no recorded dependency generation.
+    if result == "base":
+        client.sync_venv(explicit=True)
+    if result == "fallback" or not install.venv_is_current():
+        raise RuntimeError("Hindsight dependency environment is not current")
     python = venv_command(root, selected_venv(root), ("-I", "-B"))
     subprocess.run([*python, "-c", PROBE, *REQUIREMENTS], check=True, timeout=30)
     print("Managed Hindsight dependencies verified")
