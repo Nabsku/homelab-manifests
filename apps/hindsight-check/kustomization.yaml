@@ -7,4 +7,4 @@ resources:
 configMapGenerator:
   - name: recall
     namespace: hindsight-check
-    files: [benchmark.py, cases.json, retain.json, models.ini, models.json]
+    files: [benchmark.py, corpus.py, cases.json, retain.json, models.ini, models.json]
