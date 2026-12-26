@@ -55,6 +55,14 @@ def corpus():
                 request = dict(query=question.format(site=site), budget="mid", max_tokens=2048,
                                query_timestamp="2026-04-20T12:00:00Z", trace=False)
                 cases.append(dict(category=category, expected=ids[0], contrast=ids[1], request=request))
+                if category in ("correction", "event"):
+                    historical = {
+                        0: "What maintenance day was scheduled for {site} on April 2?",
+                        1: "Who held deployment approval at {site} on April 2?",
+                        5: "What caused the April 2 power cut at {site}?",
+                    }
+                    earlier = {**request, "query": historical[j].format(site=site)}
+                    cases.append(dict(category="historical", expected=ids[1], contrast=ids[0], request=earlier))
     rng.shuffle(items)
     items.sort(key=lambda item: item["timestamp"])
     rng.shuffle(cases)

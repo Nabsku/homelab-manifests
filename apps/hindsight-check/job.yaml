@@ -81,6 +81,7 @@ spec:
           volumeMounts:
             - *test
             - {name: scratch, mountPath: /tmp}
+            - {name: models, mountPath: /models, readOnly: true}
       volumes:
         - name: test
           configMap:
