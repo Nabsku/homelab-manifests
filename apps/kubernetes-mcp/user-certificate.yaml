@@ -1,0 +1,22 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: kubernetes-mcp-user
+  namespace: kubernetes-mcp
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+spec:
+  secretName: kubernetes-mcp-user-tls
+  duration: 2160h
+  renewBefore: 720h
+  dnsNames:
+    - kubernetes-mcp-user.kubernetes-mcp.svc.cluster.local
+  usages: [digital signature, server auth]
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
+  issuerRef:
+    name: iron-root-ca
+    kind: ClusterIssuer
+    group: cert-manager.io

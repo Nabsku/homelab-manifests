@@ -28,6 +28,9 @@ resources:
   - ../../apps/executor/external-secret.yaml
   - executor-foreign.yaml
   - ../../apps/argocd-mcp/external-secret.yaml
+  - ../../apps/kubernetes-mcp/user-secret.yaml
+  - kubernetes-mcp-foreign.yaml
+  - kubernetes-mcp-wrong-key.yaml
   - argocd-mcp-foreign.yaml
   - argocd-mcp-wrong-key.yaml
   - ../../platform/chaski/httproute.yaml
@@ -35,12 +38,12 @@ results:
   - policy: protect-hermes-keys
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [argocd-mcp]
+    resources: [argocd-mcp, kubernetes-mcp-user]
     result: pass
   - policy: protect-hermes-keys
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [argocd-mcp-foreign, argocd-mcp-wrong-key]
+    resources: [argocd-mcp-foreign, argocd-mcp-wrong-key, kubernetes-mcp-foreign, kubernetes-mcp-wrong-key]
     result: fail
   - policy: executor-external-secrets
     isValidatingPolicy: true

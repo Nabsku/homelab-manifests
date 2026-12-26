@@ -12,6 +12,13 @@ spec:
   egress:
     - toEndpoints:
         - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": kubernetes-mcp
+            "k8s:io.cilium.k8s.policy.serviceaccount": kubernetes-mcp-user
+      toPorts:
+        - ports:
+            - {port: "8443", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
             "k8s:io.kubernetes.pod.namespace": argocd-mcp
             app.kubernetes.io/name: argocd-mcp
             app.kubernetes.io/instance: argocd-mcp

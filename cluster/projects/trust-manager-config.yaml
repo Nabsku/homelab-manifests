@@ -17,6 +17,9 @@ spec:
       name: iron-trust
     - group: trust.cert-manager.io
       kind: Bundle
+      name: kubernetes-mcp-trust
+    - group: trust.cert-manager.io
+      kind: Bundle
       name: monitoring-trust
   namespaceResourceBlacklist:
     - group: "*"
