@@ -21,16 +21,23 @@ data:
     ROOT = Path(__file__).parent
     BANK = "synthetic"
     DB = "HINDSIGHT_API_DATABASE_URL"
-    MODELS = {
-        "gemma": (768, "task: search result | query: ", "title: none | text: "),
-        "bge": (1024, "", ""),
+    PROFILES = {
+        "control": {},
+        "rrf": {},
+        "interleave": {},
+        "no_recency": {"HINDSIGHT_API_RECENCY_DECAY_FUNCTION": "none"},
+        "short_window": {"HINDSIGHT_API_RECENCY_DECAY_LINEAR_WINDOW_DAYS": "30"},
+        "mmarco": {"HINDSIGHT_API_RERANKER_LOCAL_MODEL": "/models/mmarco"},
+        "repeat": {},
     }
 
 
     def download(directory: Path) -> None:
         for name, spec in json.loads((ROOT / "models.json").read_text()).items():
             digest = hashlib.sha256()
-            with urlopen(spec["url"], timeout=120) as response, (directory / f"{name}.gguf").open("wb") as out:
+            path = directory / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with urlopen(spec["url"], timeout=120) as response, path.open("wb") as out:
                 while block := response.read(1024 * 1024):
                     digest.update(block)
                     out.write(block)
@@ -71,7 +78,7 @@ data:
                              for item in items[offset:offset + 32]]
                     await engine.retain_batch_async(bank_id=BANK, contents=batch, request_context=ctx)
                     print(f"Seeded {offset + len(batch)}/{len(items)}")
-            dim = MODELS[model][0] if model in MODELS else 384
+            dim = 384 if model == "seed" else 768
             rows = await conn.fetch(
                 "SELECT document_id, vector_dims(embedding) AS width FROM memory_units WHERE bank_id=$1", BANK
             )
@@ -86,11 +93,13 @@ data:
                     bank_id=BANK, query=request["query"], budget=Budget(request["budget"]),
                     max_tokens=request["max_tokens"], question_date=datetime.fromisoformat(request["query_timestamp"]),
                     request_context=ctx,
+                    reranking=model if model in ("rrf", "interleave") else "cross_encoder",
                 )
                 return [fact.document_id for fact in response.results]
 
             dense, final, timings = [], [], []
             contrast_wins = 0
+            groups = {}
             await recall(cases[0]["request"])
             for case in cases:
                 request = case["request"]
@@ -108,9 +117,10 @@ data:
                 final.append(rank(ids, target))
                 other = rank(ids, case["contrast"])
                 contrast_wins += int(other > 0 and (not final[-1] or other < final[-1]))
-                print(json.dumps(dict(model=model, category=case["category"], target=target, dense=dense[-1],
+                groups.setdefault(case["category"], []).append(final[-1])
+                print(json.dumps(dict(profile=model, category=case["category"], target=target, dense=dense[-1],
                                       final=final[-1], contrast=other)))
-            for case in reversed(cases):
+            for case in reversed(cases[::4]):
                 start = time.monotonic()
                 await recall(case["request"])
                 timings.append(1000 * (time.monotonic() - start))
@@ -118,8 +128,9 @@ data:
                 raise ValueError(f"Incomplete reference ranking: {model}")
             if not any(final):
                 raise ValueError(f"No matching recall results: {model}")
-            print(json.dumps(dict(model=model, documents=len(items), queries=len(cases),
+            print(json.dumps(dict(profile=model, documents=len(items), queries=len(cases),
                                   contrast_wins=contrast_wins, dense=summarize(dense), final=summarize(final),
+                                  categories={key: summarize(values) for key, values in groups.items()},
                                   samples=len(timings), median_ms=statistics.median(timings),
                                   p95_ms=sorted(timings)[math.ceil(len(timings) * 0.95) - 1])))
         finally:
@@ -142,31 +153,30 @@ data:
             env = dict(os.environ, HINDSIGHT_API_DATABASE_URL=uri)
             subprocess.run([*probe, "seed"], env=env, check=True)
 
-            async def clone(name: str) -> None:
+            env.update(
+                HINDSIGHT_API_EMBEDDINGS_PROVIDER="openai",
+                HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL="http://127.0.0.1:8080/v1",
+                HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY=secrets.token_hex(16),
+                HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL="gemma",
+                HINDSIGHT_API_EMBEDDINGS_OPENAI_BATCH_SIZE="4",
+                HINDSIGHT_API_EMBEDDINGS_QUERY_PREFIX="task: search result | query: ",
+                HINDSIGHT_API_EMBEDDINGS_PASSAGE_PREFIX="title: none | text: ",
+            )
+            subprocess.run([*admin, "--batch-size", "4", "--concurrency", "1"], env=env, check=True)
+            subprocess.run([*admin, "--finish"], env=env, check=True)
+
+            async def database(statement: str) -> None:
                 conn = await asyncpg.connect(address._replace(path="/postgres").geturl())
                 try:
-                    await conn.execute(f'CREATE DATABASE "{name}" TEMPLATE seed')
+                    await conn.execute(statement)
                 finally:
                     await conn.close()
 
-            for name in ("baseline", *MODELS, "repeat"):
-                asyncio.run(clone(name))
-                child = {**env, DB: address._replace(path=f"/{name}").geturl()}
-                if name in MODELS:
-                    _, query, passage = MODELS[name]
-                    child.update(
-                        HINDSIGHT_API_EMBEDDINGS_PROVIDER="openai",
-                        HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL="http://127.0.0.1:8080/v1",
-                        HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY=secrets.token_hex(16),
-                        HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL=name,
-                        HINDSIGHT_API_EMBEDDINGS_OPENAI_BATCH_SIZE="4",
-                        HINDSIGHT_API_EMBEDDINGS_QUERY_PREFIX=query,
-                        HINDSIGHT_API_EMBEDDINGS_PASSAGE_PREFIX=passage,
-                    )
-                    subprocess.run([*admin, "--batch-size", "4", "--concurrency", "1"], env=child, check=True)
+            for name, settings in PROFILES.items():
+                asyncio.run(database("CREATE DATABASE trial TEMPLATE seed"))
+                child = {**env, **settings, DB: address._replace(path="/trial").geturl()}
                 subprocess.run([*probe, name], env=child, check=True)
-                if name in MODELS:
-                    subprocess.run([*admin, "--finish"], env=child, check=True)
+                asyncio.run(database("DROP DATABASE trial"))
         finally:
             pg.stop()
 
@@ -177,7 +187,7 @@ data:
             download(Path("/models"))
         elif mode == "run":
             run()
-        elif mode in ("seed", "baseline", "repeat", *MODELS):
+        elif mode == "seed" or mode in PROFILES:
             asyncio.run(measure(mode))
         else:
             raise ValueError(mode)
@@ -386,6 +396,14 @@ data:
                     request = dict(query=question.format(site=site), budget="mid", max_tokens=2048,
                                    query_timestamp="2026-04-20T12:00:00Z", trace=False)
                     cases.append(dict(category=category, expected=ids[0], contrast=ids[1], request=request))
+                    if category in ("correction", "event"):
+                        historical = {
+                            0: "What maintenance day was scheduled for {site} on April 2?",
+                            1: "Who held deployment approval at {site} on April 2?",
+                            5: "What caused the April 2 power cut at {site}?",
+                        }
+                        earlier = {**request, "query": historical[j].format(site=site)}
+                        cases.append(dict(category="historical", expected=ids[1], contrast=ids[0], request=earlier))
         rng.shuffle(items)
         items.sort(key=lambda item: item["timestamp"])
         rng.shuffle(cases)
@@ -404,19 +422,35 @@ data:
     [gemma]
     model = /models/gemma.gguf
     pooling = mean
-
-    [bge]
-    model = /models/bge.gguf
-    pooling = cls
   models.json: |
     {
-      "gemma": {
+      "gemma.gguf": {
         "url": "https://huggingface.co/ggml-org/embeddinggemma-2-GGUF/resolve/6ea3e3a309d12a4779cfda98b8c19800d2d5da71/embeddinggemma-2-Q8_0.gguf",
         "sha256": "2188ac1deca4b77dffefd603c2776a9d76d9d74ec01841392982ebb840b09135"
       },
-      "bge": {
-        "url": "https://huggingface.co/ggml-org/bge-m3-Q8_0-GGUF/resolve/9eba04c5d75ba5a1595e45de734d36bef4e5cb98/bge-m3-q8_0.gguf",
-        "sha256": "aa473d51f451a22f0fcf39ba3330c14bed38a385712b1113440f69df4047a173"
+      "mmarco/config.json": {
+        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/config.json",
+        "sha256": "cc2cfe51aa3fd759d21d21acf5dfd6994aa67a3c9210636d22e143699d336c77"
+      },
+      "mmarco/model.safetensors": {
+        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/model.safetensors",
+        "sha256": "5daeca2481a76b5976a2bdc32f0a78532b6716da4f8cd3ff59460ef8d2f359b4"
+      },
+      "mmarco/sentencepiece.bpe.model": {
+        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/sentencepiece.bpe.model",
+        "sha256": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"
+      },
+      "mmarco/special_tokens_map.json": {
+        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/special_tokens_map.json",
+        "sha256": "378eb3bf733eb16e65792d7e3fda5b8a4631387ca04d2015199c4d4f22ae554d"
+      },
+      "mmarco/tokenizer.json": {
+        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/tokenizer.json",
+        "sha256": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626"
+      },
+      "mmarco/tokenizer_config.json": {
+        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/tokenizer_config.json",
+        "sha256": "e7fbfbfa6347b4e414c1cee50d142e2c2f9a895dad68b068ae83a8b564c3837e"
       }
     }
   retain.json: |
@@ -547,7 +581,7 @@ data:
     }
 kind: ConfigMap
 metadata:
-  name: recall-79g86fm56h
+  name: recall-k57488kmh8
   namespace: hindsight-check
 ---
 apiVersion: batch/v1
@@ -627,6 +661,9 @@ spec:
               readOnly: true
             - mountPath: /tmp
               name: scratch
+            - mountPath: /models
+              name: models
+              readOnly: true
       enableServiceLinks: false
       initContainers:
         - command:
@@ -708,7 +745,7 @@ spec:
           type: RuntimeDefault
       volumes:
         - configMap:
-            name: recall-79g86fm56h
+            name: recall-k57488kmh8
           name: test
         - emptyDir:
             sizeLimit: 2Gi
