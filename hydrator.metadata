@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "6f1f2c91afb3f32c4172bca9ea217ab326fcc2e6",
+  "drySha": "264ee730b008ea8f2e17cf362080ea749b7bcf6c",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-26T14:09:07Z",
-  "subject": "Merge pull request #1393 from Nabsku/renovate/ghcr.io-jdx-mise-2026.x"
+  "date": "2026-12-26T14:08:01Z",
+  "subject": "Merge pull request #1395 from Nabsku/fix/iron-rotation-reporting"
 }
