@@ -659,6 +659,8 @@ metadata:
   namespace: iron-proxy
 spec:
   evaluation:
+    background:
+      enabled: false
     mutateExisting:
       enabled: true
   failurePolicy: Ignore
