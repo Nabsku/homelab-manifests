@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "2a8be97925f1e78d256de30759beae2a9ba198a8",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-26T05:52:07Z",
-  "subject": "chore(deps): Update ghcr.io/hotio/bazarr:release-1.6.3 Docker digest to 6d4e1e3"
+  "drySha": "ab57607bcb4726cb496f8efffbeaf677309bab27",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-25T21:33:41Z",
+  "subject": "Merge pull request #1374 from Nabsku/test/hindsight-recall"
 }
