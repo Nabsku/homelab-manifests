@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "32d1ac92e3083bf3867338f6d9b3d7473f6d706a",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T12:18:04Z",
-  "subject": "Merge pull request #1271 from Nabsku/feat/central-listener-policies"
+  "drySha": "a66834b3633e624141e4a2cc36dcbb6b8db2529f",
+  "author": "Yannick Wahner <github@wahner.dev>",
+  "date": "2026-12-26T06:33:25Z",
+  "subject": "fix(longhorn): align the V2 instance manager and buffers with 1.13.1"
 }
