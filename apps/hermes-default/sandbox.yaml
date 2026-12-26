@@ -133,9 +133,9 @@ spec:
               py=/opt/hermes/.venv/bin/python
               "$py" -B - < /etc/hermes/validate.py
               "$py" scripts/docker_config_migrate.py
-              "$py" -c 'from pathlib import Path; from pm.recovery import refresh_dependencies; print("dependency refresh", refresh_dependencies(Path("/opt/hermes")))'
               # Exit 4 means fetching is disabled by policy, not an install failure.
               "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
+              "$py" -B - < /etc/hermes/dependencies.py
           env:
             - name: HOME
               value: /opt/data

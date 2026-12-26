@@ -62,7 +62,7 @@ def check_image(image: str, script: str, bytecode: str) -> None:
 
 
 def check_managed(image: str, data: dict) -> None:
-    if not changed("config/config.yaml", "config/validate.py"):
+    if not changed("config/config.yaml", "config/validate.py", "config/dependencies.py", "rollout/check_dependencies.py"):
         return
     with tempfile.TemporaryDirectory() as directory:
         config = Path(directory)
@@ -79,6 +79,13 @@ def check_managed(image: str, data: dict) -> None:
         assert missing.returncode == 1 and b"Invalid transcription selection" in missing.stderr
         profile = b'from pathlib import Path\nPath("/stage2/config.yaml").write_text("stt: {provider: openai}")\n'
         subprocess.run(command, input=profile + probe, check=True)
+        (config / "dependencies.py").write_text(data["dependencies.py"])
+        trial = Path(__file__).with_name("check_dependencies.py").read_bytes()
+        subprocess.run([
+            "docker", "run", "--rm", "-i", "--cap-drop=ALL", "--user", "10000:10000",
+            "-v", f"{config}:/etc/hermes:ro", "-w", "/opt/hermes", "-e", "HOME=/tmp", "-e", "HERMES_HOME=/tmp",
+            "-e", "HERMES_DISABLE_LAZY_INSTALLS=1", "--entrypoint", "/opt/hermes/.venv/bin/python", image, "-B", "-",
+        ], input=trial, check=True, timeout=600)
         policy.write_text("mcp_servers: [")
         result = subprocess.run(command, input=probe, capture_output=True)
         assert result.returncode == 1 and b"load_managed_config" in result.stderr
@@ -228,10 +235,11 @@ def render(root: Path, *, smoke: bool = False) -> str:
     config_name = managed["configMap"]["name"]
     assert config_name.startswith("hermes-managed-")
     config, = [o for o in objects if o["kind"] == "ConfigMap" and o["metadata"]["name"] == config_name]
-    assert config["data"] == {k: (root / "config" / k).read_text() for k in ("config.yaml", "validate.py")}
+    assert config["data"] == {k: (root / "config" / k).read_text() for k in ("config.yaml", "validate.py", "dependencies.py")}
     for container in (preflight, gateway):
         assert {"name": "managed-config", "mountPath": "/etc/hermes", "readOnly": True} in container["volumeMounts"]
     assert '"$py" -B - < /etc/hermes/validate.py' in preflight["args"][0]
+    assert '"$py" -B - < /etc/hermes/dependencies.py' in preflight["args"][0]
     if smoke and changed("tools/iron.yaml", "tools/inference-sds.yaml"):
         sidecar, = [c for c in containers if c["name"] == "iron-client"]
         subprocess.run([

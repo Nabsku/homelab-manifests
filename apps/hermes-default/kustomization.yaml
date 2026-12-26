@@ -32,6 +32,7 @@ configMapGenerator:
       - config/hindsight.json
       - config/config.yaml
       - config/validate.py
+      - config/dependencies.py
       - tools/mise.toml
       - tools/mise.lock
       - tools/gh
@@ -53,6 +54,7 @@ configMapGenerator:
     files:
       - config/config.yaml
       - config/validate.py
+      - config/dependencies.py
   - name: hermes-hindsight
     files:
       - config.json=config/hindsight.json
