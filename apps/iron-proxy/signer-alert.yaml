@@ -1,0 +1,21 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: iron-signer
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: iron-proxy.signing
+      rules:
+        - alert: IronProxySignerReloadOverdue
+          expr: |
+            kube_pod_container_state_started{namespace="iron-proxy",container="iron",pod=~"iron-proxy-.*"}
+              < scalar(max(certmanager_certificate_not_before_timestamp_seconds{exported_namespace="iron-proxy",name="iron-signing-ca"}))
+          for: 15m
+          labels:
+            severity: warning
+            component: iron-proxy
+          annotations:
+            summary: 'Iron container in {{ $labels.pod }} predates the latest signing certificate'
+            description: Iron loads its signer at startup. Check the active issuer volume, rollout status and served chain.

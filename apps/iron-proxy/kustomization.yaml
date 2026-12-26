@@ -20,6 +20,10 @@ resources:
   - issuer.yaml
   - listener.yaml
   - signing-ca.yaml
+  - rotate-signer.yaml
+  - signer-role.yaml
+  - signer-binding.yaml
+  - signer-alert.yaml
 configMapGenerator:
   - name: iron-config
     files: [proxy.yaml, envoy.yaml, listener-sds.yaml]

@@ -66,6 +66,11 @@ controllers:
             drop: [ALL]
         resources:
           requests: {cpu: 25m, memory: 64Mi}
+        probes:
+          readiness:
+            enabled: true
+            type: TCP
+            port: 8443
       tls:
         image:
           repository: docker.io/envoyproxy/envoy
