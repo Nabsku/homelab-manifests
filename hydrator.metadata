@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "264ee730b008ea8f2e17cf362080ea749b7bcf6c",
+  "drySha": "540918fd4750685e3702bb3fed8bc4613b994838",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-26T14:08:01Z",
-  "subject": "Merge pull request #1395 from Nabsku/fix/iron-rotation-reporting"
+  "date": "2026-12-26T15:58:29Z",
+  "subject": "Merge pull request #1406 from Nabsku/perf/hermes-disable-kanban"
 }
