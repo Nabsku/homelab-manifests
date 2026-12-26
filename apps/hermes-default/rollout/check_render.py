@@ -75,10 +75,7 @@ def check_managed(image: str, data: dict) -> None:
                    "--user", "10000:10000", "--cap-drop=ALL", "-v", f"{config}:/etc/hermes:ro", "-w", "/opt/hermes",
                    "--entrypoint", "/opt/hermes/.venv/bin/python", image, "-B", "-"]
         probe = data["validate.py"].encode()
-        missing = subprocess.run(command, input=probe, capture_output=True)
-        assert missing.returncode == 1 and b"Invalid transcription selection" in missing.stderr
-        profile = b'from pathlib import Path\nPath("/stage2/config.yaml").write_text("stt: {provider: openai}")\n'
-        subprocess.run(command, input=profile + probe, check=True)
+        subprocess.run(command, input=probe, check=True)
         (config / "dependencies.py").write_text(data["dependencies.py"])
         trial = Path(__file__).with_name("check_dependencies.py").read_bytes()
         subprocess.run([

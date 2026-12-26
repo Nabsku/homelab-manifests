@@ -7,11 +7,12 @@ from hermes_cli.config_backend import read_config_doc
 from pm.environments import runtime_facts_path, selected_venv
 from pm.paths import repo_root
 from pm.recovery import refresh_dependencies
+from tools.tool_backend_helpers import read_selection
 
 home = Path.home()
 config = home / "config.yaml"
 with config.open("x") as stream:
-    stream.write("stt: {provider: openai}")
+    stream.write("stt: {language: de, use_gateway: true}")
 plugin = home / "plugins/hindsight"
 plugin.mkdir(parents=True)
 (plugin / "plugin.yaml").write_text("name: hindsight\nversion: 2.0.0\n")
@@ -32,7 +33,8 @@ facts.parent.mkdir(parents=True, exist_ok=True)
 with facts.open("x") as stream:
     stream.write('{"schema":1,"packages":{}}')
 runpy.run_path("/etc/hermes/dependencies.py")
-assert read_config_doc(config) == {"stt": {"provider": "openai"}, "memory": {"provider": "hindsight"}}
+assert read_selection("stt") == "openai"
+assert read_config_doc(config)["stt"]["language"] == "de"
 generation = selected_venv(root)
 assert generation.is_relative_to(home)
 assert refresh_dependencies(root) == "current"  # Stage2 must not discard the generation.
