@@ -206,6 +206,21 @@ data:
           enabled: true
         tools:
           include: [search, describe, skills, execute]
+  dependencies.py: |
+    import subprocess
+    from pathlib import Path
+    from hermes_cli.config_backend import read_config_doc, write_config_key
+    from hermes_cli.managed_scope import load_managed_config
+    from pm import client, environments, recovery
+
+    root, config = Path("/opt/hermes"), Path.home() / "config.yaml"
+    provider = load_managed_config(strict=True)["memory"]["provider"]
+    if (read_config_doc(config).get("memory") or {}).get("provider") != provider:
+        write_config_key(config, "memory.provider", provider)
+    if recovery.refresh_dependencies(root) == "base":
+        client.sync_venv(explicit=True)
+    python = environments.venv_command(root, environments.selected_venv(root), ("-I", "-B"))
+    subprocess.run([*python, "-c", "import hindsight_client, hindsight_embed"], check=True, timeout=30)
   validate.py: |
     """Reject missing managed policy before Hermes can fall back to local settings."""
 
@@ -240,7 +255,7 @@ data:
         raise SystemExit("Transcription requires the local inference listener")
 kind: ConfigMap
 metadata:
-  name: hermes-managed-fk4bh8979c
+  name: hermes-managed-hcmmbhcfmb
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -361,6 +376,21 @@ data:
           enabled: true
         tools:
           include: [search, describe, skills, execute]
+  dependencies.py: |
+    import subprocess
+    from pathlib import Path
+    from hermes_cli.config_backend import read_config_doc, write_config_key
+    from hermes_cli.managed_scope import load_managed_config
+    from pm import client, environments, recovery
+
+    root, config = Path("/opt/hermes"), Path.home() / "config.yaml"
+    provider = load_managed_config(strict=True)["memory"]["provider"]
+    if (read_config_doc(config).get("memory") or {}).get("provider") != provider:
+        write_config_key(config, "memory.provider", provider)
+    if recovery.refresh_dependencies(root) == "base":
+        client.sync_venv(explicit=True)
+    python = environments.venv_command(root, environments.selected_venv(root), ("-I", "-B"))
+    subprocess.run([*python, "-c", "import hindsight_client, hindsight_embed"], check=True, timeout=30)
   gh: |
     #!/bin/sh
     set -eu
@@ -1151,9 +1181,9 @@ data:
                   py=/opt/hermes/.venv/bin/python
                   "$py" -B - < /etc/hermes/validate.py
                   "$py" scripts/docker_config_migrate.py
-                  "$py" -c 'from pathlib import Path; from pm.recovery import refresh_dependencies; print("dependency refresh", refresh_dependencies(Path("/opt/hermes")))'
                   # Exit 4 means fetching is disabled by policy, not an install failure.
                   "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
+                  "$py" -B - < /etc/hermes/dependencies.py
               env:
                 - name: HOME
                   value: /opt/data
@@ -1689,7 +1719,7 @@ kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-784hkmt2g9
+  name: hermes-revision-b74bt746kg
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -2721,7 +2751,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-784hkmt2g9
+              value: hermes-revision-b74bt746kg
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -2994,9 +3024,9 @@ spec:
               py=/opt/hermes/.venv/bin/python
               "$py" -B - < /etc/hermes/validate.py
               "$py" scripts/docker_config_migrate.py
-              "$py" -c 'from pathlib import Path; from pm.recovery import refresh_dependencies; print("dependency refresh", refresh_dependencies(Path("/opt/hermes")))'
               # Exit 4 means fetching is disabled by policy, not an install failure.
               "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
+              "$py" -B - < /etc/hermes/dependencies.py
           command:
             - /bin/sh
             - -ec
@@ -3131,7 +3161,7 @@ spec:
                         fieldPath: metadata.namespace
                       path: namespace
         - configMap:
-            name: hermes-managed-fk4bh8979c
+            name: hermes-managed-hcmmbhcfmb
           name: managed-config
         - configMap:
             name: hermes-hindsight
@@ -3300,7 +3330,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-784hkmt2g9
+              value: hermes-revision-b74bt746kg
           image: docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
           name: rollout
           resources:

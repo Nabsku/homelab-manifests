@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d1570b61d571c3d6fde87c584fba9dcea84b9fd0",
+  "drySha": "264ee730b008ea8f2e17cf362080ea749b7bcf6c",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-26T14:08:30Z",
-  "subject": "Merge pull request #1394 from Nabsku/test/hindsight-ranking"
+  "date": "2026-12-26T14:08:01Z",
+  "subject": "Merge pull request #1395 from Nabsku/fix/iron-rotation-reporting"
 }

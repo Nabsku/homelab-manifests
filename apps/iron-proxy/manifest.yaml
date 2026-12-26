@@ -1,3 +1,45 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: rotate-iron-signer
+  namespace: iron-proxy
+rules:
+  - apiGroups:
+      - cert-manager.io
+    resourceNames:
+      - iron-signing-ca
+    resources:
+      - certificates
+    verbs:
+      - get
+  - apiGroups:
+      - apps
+    resourceNames:
+      - iron-proxy
+    resources:
+      - deployments
+    verbs:
+      - get
+      - update
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  name: rotate-iron-signer
+  namespace: iron-proxy
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: rotate-iron-signer
+subjects:
+  - kind: ServiceAccount
+    name: kyverno-background-controller
+    namespace: kyverno
+---
 apiVersion: v1
 data:
   envoy.yaml: |
@@ -238,6 +280,13 @@ spec:
                   name: iron-paperless
           image: docker.io/ironsh/iron-proxy:0.65.0@sha256:f27364d022e255a3454f997679f1d8a0eb103eeac56bd58735e20a46ac9488fe
           name: iron
+          readinessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            tcpSocket:
+              port: 8443
+            timeoutSeconds: 1
           resources:
             requests:
               cpu: 25m
@@ -366,8 +415,8 @@ spec:
   duration: 2160h
   issuerRef:
     group: cert-manager.io
-    kind: Issuer
-    name: iron-ca
+    kind: ClusterIssuer
+    name: iron-root-ca
   privateKey:
     algorithm: ECDSA
     rotationPolicy: Always
@@ -567,6 +616,29 @@ spec:
     deletionPolicy: Retain
     name: iron-paperless
 ---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  labels:
+    release: kube-prometheus-stack
+  name: iron-signer
+  namespace: iron-proxy
+spec:
+  groups:
+    - name: iron-proxy.signing
+      rules:
+        - alert: IronProxySignerReloadOverdue
+          annotations:
+            description: Iron loads its signer at startup. Check the active issuer volume, rollout status and served chain.
+            summary: Iron container in {{ $labels.pod }} predates the latest signing certificate
+          expr: |
+            kube_pod_container_state_started{namespace="iron-proxy",container="iron",pod=~"iron-proxy-.*"}
+              < scalar(max(certmanager_certificate_not_before_timestamp_seconds{exported_namespace="iron-proxy",name="iron-signing-ca"}))
+          for: 15m
+          labels:
+            component: iron-proxy
+            severity: warning
+---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -579,3 +651,55 @@ spec:
   policyTypes:
     - Ingress
     - Egress
+---
+apiVersion: policies.kyverno.io/v1
+kind: NamespacedMutatingPolicy
+metadata:
+  name: rotate-iron-signer
+  namespace: iron-proxy
+spec:
+  evaluation:
+    background:
+      enabled: false
+    mutateExisting:
+      enabled: true
+  failurePolicy: Ignore
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - cert-manager.io
+        apiVersions:
+          - v1
+        operations:
+          - UPDATE
+        resourceNames:
+          - iron-signing-ca
+        resources:
+          - certificates
+          - certificates/status
+  mutations:
+    - jsonPatch:
+        expression: |-
+          has(object.spec.template.metadata.annotations) ?
+
+            [JSONPatch{op: 'add', path: '/spec/template/metadata/annotations/iron-proxy.wahner.dev~1signing-revision',
+              value: variables.revision}] :
+            [JSONPatch{op: 'add', path: '/spec/template/metadata/annotations',
+              value: {'iron-proxy.wahner.dev/signing-revision': variables.revision}}]
+      patchType: JSONPatch
+  targetMatchConditions:
+    - expression: |-
+        object.spec.template.spec.volumes.exists(v, v.name == 'issuer' &&
+
+          has(v.secret) && v.secret.secretName == 'iron-signing-ca')
+      name: signer-mounted
+    - expression: variables.revision != '' && object.spec.template.metadata.?annotations[?'iron-proxy.wahner.dev/signing-revision'].orValue('') != variables.revision
+      name: revision-changed
+  targetMatchConstraints:
+    expression: resource.get('apps/v1', 'deployments', 'iron-proxy')
+  variables:
+    - expression: |-
+        request.object.spec.secretName == 'iron-signing-ca' && has(request.object.status) && has(request.object.status.revision) && has(request.object.status.conditions) && request.object.status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+
+          ? request.object.metadata.uid + ':' + string(request.object.status.revision) : ''
+      name: revision
