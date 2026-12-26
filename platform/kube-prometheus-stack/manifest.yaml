@@ -74318,7 +74318,7 @@ spec:
             - --namespace=monitoring
             - --secret-name=kube-prometheus-stack-admission
             - --secret-type=kubernetes.io/tls
-          image: ghcr.io/jkroepke/kube-webhook-certgen:1.11.3@sha256:93ac24a189296873a8b30673649ed00da3d014d7009cb88dd817a99f84e45457
+          image: ghcr.io/jkroepke/kube-webhook-certgen:1.11.4@sha256:47ee819f8729d47e80fb1b030e1e28e751b78e77422192bbc929dc87ab01136d
           imagePullPolicy: IfNotPresent
           name: create
           resources:
@@ -74385,7 +74385,7 @@ spec:
             - --namespace=monitoring
             - --secret-name=kube-prometheus-stack-admission
             - --patch-failure-policy=
-          image: ghcr.io/jkroepke/kube-webhook-certgen:1.11.3@sha256:93ac24a189296873a8b30673649ed00da3d014d7009cb88dd817a99f84e45457
+          image: ghcr.io/jkroepke/kube-webhook-certgen:1.11.4@sha256:47ee819f8729d47e80fb1b030e1e28e751b78e77422192bbc929dc87ab01136d
           imagePullPolicy: IfNotPresent
           name: patch
           resources:
@@ -75157,6 +75157,10 @@ spec:
   probeSelector:
     matchLabels:
       release: kube-prometheus-stack
+  query:
+    maxConcurrency: 8
+    maxSamples: 20000000
+    timeout: 60s
   replicas: 1
   resources:
     limits:
@@ -79635,6 +79639,23 @@ spec:
               )
             ) * 100 > 162
           for: 10m
+          labels:
+            component: longhorn
+            severity: warning
+        - alert: LonghornFilesystemEmergencyReadOnly
+          annotations:
+            description: The kernel stopped writes to {{$labels.volume}} on {{$labels.instance}}. Check the filesystem journal and NVMe paths before resuming writes.
+            summary: Longhorn filesystem entered emergency read-only mode
+          expr: node_longhorn_emergency_read_only{job="node-exporter"} == 1
+          labels:
+            component: longhorn
+            severity: critical
+        - alert: LonghornMappingSuspended
+          annotations:
+            description: '{{$labels.volume}} on {{$labels.instance}} has been suspended for 2 minutes. Check the engine frontend and any blocked I/O.'
+            summary: Longhorn device mapping remains suspended
+          expr: node_longhorn_mapping_suspended{job="node-exporter"} == 1
+          for: 2m
           labels:
             component: longhorn
             severity: warning

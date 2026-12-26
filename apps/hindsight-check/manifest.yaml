@@ -1,0 +1,810 @@
+apiVersion: v1
+data:
+  benchmark.py: |
+    import asyncio
+    import hashlib
+    import json
+    import math
+    import os
+    import secrets
+    import statistics
+    import subprocess
+    import sys
+    import time
+    from datetime import datetime
+    from pathlib import Path
+    from urllib.parse import urlsplit
+    from urllib.request import urlopen
+
+    from corpus import corpus
+
+    ROOT = Path(__file__).parent
+    BANK = "synthetic"
+    DB = "HINDSIGHT_API_DATABASE_URL"
+    PROFILES = {
+        "control": {},
+        "rrf": {},
+        "interleave": {},
+        "no_recency": {"HINDSIGHT_API_RECENCY_DECAY_FUNCTION": "none"},
+        "short_window": {"HINDSIGHT_API_RECENCY_DECAY_LINEAR_WINDOW_DAYS": "30"},
+        "mmarco": {"HINDSIGHT_API_RERANKER_LOCAL_MODEL": "/models/mmarco"},
+        "repeat": {},
+    }
+
+
+    def download(directory: Path) -> None:
+        for name, spec in json.loads((ROOT / "models.json").read_text()).items():
+            digest = hashlib.sha256()
+            path = directory / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with urlopen(spec["url"], timeout=120) as response, path.open("wb") as out:
+                while block := response.read(1024 * 1024):
+                    digest.update(block)
+                    out.write(block)
+            if digest.hexdigest() != spec["sha256"]:
+                raise ValueError(f"Invalid model digest: {name}")
+            print(f"Verified {name}", flush=True)
+
+
+    def rank(ids: list[str], key: str) -> int:
+        return ids.index(key) + 1 if key in ids else 0
+
+
+    def summarize(ranks: list[int]) -> dict[str, float]:
+        return {
+            "hit_at_1": statistics.mean(r == 1 for r in ranks),
+            "hit_at_5": statistics.mean(0 < r <= 5 for r in ranks),
+            "mrr_at_5": statistics.mean(1 / r if 0 < r <= 5 else 0 for r in ranks),
+        }
+
+
+    async def measure(model: str) -> None:
+        import asyncpg
+        from hindsight_api import MemoryEngine
+        from hindsight_api.engine.response_models import Budget
+        from hindsight_api.models import RequestContext
+
+        uri = os.environ[DB]
+        engine = MemoryEngine(db_url=uri)
+        ctx = RequestContext()
+        await engine.initialize()
+        conn = await asyncpg.connect(uri)
+        try:
+            items, cases = corpus()
+            if model == "seed":
+                for offset in range(0, len(items), 32):
+                    batch = [dict(content=item["content"], document_id=item["document_id"],
+                                  event_date=datetime.fromisoformat(item["timestamp"]))
+                             for item in items[offset:offset + 32]]
+                    await engine.retain_batch_async(bank_id=BANK, contents=batch, request_context=ctx)
+                    print(f"Seeded {offset + len(batch)}/{len(items)}")
+            dim = 384 if model == "seed" else 768
+            rows = await conn.fetch(
+                "SELECT document_id, vector_dims(embedding) AS width FROM memory_units WHERE bank_id=$1", BANK
+            )
+            expected = sorted(i["document_id"] for i in items)
+            if sorted(r["document_id"] for r in rows) != expected or any(r["width"] != dim for r in rows):
+                raise ValueError(f"Unexpected documents or dimensions: {model}")
+            if model == "seed":
+                return
+
+            async def recall(request: dict) -> list[str]:
+                response = await engine.recall_async(
+                    bank_id=BANK, query=request["query"], budget=Budget(request["budget"]),
+                    max_tokens=request["max_tokens"], question_date=datetime.fromisoformat(request["query_timestamp"]),
+                    request_context=ctx,
+                    reranking=model if model in ("rrf", "interleave") else "cross_encoder",
+                )
+                return [fact.document_id for fact in response.results]
+
+            dense, final, timings = [], [], []
+            contrast_wins = 0
+            groups = {}
+            await recall(cases[0]["request"])
+            for case in cases:
+                request = case["request"]
+                vector, = await engine.embeddings.encode_query([request["query"]])
+                if len(vector) != dim or not all(map(math.isfinite, vector)) or not any(vector):
+                    raise ValueError(f"Invalid query vector: {model}")
+                # Keep the reference ranking exact instead of using the approximate vector index.
+                ordered = await conn.fetch(
+                    "SELECT document_id FROM memory_units WHERE bank_id=$1 ORDER BY (embedding <=> $2::vector) + 0, document_id",
+                    BANK, json.dumps([float(x) for x in vector]),
+                )
+                target = case["expected"]
+                dense.append(rank([row["document_id"] for row in ordered], target))
+                ids = await recall(request)
+                final.append(rank(ids, target))
+                other = rank(ids, case["contrast"])
+                contrast_wins += int(other > 0 and (not final[-1] or other < final[-1]))
+                groups.setdefault(case["category"], []).append(final[-1])
+                print(json.dumps(dict(profile=model, category=case["category"], target=target, dense=dense[-1],
+                                      final=final[-1], contrast=other)))
+            for case in reversed(cases[::4]):
+                start = time.monotonic()
+                await recall(case["request"])
+                timings.append(1000 * (time.monotonic() - start))
+            if not all(dense):
+                raise ValueError(f"Incomplete reference ranking: {model}")
+            if not any(final):
+                raise ValueError(f"No matching recall results: {model}")
+            print(json.dumps(dict(profile=model, documents=len(items), queries=len(cases),
+                                  contrast_wins=contrast_wins, dense=summarize(dense), final=summarize(final),
+                                  categories={key: summarize(values) for key, values in groups.items()},
+                                  samples=len(timings), median_ms=statistics.median(timings),
+                                  p95_ms=sorted(timings)[math.ceil(len(timings) * 0.95) - 1])))
+        finally:
+            await conn.close()
+            await engine.close()
+
+
+    def run() -> None:
+        import asyncpg
+        from pg0 import Pg0
+
+        pg = Pg0(name="recall", database="seed", username="benchmark", password=secrets.token_hex(24))
+        uri = pg.start().uri
+        try:
+            address = urlsplit(uri)
+            if address.hostname not in ("localhost", "127.0.0.1", "::1") or address.path != "/seed":
+                raise ValueError("Expected disposable PostgreSQL")
+            probe = [sys.executable, "-Bu", __file__]
+            admin = ["hindsight-admin", "reembed", "--schema", "public"]
+            env = dict(os.environ, HINDSIGHT_API_DATABASE_URL=uri)
+            subprocess.run([*probe, "seed"], env=env, check=True)
+
+            env.update(
+                HINDSIGHT_API_EMBEDDINGS_PROVIDER="openai",
+                HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL="http://127.0.0.1:8080/v1",
+                HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY=secrets.token_hex(16),
+                HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL="gemma",
+                HINDSIGHT_API_EMBEDDINGS_OPENAI_BATCH_SIZE="4",
+                HINDSIGHT_API_EMBEDDINGS_QUERY_PREFIX="task: search result | query: ",
+                HINDSIGHT_API_EMBEDDINGS_PASSAGE_PREFIX="title: none | text: ",
+            )
+            subprocess.run([*admin, "--batch-size", "4", "--concurrency", "1"], env=env, check=True)
+            subprocess.run([*admin, "--finish"], env=env, check=True)
+
+            async def database(statement: str) -> None:
+                conn = await asyncpg.connect(address._replace(path="/postgres").geturl())
+                try:
+                    await conn.execute(statement)
+                finally:
+                    await conn.close()
+
+            for name, settings in PROFILES.items():
+                asyncio.run(database("CREATE DATABASE trial TEMPLATE seed"))
+                child = {**env, **settings, DB: address._replace(path="/trial").geturl()}
+                subprocess.run([*probe, name], env=child, check=True)
+                asyncio.run(database("DROP DATABASE trial"))
+        finally:
+            pg.stop()
+
+
+    if __name__ == "__main__":
+        mode = sys.argv[1]
+        if mode == "download":
+            download(Path("/models"))
+        elif mode == "run":
+            run()
+        elif mode == "seed" or mode in PROFILES:
+            asyncio.run(measure(mode))
+        else:
+            raise ValueError(mode)
+  cases.json: |
+    [
+      {
+        "category": "paraphrase",
+        "expected": "fixture-05",
+        "contrast": "fixture-12",
+        "request": {
+          "query": "What disaster recovery gap blocked Cedar from going live?",
+          "budget": "mid",
+          "max_tokens": 2048,
+          "query_timestamp": "2026-04-20T12:00:00Z",
+          "trace": false
+        }
+      },
+      {
+        "category": "paraphrase",
+        "expected": "fixture-19",
+        "contrast": "fixture-02",
+        "request": {
+          "query": "How does Northwind protect replacement equipment against water damage?",
+          "budget": "mid",
+          "max_tokens": 2048,
+          "query_timestamp": "2026-04-20T12:00:00Z",
+          "trace": false
+        }
+      },
+      {
+        "category": "preference",
+        "expected": "fixture-09",
+        "contrast": "fixture-16",
+        "request": {
+          "query": "How should I follow up with Mira after discussing architecture?",
+          "budget": "mid",
+          "max_tokens": 2048,
+          "query_timestamp": "2026-04-20T12:00:00Z",
+          "trace": false
+        }
+      },
+      {
+        "category": "preference",
+        "expected": "fixture-23",
+        "contrast": "fixture-06",
+        "request": {
+          "query": "Which part of the date comes first in Jon’s status updates?",
+          "budget": "mid",
+          "max_tokens": 2048,
+          "query_timestamp": "2026-04-20T12:00:00Z",
+          "trace": false
+        }
+      },
+      {
+        "category": "correction",
+        "expected": "fixture-13",
+        "contrast": "fixture-20",
+        "request": {
+          "query": "When is the current Atlas service window?",
+          "budget": "mid",
+          "max_tokens": 2048,
+          "query_timestamp": "2026-04-20T12:00:00Z",
+          "trace": false
+        }
+      },
+      {
+        "category": "correction",
+        "expected": "fixture-03",
+        "contrast": "fixture-10",
+        "request": {
+          "query": "Can Delta release without a person signing off now?",
+          "budget": "mid",
+          "max_tokens": 2048,
+          "query_timestamp": "2026-04-20T12:00:00Z",
+          "trace": false
+        }
+      },
+      {
+        "category": "en-de",
+        "expected": "fixture-17",
+        "contrast": "fixture-00",
+        "request": {
+          "query": "What has to succeed before Kranich can retire its old storage?",
+          "budget": "mid",
+          "max_tokens": 2048,
+          "query_timestamp": "2026-04-20T12:00:00Z",
+          "trace": false
+        }
+      },
+      {
+        "category": "en-de",
+        "expected": "fixture-07",
+        "contrast": "fixture-14",
+        "request": {
+          "query": "When should Lea hear about a false alarm overnight?",
+          "budget": "mid",
+          "max_tokens": 2048,
+          "query_timestamp": "2026-04-20T12:00:00Z",
+          "trace": false
+        }
+      },
+      {
+        "category": "de-en",
+        "expected": "fixture-21",
+        "contrast": "fixture-04",
+        "request": {
+          "query": "Wo liegt Rowans Notschlüssel?",
+          "budget": "mid",
+          "max_tokens": 2048,
+          "query_timestamp": "2026-04-20T12:00:00Z",
+          "trace": false
+        }
+      },
+      {
+        "category": "de-en",
+        "expected": "fixture-11",
+        "contrast": "fixture-18",
+        "request": {
+          "query": "Warum wurde der externe Dienst bei Linden abgelehnt?",
+          "budget": "mid",
+          "max_tokens": 2048,
+          "query_timestamp": "2026-04-20T12:00:00Z",
+          "trace": false
+        }
+      },
+      {
+        "category": "event",
+        "expected": "fixture-01",
+        "contrast": "fixture-08",
+        "request": {
+          "query": "Why did the west pump stop on April 12, 2026?",
+          "budget": "mid",
+          "max_tokens": 2048,
+          "query_timestamp": "2026-04-20T12:00:00Z",
+          "trace": false
+        }
+      },
+      {
+        "category": "event",
+        "expected": "fixture-15",
+        "contrast": "fixture-22",
+        "request": {
+          "query": "Which change knocked the eastern facility offline?",
+          "budget": "mid",
+          "max_tokens": 2048,
+          "query_timestamp": "2026-04-20T12:00:00Z",
+          "trace": false
+        }
+      }
+    ]
+  corpus.py: |
+    import json
+    from pathlib import Path
+    from random import Random
+
+    ROOT = Path(__file__).parent
+    REGIONS = "Amber Blue Copper Green Grey Ivory Rose Silver".split()
+    SITES = "Bay Creek Depot Field Gate Hill Lake Mill Park Pier Port Ridge Square Station Vale Wharf".split()
+
+    # Each pair shares a site and topic. Vary the answer independently of the site name.
+    PAIRS = [
+        ("correction", "When is downtime currently allowed at {site}?",
+         "{site} moved its maintenance window to {a}, superseding the earlier schedule.",
+         "{site} scheduled maintenance on {b}.", ["Monday", "Wednesday", "Friday", "Sunday"]),
+        ("correction", "Who now signs off on releases at {site}?",
+         "{site} transferred final deployment approval to {a}.",
+         "At {site}, {b} was appointed to approve deployments.", ["Iris", "Theo", "Nora", "Felix"]),
+        ("en-de", "Where does {site} store its emergency key?",
+         "In {site} liegt der Notschlüssel {a}.", "In {site} liegt die Besucherkarte {b}.",
+         ["im Tresor", "am Empfang", "im Wachraum", "im Büro"]),
+        ("de-en", "Wie lange bewahrt {site} die Sicherungen der Datenbank auf?",
+         "{site} keeps database backups for {a} days.", "{site} retains audit logs for {b} days.",
+         ["14", "30", "60", "90"]),
+        ("preference", "How does {site} want to be notified about routine work?",
+         "{site} prefers {a} for planned repairs.", "{site} requests {b} for urgent incidents.",
+         ["email", "a phone call", "a text message", "a ticket"]),
+        ("event", "What caused the April 12 power cut at {site}?",
+         "On April 12 the lights went out at {site} due to {a}.",
+         "On April 2 the lights went out at {site} due to {b}.",
+         ["a faulty breaker", "a storm", "a severed cable", "a battery failure"]),
+        ("en-de", "What must happen before the old server at {site} is retired?",
+         "In {site} darf der alte Server erst nach {a} abgeschaltet werden.",
+         "In {site} darf der alte Router erst nach {b} abgeschaltet werden.",
+         ["dem Lasttest", "der Freigabe", "der Inventur", "dem Umzug"]),
+        ("de-en", "Warum wurde die Lieferung nach {site} verschoben?",
+         "The shipment to {site} was delayed by {a}.", "The pickup from {site} was delayed by {b}.",
+         ["fog", "roadworks", "a strike", "a fuel shortage"]),
+    ]
+
+
+    def corpus():
+        items = json.loads((ROOT / "retain.json").read_text())["items"]
+        cases = json.loads((ROOT / "cases.json").read_text())
+        rng = Random(1374)
+        sites = [f"{region} {site}" for region in REGIONS for site in SITES]
+        rng.shuffle(sites)
+        for i, site in enumerate(sites):
+            for j, (category, question, target, contrast, choices) in enumerate(PAIRS):
+                a, b = rng.sample(choices, 2)
+                ids = [f"site-{i}-{j}-{k}" for k in range(2)]
+                for k, text in enumerate((target, contrast)):
+                    day = 2 if k and category in ("event", "correction") else 12
+                    items.append(dict(document_id=ids[k], content=text.format(site=site, a=a, b=b),
+                                      timestamp=f"2026-04-{day:02d}T12:00:00Z"))
+                if j == i % len(PAIRS):
+                    request = dict(query=question.format(site=site), budget="mid", max_tokens=2048,
+                                   query_timestamp="2026-04-20T12:00:00Z", trace=False)
+                    cases.append(dict(category=category, expected=ids[0], contrast=ids[1], request=request))
+                    if category in ("correction", "event"):
+                        historical = {
+                            0: "What maintenance day was scheduled for {site} on April 2?",
+                            1: "Who held deployment approval at {site} on April 2?",
+                            5: "What caused the April 2 power cut at {site}?",
+                        }
+                        earlier = {**request, "query": historical[j].format(site=site)}
+                        cases.append(dict(category="historical", expected=ids[1], contrast=ids[0], request=earlier))
+        rng.shuffle(items)
+        items.sort(key=lambda item: item["timestamp"])
+        rng.shuffle(cases)
+        return items, cases
+  models.ini: |
+    version = 1
+    [*]
+    embedding = true
+    threads = 2
+    threads-batch = 2
+    ctx-size = 2048
+    batch-size = 2048
+    ubatch-size = 2048
+    parallel = 1
+
+    [gemma]
+    model = /models/gemma.gguf
+    pooling = mean
+  models.json: |
+    {
+      "gemma.gguf": {
+        "url": "https://huggingface.co/ggml-org/embeddinggemma-2-GGUF/resolve/6ea3e3a309d12a4779cfda98b8c19800d2d5da71/embeddinggemma-2-Q8_0.gguf",
+        "sha256": "2188ac1deca4b77dffefd603c2776a9d76d9d74ec01841392982ebb840b09135"
+      },
+      "mmarco/config.json": {
+        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/config.json",
+        "sha256": "cc2cfe51aa3fd759d21d21acf5dfd6994aa67a3c9210636d22e143699d336c77"
+      },
+      "mmarco/model.safetensors": {
+        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/model.safetensors",
+        "sha256": "5daeca2481a76b5976a2bdc32f0a78532b6716da4f8cd3ff59460ef8d2f359b4"
+      },
+      "mmarco/sentencepiece.bpe.model": {
+        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/sentencepiece.bpe.model",
+        "sha256": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"
+      },
+      "mmarco/special_tokens_map.json": {
+        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/special_tokens_map.json",
+        "sha256": "378eb3bf733eb16e65792d7e3fda5b8a4631387ca04d2015199c4d4f22ae554d"
+      },
+      "mmarco/tokenizer.json": {
+        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/tokenizer.json",
+        "sha256": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626"
+      },
+      "mmarco/tokenizer_config.json": {
+        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/tokenizer_config.json",
+        "sha256": "e7fbfbfa6347b4e414c1cee50d142e2c2f9a895dad68b068ae83a8b564c3837e"
+      }
+    }
+  retain.json: |
+    {
+      "items": [
+        {
+          "content": "On April 2 the west pump stopped because a valve stuck.",
+          "document_id": "fixture-08",
+          "timestamp": "2026-04-02T12:00:00Z"
+        },
+        {
+          "content": "On April 2, Pia allowed unattended deployments for Delta.",
+          "document_id": "fixture-10",
+          "timestamp": "2026-04-02T12:00:00Z"
+        },
+        {
+          "content": "On April 2, Atlas scheduled maintenance on Fridays.",
+          "document_id": "fixture-20",
+          "timestamp": "2026-04-02T12:00:00Z"
+        },
+        {
+          "content": "The west lab lost connectivity during a power failure.",
+          "document_id": "fixture-22",
+          "timestamp": "2026-04-02T12:00:00Z"
+        },
+        {
+          "content": "Bei Falke wird der alte Speicher bis zum Ablauf der Garantie aufbewahrt.",
+          "document_id": "fixture-00",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "On April 12 the west pump stopped because a fuse blew.",
+          "document_id": "fixture-01",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "Northwind keeps spare cables at reception for new staff.",
+          "document_id": "fixture-02",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "On April 12, Pia revoked unattended deployments for Delta. Manual approval is now mandatory.",
+          "document_id": "fixture-03",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "Rowan stores the daily access badge in the green drawer.",
+          "document_id": "fixture-04",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "The Cedar team postponed the rollout because recovery from a snapshot had never been rehearsed.",
+          "document_id": "fixture-05",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "Jon prefers day, month, year on printed invitations.",
+          "document_id": "fixture-06",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "Lea möchte bei nächtlichen Fehlalarmen nur eine Nachricht am nächsten Morgen.",
+          "document_id": "fixture-07",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "Mira prefers a written summary after a design review.",
+          "document_id": "fixture-09",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "Linden rejected the hosted service because records must stay on the premises.",
+          "document_id": "fixture-11",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "The Birch team postponed the rollout because its certificate expired.",
+          "document_id": "fixture-12",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "On April 12, Atlas replaced its Friday maintenance window with Tuesday nights.",
+          "document_id": "fixture-13",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "Bei einem echten Ausfall möchte Lea nachts sofort angerufen werden.",
+          "document_id": "fixture-14",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "The east lab lost connectivity during a switch upgrade.",
+          "document_id": "fixture-15",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "Mira prefers a phone call after an urgent incident.",
+          "document_id": "fixture-16",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "Bei Kranich bleibt der alte Speicher bis zur erfolgreichen Wiederherstellungsprobe erhalten.",
+          "document_id": "fixture-17",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "Linden rejected the backup appliance because it was too expensive.",
+          "document_id": "fixture-18",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "Northwind keeps spare hardware off site in case of flooding.",
+          "document_id": "fixture-19",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "Rowan stores the emergency key in the blue safe.",
+          "document_id": "fixture-21",
+          "timestamp": "2026-04-12T12:00:00Z"
+        },
+        {
+          "content": "Jon wants dates expressed as year, month, day in reports.",
+          "document_id": "fixture-23",
+          "timestamp": "2026-04-12T12:00:00Z"
+        }
+      ],
+      "async": false
+    }
+kind: ConfigMap
+metadata:
+  name: recall-k57488kmh8
+  namespace: hindsight-check
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+  name: hindsight-check
+  namespace: hindsight-check
+spec:
+  activeDeadlineSeconds: 7200
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: hindsight-check
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - python
+            - -Bu
+            - /test/benchmark.py
+            - run
+          env:
+            - name: HOME
+              value: /tmp
+            - name: HF_HOME
+              value: /home/hindsight/.cache/huggingface
+            - name: HF_HUB_OFFLINE
+              value: "1"
+            - name: OMP_NUM_THREADS
+              value: "2"
+            - name: MKL_NUM_THREADS
+              value: "2"
+            - name: HINDSIGHT_API_LLM_PROVIDER
+              value: none
+            - name: HINDSIGHT_API_ENABLE_OBSERVATIONS
+              value: "false"
+            - name: HINDSIGHT_API_WORKER_ENABLED
+              value: "false"
+            - name: HINDSIGHT_API_RERANKER_PROVIDER
+              value: local
+            - name: HINDSIGHT_API_RERANKER_LOCAL_MODEL
+              value: hindsight-ai/hs-rerank-1
+            - name: HINDSIGHT_API_RERANKER_MAX_CANDIDATES_MID
+              value: "150"
+            - name: HINDSIGHT_API_EMBEDDINGS_PROVIDER
+              value: local
+            - name: HINDSIGHT_API_EMBEDDINGS_LOCAL_MODEL
+              value: BAAI/bge-small-en-v1.5
+            - name: HINDSIGHT_API_VECTOR_EXTENSION
+              value: pgvector
+            - name: HINDSIGHT_API_TEXT_SEARCH_EXTENSION
+              value: native
+          image: ghcr.io/vectorize-io/hindsight-api:1.4.1@sha256:1725126377c91ae634eb2cdac6056f9344402780e89bbbc1b05b9df11b2b70fc
+          name: benchmark
+          resources:
+            limits:
+              cpu: "2"
+              ephemeral-storage: 3Gi
+              memory: 7Gi
+            requests:
+              cpu: "1"
+              ephemeral-storage: 1Gi
+              memory: 3Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /test
+              name: test
+              readOnly: true
+            - mountPath: /tmp
+              name: scratch
+            - mountPath: /models
+              name: models
+              readOnly: true
+      enableServiceLinks: false
+      initContainers:
+        - command:
+            - python
+            - -Bu
+            - /test/benchmark.py
+            - download
+          image: ghcr.io/vectorize-io/hindsight-api:1.4.1@sha256:1725126377c91ae634eb2cdac6056f9344402780e89bbbc1b05b9df11b2b70fc
+          name: download
+          resources:
+            limits:
+              cpu: "1"
+              ephemeral-storage: 3Gi
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 2Gi
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /test
+              name: test
+              readOnly: true
+            - mountPath: /models
+              name: models
+        - args:
+            - --host
+            - 127.0.0.1
+            - --port
+            - "8080"
+            - --models-preset
+            - /test/models.ini
+            - --models-max
+            - "1"
+          env:
+            - name: HOME
+              value: /tmp
+          image: ghcr.io/ggml-org/llama.cpp:server-v1.2.0@sha256:e3f7294ef852457f7eaebcd34bf021e26a5d3433d5f8f01183787debd3e109ca
+          name: embeddings
+          resources:
+            limits:
+              cpu: "2"
+              ephemeral-storage: 3Gi
+              memory: 3Gi
+            requests:
+              cpu: 500m
+              ephemeral-storage: 2Gi
+              memory: 1Gi
+          restartPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /test
+              name: test
+              readOnly: true
+            - mountPath: /models
+              name: models
+              readOnly: true
+            - mountPath: /tmp
+              name: cache
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      restartPolicy: Never
+      securityContext:
+        fsGroup: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - configMap:
+            name: recall-k57488kmh8
+          name: test
+        - emptyDir:
+            sizeLimit: 2Gi
+          name: models
+        - emptyDir:
+            sizeLimit: 128Mi
+          name: cache
+        - emptyDir:
+            sizeLimit: 2Gi
+          name: scratch
+  ttlSecondsAfterFinished: 7200
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  name: model-downloads
+  namespace: hindsight-check
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: huggingface.co
+              - matchName: cas-bridge.xethub.hf.co
+              - matchName: us.aws.cdn.hf.co
+    - toFQDNs:
+        - matchName: huggingface.co
+        - matchName: cas-bridge.xethub.hf.co
+        - matchName: us.aws.cdn.hf.co
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - huggingface.co
+            - cas-bridge.xethub.hf.co
+            - us.aws.cdn.hf.co
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: hindsight-check
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: deny-all
+  namespace: hindsight-check
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress

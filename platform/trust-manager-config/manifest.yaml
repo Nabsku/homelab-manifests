@@ -4,12 +4,179 @@ metadata:
   name: iron-trust
 spec:
   sources:
+    - inLine: |-
+        -----BEGIN CERTIFICATE-----
+        MIIEADCCAmigAwIBAgIUUAxEEhhkmEmP04UpnjweREKjlakwDQYJKoZIhvcNAQEM
+        BQAwGDEWMBQGA1UEAxMNSXJvbiBQcm94eSBDQTAeFw0yNjEyMTgxOTAzMzhaFw0z
+        MTEyMTcxOTAzMzhaMBgxFjAUBgNVBAMTDUlyb24gUHJveHkgQ0EwggGiMA0GCSqG
+        SIb3DQEBAQUAA4IBjwAwggGKAoIBgQCa5x9YQesY1hOWClDyVNgjVNnkYnfObddt
+        Ibg/8nkVqqVPIbWws10V+zmhDvmaWeJxegUd+tC0cbHU68HbJVsF5SnlpkTnbn+T
+        C1tcJyEujBEtm8GycRvG4AnxYfFxQ32kEI5hxUZcO2lxjeidWhzxRHdHAmNfBnh3
+        0NRgxJqdy7NP/pZxkDaNJxdYTTUg3VswCQ2w7gBCqeNG5Mt4p80cYO7e+7ArJ+lC
+        +Bn5amaLCkdoPW8fqCrbbMC8lkYDxYESSK8GJar44o5t6xINxiitR5ok5DA/xn3U
+        OTHJEt/azK6B1vLTJhY8N7J0SNevawFZ6llvVqICupXb3rQBU838OG/DsjR+o5N0
+        /ZYrI8zc1L5KE5OwGYBwdCZ6Pbs27rFaKxQF1SqZcbE82XaSLIY6jB81ElttJrV8
+        IBSJnw3YVILZqcviCqjawLlR2wymMIHGM9J7V223WAnwRbvT4DDzfp6PySpB5e/u
+        4+Ji6qtO9KsuB29mJc3OX6A2YvVwZcECAwEAAaNCMEAwDgYDVR0PAQH/BAQDAgGG
+        MA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0OBBYEFEJL6ddiDQ4uAW/J4IL8owTZFTVl
+        MA0GCSqGSIb3DQEBDAUAA4IBgQBboU9ZObGrWUhxX6nDSaE/E2e23+2Tbuhq8Fy2
+        7gcTgwqJU0wsujpibg6clRjioZBG2LJBVc6lwZ82YSHz55zt6ZwC4Wc4Q4HEFD39
+        VLXHrC5L01H4yjcWg9t4ZCL7UnAK16Rphz27lSq9kThC5axg/HytDeokhDfUBw2T
+        NRhL0xoOkTPsbcDxjHcIS5EgNlyWsES/OvNJIGfsPEay25VipZxVO+h9V4DL/zKR
+        zFeSHDudvOuiIj/i7HahFX/F1N2SimLOxlaG6gjd/72rPDu8k+xYiFJophyk3gs6
+        5vC17gZcPaWRUSitwv9UcgUfdaojhiTkqy9lOTUNbG3XdzbVwlMChHVBXqnVYQdy
+        nXZajgtUtTlp2yJPG9SPzJLBx6kgJzvuqDvo8zG2CydjQXuYWyFdhUtCnoevalFt
+        k9x9yhzua98fezbWLajuN5u7TaESQarE/CGTrDq0qjRN5WB7M1wdOeyAlZpa1yu9
+        JexCc1bhZEiPwk8bP6oWrqPkH8Q=
+        -----END CERTIFICATE-----
     - secret:
         key: tls.crt
-        name: iron-ca
+        name: iron-root-ca
+    - secret:
+        key: tls.crt
+        name: iron-p521-root
   target:
     configMap:
       key: ca.crt
     namespaceSelector:
       matchLabels:
         kubernetes.io/metadata.name: hermes-default
+---
+apiVersion: trust.cert-manager.io/v1alpha1
+kind: Bundle
+metadata:
+  name: monitoring-trust
+spec:
+  sources:
+    - inLine: |-
+        -----BEGIN CERTIFICATE-----
+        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
+        0d75AAAAAAAAAAAAAAAAAAAAAAAAAAAEBxAYHSM=
+        -----END CERTIFICATE-----
+    - secret:
+        key: tls.crt
+        name: monitoring-root-ca
+  target:
+    configMap:
+      key: ca.crt
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values:
+            - argo-rollouts
+            - hermes-default
+            - monitoring
