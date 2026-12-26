@@ -31,6 +31,9 @@ skills:
   creation_nudge_interval: 15
 display:
   cleanup_progress: false
+kanban:
+  dispatch_in_gateway: false
+  notify_in_gateway: false
 sessions:
   auto_prune: true
   retention_days: 90
