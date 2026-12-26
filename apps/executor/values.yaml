@@ -32,7 +32,8 @@ controllers:
           SSO_DISCOVERY_URL: https://zitadel.apps.homeops.wahner.dev/.well-known/openid-configuration
           SSO_ALLOWED_DOMAINS: wahner.dev
           EXECUTOR_APPS_ALLOW_PRIVATE_FETCH: "true"
-          EXECUTOR_URL_ALLOW_HTTP_ORIGINS: '["http://kubernetes-mcp.kubernetes-mcp.svc.cluster.local:8080","http://argocd-mcp.argocd-mcp.svc.cluster.local:3000"]'
+          NODE_EXTRA_CA_CERTS: /etc/mcp-trust/ca.crt
+          EXECUTOR_URL_ALLOW_HTTP_ORIGINS: '["https://kubernetes-mcp-user.kubernetes-mcp.svc.cluster.local:8443","https://zitadel.apps.homeops.wahner.dev","http://kubernetes-mcp.kubernetes-mcp.svc.cluster.local:8080","http://argocd-mcp.argocd-mcp.svc.cluster.local:3000"]'
           SSO_CLIENT_ID:
             valueFrom:
               secretKeyRef:
@@ -102,3 +103,9 @@ persistence:
     type: emptyDir
     globalMounts:
       - path: /home/executor
+  mcp-trust:
+    type: configMap
+    name: kubernetes-mcp-trust
+    globalMounts:
+      - path: /etc/mcp-trust
+        readOnly: true

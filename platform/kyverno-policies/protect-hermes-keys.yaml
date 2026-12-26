@@ -49,6 +49,7 @@ spec:
             d.remoteRef.key.matches('^(/kubernetes/)?[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$') &&
             !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hermes/') &&
             !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?inference/') &&
+            (request.namespace == 'kubernetes-mcp' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?kubernetesmcp/')) &&
             (request.namespace == 'executor' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?executor/')) &&
             (request.namespace == 'argocd-mcp' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?argocdmcp/')) &&
             (request.namespace == 'hindsight' ||
@@ -68,3 +69,16 @@ spec:
             d.remoteRef.key == 'ArgoCDMCP/ARGOCD_API_TOKEN')
         )
       message: Argo CD MCP can import only its own API token.
+    - expression: >-
+        request.namespace != 'kubernetes-mcp' || (
+          object.metadata.name == 'kubernetes-mcp-user' &&
+          has(object.spec.secretStoreRef) && object.spec.secretStoreRef.kind == 'ClusterSecretStore' &&
+          object.spec.secretStoreRef.name == 'homelab-infisical' &&
+          has(object.spec.target) && object.spec.target.name == object.metadata.name &&
+          object.spec.target.creationPolicy == 'Owner' && !has(object.spec.target.manifest) &&
+          !has(object.spec.dataFrom) && has(object.spec.data) && size(object.spec.data) == 2 &&
+          ['ID', 'SECRET'].all(k, object.spec.data.exists(d,
+            d.secretKey == (k == 'ID' ? 'clientId' : 'clientSecret') &&
+            d.remoteRef.key == 'KubernetesMCP/KUBE_EXCHANGE_OIDC_CLIENT_' + k &&
+            !has(d.sourceRef) && !has(d.remoteRef.property) && !has(d.remoteRef.version))))
+      message: Only the Kubernetes token exchange client credentials may be imported.

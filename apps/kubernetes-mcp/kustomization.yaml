@@ -9,6 +9,13 @@ helmCharts:
     valuesFile: values.yaml
     skipTests: true
 resources:
+  - user-account.yaml
+  - user-certificate.yaml
+  - user-config.yaml
+  - user-deployment.yaml
+  - user-network.yaml
+  - user-secret.yaml
+  - user-service.yaml
   - network-policy.yaml
   - cilium-network-policy.yaml
   - quota.yaml

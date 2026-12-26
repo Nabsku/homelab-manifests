@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - iron-trust.yaml
   - monitoring-trust.yaml
+  - kubernetes-mcp-trust.yaml

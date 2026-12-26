@@ -14,6 +14,8 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: cert-manager
     - server: https://kubernetes.default.svc
+      namespace: executor
+    - server: https://kubernetes.default.svc
       namespace: hermes-default
     - server: https://kubernetes.default.svc
       namespace: iron-proxy
