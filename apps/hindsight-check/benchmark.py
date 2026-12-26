@@ -18,16 +18,23 @@ from corpus import corpus
 ROOT = Path(__file__).parent
 BANK = "synthetic"
 DB = "HINDSIGHT_API_DATABASE_URL"
-MODELS = {
-    "gemma": (768, "task: search result | query: ", "title: none | text: "),
-    "bge": (1024, "", ""),
+PROFILES = {
+    "control": {},
+    "rrf": {},
+    "interleave": {},
+    "no_recency": {"HINDSIGHT_API_RECENCY_DECAY_FUNCTION": "none"},
+    "short_window": {"HINDSIGHT_API_RECENCY_DECAY_LINEAR_WINDOW_DAYS": "30"},
+    "mmarco": {"HINDSIGHT_API_RERANKER_LOCAL_MODEL": "/models/mmarco"},
+    "repeat": {},
 }
 
 
 def download(directory: Path) -> None:
     for name, spec in json.loads((ROOT / "models.json").read_text()).items():
         digest = hashlib.sha256()
-        with urlopen(spec["url"], timeout=120) as response, (directory / f"{name}.gguf").open("wb") as out:
+        path = directory / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with urlopen(spec["url"], timeout=120) as response, path.open("wb") as out:
             while block := response.read(1024 * 1024):
                 digest.update(block)
                 out.write(block)
@@ -68,7 +75,7 @@ async def measure(model: str) -> None:
                          for item in items[offset:offset + 32]]
                 await engine.retain_batch_async(bank_id=BANK, contents=batch, request_context=ctx)
                 print(f"Seeded {offset + len(batch)}/{len(items)}")
-        dim = MODELS[model][0] if model in MODELS else 384
+        dim = 384 if model == "seed" else 768
         rows = await conn.fetch(
             "SELECT document_id, vector_dims(embedding) AS width FROM memory_units WHERE bank_id=$1", BANK
         )
@@ -83,11 +90,13 @@ async def measure(model: str) -> None:
                 bank_id=BANK, query=request["query"], budget=Budget(request["budget"]),
                 max_tokens=request["max_tokens"], question_date=datetime.fromisoformat(request["query_timestamp"]),
                 request_context=ctx,
+                reranking=model if model in ("rrf", "interleave") else "cross_encoder",
             )
             return [fact.document_id for fact in response.results]
 
         dense, final, timings = [], [], []
         contrast_wins = 0
+        groups = {}
         await recall(cases[0]["request"])
         for case in cases:
             request = case["request"]
@@ -105,9 +114,10 @@ async def measure(model: str) -> None:
             final.append(rank(ids, target))
             other = rank(ids, case["contrast"])
             contrast_wins += int(other > 0 and (not final[-1] or other < final[-1]))
-            print(json.dumps(dict(model=model, category=case["category"], target=target, dense=dense[-1],
+            groups.setdefault(case["category"], []).append(final[-1])
+            print(json.dumps(dict(profile=model, category=case["category"], target=target, dense=dense[-1],
                                   final=final[-1], contrast=other)))
-        for case in reversed(cases):
+        for case in reversed(cases[::4]):
             start = time.monotonic()
             await recall(case["request"])
             timings.append(1000 * (time.monotonic() - start))
@@ -115,8 +125,9 @@ async def measure(model: str) -> None:
             raise ValueError(f"Incomplete reference ranking: {model}")
         if not any(final):
             raise ValueError(f"No matching recall results: {model}")
-        print(json.dumps(dict(model=model, documents=len(items), queries=len(cases),
+        print(json.dumps(dict(profile=model, documents=len(items), queries=len(cases),
                               contrast_wins=contrast_wins, dense=summarize(dense), final=summarize(final),
+                              categories={key: summarize(values) for key, values in groups.items()},
                               samples=len(timings), median_ms=statistics.median(timings),
                               p95_ms=sorted(timings)[math.ceil(len(timings) * 0.95) - 1])))
     finally:
@@ -139,31 +150,30 @@ def run() -> None:
         env = dict(os.environ, HINDSIGHT_API_DATABASE_URL=uri)
         subprocess.run([*probe, "seed"], env=env, check=True)
 
-        async def clone(name: str) -> None:
+        env.update(
+            HINDSIGHT_API_EMBEDDINGS_PROVIDER="openai",
+            HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL="http://127.0.0.1:8080/v1",
+            HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY=secrets.token_hex(16),
+            HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL="gemma",
+            HINDSIGHT_API_EMBEDDINGS_OPENAI_BATCH_SIZE="4",
+            HINDSIGHT_API_EMBEDDINGS_QUERY_PREFIX="task: search result | query: ",
+            HINDSIGHT_API_EMBEDDINGS_PASSAGE_PREFIX="title: none | text: ",
+        )
+        subprocess.run([*admin, "--batch-size", "4", "--concurrency", "1"], env=env, check=True)
+        subprocess.run([*admin, "--finish"], env=env, check=True)
+
+        async def database(statement: str) -> None:
             conn = await asyncpg.connect(address._replace(path="/postgres").geturl())
             try:
-                await conn.execute(f'CREATE DATABASE "{name}" TEMPLATE seed')
+                await conn.execute(statement)
             finally:
                 await conn.close()
 
-        for name in ("baseline", *MODELS, "repeat"):
-            asyncio.run(clone(name))
-            child = {**env, DB: address._replace(path=f"/{name}").geturl()}
-            if name in MODELS:
-                _, query, passage = MODELS[name]
-                child.update(
-                    HINDSIGHT_API_EMBEDDINGS_PROVIDER="openai",
-                    HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL="http://127.0.0.1:8080/v1",
-                    HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY=secrets.token_hex(16),
-                    HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL=name,
-                    HINDSIGHT_API_EMBEDDINGS_OPENAI_BATCH_SIZE="4",
-                    HINDSIGHT_API_EMBEDDINGS_QUERY_PREFIX=query,
-                    HINDSIGHT_API_EMBEDDINGS_PASSAGE_PREFIX=passage,
-                )
-                subprocess.run([*admin, "--batch-size", "4", "--concurrency", "1"], env=child, check=True)
+        for name, settings in PROFILES.items():
+            asyncio.run(database("CREATE DATABASE trial TEMPLATE seed"))
+            child = {**env, **settings, DB: address._replace(path="/trial").geturl()}
             subprocess.run([*probe, name], env=child, check=True)
-            if name in MODELS:
-                subprocess.run([*admin, "--finish"], env=child, check=True)
+            asyncio.run(database("DROP DATABASE trial"))
     finally:
         pg.stop()
 
@@ -174,7 +184,7 @@ if __name__ == "__main__":
         download(Path("/models"))
     elif mode == "run":
         run()
-    elif mode in ("seed", "baseline", "repeat", *MODELS):
+    elif mode == "seed" or mode in PROFILES:
         asyncio.run(measure(mode))
     else:
         raise ValueError(mode)
