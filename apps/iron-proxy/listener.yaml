@@ -17,6 +17,6 @@ spec:
     size: 384
     rotationPolicy: Always
   issuerRef:
-    name: iron-ca
-    kind: Issuer
+    name: iron-root-ca
+    kind: ClusterIssuer
     group: cert-manager.io
