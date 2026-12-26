@@ -16,11 +16,12 @@ data:
     from urllib.parse import urlsplit
     from urllib.request import urlopen
 
+    from corpus import corpus
+
     ROOT = Path(__file__).parent
     BANK = "synthetic"
     DB = "HINDSIGHT_API_DATABASE_URL"
     MODELS = {
-        "qwen": (1024, "Instruct: Given a question, retrieve relevant memories.\nQuery: ", ""),
         "gemma": (768, "task: search result | query: ", "title: none | text: "),
         "bge": (1024, "", ""),
     }
@@ -44,6 +45,7 @@ data:
 
     def summarize(ranks: list[int]) -> dict[str, float]:
         return {
+            "hit_at_1": statistics.mean(r == 1 for r in ranks),
             "hit_at_5": statistics.mean(0 < r <= 5 for r in ranks),
             "mrr_at_5": statistics.mean(1 / r if 0 < r <= 5 else 0 for r in ranks),
         }
@@ -61,14 +63,14 @@ data:
         await engine.initialize()
         conn = await asyncpg.connect(uri)
         try:
-            items = json.loads((ROOT / "retain.json").read_text())["items"]
-            cases = json.loads((ROOT / "cases.json").read_text())
+            items, cases = corpus()
             if model == "seed":
-                for item in items:
-                    await engine.retain_async(
-                        bank_id=BANK, content=item["content"], document_id=item["document_id"],
-                        event_date=datetime.fromisoformat(item["timestamp"]), request_context=ctx,
-                    )
+                for offset in range(0, len(items), 32):
+                    batch = [dict(content=item["content"], document_id=item["document_id"],
+                                  event_date=datetime.fromisoformat(item["timestamp"]))
+                             for item in items[offset:offset + 32]]
+                    await engine.retain_batch_async(bank_id=BANK, contents=batch, request_context=ctx)
+                    print(f"Seeded {offset + len(batch)}/{len(items)}")
             dim = MODELS[model][0] if model in MODELS else 384
             rows = await conn.fetch(
                 "SELECT document_id, vector_dims(embedding) AS width FROM memory_units WHERE bank_id=$1", BANK
@@ -88,30 +90,36 @@ data:
                 return [fact.document_id for fact in response.results]
 
             dense, final, timings = [], [], []
+            contrast_wins = 0
             await recall(cases[0]["request"])
             for case in cases:
                 request = case["request"]
                 vector, = await engine.embeddings.encode_query([request["query"]])
                 if len(vector) != dim or not all(map(math.isfinite, vector)) or not any(vector):
                     raise ValueError(f"Invalid query vector: {model}")
+                # Keep the reference ranking exact instead of using the approximate vector index.
                 ordered = await conn.fetch(
-                    "SELECT document_id FROM memory_units WHERE bank_id=$1 ORDER BY embedding <=> $2::vector, document_id",
+                    "SELECT document_id FROM memory_units WHERE bank_id=$1 ORDER BY (embedding <=> $2::vector) + 0, document_id",
                     BANK, json.dumps([float(x) for x in vector]),
                 )
                 target = case["expected"]
                 dense.append(rank([row["document_id"] for row in ordered], target))
                 ids = await recall(request)
                 final.append(rank(ids, target))
+                other = rank(ids, case["contrast"])
+                contrast_wins += int(other > 0 and (not final[-1] or other < final[-1]))
                 print(json.dumps(dict(model=model, category=case["category"], target=target, dense=dense[-1],
-                                      final=final[-1], contrast=rank(ids, case["contrast"]))))
-            for order in (cases, cases[::-1], cases):
-                for case in order:
-                    start = time.monotonic()
-                    await recall(case["request"])
-                    timings.append(1000 * (time.monotonic() - start))
+                                      final=final[-1], contrast=other)))
+            for case in reversed(cases):
+                start = time.monotonic()
+                await recall(case["request"])
+                timings.append(1000 * (time.monotonic() - start))
+            if not all(dense):
+                raise ValueError(f"Incomplete reference ranking: {model}")
             if not any(final):
                 raise ValueError(f"No matching recall results: {model}")
-            print(json.dumps(dict(model=model, queries=len(cases), dense=summarize(dense), final=summarize(final),
+            print(json.dumps(dict(model=model, documents=len(items), queries=len(cases),
+                                  contrast_wins=contrast_wins, dense=summarize(dense), final=summarize(final),
                                   samples=len(timings), median_ms=statistics.median(timings),
                                   p95_ms=sorted(timings)[math.ceil(len(timings) * 0.95) - 1])))
         finally:
@@ -320,6 +328,68 @@ data:
         }
       }
     ]
+  corpus.py: |
+    import json
+    from pathlib import Path
+    from random import Random
+
+    ROOT = Path(__file__).parent
+    REGIONS = "Amber Blue Copper Green Grey Ivory Rose Silver".split()
+    SITES = "Bay Creek Depot Field Gate Hill Lake Mill Park Pier Port Ridge Square Station Vale Wharf".split()
+
+    # Each pair shares a site and topic. Vary the answer independently of the site name.
+    PAIRS = [
+        ("correction", "When is downtime currently allowed at {site}?",
+         "{site} moved its maintenance window to {a}, superseding the earlier schedule.",
+         "{site} scheduled maintenance on {b}.", ["Monday", "Wednesday", "Friday", "Sunday"]),
+        ("correction", "Who now signs off on releases at {site}?",
+         "{site} transferred final deployment approval to {a}.",
+         "At {site}, {b} was appointed to approve deployments.", ["Iris", "Theo", "Nora", "Felix"]),
+        ("en-de", "Where does {site} store its emergency key?",
+         "In {site} liegt der Notschlüssel {a}.", "In {site} liegt die Besucherkarte {b}.",
+         ["im Tresor", "am Empfang", "im Wachraum", "im Büro"]),
+        ("de-en", "Wie lange bewahrt {site} die Sicherungen der Datenbank auf?",
+         "{site} keeps database backups for {a} days.", "{site} retains audit logs for {b} days.",
+         ["14", "30", "60", "90"]),
+        ("preference", "How does {site} want to be notified about routine work?",
+         "{site} prefers {a} for planned repairs.", "{site} requests {b} for urgent incidents.",
+         ["email", "a phone call", "a text message", "a ticket"]),
+        ("event", "What caused the April 12 power cut at {site}?",
+         "On April 12 the lights went out at {site} due to {a}.",
+         "On April 2 the lights went out at {site} due to {b}.",
+         ["a faulty breaker", "a storm", "a severed cable", "a battery failure"]),
+        ("en-de", "What must happen before the old server at {site} is retired?",
+         "In {site} darf der alte Server erst nach {a} abgeschaltet werden.",
+         "In {site} darf der alte Router erst nach {b} abgeschaltet werden.",
+         ["dem Lasttest", "der Freigabe", "der Inventur", "dem Umzug"]),
+        ("de-en", "Warum wurde die Lieferung nach {site} verschoben?",
+         "The shipment to {site} was delayed by {a}.", "The pickup from {site} was delayed by {b}.",
+         ["fog", "roadworks", "a strike", "a fuel shortage"]),
+    ]
+
+
+    def corpus():
+        items = json.loads((ROOT / "retain.json").read_text())["items"]
+        cases = json.loads((ROOT / "cases.json").read_text())
+        rng = Random(1374)
+        sites = [f"{region} {site}" for region in REGIONS for site in SITES]
+        rng.shuffle(sites)
+        for i, site in enumerate(sites):
+            for j, (category, question, target, contrast, choices) in enumerate(PAIRS):
+                a, b = rng.sample(choices, 2)
+                ids = [f"site-{i}-{j}-{k}" for k in range(2)]
+                for k, text in enumerate((target, contrast)):
+                    day = 2 if k and category in ("event", "correction") else 12
+                    items.append(dict(document_id=ids[k], content=text.format(site=site, a=a, b=b),
+                                      timestamp=f"2026-04-{day:02d}T12:00:00Z"))
+                if j == i % len(PAIRS):
+                    request = dict(query=question.format(site=site), budget="mid", max_tokens=2048,
+                                   query_timestamp="2026-04-20T12:00:00Z", trace=False)
+                    cases.append(dict(category=category, expected=ids[0], contrast=ids[1], request=request))
+        rng.shuffle(items)
+        items.sort(key=lambda item: item["timestamp"])
+        rng.shuffle(cases)
+        return items, cases
   models.ini: |
     version = 1
     [*]
@@ -331,10 +401,6 @@ data:
     ubatch-size = 2048
     parallel = 1
 
-    [qwen]
-    model = /models/qwen.gguf
-    pooling = last
-
     [gemma]
     model = /models/gemma.gguf
     pooling = mean
@@ -344,10 +410,6 @@ data:
     pooling = cls
   models.json: |
     {
-      "qwen": {
-        "url": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B-GGUF/resolve/370f27d7550e0def9b39c1f16d3fbaa13aa67728/Qwen3-Embedding-0.6B-Q8_0.gguf",
-        "sha256": "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439"
-      },
       "gemma": {
         "url": "https://huggingface.co/ggml-org/embeddinggemma-2-GGUF/resolve/6ea3e3a309d12a4779cfda98b8c19800d2d5da71/embeddinggemma-2-Q8_0.gguf",
         "sha256": "2188ac1deca4b77dffefd603c2776a9d76d9d74ec01841392982ebb840b09135"
@@ -485,7 +547,7 @@ data:
     }
 kind: ConfigMap
 metadata:
-  name: recall-df4878hbc4
+  name: recall-79g86fm56h
   namespace: hindsight-check
 ---
 apiVersion: batch/v1
@@ -497,7 +559,7 @@ metadata:
   name: hindsight-check
   namespace: hindsight-check
 spec:
-  activeDeadlineSeconds: 3600
+  activeDeadlineSeconds: 7200
   backoffLimit: 0
   template:
     metadata:
@@ -646,7 +708,7 @@ spec:
           type: RuntimeDefault
       volumes:
         - configMap:
-            name: recall-df4878hbc4
+            name: recall-79g86fm56h
           name: test
         - emptyDir:
             sizeLimit: 2Gi
