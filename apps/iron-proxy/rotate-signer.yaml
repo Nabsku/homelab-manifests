@@ -1,0 +1,45 @@
+apiVersion: policies.kyverno.io/v1
+kind: NamespacedMutatingPolicy
+metadata:
+  name: rotate-iron-signer
+  namespace: iron-proxy
+spec:
+  failurePolicy: Ignore
+  evaluation:
+    mutateExisting:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [cert-manager.io]
+        apiVersions: [v1]
+        resources: [certificates, certificates/status]
+        resourceNames: [iron-signing-ca]
+        operations: [UPDATE]
+  variables:
+    - name: revision
+      expression: >-
+        request.object.spec.secretName == 'iron-signing-ca' &&
+        has(request.object.status) && has(request.object.status.revision) &&
+        has(request.object.status.conditions) &&
+        request.object.status.conditions.exists(c, c.type == 'Ready' && c.status == 'True')
+          ? request.object.metadata.uid + ':' + string(request.object.status.revision) : ''
+  targetMatchConstraints:
+    expression: resource.get('apps/v1', 'deployments', 'iron-proxy')
+  targetMatchConditions:
+    - name: signer-mounted
+      expression: >-
+        object.spec.template.spec.volumes.exists(v, v.name == 'issuer' &&
+          has(v.secret) && v.secret.secretName == 'iron-signing-ca')
+    - name: revision-changed
+      expression: >-
+        variables.revision != '' &&
+        object.spec.template.metadata.?annotations[?'iron-proxy.wahner.dev/signing-revision'].orValue('') != variables.revision
+  mutations:
+    - patchType: JSONPatch
+      jsonPatch:
+        expression: >-
+          has(object.spec.template.metadata.annotations) ?
+            [JSONPatch{op: 'add', path: '/spec/template/metadata/annotations/iron-proxy.wahner.dev~1signing-revision',
+              value: variables.revision}] :
+            [JSONPatch{op: 'add', path: '/spec/template/metadata/annotations',
+              value: {'iron-proxy.wahner.dev/signing-revision': variables.revision}}]
