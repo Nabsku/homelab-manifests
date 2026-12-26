@@ -4,6 +4,53 @@ image:
   tag: v1.13.1@sha256:011e2d12c5bff759b90804bda642664775d7b4b127bf5148539bb82d3f590bb7
 hostNetwork: true
 hostPID: true
+extraArgs:
+  - --collector.textfile.directory=/run/node-metrics
+extraVolumes:
+  - name: node-metrics
+    emptyDir: {}
+extraVolumeMounts:
+  - name: node-metrics
+    mountPath: /run/node-metrics
+    readOnly: true
+sidecars:
+  - name: longhorn-mounts
+    # Use the exporter's non-root image and host PID namespace. Read kernel
+    # metadata only, without opening a device or walking mounted filesystems.
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        cd /run/node-metrics
+        while :; do
+          {
+            awk '
+              $NF ~ /(^|,)emergency_ro(,|$)/ {
+                source = NF - 1
+                volume = $source
+                sub(/^\/dev\/(longhorn|mapper)\//, "", volume)
+                if (volume ~ /^pvc-[0-9a-f-]+$/ && !seen[volume]++)
+                  printf "node_longhorn_emergency_read_only{volume=\"%s\"} 1\n", volume
+              }
+            ' /proc/1/mountinfo
+            for dm in /sys/block/dm-*/dm; do
+              [ -d "$dm" ] || continue
+              read -r volume < "$dm/name" || { [ ! -d "$dm" ] && continue; exit 1; }
+              case "$volume" in pvc-*) ;; *) continue ;; esac
+              read -r suspended < "$dm/suspended" || { [ ! -d "$dm" ] && continue; exit 1; }
+              printf 'node_longhorn_mapping_suspended{volume="%s"} %s\n' "$volume" "$suspended"
+            done
+          } > longhorn.tmp
+          mv longhorn.tmp longhorn.prom
+          sleep 30
+        done
+    volumeMounts:
+      - name: node-metrics
+        mountPath: /run/node-metrics
+    resources:
+      requests:
+        cpu: 5m
+        memory: 16Mi
 hostRootFsMount:
   enabled: true
   mountPropagation: HostToContainer
