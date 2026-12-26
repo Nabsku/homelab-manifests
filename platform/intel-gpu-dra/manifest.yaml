@@ -1,0 +1,231 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  annotations:
+    homelab.wahner.dev/privileged-reason: Intel DRA needs host paths for kubelet registration, read-only sysfs and runtime CDI specs.
+  labels:
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/warn: restricted
+  name: intel-gpu-dra
+---
+apiVersion: v1
+automountServiceAccountToken: true
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: v0.13.0
+    helm.sh/chart: intel-gpu-resource-driver-chart-0.13.0
+  name: intel-gpu-sa
+  namespace: intel-gpu-dra
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: intel-gpu-resource-driver-role
+rules:
+  - apiGroups:
+      - ""
+    resources:
+      - nodes
+    verbs:
+      - get
+  - apiGroups:
+      - resource.k8s.io
+    resources:
+      - resourceslices
+    verbs:
+      - get
+      - list
+      - watch
+      - create
+      - update
+      - patch
+      - delete
+  - apiGroups:
+      - resource.k8s.io
+    resources:
+      - resourceclaims
+    verbs:
+      - get
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: intel-gpu-resource-driver-rolebinding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: intel-gpu-resource-driver-role
+subjects:
+  - kind: ServiceAccount
+    name: intel-gpu-sa
+    namespace: intel-gpu-dra
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: resourceslices-policy-dra-kubelet-plugin-gpu
+spec:
+  failurePolicy: Fail
+  matchConditions:
+    - expression: request.userInfo.username == "system:serviceaccount:intel-gpu-dra:intel-gpu-sa"
+      name: isRestrictedUser
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - resource.k8s.io
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+          - DELETE
+        resources:
+          - resourceslices
+  validations:
+    - expression: variables.userNodeName != ""
+      message: no node association found for user, this user must run in a pod on a node and ServiceAccountTokenPodNodeInfo must be enabled
+    - expression: variables.userNodeName == variables.objectNodeName
+      messageExpression: '"this user running on node ''"+variables.userNodeName+"'' may not modify " + (variables.objectNodeName == "" ?"cluster resourceslices" : "resourceslices on node ''"+variables.objectNodeName+"''")'
+    - expression: '(request.operation == "DELETE" ? oldObject : object).spec.driver == "gpu.intel.com"'
+      message: The Intel plugin may only manage its own ResourceSlices.
+  variables:
+    - expression: request.userInfo.extra[?'authentication.kubernetes.io/node-name'][0].orValue('')
+      name: userNodeName
+    - expression: '(request.operation == "DELETE" ? oldObject : object).spec.?nodeName.orValue("")'
+      name: objectNodeName
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: resourceslices-policy-dra-kubelet-plugin-gpu
+spec:
+  policyName: resourceslices-policy-dra-kubelet-plugin-gpu
+  validationActions:
+    - Deny
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  labels:
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/version: v0.13.0
+    helm.sh/chart: intel-gpu-resource-driver-chart-0.13.0
+  name: intel-gpu-resource-driver-kubelet-plugin
+  namespace: intel-gpu-dra
+spec:
+  selector:
+    matchLabels:
+      app: intel-gpu-resource-driver
+  template:
+    metadata:
+      labels:
+        app: intel-gpu-resource-driver
+    spec:
+      containers:
+        - args:
+            - --healthcheck-port=51516
+            - --manage-binding=false
+            - --cdi-root=/var/run/cdi
+          command:
+            - /kubelet-gpu-plugin
+          env:
+            - name: NODE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: SYSFS_ROOT
+              value: /sysfs
+          image: ghcr.io/intel/intel-gpu-resource-driver:v0.13.0@sha256:e1f385048a7ef5b2d0f3c7e5978612d74e47176037a2230be45f328a9201b3c1
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            failureThreshold: 3
+            grpc:
+              port: 51516
+              service: liveness
+            periodSeconds: 30
+            timeoutSeconds: 10
+          name: kubelet-plugin
+          ports:
+            - containerPort: 51516
+              name: healthcheck
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            privileged: false
+            readOnlyRootFilesystem: true
+            runAsUser: 0
+            seccompProfile:
+              type: RuntimeDefault
+          startupProbe:
+            failureThreshold: 60
+            grpc:
+              port: 51516
+              service: liveness
+            periodSeconds: 10
+            timeoutSeconds: 10
+          volumeMounts:
+            - mountPath: /sysfs
+              name: sysfs
+              readOnly: true
+            - mountPath: /var/lib/kubelet/plugins_registry
+              name: plugins-registry
+            - mountPath: /var/lib/kubelet/plugins
+              name: plugins
+            - mountPath: /var/run/cdi
+              name: varruncdi
+      nodeSelector:
+        feature.node.kubernetes.io/intel-gpu-dra: "true"
+      serviceAccountName: intel-gpu-sa
+      tolerations:
+        - effect: NoSchedule
+          key: node.kubernetes.io/gpu
+          operator: Exists
+      volumes:
+        - hostPath:
+            path: /var/run/cdi
+            type: DirectoryOrCreate
+          name: varruncdi
+        - hostPath:
+            path: /var/lib/kubelet/plugins_registry
+          name: plugins-registry
+        - hostPath:
+            path: /var/lib/kubelet/plugins
+          name: plugins
+        - hostPath:
+            path: /sys
+          name: sysfs
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: intel-gpu-dra
+  namespace: intel-gpu-dra
+spec:
+  egress:
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+  endpointSelector: {}
+  ingress:
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "51516"
+              protocol: TCP

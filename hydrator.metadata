@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "621cc05218723e0867208060e73dd75b86dcffd2",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-26T06:30:17Z",
-  "subject": "feat(monitoring): report Longhorn mount and device state"
+  "drySha": "ab57607bcb4726cb496f8efffbeaf677309bab27",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-25T21:33:41Z",
+  "subject": "Merge pull request #1374 from Nabsku/test/hindsight-recall"
 }

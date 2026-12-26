@@ -371,12 +371,38 @@ spec:
   privateKey:
     algorithm: ECDSA
     rotationPolicy: Always
-    size: 256
+    size: 384
   renewBefore: 720h
   secretName: iron-listener
   usages:
     - digital signature
     - server auth
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+  name: iron-signing-ca
+  namespace: iron-proxy
+spec:
+  commonName: Iron Proxy Signing CA
+  duration: 8760h
+  isCA: true
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: iron-root-ca
+  privateKey:
+    algorithm: ECDSA
+    encoding: PKCS8
+    rotationPolicy: Always
+    size: 521
+  renewBefore: 2160h
+  secretName: iron-signing-ca
+  usages:
+    - cert sign
+    - crl sign
 ---
 apiVersion: cert-manager.io/v1
 kind: Issuer

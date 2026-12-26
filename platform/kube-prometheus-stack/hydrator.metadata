@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "6549094a9b6810d7796f95100c1cd1e92fae2c09",
+  "drySha": "2122cdb0bf251d03e2c2f43804f177f6bc899bc4",
   "commands": [
     "kustomize build ./platform/kube-prometheus-stack --enable-helm"
   ]

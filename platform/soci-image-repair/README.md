@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout baa186f6b7af1377af4ad4a8978caca8e05ad619
+git checkout 122fa2eaef1a7e47d4485926a5960edbcb34571d
 kustomize build ./platform/soci-image-repair --enable-helm
 ```
