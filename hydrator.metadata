@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "264ee730b008ea8f2e17cf362080ea749b7bcf6c",
+  "drySha": "c37b5fb81f922762c48005301d99fd0ca11539e1",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-26T14:08:01Z",
-  "subject": "Merge pull request #1395 from Nabsku/fix/iron-rotation-reporting"
+  "date": "2026-12-26T14:37:28Z",
+  "subject": "Merge pull request #1402 from Nabsku/feat/iron-p521-signer"
 }
