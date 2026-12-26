@@ -18,7 +18,7 @@ image:
     instanceManager:
       registry: docker.io
       repository: longhornio/longhorn-instance-manager
-      tag: v1.13.1-rc2@sha256:d8beee4ebf2bc4a7efb0cc2b67d73b80ffdc73f12c91f70bf7f2747a734b0fac
+      tag: v1.13.1@sha256:3525ad5b64c8de32d8d2f72a0660884140c4ea21adc0a6913f910cb7ae0475ce
     shareManager:
       registry: docker.io
       repository: longhornio/longhorn-share-manager
@@ -113,6 +113,8 @@ defaultSettings:
   v1DataEngine: false
   v2DataEngine: true
   dataEngineInterruptModeEnabled: '{"v2":"true"}'
+  # Match Longhorn 1.13.1: 6144 x 132 KiB uses 792 MiB of the 2 GiB SPDK budget.
+  dataEngineIobufLargePoolSize: '{"v2":"6144"}'
   # Two SPDK cores need at least 2000m of the workers' 5950m allocatable.
   guaranteedInstanceManagerCPU: '{"v1":"12","v2":"34"}'
   autoDeletePodWhenVolumeDetachedUnexpectedly: true
