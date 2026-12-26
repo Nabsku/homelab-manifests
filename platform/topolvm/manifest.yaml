@@ -663,7 +663,7 @@ subjects:
 ---
 apiVersion: v1
 data:
-  lvmd.yaml: "socket-name: /run/topolvm/lvmd.sock\ndevice-classes: \n  - default: true\n    name: local\n    spare-gb: 0\n    volume-group: local-lvm\n"
+  lvmd.yaml: "socket-name: /run/topolvm/lvmd.sock\ndevice-classes: \n  - default: true\n    name: local\n    spare-gb: 0\n    volume-group: local-lvm\nlvm-command-prefix:\n- /bin/sh\n- -ec\n- |\n  pv=\n  for disk in /dev/disk/by-id/virtio-local-lvm-*; do\n    if [ ! -b \"$disk\" ] || [ -n \"$pv\" ]; then\n      echo \"Expected exactly one local-lvm block device; check the VM disk serial\" >&2\n      exit 1\n    fi\n    pv=$disk\n  done\n  exec /usr/bin/nsenter -m -u -i -n -p -t 1 -- /sbin/lvm \"$@\" --devices \"$pv\"\n- local-lvm\n"
 kind: ConfigMap
 metadata:
   labels:
@@ -901,7 +901,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: b4c4cd2bf19f3b16e508f9f06eb02bf0e59b2153156c9c30a3ad8c2f0fcdee3f
+        checksum/config: 3d865109c33abd5a9abf2126ef7ca8597a0cf5f46ff678330000327ab47a7f8d
         prometheus.io/port: metrics
       labels:
         app.kubernetes.io/component: lvmd
@@ -953,12 +953,19 @@ spec:
       hostPID: true
       initContainers:
         - command:
-            - /usr/bin/nsenter
-            - -t
-            - "1"
-            - -m
-            - --
-            - /sbin/lvm
+            - /bin/sh
+            - -ec
+            - |
+              pv=
+              for disk in /dev/disk/by-id/virtio-local-lvm-*; do
+                if [ ! -b "$disk" ] || [ -n "$pv" ]; then
+                  echo "Expected exactly one local-lvm block device; check the VM disk serial" >&2
+                  exit 1
+                fi
+                pv=$disk
+              done
+              exec /usr/bin/nsenter -m -u -i -n -p -t 1 -- /sbin/lvm "$@" --devices "$pv"
+            - local-lvm
             - vgchange
             - -ay
             - local-lvm
@@ -970,6 +977,9 @@ spec:
               memory: 64Mi
           securityContext:
             privileged: true
+          volumeMounts:
+            - mountPath: /dev
+              name: devices-dir
       serviceAccountName: topolvm-lvmd
       volumes:
         - hostPath:
