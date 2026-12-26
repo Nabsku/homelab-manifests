@@ -79642,6 +79642,23 @@ spec:
           labels:
             component: longhorn
             severity: warning
+        - alert: LonghornFilesystemEmergencyReadOnly
+          annotations:
+            description: The kernel stopped writes to {{$labels.volume}} on {{$labels.instance}}. Check the filesystem journal and NVMe paths before resuming writes.
+            summary: Longhorn filesystem entered emergency read-only mode
+          expr: node_longhorn_emergency_read_only{job="node-exporter"} == 1
+          labels:
+            component: longhorn
+            severity: critical
+        - alert: LonghornMappingSuspended
+          annotations:
+            description: '{{$labels.volume}} on {{$labels.instance}} has been suspended for 2 minutes. Check the engine frontend and any blocked I/O.'
+            summary: Longhorn device mapping remains suspended
+          expr: node_longhorn_mapping_suspended{job="node-exporter"} == 1
+          for: 2m
+          labels:
+            component: longhorn
+            severity: warning
         - alert: LonghornVolumeReadOnly
           annotations:
             description: Longhorn volume {{$labels.volume}} has reported a read-only filesystem for 5 minutes. Check filesystem and replica health.
