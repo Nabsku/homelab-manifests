@@ -171,6 +171,9 @@ data:
       creation_nudge_interval: 15
     display:
       cleanup_progress: false
+    kanban:
+      dispatch_in_gateway: false
+      notify_in_gateway: false
     sessions:
       auto_prune: true
       retention_days: 90
@@ -206,6 +209,28 @@ data:
           enabled: true
         tools:
           include: [search, describe, skills, execute]
+  dependencies.py: |
+    import subprocess
+    from pathlib import Path
+    from hermes_cli.config_backend import read_config_doc, write_config_keys
+    from hermes_cli.managed_scope import load_managed_config
+    from pm import client, environments, recovery
+
+    root, config = Path("/opt/hermes"), Path.home() / "config.yaml"
+    # Hermes reads these selectors from the raw profile, before managed overrides.
+    managed = load_managed_config(strict=True)
+    local = read_config_doc(config)
+    updates = {}
+    for section, key in (("memory", "provider"), ("stt", "provider"), ("stt", "use_gateway")):
+        value = managed[section][key]
+        if (local.get(section) or {}).get(key) != value:
+            updates[f"{section}.{key}"] = value
+    if updates:
+        write_config_keys(config, updates)
+    if recovery.refresh_dependencies(root) == "base":
+        client.sync_venv(explicit=True)
+    python = environments.venv_command(root, environments.selected_venv(root), ("-I", "-B"))
+    subprocess.run([*python, "-c", "import hindsight_client, hindsight_embed"], check=True, timeout=30)
   validate.py: |
     """Reject missing managed policy before Hermes can fall back to local settings."""
 
@@ -213,7 +238,6 @@ data:
 
     from hermes_cli.env_loader import selected_config_backend_name
     from hermes_cli.managed_scope import load_managed_config
-    from tools.tool_backend_helpers import read_selection
 
     if selected_config_backend_name(Path.home()) != "file":
         raise SystemExit("Managed configuration requires the file backend")
@@ -230,9 +254,6 @@ data:
     if executor["elicitation"]["enabled"] is not True or executor["sampling"]["enabled"] is not False:
         raise SystemExit("Invalid Executor interaction policy")
 
-    # Hermes checks the raw profile selection before it resolves the managed endpoint.
-    if read_selection("stt") != "openai":
-        raise SystemExit("Invalid transcription selection")
     stt = managed["stt"]
     if stt["enabled"] is not True or stt["provider"] != "openai" or stt["use_gateway"] is not False:
         raise SystemExit("Invalid transcription policy")
@@ -240,7 +261,7 @@ data:
         raise SystemExit("Transcription requires the local inference listener")
 kind: ConfigMap
 metadata:
-  name: hermes-managed-fk4bh8979c
+  name: hermes-managed-97gf5td98g
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -326,6 +347,9 @@ data:
       creation_nudge_interval: 15
     display:
       cleanup_progress: false
+    kanban:
+      dispatch_in_gateway: false
+      notify_in_gateway: false
     sessions:
       auto_prune: true
       retention_days: 90
@@ -361,6 +385,28 @@ data:
           enabled: true
         tools:
           include: [search, describe, skills, execute]
+  dependencies.py: |
+    import subprocess
+    from pathlib import Path
+    from hermes_cli.config_backend import read_config_doc, write_config_keys
+    from hermes_cli.managed_scope import load_managed_config
+    from pm import client, environments, recovery
+
+    root, config = Path("/opt/hermes"), Path.home() / "config.yaml"
+    # Hermes reads these selectors from the raw profile, before managed overrides.
+    managed = load_managed_config(strict=True)
+    local = read_config_doc(config)
+    updates = {}
+    for section, key in (("memory", "provider"), ("stt", "provider"), ("stt", "use_gateway")):
+        value = managed[section][key]
+        if (local.get(section) or {}).get(key) != value:
+            updates[f"{section}.{key}"] = value
+    if updates:
+        write_config_keys(config, updates)
+    if recovery.refresh_dependencies(root) == "base":
+        client.sync_venv(explicit=True)
+    python = environments.venv_command(root, environments.selected_venv(root), ("-I", "-B"))
+    subprocess.run([*python, "-c", "import hindsight_client, hindsight_embed"], check=True, timeout=30)
   gh: |
     #!/bin/sh
     set -eu
@@ -1057,7 +1103,7 @@ data:
           terminationGracePeriodSeconds: 60
           initContainers:
             - name: prepare-tools
-              image: ghcr.io/jdx/mise:2026.12.18-debian@sha256:be3c27c4f603c8bba9a4ab09ab9d6d1ed98ec06133f20c53ced9de7d54ffca30
+              image: ghcr.io/jdx/mise:2026.12.19-debian@sha256:f6de56e25a9d34c087a78ab53a4832c6aded259fe48a5763d6d9da5771902ee1
               workingDir: /config
               command: ["/bin/sh", "-ec"]
               args:
@@ -1151,9 +1197,9 @@ data:
                   py=/opt/hermes/.venv/bin/python
                   "$py" -B - < /etc/hermes/validate.py
                   "$py" scripts/docker_config_migrate.py
-                  "$py" -c 'from pathlib import Path; from pm.recovery import refresh_dependencies; print("dependency refresh", refresh_dependencies(Path("/opt/hermes")))'
                   # Exit 4 means fetching is disabled by policy, not an install failure.
                   "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
+                  "$py" -B - < /etc/hermes/dependencies.py
               env:
                 - name: HOME
                   value: /opt/data
@@ -1660,7 +1706,6 @@ data:
 
     from hermes_cli.env_loader import selected_config_backend_name
     from hermes_cli.managed_scope import load_managed_config
-    from tools.tool_backend_helpers import read_selection
 
     if selected_config_backend_name(Path.home()) != "file":
         raise SystemExit("Managed configuration requires the file backend")
@@ -1677,9 +1722,6 @@ data:
     if executor["elicitation"]["enabled"] is not True or executor["sampling"]["enabled"] is not False:
         raise SystemExit("Invalid Executor interaction policy")
 
-    # Hermes checks the raw profile selection before it resolves the managed endpoint.
-    if read_selection("stt") != "openai":
-        raise SystemExit("Invalid transcription selection")
     stt = managed["stt"]
     if stt["enabled"] is not True or stt["provider"] != "openai" or stt["use_gateway"] is not False:
         raise SystemExit("Invalid transcription policy")
@@ -1689,7 +1731,7 @@ kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-784hkmt2g9
+  name: hermes-revision-dc92tkk74m
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -2721,7 +2763,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-784hkmt2g9
+              value: hermes-revision-dc92tkk74m
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -2940,7 +2982,7 @@ spec:
               value: /tmp/cache
             - name: MISE_STATE_DIR
               value: /tmp/state
-          image: ghcr.io/jdx/mise:2026.12.18-debian@sha256:be3c27c4f603c8bba9a4ab09ab9d6d1ed98ec06133f20c53ced9de7d54ffca30
+          image: ghcr.io/jdx/mise:2026.12.19-debian@sha256:f6de56e25a9d34c087a78ab53a4832c6aded259fe48a5763d6d9da5771902ee1
           name: prepare-tools
           resources:
             limits:
@@ -2994,9 +3036,9 @@ spec:
               py=/opt/hermes/.venv/bin/python
               "$py" -B - < /etc/hermes/validate.py
               "$py" scripts/docker_config_migrate.py
-              "$py" -c 'from pathlib import Path; from pm.recovery import refresh_dependencies; print("dependency refresh", refresh_dependencies(Path("/opt/hermes")))'
               # Exit 4 means fetching is disabled by policy, not an install failure.
               "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
+              "$py" -B - < /etc/hermes/dependencies.py
           command:
             - /bin/sh
             - -ec
@@ -3131,7 +3173,7 @@ spec:
                         fieldPath: metadata.namespace
                       path: namespace
         - configMap:
-            name: hermes-managed-fk4bh8979c
+            name: hermes-managed-97gf5td98g
           name: managed-config
         - configMap:
             name: hermes-hindsight
@@ -3234,7 +3276,7 @@ spec:
           command:
             - /bin/sh
             - -c
-          image: ghcr.io/jdx/mise:2026.12.18-debian@sha256:be3c27c4f603c8bba9a4ab09ab9d6d1ed98ec06133f20c53ced9de7d54ffca30
+          image: ghcr.io/jdx/mise:2026.12.19-debian@sha256:f6de56e25a9d34c087a78ab53a4832c6aded259fe48a5763d6d9da5771902ee1
           imagePullPolicy: IfNotPresent
           name: prepare-tools
           resources:
@@ -3300,7 +3342,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-784hkmt2g9
+              value: hermes-revision-dc92tkk74m
           image: docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
           name: rollout
           resources:
