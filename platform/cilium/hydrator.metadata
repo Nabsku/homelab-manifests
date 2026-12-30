@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "b62dbc33ed826076803ed87844811fb1fab179e2",
+  "drySha": "91c45211dbe48312e0db166da0765bf9a62bd296",
   "commands": [
     "kustomize build ./platform/cilium --enable-helm"
   ]

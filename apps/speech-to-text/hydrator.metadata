@@ -1,0 +1,7 @@
+{
+  "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
+  "drySha": "e24ba1fbc28baf4a63e27826f3e6b7acb339324a",
+  "commands": [
+    "kustomize build ./apps/speech-to-text --enable-helm"
+  ]
+}

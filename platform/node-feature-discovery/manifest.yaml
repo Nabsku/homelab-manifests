@@ -1160,7 +1160,7 @@ spec:
             limits:
               memory: 4Gi
             requests:
-              cpu: 100m
+              cpu: 25m
               memory: 128Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -1340,6 +1340,67 @@ spec:
   updateStrategy:
     rollingUpdate:
       maxUnavailable: 10%
+---
+apiVersion: nfd.k8s-sigs.io/v1alpha1
+kind: NodeFeatureRule
+metadata:
+  name: gpu-dra
+spec:
+  rules:
+    - labels:
+        feature.node.kubernetes.io/intel-gpu-dra: "true"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            class:
+              op: InRegexp
+              value:
+                - ^03
+            vendor:
+              op: In
+              value:
+                - "8086"
+        - feature: kernel.loadedmodule
+          matchExpressions:
+            i915:
+              op: Exists
+      name: intel-display-with-i915
+    - labels:
+        feature.node.kubernetes.io/intel-gpu-dra: "true"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            class:
+              op: InRegexp
+              value:
+                - ^03
+            vendor:
+              op: In
+              value:
+                - "8086"
+        - feature: kernel.loadedmodule
+          matchExpressions:
+            xe:
+              op: Exists
+      name: intel-display-with-xe
+    - labels:
+        feature.node.kubernetes.io/amd-gpu-dra: "true"
+      matchFeatures:
+        - feature: pci.device
+          matchExpressions:
+            class:
+              op: InRegexp
+              value:
+                - ^03
+            vendor:
+              op: In
+              value:
+                - "1002"
+        - feature: kernel.loadedmodule
+          matchExpressions:
+            amdgpu:
+              op: Exists
+      name: amd-display-with-amdgpu
 ---
 apiVersion: nfd.k8s-sigs.io/v1alpha1
 kind: NodeFeatureRule

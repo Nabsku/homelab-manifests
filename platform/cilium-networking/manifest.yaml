@@ -212,4 +212,5 @@ spec:
       - key: kubernetes.io/hostname
         operator: NotIn
         values:
+          - worker-kata-pve1
           - worker-kata-pve3

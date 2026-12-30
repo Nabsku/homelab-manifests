@@ -28,6 +28,10 @@ spec:
         - jsonPath: .metadata.creationTimestamp
           name: Age
           type: date
+        - jsonPath: .spec.warmPoolRef.name
+          name: WarmPool
+          priority: 1
+          type: string
       name: v1beta1
       schema:
         openAPIV3Schema:
@@ -295,6 +299,18 @@ spec:
         - jsonPath: .metadata.creationTimestamp
           name: Age
           type: date
+        - jsonPath: .status.podIPs[0]
+          name: IP
+          priority: 1
+          type: string
+        - jsonPath: .status.nodeName
+          name: Node
+          priority: 1
+          type: string
+        - jsonPath: .metadata.ownerReferences[?(@.controller==true)].kind
+          name: Controller
+          priority: 1
+          type: string
       name: v1beta1
       schema:
         openAPIV3Schema:
@@ -319,6 +335,15 @@ spec:
                     - Running
                     - Suspended
                   type: string
+                persistentVolumeClaimRetentionPolicy:
+                  properties:
+                    whenDeleted:
+                      default: Delete
+                      enum:
+                        - Delete
+                        - Retain
+                      type: string
+                  type: object
                 podTemplate:
                   properties:
                     metadata:
@@ -4449,7 +4474,15 @@ spec:
     singular: sandboxtemplate
   scope: Namespaced
   versions:
-    - name: v1beta1
+    - additionalPrinterColumns:
+        - jsonPath: .metadata.creationTimestamp
+          name: Age
+          type: date
+        - jsonPath: .spec.podTemplate.spec.runtimeClassName
+          name: Runtime
+          priority: 1
+          type: string
+      name: v1beta1
       schema:
         openAPIV3Schema:
           properties:
@@ -4665,6 +4698,15 @@ spec:
                     - Managed
                     - Unmanaged
                   type: string
+                persistentVolumeClaimRetentionPolicy:
+                  properties:
+                    whenDeleted:
+                      default: Delete
+                      enum:
+                        - Delete
+                        - Retain
+                      type: string
+                  type: object
                 podTemplate:
                   properties:
                     metadata:
@@ -8716,6 +8758,7 @@ spec:
           type: object
       served: true
       storage: true
+      subresources: {}
 ---
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition
@@ -8741,13 +8784,13 @@ spec:
         - jsonPath: .spec.replicas
           name: Desired
           type: integer
+        - jsonPath: .metadata.creationTimestamp
+          name: Age
+          type: date
         - jsonPath: .spec.sandboxTemplateRef.name
           name: Template
           priority: 1
           type: string
-        - jsonPath: .metadata.creationTimestamp
-          name: Age
-          type: date
       name: v1beta1
       schema:
         openAPIV3Schema:

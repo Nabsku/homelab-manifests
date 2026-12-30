@@ -554,6 +554,9 @@ metadata:
   name: jellystat-db-v2
   namespace: jellystat
 spec:
+  affinity:
+    podAntiAffinityType: required
+    topologyKey: kubernetes.io/hostname
   bootstrap:
     recovery:
       database: jfstat
@@ -579,6 +582,11 @@ spec:
       parameters:
         barmanObjectName: jellystat-db-v2-b2
         serverName: jellystat-db-v2
+  postgresql:
+    synchronous:
+      dataDurability: preferred
+      method: any
+      number: 1
   primaryUpdateMethod: switchover
   primaryUpdateStrategy: unsupervised
   resources:
@@ -587,7 +595,7 @@ spec:
       memory: 256Mi
   storage:
     size: 5Gi
-    storageClass: longhorn-v2
+    storageClass: local-lvm
 ---
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
