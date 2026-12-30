@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "3558a169abda705d3826393c43e0eee1c016fb27",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T14:16:26Z",
-  "subject": "Merge pull request #1189 from Nabsku/feat/grafana-no-direct-alertmanager"
+  "drySha": "e24ba1fbc28baf4a63e27826f3e6b7acb339324a",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-26T19:17:51Z",
+  "subject": "test(speech-to-text): benchmark embeddings on Intel CML"
 }
