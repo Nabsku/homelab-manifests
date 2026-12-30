@@ -33,6 +33,9 @@ mise run validate
 The task renders every Kustomization, validates resources against their
 schemas, applies the [policies](policies), checks Terraform and Ansible, and
 scans the Git history for secrets. CI runs the same task on every pull request.
+If Galaxy cannot install collections, CI warns and skips playbook syntax checks.
+Local validation fails on installation errors. Syntax errors always fail validation.
+
 Pull requests that change the rendered manifests get a comment listing the changed
 objects; `mise run render-diff` produces the same diff locally.
 
