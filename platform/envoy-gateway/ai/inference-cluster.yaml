@@ -39,7 +39,7 @@ spec:
               - name: sub
                 valueType: String
                 values: ["system:serviceaccount:hermes-default:hermes-default-observer"]
-      - name: hermes-embeddings
+      - name: hindsight-check-embeddings
         action: Allow
         operation:
           methods: [POST]
@@ -50,4 +50,4 @@ spec:
             claims:
               - name: sub
                 valueType: String
-                values: ["system:serviceaccount:hermes-default:hermes-default-observer"]
+                values: ["system:serviceaccount:hindsight-check:hindsight-check"]

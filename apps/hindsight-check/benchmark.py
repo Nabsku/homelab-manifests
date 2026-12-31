@@ -1,5 +1,4 @@
 import asyncio
-import hashlib
 import json
 import math
 import os
@@ -9,38 +8,12 @@ import subprocess
 import sys
 import time
 from datetime import datetime
-from pathlib import Path
 from urllib.parse import urlsplit
-from urllib.request import urlopen
 
 from corpus import corpus
 
-ROOT = Path(__file__).parent
 BANK = "synthetic"
 DB = "HINDSIGHT_API_DATABASE_URL"
-PROFILES = {
-    "control": {},
-    "rrf": {},
-    "interleave": {},
-    "no_recency": {"HINDSIGHT_API_RECENCY_DECAY_FUNCTION": "none"},
-    "short_window": {"HINDSIGHT_API_RECENCY_DECAY_LINEAR_WINDOW_DAYS": "30"},
-    "mmarco": {"HINDSIGHT_API_RERANKER_LOCAL_MODEL": "/models/mmarco"},
-    "repeat": {},
-}
-
-
-def download(directory: Path) -> None:
-    for name, spec in json.loads((ROOT / "models.json").read_text()).items():
-        digest = hashlib.sha256()
-        path = directory / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with urlopen(spec["url"], timeout=120) as response, path.open("wb") as out:
-            while block := response.read(1024 * 1024):
-                digest.update(block)
-                out.write(block)
-        if digest.hexdigest() != spec["sha256"]:
-            raise ValueError(f"Invalid model digest: {name}")
-        print(f"Verified {name}", flush=True)
 
 
 def rank(ids: list[str], key: str) -> int:
@@ -90,18 +63,32 @@ async def measure(model: str) -> None:
                 bank_id=BANK, query=request["query"], budget=Budget(request["budget"]),
                 max_tokens=request["max_tokens"], question_date=datetime.fromisoformat(request["query_timestamp"]),
                 request_context=ctx,
-                reranking=model if model in ("rrf", "interleave") else "cross_encoder",
+                reranking="cross_encoder",
             )
             return [fact.document_id for fact in response.results]
 
-        dense, final, timings = [], [], []
+        await engine.retain_batch_async(
+            bank_id="canary", contents=[dict(content="The canary lamp is amber.", document_id="lamp")],
+            request_context=ctx,
+        )
+        canary = await engine.recall_async(
+            bank_id="canary", query="What color is the canary lamp?", budget=Budget("mid"),
+            max_tokens=256, request_context=ctx,
+        )
+        if not any(fact.document_id == "lamp" for fact in canary.results):
+            raise ValueError("Post-swap write and recall failed")
+        print("Verified post-swap write and recall with migration guard active")
+
+        dense, final, timings, embedding_ms = [], [], [], []
         contrast_wins = 0
         groups = {}
         await recall(cases[0]["request"])
         for case in cases:
             request = case["request"]
+            started = time.monotonic()
             vector, = await engine.embeddings.encode_query([request["query"]])
-            if len(vector) != dim or not all(map(math.isfinite, vector)) or not any(vector):
+            embedding_ms.append(1000 * (time.monotonic() - started))
+            if len(vector) != dim or not math.isclose(math.hypot(*vector), 1.0, abs_tol=0.01):
                 raise ValueError(f"Invalid query vector: {model}")
             # Keep the reference ranking exact instead of using the approximate vector index.
             ordered = await conn.fetch(
@@ -128,6 +115,8 @@ async def measure(model: str) -> None:
         print(json.dumps(dict(profile=model, documents=len(items), queries=len(cases),
                               contrast_wins=contrast_wins, dense=summarize(dense), final=summarize(final),
                               categories={key: summarize(values) for key, values in groups.items()},
+                              embedding_median_ms=statistics.median(embedding_ms),
+                              embedding_p95_ms=sorted(embedding_ms)[math.ceil(len(embedding_ms) * 0.95) - 1],
                               samples=len(timings), median_ms=statistics.median(timings),
                               p95_ms=sorted(timings)[math.ceil(len(timings) * 0.95) - 1])))
     finally:
@@ -136,7 +125,6 @@ async def measure(model: str) -> None:
 
 
 def run() -> None:
-    import asyncpg
     from pg0 import Pg0
 
     pg = Pg0(name="recall", database="seed", username="benchmark", password=secrets.token_hex(24))
@@ -152,39 +140,25 @@ def run() -> None:
 
         env.update(
             HINDSIGHT_API_EMBEDDINGS_PROVIDER="openai",
-            HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL="http://127.0.0.1:8080/v1",
+            HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL="http://127.0.0.1:18081/v1",
             HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY=secrets.token_hex(16),
-            HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL="gemma",
+            HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL="embeddinggemma-2-q8-768-v1",
             HINDSIGHT_API_EMBEDDINGS_OPENAI_BATCH_SIZE="4",
             HINDSIGHT_API_EMBEDDINGS_QUERY_PREFIX="task: search result | query: ",
             HINDSIGHT_API_EMBEDDINGS_PASSAGE_PREFIX="title: none | text: ",
         )
         subprocess.run([*admin, "--batch-size", "4", "--concurrency", "1"], env=env, check=True)
+        subprocess.run([*probe, "gateway"], env=env, check=True)
         subprocess.run([*admin, "--finish"], env=env, check=True)
-
-        async def database(statement: str) -> None:
-            conn = await asyncpg.connect(address._replace(path="/postgres").geturl())
-            try:
-                await conn.execute(statement)
-            finally:
-                await conn.close()
-
-        for name, settings in PROFILES.items():
-            asyncio.run(database("CREATE DATABASE trial TEMPLATE seed"))
-            child = {**env, **settings, DB: address._replace(path="/trial").geturl()}
-            subprocess.run([*probe, name], env=child, check=True)
-            asyncio.run(database("DROP DATABASE trial"))
     finally:
         pg.stop()
 
 
 if __name__ == "__main__":
     mode = sys.argv[1]
-    if mode == "download":
-        download(Path("/models"))
-    elif mode == "run":
+    if mode == "run":
         run()
-    elif mode == "seed" or mode in PROFILES:
+    elif mode in ("seed", "gateway"):
         asyncio.run(measure(mode))
     else:
         raise ValueError(mode)
