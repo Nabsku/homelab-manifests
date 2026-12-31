@@ -94,7 +94,7 @@ spec:
                       raise ValueError(k)
               print('verified', k)
       - name: embeddings
-        image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:aa235dc289bf3169ea12ae630c3070dab5445b7335ac773e6ba548ea0278142d
+        image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:8fd5c22632ebc63660ef2b5b32465b3e370b6e5aa60706196a9e52e1444d69fe
         restartPolicy: Always
         args:
         - --host
