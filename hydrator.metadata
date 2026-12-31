@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "a9a85b1dd5ded8b5d96ee2fdd410805068571174",
+  "drySha": "5a9775736187635a1e3fa6bfcd9c274d444b04a5",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-21T22:10:57Z",
-  "subject": "Merge pull request #1046 from Nabsku/renovate/ghcr.io-jdx-mise-2026.x"
+  "date": "2026-12-31T08:31:22Z",
+  "subject": "Merge pull request #1415 from Nabsku/renovate/app-template-5.x"
 }
