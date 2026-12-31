@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5a9775736187635a1e3fa6bfcd9c274d444b04a5",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T08:31:22Z",
-  "subject": "Merge pull request #1415 from Nabsku/renovate/app-template-5.x"
+  "drySha": "a55d22c344c676524ecd60164b3bc8839aef0000",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-31T10:50:04Z",
+  "subject": "test(hindsight-check): verify Gemma through the inference gateway"
 }
