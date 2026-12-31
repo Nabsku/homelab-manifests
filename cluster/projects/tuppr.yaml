@@ -32,7 +32,6 @@ spec:
   namespaceResourceWhitelist:
     - group: batch
       kind: Job
-      name: tuppr-silence-check
     - group: ""
       kind: ConfigMap
     - group: ""
