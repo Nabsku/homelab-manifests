@@ -1,0 +1,25 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: crawl4ai
+  namespace: web-tools
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: web-tools
+      app.kubernetes.io/component: crawl4ai
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": executor
+            app.kubernetes.io/name: executor
+      toPorts:
+        - ports:
+            - port: "11235"
+              protocol: TCP
+          rules:
+            http:
+              - method: POST
+                path: /md

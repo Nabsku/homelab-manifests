@@ -236,6 +236,8 @@ spec:
               value: Europe/Berlin
             - name: TZ
               value: Europe/Berlin
+            - name: SEARXNG_URL
+              value: http://searxng.web-tools.svc.cluster.local:8080
             - name: FIRECRAWL_API_KEY
               value: placeholder
             - name: FIRECRAWL_API_URL

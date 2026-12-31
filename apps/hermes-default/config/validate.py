@@ -20,6 +20,9 @@ if executor["tools"]["include"] != ["search", "describe", "skills", "execute"]:
 if executor["elicitation"]["enabled"] is not True or executor["sampling"]["enabled"] is not False:
     raise SystemExit("Invalid Executor interaction policy")
 
+if managed["web"]["search_backend"] != "searxng" or managed["web"]["keyless_fallback"] is not False:
+    raise SystemExit("Invalid web search policy")
+
 stt = managed["stt"]
 if stt["enabled"] is not True or stt["provider"] != "openai" or stt["use_gateway"] is not False:
     raise SystemExit("Invalid transcription policy")
