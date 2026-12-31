@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "2574c99fdc77663fcdf2e6530c4188a3f5e037b5",
-  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2026-12-31T14:39:04Z",
-  "subject": "feat(kubernetes-mcp): allow delegated admins to exec into pods and patch nodes"
+  "drySha": "52f9cbb65c4521f4313c8fba7183bb49e33f8ca5",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-31T14:34:47Z",
+  "subject": "feat(vmauth): set the read role on authenticated monitoring requests"
 }
