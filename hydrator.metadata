@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e338194d4033c1845d1dec4368f04181bc55a78f",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-21T21:07:42Z",
-  "subject": "test(whisper-check): compare five speech models on Vulkan"
+  "drySha": "3cc5b8d3ca36e13d09dfb5d1d6caf0db17d71db6",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T12:28:01Z",
+  "subject": "Merge pull request #1474 from Nabsku/renovate/kubelet-csr-approver"
 }
