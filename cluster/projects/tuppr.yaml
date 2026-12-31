@@ -30,8 +30,6 @@ spec:
       kind: ClusterRoleBinding
       name: tuppr-manager-rolebinding
   namespaceResourceWhitelist:
-    - group: batch
-      kind: Job
     - group: ""
       kind: ConfigMap
     - group: ""
