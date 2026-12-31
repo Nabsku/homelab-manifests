@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0b638ec0acf90f14cf99cb1c326b5d214ee569f6",
+  "drySha": "3c05a3e15745c6a7d10c6c0c2213ea7e57858f78",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T20:19:18Z",
-  "subject": "Merge pull request #1224 from Nabsku/feat/overlap-trust"
+  "date": "2026-12-31T07:57:24Z",
+  "subject": "Merge pull request #1404 from Nabsku/feat/kubernetes-mcp-user-tls"
 }
