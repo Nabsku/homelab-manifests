@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "b59ab5269aabc245c5fa393881e4b637e6cc6053",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T08:03:54Z",
-  "subject": "Merge pull request #1424 from Nabsku/renovate/ghcr.io-ggml-org-llama.cpp-server-vulkan"
+  "drySha": "1da36d11c811e926790305b14e76d6d2da617d59",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-31T01:51:41Z",
+  "subject": "chore(deps): Update Hotio image rebuilds"
 }
