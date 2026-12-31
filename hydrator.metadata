@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e338194d4033c1845d1dec4368f04181bc55a78f",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-21T21:07:42Z",
-  "subject": "test(whisper-check): compare five speech models on Vulkan"
+  "drySha": "5a9775736187635a1e3fa6bfcd9c274d444b04a5",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T08:31:22Z",
+  "subject": "Merge pull request #1415 from Nabsku/renovate/app-template-5.x"
 }
