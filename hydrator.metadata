@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "6e18e9a092af8598a870520c2d5e34fd11c2a45c",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T15:03:46Z",
-  "subject": "test(vmauth): verify Alertmanager read rules against an isolated backend"
+  "drySha": "c0eee5f5d692ca33017514eed5137941d2a21a04",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T20:28:46Z",
+  "subject": "Merge pull request #1514 from Nabsku/chore/retire-vmauth-role-check"
 }
