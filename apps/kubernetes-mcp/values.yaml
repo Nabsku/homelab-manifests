@@ -42,22 +42,6 @@ config:
     requested_token_type: urn:ietf:params:oauth:token-type:jwt
     audience: "405254530482045809"
   toolsets: [core]
-  enabled_tools:
-    - api_resources_list
-    - namespaces_list
-    - events_list
-    - resources_get
-    - resources_list
-    - pods_get
-    - pods_list
-    - pods_list_in_namespace
-    - pods_log
-    - pods_top
-    - nodes_top
-    - resources_scale
-    - pods_delete
-    - pods_exec
-    - resources_create_or_update
   confirmation_fallback: deny
 resources:
   requests:
