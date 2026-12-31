@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "71f4e6069bd5c0c6746d86002c78d8ff6efa53fb",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T10:49:31Z",
-  "subject": "feat(homepage): route Prometheus queries through vmauth"
+  "drySha": "5fa175ff42164a8cb140b5f2847a74238773f91e",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T09:56:29Z",
+  "subject": "Merge pull request #1466 from Nabsku/renovate/ghcr.io-ggml-org-llama.cpp-server-vulkan"
 }
