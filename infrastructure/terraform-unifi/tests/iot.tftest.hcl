@@ -8,6 +8,10 @@ variables {
 run "iot_is_opt_in" {
   command = plan
 
+  variables {
+    iot_hue_client_ips = ["192.0.2.11"]
+  }
+
   assert {
     condition = (
       length(unifi_network.iot) == 0 && length(unifi_firewall_zone.iot) == 0 &&
@@ -70,29 +74,38 @@ run "iot_is_routed_with_explicit_isolation" {
       length(unifi_firewall_zone_policy_order.iot["from-Internal"].before_predefined_ids) == 1 &&
       length(unifi_firewall_zone_policy_order.iot["to-External"].before_predefined_ids) == 3
     )
-    error_message = "Without an HA host, IoT permits only gateway DHCP/DNS and bridge-only WAN traffic ahead of the blocks."
+    error_message = "Without selected Hue clients, IoT permits only gateway DHCP/DNS and bridge-only WAN traffic ahead of the blocks."
   }
 }
 
-run "iot_allows_only_the_configured_hue_api_client" {
+run "iot_allows_only_the_configured_hue_clients" {
   command = plan
 
   variables {
-    iot_network_enabled   = true
-    iot_home_assistant_ip = "192.0.2.10"
+    iot_network_enabled = true
+    iot_hue_client_ips  = ["192.0.2.10", "192.0.2.11"] # Home Assistant and one trusted phone.
   }
 
   assert {
     condition = (
       unifi_firewall_policy.iot_allow["Hue API"].protocol == "tcp" &&
+      unifi_firewall_policy.iot_allow["Hue API"].source.zone_id == data.unifi_firewall_zone.capi_lab_peer["Internal"].id &&
       unifi_firewall_policy.iot_allow["Hue API"].source.matching_target == "IP" &&
-      toset(unifi_firewall_policy.iot_allow["Hue API"].source.ips) == toset(["192.0.2.10/32"]) &&
+      toset(unifi_firewall_policy.iot_allow["Hue API"].source.ips) == toset(["192.0.2.10/32", "192.0.2.11/32"]) &&
+      unifi_firewall_policy.iot_allow["Hue API"].destination.zone_id == unifi_firewall_zone.iot[0].id &&
       unifi_firewall_policy.iot_allow["Hue API"].destination.matching_target == "IP" &&
       toset(unifi_firewall_policy.iot_allow["Hue API"].destination.ips) == toset(["10.10.20.10/32"]) &&
+      unifi_firewall_policy.iot_allow["Hue API"].destination.port_matching_type == "SPECIFIC" &&
       unifi_firewall_policy.iot_allow["Hue API"].destination.port == "443" &&
+      unifi_firewall_policy.iot_allow["Hue API replies"].protocol == "tcp" &&
+      unifi_firewall_policy.iot_allow["Hue API replies"].source.zone_id == unifi_firewall_zone.iot[0].id &&
+      unifi_firewall_policy.iot_allow["Hue API replies"].source.matching_target == "IP" &&
       toset(unifi_firewall_policy.iot_allow["Hue API replies"].source.ips) == toset(["10.10.20.10/32"]) &&
+      unifi_firewall_policy.iot_allow["Hue API replies"].source.port_matching_type == "SPECIFIC" &&
       unifi_firewall_policy.iot_allow["Hue API replies"].source.port == "443" &&
-      toset(unifi_firewall_policy.iot_allow["Hue API replies"].destination.ips) == toset(["192.0.2.10/32"]) &&
+      unifi_firewall_policy.iot_allow["Hue API replies"].destination.zone_id == data.unifi_firewall_zone.capi_lab_peer["Internal"].id &&
+      unifi_firewall_policy.iot_allow["Hue API replies"].destination.matching_target == "IP" &&
+      toset(unifi_firewall_policy.iot_allow["Hue API replies"].destination.ips) == toset(["192.0.2.10/32", "192.0.2.11/32"]) &&
       unifi_firewall_policy.iot_allow["Hue API replies"].connection_state_type == "CUSTOM" &&
       toset(unifi_firewall_policy.iot_allow["Hue API replies"].connection_states) == toset(["ESTABLISHED", "RELATED"]) &&
       unifi_firewall_zone_policy_order.iot["from-Internal"].before_predefined_ids == tolist([
@@ -104,16 +117,17 @@ run "iot_allows_only_the_configured_hue_api_client" {
         unifi_firewall_policy.iot_block["to-Internal"].id,
       ])
     )
-    error_message = "Only the selected Internal host may open Hue HTTPS, and only its replies may return."
+    error_message = "Only the selected Internal hosts may open Hue HTTPS, and only their replies may return."
   }
 }
 
-run "iot_rejects_an_ha_subnet" {
+run "iot_rejects_a_hue_client_subnet" {
   command = plan
 
   variables {
-    iot_home_assistant_ip = "192.0.2.0/24"
+    iot_network_enabled = true
+    iot_hue_client_ips  = ["192.0.2.10", "192.0.2.0/24"]
   }
 
-  expect_failures = [var.iot_home_assistant_ip]
+  expect_failures = [var.iot_hue_client_ips]
 }

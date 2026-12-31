@@ -5,15 +5,16 @@ variable "iot_network_enabled" {
   nullable    = false
 }
 
-variable "iot_home_assistant_ip" {
-  description = "Fixed IPv4 address of the Home Assistant host in Internal, or null to leave Hue access closed."
-  type        = string
-  default     = null
+variable "iot_hue_client_ips" {
+  description = "Fixed IPv4 addresses of Home Assistant and selected phones in Internal. An empty set leaves local Hue access closed."
+  type        = set(string)
+  default     = []
+  nullable    = false
   sensitive   = true
 
   validation {
-    condition     = var.iot_home_assistant_ip == null ? true : can(cidrnetmask("${var.iot_home_assistant_ip}/32"))
-    error_message = "Use a single IPv4 address without a prefix length."
+    condition     = alltrue([for ip in var.iot_hue_client_ips : can(cidrnetmask("${ip}/32"))])
+    error_message = "Use only single IPv4 addresses without prefix lengths."
   }
 }
 
