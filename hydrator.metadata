@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c37b5fb81f922762c48005301d99fd0ca11539e1",
+  "drySha": "b59ab5269aabc245c5fa393881e4b637e6cc6053",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-26T14:37:28Z",
-  "subject": "Merge pull request #1402 from Nabsku/feat/iron-p521-signer"
+  "date": "2026-12-31T08:03:54Z",
+  "subject": "Merge pull request #1424 from Nabsku/renovate/ghcr.io-ggml-org-llama.cpp-server-vulkan"
 }
