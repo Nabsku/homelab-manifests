@@ -39,3 +39,15 @@ spec:
               - name: sub
                 valueType: String
                 values: ["system:serviceaccount:hermes-default:hermes-default-observer"]
+      - name: hermes-embeddings
+        action: Allow
+        operation:
+          methods: [POST]
+          path: {type: Exact, value: /v1/embeddings}
+        principal:
+          jwt:
+            provider: kubernetes
+            claims:
+              - name: sub
+                valueType: String
+                values: ["system:serviceaccount:hermes-default:hermes-default-observer"]

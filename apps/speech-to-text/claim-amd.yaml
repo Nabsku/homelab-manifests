@@ -1,15 +1,13 @@
 apiVersion: resource.k8s.io/v1
-kind: ResourceClaimTemplate
+kind: ResourceClaim
 metadata:
   namespace: speech-to-text
   name: amd
 spec:
-  metadata: {}
-  spec:
-    devices:
-      requests:
-        - name: gpu
-          exactly:
-            deviceClassName: speech-to-text-amd
-            allocationMode: ExactCount
-            count: 1
+  devices:
+    requests:
+      - name: gpu
+        exactly:
+          deviceClassName: speech-to-text-amd
+          allocationMode: ExactCount
+          count: 1

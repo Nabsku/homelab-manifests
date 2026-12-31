@@ -23,11 +23,9 @@ spec:
       kind: Service
     - group: apps
       kind: Deployment
-    - group: batch
-      kind: Job
     - group: cilium.io
       kind: CiliumNetworkPolicy
     - group: networking.k8s.io
       kind: NetworkPolicy
     - group: resource.k8s.io
-      kind: ResourceClaimTemplate
+      kind: ResourceClaim

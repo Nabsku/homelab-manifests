@@ -14,6 +14,9 @@ spec:
             - name: x-ai-eg-model
               type: Exact
               value: cohere-transcribe-2-nano
+            - name: x-ai-eg-original-path
+              type: Exact
+              value: /v1/audio/transcriptions
       timeouts:
         request: 300s
       backendRefs:
@@ -23,3 +26,21 @@ spec:
           weight: 21
         - name: speech-to-text-intel-cml
           weight: 8
+    - name: embed
+      matches:
+        - headers:
+            - name: x-ai-eg-model
+              type: Exact
+              value: embeddinggemma-2-q8-768-v1
+            - name: x-ai-eg-original-path
+              type: Exact
+              value: /v1/embeddings
+      timeouts:
+        request: 60s
+      backendRefs:
+        - name: speech-to-text-gemma-amd
+          weight: 1
+        - name: speech-to-text-gemma-intel-adl
+          weight: 1
+        - name: speech-to-text-gemma-intel-cml
+          weight: 1
