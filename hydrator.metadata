@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c0eee5f5d692ca33017514eed5137941d2a21a04",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T20:28:46Z",
-  "subject": "Merge pull request #1514 from Nabsku/chore/retire-vmauth-role-check"
+  "drySha": "bd434d7d6ee958ca8387936b183dc3c383da5c6a",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-31T21:48:30Z",
+  "subject": "feat(vector): authenticate VictoriaLogs ingestion through vmauth"
 }
