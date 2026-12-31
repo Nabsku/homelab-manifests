@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e1d558d7f49bbde6332f06162f4ec334cc8826b6",
+  "drySha": "c62476bcc2e8b8bf3f785bd3d9e91e082edb3c7e",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T20:38:52Z",
-  "subject": "feat(vmauth): authorize Tuppr to manage Alertmanager silences"
+  "date": "2026-12-31T21:11:46Z",
+  "subject": "fix(tuppr): use the namespaced Argo CD group and kind schema"
 }
