@@ -86626,7 +86626,7 @@ spec:
                   - system:serviceaccount:hermes-default:hermes-default-observer
             provider: kubernetes
       - action: Allow
-        name: hermes-embeddings
+        name: hindsight-check-embeddings
         operation:
           methods:
             - POST
@@ -86639,7 +86639,7 @@ spec:
               - name: sub
                 valueType: String
                 values:
-                  - system:serviceaccount:hermes-default:hermes-default-observer
+                  - system:serviceaccount:hindsight-check:hindsight-check
             provider: kubernetes
   jwt:
     providers:
