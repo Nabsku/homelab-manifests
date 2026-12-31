@@ -163,6 +163,27 @@ def render(root: Path, *, smoke: bool = False) -> str:
     assert {"name": "runtime", "mountPath": "/run", "subPath": "private"} in gateway["volumeMounts"]
     policy, = [o for o in objects if o["kind"] == "CiliumNetworkPolicy" and o["metadata"]["name"] == "hermes-gateway"]
     rules = policy["spec"]["egress"]
+    search_host = "searxng.web-tools.svc.cluster.local"
+    assert [env for env in gateway["env"] if env["name"] == "SEARXNG_URL"] == [
+        {"name": "SEARXNG_URL", "value": f"http://{search_host}:8080"},
+    ]
+    assert {"matchName": search_host} in [d for rule in rules for port in rule.get("toPorts", [])
+                                         for d in port.get("rules", {}).get("dns", [])]
+    search, = [rule for rule in rules if any(
+        endpoint["matchLabels"].get("k8s:io.kubernetes.pod.namespace") == "web-tools"
+        for endpoint in rule.get("toEndpoints", [])
+    )]
+    assert search == {
+        "toEndpoints": [{"matchLabels": {
+            "k8s:io.kubernetes.pod.namespace": "web-tools",
+            "app.kubernetes.io/name": "web-tools",
+            "app.kubernetes.io/component": "searxng",
+        }}],
+        "toPorts": [{
+            "ports": [{"port": "8080", "protocol": "TCP"}],
+            "rules": {"http": [{"method": "GET", "path": r"^/search(\?.*)?$"}]},
+        }],
+    }
     assert any(d.get("matchName") == "inference.envoy-gateway-system.svc.cluster.local"
                for rule in rules for port in rule.get("toPorts", []) for d in port.get("rules", {}).get("dns", []))
     inference, = [rule for rule in rules if any(

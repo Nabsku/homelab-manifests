@@ -8,6 +8,9 @@ auxiliary:
   title_generation:
     provider: openai-codex
     model: gpt-6-luna
+web:
+  search_backend: searxng
+  keyless_fallback: false
 stt:
   enabled: true
   provider: openai

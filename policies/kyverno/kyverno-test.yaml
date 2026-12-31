@@ -27,6 +27,9 @@ resources:
   - ../../apps/hindsight/external-secret.yaml
   - ../../apps/executor/external-secret.yaml
   - executor-foreign.yaml
+  - ../../apps/web-tools/external-secret.yaml
+  - web-tools-foreign.yaml
+  - web-tools-wrong-key.yaml
   - ../../apps/argocd-mcp/external-secret.yaml
   - ../../apps/kubernetes-mcp/external-secret.yaml
   - kubernetes-mcp-foreign.yaml
@@ -38,12 +41,12 @@ results:
   - policy: protect-hermes-keys
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [argocd-mcp, kubernetes-mcp-exchange]
+    resources: [argocd-mcp, kubernetes-mcp-exchange, crawl4ai]
     result: pass
   - policy: protect-hermes-keys
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [argocd-mcp-foreign, argocd-mcp-wrong-key, kubernetes-mcp-foreign, kubernetes-mcp-wrong-key]
+    resources: [web-tools-foreign, web-tools-wrong-key, argocd-mcp-foreign, argocd-mcp-wrong-key, kubernetes-mcp-foreign, kubernetes-mcp-wrong-key]
     result: fail
   - policy: executor-external-secrets
     isValidatingPolicy: true

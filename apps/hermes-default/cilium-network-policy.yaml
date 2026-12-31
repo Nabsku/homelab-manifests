@@ -18,6 +18,7 @@ spec:
               protocol: ANY
           rules:
             dns:
+              - matchName: searxng.web-tools.svc.cluster.local
               - matchName: iron-proxy.iron-proxy.svc.cluster.local
               - matchName: vmauth.monitoring.svc.cluster.local
               - matchName: inference.envoy-gateway-system.svc.cluster.local
@@ -65,6 +66,19 @@ spec:
               - matchName: huggingface.co
               - matchName: cas-bridge.xethub.hf.co
               - matchName: us.aws.cdn.hf.co
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": web-tools
+            app.kubernetes.io/name: web-tools
+            app.kubernetes.io/component: searxng
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: '^/search(\?.*)?$'
     - toFQDNs:
         - matchName: imap.web.de
         - matchName: imap.gmx.net

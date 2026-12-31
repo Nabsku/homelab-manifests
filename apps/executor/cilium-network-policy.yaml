@@ -12,6 +12,14 @@ spec:
   egress:
     - toEndpoints:
         - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": web-tools
+            app.kubernetes.io/name: web-tools
+            app.kubernetes.io/component: crawl4ai
+      toPorts:
+        - ports:
+            - {port: "11235", protocol: TCP}
+    - toEndpoints:
+        - matchLabels:
             "k8s:io.kubernetes.pod.namespace": argocd-mcp
             app.kubernetes.io/name: argocd-mcp
             app.kubernetes.io/instance: argocd-mcp

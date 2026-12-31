@@ -60,6 +60,7 @@ resources:
   - namespaces/vector-logs.yaml
   - namespaces/victorialogs.yaml
   - namespaces/wanderer.yaml
+  - namespaces/web-tools.yaml
   - namespaces/zitadel.yaml
   - projects/agent-sandbox.yaml
   - projects/amd-gpu-dra.yaml
@@ -143,6 +144,7 @@ resources:
   - projects/victorialogs.yaml
   - projects/vmauth.yaml
   - projects/wanderer.yaml
+  - projects/web-tools.yaml
   - projects/zitadel.yaml
   - policies/victorialogs-internal-services.yaml
   - policies/victorialogs-internal-services-binding.yaml
