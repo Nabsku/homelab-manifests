@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e1d558d7f49bbde6332f06162f4ec334cc8826b6",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T20:38:52Z",
-  "subject": "feat(vmauth): authorize Tuppr to manage Alertmanager silences"
+  "drySha": "328c3f135c9c2840cdc949589f9c21f655af8ccf",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2026-12-31T21:33:52Z",
+  "subject": "feat(kubernetes-mcp): expose core tools and delegate workload management"
 }
