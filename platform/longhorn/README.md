@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout 147256df0efeb6f317445d0e5a4a8bbcc384aad3
+git checkout d6acc47fbbc87c324c27b326999636bd7edf05f1
 kustomize build ./platform/longhorn --enable-helm
 ```

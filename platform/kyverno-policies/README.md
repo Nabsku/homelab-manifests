@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout c947de6dafe7e2f38d2e0a35c4b5d2b7ea897a29
+git checkout 3c05a3e15745c6a7d10c6c0c2213ea7e57858f78
 kustomize build ./platform/kyverno-policies --enable-helm
 ```
