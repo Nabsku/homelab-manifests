@@ -39,7 +39,7 @@ spec:
       terminationGracePeriodSeconds: 60
       initContainers:
         - name: prepare-tools
-          image: ghcr.io/jdx/mise:2026.12.23-debian@sha256:dcd1fc6a2c7bf83893fc44e124544209e86879027d2b7e693b879e8369e50571
+          # Filled from image-cache.yaml; installer updates take effect on the next Pod.
           workingDir: /config
           command: ["/bin/sh", "-ec"]
           args:
@@ -420,7 +420,11 @@ spec:
                         fieldPath: metadata.namespace
         - name: managed-config
           configMap:
-            name: hermes-managed
+            name: hermes-revision
+            items:
+              - {key: config.yaml, path: config.yaml}
+              - {key: validate.py, path: validate.py}
+              - {key: dependencies.py, path: dependencies.py}
         - name: hindsight-config
           configMap:
             name: hermes-hindsight

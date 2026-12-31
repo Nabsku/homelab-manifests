@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -20,7 +21,7 @@ def changed(*paths: str) -> bool:
 
 
 def check_tools(installer: dict, data: dict) -> None:
-    if not changed("tools-cache.yaml", "tools/mise.toml", "tools/mise.lock", "cilium-network-policy.yaml"):
+    if not changed("image-cache.yaml", "tools-cache.yaml", "tools/mise.toml", "tools/mise.lock", "cilium-network-policy.yaml"):
         return
     with tempfile.TemporaryDirectory() as directory:
         config = Path(directory)
@@ -62,7 +63,7 @@ def check_image(image: str, script: str, bytecode: str) -> None:
 
 
 def check_managed(image: str, data: dict) -> None:
-    if not changed("config/config.yaml", "config/validate.py", "config/dependencies.py", "rollout/check_dependencies.py"):
+    if not changed("config/live.env", "config/config.yaml", "config/validate.py", "config/dependencies.py", "rollout/check_dependencies.py"):
         return
     with tempfile.TemporaryDirectory() as directory:
         config = Path(directory)
@@ -137,6 +138,7 @@ def render(root: Path, *, smoke: bool = False) -> str:
     assert not warm.get("volumes") and not warm.get("serviceAccountName")
     cached = warm["initContainers"] + warm["containers"]
     assert {c["image"] for c in cached} == {c["image"] for c in containers}
+    assert re.fullmatch(r"ghcr.io/jdx/mise:\d{4}\.\d+\.\d+-debian@sha256:[0-9a-f]{64}", installer["image"])
     for c in cached:
         assert c["imagePullPolicy"] == "IfNotPresent" and "@sha256:" in c["image"]
         assert not any(c.get(key) for key in ("volumeMounts", "env", "envFrom"))
@@ -249,9 +251,22 @@ def render(root: Path, *, smoke: bool = False) -> str:
     assert script == (root / "tools/stage2.py").read_text()
     managed, = [v for v in pod["volumes"] if v["name"] == "managed-config"]
     config_name = managed["configMap"]["name"]
-    assert config_name.startswith("hermes-managed-")
+    assert config_name == revision(pod)
     config, = [o for o in objects if o["kind"] == "ConfigMap" and o["metadata"]["name"] == config_name]
-    assert config["data"] == {k: (root / "config" / k).read_text() for k in ("config.yaml", "validate.py", "dependencies.py")}
+    assert {item["path"]: item["key"] for item in managed["configMap"]["items"]} == {
+        k: k for k in ("config.yaml", "validate.py", "dependencies.py")
+    }
+    settings = dict(line.split("=", 1) for line in (root / "config/live.env").read_text().splitlines())
+    assert set(settings) == {"REASONING_EFFORT", "CLEANUP_PROGRESS"}
+    assert settings["REASONING_EFFORT"] in {"low", "medium", "high"}
+    assert settings["CLEANUP_PROGRESS"] in {"true", "false"}
+    expected = (root / "config/config.yaml").read_text()
+    for key, value in settings.items():
+        expected = expected.replace(f"$({key})", value)
+    assert "$(" not in expected and config["data"]["config.yaml"] == expected
+    policy_doc = json.loads(subprocess.check_output(["yq", "-o=json", ".", "-"], input=expected.encode()))
+    assert policy_doc["agent"]["reasoning_effort"] == settings["REASONING_EFFORT"]
+    assert policy_doc["display"]["cleanup_progress"] is (settings["CLEANUP_PROGRESS"] == "true")
     for container in (preflight, gateway):
         assert {"name": "managed-config", "mountPath": "/etc/hermes", "readOnly": True} in container["volumeMounts"]
     assert '"$py" -B - < /etc/hermes/validate.py' in preflight["args"][0]
@@ -296,7 +311,30 @@ def render(root: Path, *, smoke: bool = False) -> str:
 with tempfile.TemporaryDirectory() as directory:
     app = shutil.copytree(Path(__file__).resolve().parents[1], Path(directory) / "app")
     baseline = render(app, smoke=True)
-    for path in [app / "sandbox.yaml", *sorted((app / "config").iterdir()), *sorted((app / "tools").iterdir())]:
+    live = app / "config/live.env"
+    original_settings = live.read_text()
+    alternate = "low" if "REASONING_EFFORT=high" in original_settings else "high"
+    cleanup = "false" if "CLEANUP_PROGRESS=true" in original_settings else "true"
+    live.write_text(f"REASONING_EFFORT={alternate}\nCLEANUP_PROGRESS={cleanup}\n")
+    assert render(app) == baseline
+    policy = app / "config/config.yaml"
+    original_policy = policy.read_text()
+    policy.write_text(original_policy.replace("allow_tool_override: false", "allow_tool_override: true"))
+    assert render(app) != baseline  # A mixed change cannot reach the old Pod.
+    policy.write_text(original_policy + "\nunknown: true\n")
+    assert render(app) != baseline
+    policy.write_text(original_policy)
+    live.write_text(original_settings)
+    assert render(app) == baseline
+    cache = app / "image-cache.yaml"
+    original_cache = cache.read_text()
+    updated = re.sub(r"(ghcr.io/jdx/mise:.*@sha256:)[a-f0-9]{64}", r"\g<1>" + "a" * 64, original_cache)
+    assert updated != original_cache
+    cache.write_text(updated)
+    assert render(app) == baseline
+    cache.write_text(original_cache)
+    cold = {app / "sandbox.yaml", *(app / "config").iterdir(), *(app / "tools").iterdir()} - {live}
+    for path in sorted(cold):
         original = path.read_bytes()
         path.write_bytes(original + b"\n")
         assert render(app) != baseline, path

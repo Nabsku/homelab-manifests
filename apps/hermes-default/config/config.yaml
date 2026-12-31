@@ -24,7 +24,7 @@ stt:
     timeout: 300
     max_retries: 0
 agent:
-  reasoning_effort: medium
+  reasoning_effort: $(REASONING_EFFORT)
 terminal:
   lifetime_seconds: 300
 code_execution:
@@ -33,7 +33,7 @@ code_execution:
 skills:
   creation_nudge_interval: 15
 display:
-  cleanup_progress: false
+  cleanup_progress: $(CLEANUP_PROGRESS)
 kanban:
   dispatch_in_gateway: false
   notify_in_gateway: false
