@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "97c967b44ad85b37a904ec3b46e4d9138d328da7",
+  "drySha": "5a9775736187635a1e3fa6bfcd9c274d444b04a5",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T09:49:42Z",
-  "subject": "Merge pull request #1458 from Nabsku/feat/homepage-monitoring-access"
+  "date": "2026-12-31T08:31:22Z",
+  "subject": "Merge pull request #1415 from Nabsku/renovate/app-template-5.x"
 }

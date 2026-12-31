@@ -10848,7 +10848,7 @@ spec:
             periodSeconds: 10
           resources:
             requests:
-              cpu: 10m
+              cpu: 15m
               memory: 64Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -10959,7 +10959,7 @@ spec:
             periodSeconds: 10
           resources:
             requests:
-              cpu: 200m
+              cpu: 600m
               memory: 320Mi
           securityContext:
             allowPrivilegeEscalation: false
