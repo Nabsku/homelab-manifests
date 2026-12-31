@@ -5631,8 +5631,8 @@ metadata:
     app.kubernetes.io/instance: tuppr
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tuppr
-    app.kubernetes.io/version: 0.5.16
-    helm.sh/chart: tuppr-0.5.16
+    app.kubernetes.io/version: 0.5.18
+    helm.sh/chart: tuppr-0.5.18
   name: tuppr-talosconfig
   namespace: system-upgrade
 spec:
@@ -5647,8 +5647,8 @@ metadata:
     app.kubernetes.io/instance: tuppr
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tuppr
-    app.kubernetes.io/version: 0.5.16
-    helm.sh/chart: tuppr-0.5.16
+    app.kubernetes.io/version: 0.5.18
+    helm.sh/chart: tuppr-0.5.18
   name: tuppr
   namespace: system-upgrade
 ---
@@ -5659,8 +5659,8 @@ metadata:
     app.kubernetes.io/instance: tuppr
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tuppr
-    app.kubernetes.io/version: 0.5.16
-    helm.sh/chart: tuppr-0.5.16
+    app.kubernetes.io/version: 0.5.18
+    helm.sh/chart: tuppr-0.5.18
   name: tuppr-leader-election-role
   namespace: system-upgrade
 rules:
@@ -5703,8 +5703,8 @@ metadata:
     app.kubernetes.io/instance: tuppr
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tuppr
-    app.kubernetes.io/version: 0.5.16
-    helm.sh/chart: tuppr-0.5.16
+    app.kubernetes.io/version: 0.5.18
+    helm.sh/chart: tuppr-0.5.18
   name: tuppr-manager-role
   namespace: system-upgrade
 rules:
@@ -5745,8 +5745,8 @@ metadata:
     app.kubernetes.io/instance: tuppr
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tuppr
-    app.kubernetes.io/version: 0.5.16
-    helm.sh/chart: tuppr-0.5.16
+    app.kubernetes.io/version: 0.5.18
+    helm.sh/chart: tuppr-0.5.18
   name: tuppr-manager-role
 rules:
   - apiGroups:
@@ -5868,8 +5868,8 @@ metadata:
     app.kubernetes.io/instance: tuppr
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tuppr
-    app.kubernetes.io/version: 0.5.16
-    helm.sh/chart: tuppr-0.5.16
+    app.kubernetes.io/version: 0.5.18
+    helm.sh/chart: tuppr-0.5.18
   name: tuppr-leader-election-rolebinding
   namespace: system-upgrade
 roleRef:
@@ -5888,8 +5888,8 @@ metadata:
     app.kubernetes.io/instance: tuppr
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tuppr
-    app.kubernetes.io/version: 0.5.16
-    helm.sh/chart: tuppr-0.5.16
+    app.kubernetes.io/version: 0.5.18
+    helm.sh/chart: tuppr-0.5.18
   name: tuppr-manager-rolebinding
   namespace: system-upgrade
 roleRef:
@@ -5908,8 +5908,8 @@ metadata:
     app.kubernetes.io/instance: tuppr
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tuppr
-    app.kubernetes.io/version: 0.5.16
-    helm.sh/chart: tuppr-0.5.16
+    app.kubernetes.io/version: 0.5.18
+    helm.sh/chart: tuppr-0.5.18
   name: tuppr-manager-rolebinding
 roleRef:
   apiGroup: rbac.authorization.k8s.io
@@ -9040,9 +9040,9 @@ metadata:
     app.kubernetes.io/instance: tuppr
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tuppr
-    app.kubernetes.io/version: 0.5.16
+    app.kubernetes.io/version: 0.5.18
     grafana_dashboard: "1"
-    helm.sh/chart: tuppr-0.5.16
+    helm.sh/chart: tuppr-0.5.18
   name: tuppr-dashboard
   namespace: monitoring
 ---
@@ -9053,8 +9053,8 @@ metadata:
     app.kubernetes.io/instance: tuppr
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tuppr
-    app.kubernetes.io/version: 0.5.16
-    helm.sh/chart: tuppr-0.5.16
+    app.kubernetes.io/version: 0.5.18
+    helm.sh/chart: tuppr-0.5.18
   name: tuppr-webhook-server-cert
   namespace: system-upgrade
 ---
@@ -9065,8 +9065,8 @@ metadata:
     app.kubernetes.io/instance: tuppr
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tuppr
-    app.kubernetes.io/version: 0.5.16
-    helm.sh/chart: tuppr-0.5.16
+    app.kubernetes.io/version: 0.5.18
+    helm.sh/chart: tuppr-0.5.18
   name: tuppr-metrics-service
   namespace: system-upgrade
 spec:
@@ -9087,8 +9087,8 @@ metadata:
     app.kubernetes.io/instance: tuppr
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tuppr
-    app.kubernetes.io/version: 0.5.16
-    helm.sh/chart: tuppr-0.5.16
+    app.kubernetes.io/version: 0.5.18
+    helm.sh/chart: tuppr-0.5.18
   name: tuppr-webhook-service
   namespace: system-upgrade
 spec:
@@ -9108,8 +9108,8 @@ metadata:
     app.kubernetes.io/instance: tuppr
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tuppr
-    app.kubernetes.io/version: 0.5.16
-    helm.sh/chart: tuppr-0.5.16
+    app.kubernetes.io/version: 0.5.18
+    helm.sh/chart: tuppr-0.5.18
   name: tuppr
   namespace: system-upgrade
 spec:
@@ -9125,8 +9125,8 @@ spec:
         app.kubernetes.io/instance: tuppr
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: tuppr
-        app.kubernetes.io/version: 0.5.16
-        helm.sh/chart: tuppr-0.5.16
+        app.kubernetes.io/version: 0.5.18
+        helm.sh/chart: tuppr-0.5.18
     spec:
       containers:
         - args:
@@ -9156,7 +9156,7 @@ spec:
                   fieldPath: metadata.name
             - name: ALERTMANAGER_ADDRESS
               value: http://kube-prometheus-stack-alertmanager.monitoring.svc:9093
-          image: ghcr.io/home-operations/tuppr:0.5.16@sha256:f7126e38f49a6e66bcf2d41e2298a02ad6993f9207544d882d4bcf1458c95861
+          image: ghcr.io/home-operations/tuppr:0.5.18@sha256:0037c93ce51f72b6f91674ab58ff51cc04eb21802544acfc18b37d19d7969c83
           imagePullPolicy: IfNotPresent
           livenessProbe:
             httpGet:
@@ -9246,8 +9246,8 @@ metadata:
     app.kubernetes.io/instance: tuppr
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tuppr
-    app.kubernetes.io/version: 0.5.16
-    helm.sh/chart: tuppr-0.5.16
+    app.kubernetes.io/version: 0.5.18
+    helm.sh/chart: tuppr-0.5.18
     release: kube-prometheus-stack
   name: tuppr
   namespace: system-upgrade
@@ -9343,8 +9343,8 @@ metadata:
     app.kubernetes.io/instance: tuppr
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tuppr
-    app.kubernetes.io/version: 0.5.16
-    helm.sh/chart: tuppr-0.5.16
+    app.kubernetes.io/version: 0.5.18
+    helm.sh/chart: tuppr-0.5.18
     release: kube-prometheus-stack
   name: tuppr
   namespace: system-upgrade
@@ -9366,8 +9366,8 @@ metadata:
     app.kubernetes.io/instance: tuppr
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: tuppr
-    app.kubernetes.io/version: 0.5.16
-    helm.sh/chart: tuppr-0.5.16
+    app.kubernetes.io/version: 0.5.18
+    helm.sh/chart: tuppr-0.5.18
   name: tuppr-validating-webhook
 webhooks:
   - admissionReviewVersions:
