@@ -6,7 +6,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: executor
     app.kubernetes.io/service: executor
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: executor
   namespace: executor
 spec:
@@ -42,7 +42,7 @@ metadata:
     app.kubernetes.io/instance: executor
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: executor
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: executor
   namespace: executor
 spec:
@@ -168,6 +168,15 @@ metadata:
   namespace: executor
 spec:
   egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/component: crawl4ai
+            app.kubernetes.io/name: web-tools
+            k8s:io.kubernetes.pod.namespace: web-tools
+      toPorts:
+        - ports:
+            - port: "11235"
+              protocol: TCP
     - toEndpoints:
         - matchLabels:
             app.kubernetes.io/instance: argocd-mcp

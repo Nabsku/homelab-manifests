@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0f87871f5abf814a0a3f1f281b99008b43c74abc",
+  "drySha": "e1d558d7f49bbde6332f06162f4ec334cc8826b6",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T20:53:42Z",
-  "subject": "feat(tuppr): route Alertmanager silences through vmauth"
+  "date": "2026-12-31T20:38:52Z",
+  "subject": "feat(vmauth): authorize Tuppr to manage Alertmanager silences"
 }
