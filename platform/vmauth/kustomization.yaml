@@ -24,14 +24,7 @@ resources:
   - grafana-backends.yaml
   - grafana-alertmanager-deny.yaml
   - external-secret.yaml
-  - role-client-policy.yaml
-  - role-backend-policy.yaml
-  - role-service.yaml
-  - role-backend.yaml
-  - role-client.yaml
 configMapGenerator:
-  - name: vmauth-role-check
-    files: [role-backend.py, role-client.py]
   - name: vmauth-probe
     files: [verify.py]
 patches:

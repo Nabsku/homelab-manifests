@@ -291,8 +291,15 @@ def render(root: Path, *, smoke: bool = False) -> str:
     (role,) = [obj for obj in objects if obj["kind"] == "ClusterRole"]
     assert role["metadata"]["name"] == observer and "aggregationRule" not in role
     assert "rbac.authorization.k8s.io/aggregate-to-view" not in role["metadata"].get("labels", {})
+    admission = "admissionregistration.k8s.io"
+    assert [rule for rule in role["rules"] if admission in rule["apiGroups"]] == [{
+        "apiGroups": [admission],
+        "resources": ["validatingadmissionpolicies", "validatingadmissionpolicybindings"],
+        "verbs": ["get", "list"],
+    }]
     for rule in role["rules"]:
-        assert set(rule["verbs"]) == {"get", "list", "watch"}
+        if admission not in rule["apiGroups"]:
+            assert set(rule["verbs"]) == {"get", "list", "watch"}
         assert "nonResourceURLs" not in rule and "*" not in rule["apiGroups"]
         for resource in rule["resources"]:
             assert "/" not in resource and "*" not in resource and resource != "secrets"
