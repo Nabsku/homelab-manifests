@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "2d652ac2a4ffc9ff634243fde4307e9b9909185e",
+  "drySha": "5a9775736187635a1e3fa6bfcd9c274d444b04a5",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T09:35:00Z",
-  "subject": "Merge pull request #1418 from Nabsku/renovate/docker.io-ironsh-iron-proxy-0.x"
+  "date": "2026-12-31T08:31:22Z",
+  "subject": "Merge pull request #1415 from Nabsku/renovate/app-template-5.x"
 }
