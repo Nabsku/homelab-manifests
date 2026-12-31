@@ -7,5 +7,4 @@ metadata:
     argocd.argoproj.io/sync-wave: "-2"
 spec:
   hard:
-    # Two probe pods and room for a rolling server update.
     pods: "4"
