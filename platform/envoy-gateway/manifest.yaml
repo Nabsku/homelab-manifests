@@ -85485,7 +85485,7 @@ data:
       kubernetes:
         rateLimitDeployment:
           container:
-            image: docker.io/envoyproxy/ratelimit:master@sha256:8eafefed1c07b7b0314bbac10a4ab09cf8b779b58c5813aabc27e1996a471a09
+            image: docker.io/envoyproxy/ratelimit:master@sha256:848d935468de848db09be1b8dee5797ecb3d7864123fc36a3bf2a53bfa000c01
           patch:
             type: StrategicMerge
             value:
@@ -86076,9 +86076,30 @@ spec:
             - name: x-ai-eg-model
               type: Exact
               value: cohere-transcribe-2-nano
+            - name: x-ai-eg-original-path
+              type: Exact
+              value: /v1/audio/transcriptions
       name: transcribe
       timeouts:
         request: 300s
+    - backendRefs:
+        - name: speech-to-text-gemma-amd
+          weight: 1
+        - name: speech-to-text-gemma-intel-adl
+          weight: 1
+        - name: speech-to-text-gemma-intel-cml
+          weight: 1
+      matches:
+        - headers:
+            - name: x-ai-eg-model
+              type: Exact
+              value: embeddinggemma-2-q8-768-v1
+            - name: x-ai-eg-original-path
+              type: Exact
+              value: /v1/embeddings
+      name: embed
+      timeouts:
+        request: 60s
 ---
 apiVersion: aigateway.envoyproxy.io/v1beta1
 kind: AIServiceBackend
@@ -86090,6 +86111,45 @@ spec:
     group: gateway.envoyproxy.io
     kind: Backend
     name: speech-to-text-amd
+  schema:
+    name: OpenAI
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: speech-to-text-gemma-amd
+  namespace: envoy-gateway-system
+spec:
+  backendRef:
+    group: gateway.envoyproxy.io
+    kind: Backend
+    name: speech-to-text-gemma-amd
+  schema:
+    name: OpenAI
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: speech-to-text-gemma-intel-adl
+  namespace: envoy-gateway-system
+spec:
+  backendRef:
+    group: gateway.envoyproxy.io
+    kind: Backend
+    name: speech-to-text-gemma-intel-adl
+  schema:
+    name: OpenAI
+---
+apiVersion: aigateway.envoyproxy.io/v1beta1
+kind: AIServiceBackend
+metadata:
+  name: speech-to-text-gemma-intel-cml
+  namespace: envoy-gateway-system
+spec:
+  backendRef:
+    group: gateway.envoyproxy.io
+    kind: Backend
+    name: speech-to-text-gemma-intel-cml
   schema:
     name: OpenAI
 ---
@@ -86305,6 +86365,39 @@ spec:
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: Backend
 metadata:
+  name: speech-to-text-gemma-amd
+  namespace: envoy-gateway-system
+spec:
+  endpoints:
+    - fqdn:
+        hostname: speech-to-text-gemma-amd.speech-to-text.svc.cluster.local
+        port: 8080
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: speech-to-text-gemma-intel-adl
+  namespace: envoy-gateway-system
+spec:
+  endpoints:
+    - fqdn:
+        hostname: speech-to-text-gemma-intel-adl.speech-to-text.svc.cluster.local
+        port: 8080
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
+  name: speech-to-text-gemma-intel-cml
+  namespace: envoy-gateway-system
+spec:
+  endpoints:
+    - fqdn:
+        hostname: speech-to-text-gemma-intel-cml.speech-to-text.svc.cluster.local
+        port: 8080
+---
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: Backend
+metadata:
   name: speech-to-text-intel-adl
   namespace: envoy-gateway-system
 spec:
@@ -86350,6 +86443,7 @@ spec:
     earlyRequestHeaders:
       remove:
         - x-ai-eg-model
+        - x-ai-eg-original-path
         - x-inference-client
         - x-envoy-retry-on
         - x-envoy-retry-grpc-on
@@ -86531,6 +86625,22 @@ spec:
                 values:
                   - system:serviceaccount:hermes-default:hermes-default-observer
             provider: kubernetes
+      - action: Allow
+        name: hindsight-check-embeddings
+        operation:
+          methods:
+            - POST
+          path:
+            type: Exact
+            value: /v1/embeddings
+        principal:
+          jwt:
+            claims:
+              - name: sub
+                valueType: String
+                values:
+                  - system:serviceaccount:hindsight-check:hindsight-check
+            provider: kubernetes
   jwt:
     providers:
       - audiences:
@@ -86573,8 +86683,8 @@ spec:
     defaultAction: Deny
     rules:
       - action: Allow
-        cel: request.method == 'POST' && request.path == '/v1/audio/transcriptions'
-        name: client-transcription
+        cel: request.method == 'POST' && request.path in ['/v1/audio/transcriptions', '/v1/embeddings']
+        name: client-inference
   targetRefs:
     - group: gateway.networking.k8s.io
       kind: Gateway
