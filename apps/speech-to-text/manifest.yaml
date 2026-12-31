@@ -343,7 +343,7 @@ spec:
               value: /tmp
             - name: XDG_CACHE_HOME
               value: /tmp
-          image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:aa235dc289bf3169ea12ae630c3070dab5445b7335ac773e6ba548ea0278142d
+          image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:8fd5c22632ebc63660ef2b5b32465b3e370b6e5aa60706196a9e52e1444d69fe
           name: server
           ports:
             - containerPort: 8080
@@ -502,7 +502,7 @@ spec:
               value: /tmp
             - name: XDG_CACHE_HOME
               value: /tmp
-          image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:aa235dc289bf3169ea12ae630c3070dab5445b7335ac773e6ba548ea0278142d
+          image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:8fd5c22632ebc63660ef2b5b32465b3e370b6e5aa60706196a9e52e1444d69fe
           name: server
           ports:
             - containerPort: 8080
@@ -661,7 +661,7 @@ spec:
               value: /tmp
             - name: XDG_CACHE_HOME
               value: /tmp
-          image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:aa235dc289bf3169ea12ae630c3070dab5445b7335ac773e6ba548ea0278142d
+          image: ghcr.io/ggml-org/llama.cpp:server-vulkan@sha256:8fd5c22632ebc63660ef2b5b32465b3e370b6e5aa60706196a9e52e1444d69fe
           name: server
           ports:
             - containerPort: 8080
