@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "264ee730b008ea8f2e17cf362080ea749b7bcf6c",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-26T14:08:01Z",
-  "subject": "Merge pull request #1395 from Nabsku/fix/iron-rotation-reporting"
+  "drySha": "bd434d7d6ee958ca8387936b183dc3c383da5c6a",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-31T21:48:30Z",
+  "subject": "feat(vector): authenticate VictoriaLogs ingestion through vmauth"
 }
