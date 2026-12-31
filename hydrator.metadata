@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "cd088ceaafbc79f34cb0118845c3835d564a58d2",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T12:20:51Z",
-  "subject": "Merge pull request #1478 from Nabsku/feat/hermes-web-tools"
+  "drySha": "0ea47bd7dc8cd3efbe073354558c6f69135b7ce2",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-31T11:21:08Z",
+  "subject": "fix(homepage): remove direct Prometheus access"
 }
