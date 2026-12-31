@@ -6,7 +6,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: paperless
     app.kubernetes.io/service: paperless
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: paperless
   namespace: paperless
 spec:
@@ -31,7 +31,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: paperless
     app.kubernetes.io/service: paperless-gotenberg
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: paperless-gotenberg
   namespace: paperless
 spec:
@@ -56,7 +56,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: paperless
     app.kubernetes.io/service: paperless-tika
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: paperless-tika
   namespace: paperless
 spec:
@@ -96,7 +96,7 @@ metadata:
     app.kubernetes.io/instance: paperless
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: paperless
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: paperless
   namespace: paperless
 spec:
@@ -265,7 +265,7 @@ metadata:
     app.kubernetes.io/instance: paperless
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: paperless
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: paperless-gotenberg
   namespace: paperless
 spec:
@@ -347,7 +347,7 @@ metadata:
     app.kubernetes.io/instance: paperless
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: paperless
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: paperless-tika
   namespace: paperless
 spec:
@@ -455,7 +455,7 @@ metadata:
     app.kubernetes.io/instance: paperless
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: paperless
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: paperless
   namespace: paperless
 spec:
@@ -528,7 +528,7 @@ metadata:
     app.kubernetes.io/instance: paperless
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: paperless
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: paperless
   namespace: envoy-gateway-system
 spec:
@@ -573,7 +573,7 @@ metadata:
     app.kubernetes.io/instance: paperless
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: paperless
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: paperless
   namespace: paperless
 spec:
@@ -595,7 +595,7 @@ metadata:
     app.kubernetes.io/instance: paperless
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: paperless
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: paperless
   namespace: paperless
 spec:
@@ -725,7 +725,7 @@ metadata:
     app.kubernetes.io/instance: paperless
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: paperless
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: paperless-gotenberg
   namespace: paperless
 spec:
@@ -757,7 +757,7 @@ metadata:
     app.kubernetes.io/instance: paperless
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: paperless
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: paperless-tika
   namespace: paperless
 spec:
