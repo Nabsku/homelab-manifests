@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d94a496b739abfccd4e579d49cdb660f0ecae69e",
+  "drySha": "5a9775736187635a1e3fa6bfcd9c274d444b04a5",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T09:50:02Z",
-  "subject": "Merge pull request #1457 from Nabsku/renovate/longhorn"
+  "date": "2026-12-31T08:31:22Z",
+  "subject": "Merge pull request #1415 from Nabsku/renovate/app-template-5.x"
 }
