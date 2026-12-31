@@ -199,3 +199,4 @@ spec:
             - monitoring
             - promoter-system
             - system-upgrade
+            - vector-logs
