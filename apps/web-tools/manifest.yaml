@@ -1,0 +1,425 @@
+apiVersion: v1
+data:
+  settings.yml: |-
+    use_default_settings: true
+    search:
+      formats: [html, json]
+    server:
+      limiter: false
+      image_proxy: false
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/instance: web-tools
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: web-tools
+    helm.sh/chart: app-template-5.5.2
+  name: web-tools
+  namespace: web-tools
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: web-tools
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: web-tools
+    app.kubernetes.io/service: crawl4ai
+    helm.sh/chart: app-template-5.5.2
+  name: crawl4ai
+  namespace: web-tools
+spec:
+  ports:
+    - name: http
+      port: 11235
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/controller: crawl4ai
+    app.kubernetes.io/instance: web-tools
+    app.kubernetes.io/name: web-tools
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: web-tools
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: web-tools
+    app.kubernetes.io/service: searxng
+    helm.sh/chart: app-template-5.5.2
+  name: searxng
+  namespace: web-tools
+spec:
+  ports:
+    - name: http
+      port: 8080
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/controller: searxng
+    app.kubernetes.io/instance: web-tools
+    app.kubernetes.io/name: web-tools
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/controller: crawl4ai
+    app.kubernetes.io/instance: web-tools
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: web-tools
+    helm.sh/chart: app-template-5.5.2
+  name: web-tools-crawl4ai
+  namespace: web-tools
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/controller: crawl4ai
+      app.kubernetes.io/instance: web-tools
+      app.kubernetes.io/name: web-tools
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        checksum/configMaps: 6217602b63e207d9b36a796e2a532ee429fbb93f6ca90b6025db2326a1f92522
+      labels:
+        app.kubernetes.io/component: crawl4ai
+        app.kubernetes.io/controller: crawl4ai
+        app.kubernetes.io/instance: web-tools
+        app.kubernetes.io/name: web-tools
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - env:
+            - name: CRAWL4AI_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  key: CRAWL4AI_API_TOKEN
+                  name: crawl4ai
+            - name: GUNICORN_BIND
+              value: 0.0.0.0:11235
+            - name: HOME
+              value: /tmp
+            - name: PLAYWRIGHT_BROWSERS_PATH
+              value: /home/appuser/.cache/ms-playwright
+          image: unclecode/crawl4ai:0.9.7@sha256:4164cb5aa9e5541c9ed1ddc68e76080c6faf1224e0f3594fca1aedaaacf7be8c
+          name: server
+          ports:
+            - containerPort: 11235
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            limits:
+              cpu: "2"
+              ephemeral-storage: 2Gi
+              memory: 3Gi
+            requests:
+              cpu: 250m
+              ephemeral-storage: 512Mi
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /var/lib/crawl4ai
+              name: artifacts
+            - mountPath: /var/lib/redis
+              name: redis
+            - mountPath: /dev/shm
+              name: shm
+            - mountPath: /tmp
+              name: tmp
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      hostIPC: false
+      hostNetwork: false
+      hostPID: false
+      runtimeClassName: kata
+      securityContext:
+        fsGroup: 999
+        runAsGroup: 999
+        runAsNonRoot: true
+        runAsUser: 999
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: default
+      volumes:
+        - emptyDir:
+            sizeLimit: 512Mi
+          name: artifacts
+        - emptyDir:
+            sizeLimit: 128Mi
+          name: redis
+        - emptyDir:
+            medium: Memory
+            sizeLimit: 512Mi
+          name: shm
+        - emptyDir:
+            sizeLimit: 1Gi
+          name: tmp
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/controller: searxng
+    app.kubernetes.io/instance: web-tools
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: web-tools
+    helm.sh/chart: app-template-5.5.2
+  name: web-tools-searxng
+  namespace: web-tools
+spec:
+  replicas: 1
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app.kubernetes.io/controller: searxng
+      app.kubernetes.io/instance: web-tools
+      app.kubernetes.io/name: web-tools
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        checksum/configMaps: 6217602b63e207d9b36a796e2a532ee429fbb93f6ca90b6025db2326a1f92522
+      labels:
+        app.kubernetes.io/component: searxng
+        app.kubernetes.io/controller: searxng
+        app.kubernetes.io/instance: web-tools
+        app.kubernetes.io/name: web-tools
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - |-
+              SEARXNG_SECRET="$(/usr/local/searxng/.venv/bin/python -c 'import secrets; print(secrets.token_hex(32))')"
+              export SEARXNG_SECRET
+              exec /usr/local/searxng/entrypoint.sh
+          command:
+            - /bin/sh
+            - -ec
+          env:
+            - name: GRANIAN_HOST
+              value: 0.0.0.0
+            - name: GRANIAN_PORT
+              value: "8080"
+          image: searxng/searxng:latest@sha256:98cd9865379b7e9140baffe5f2f6682a707ace5360c1f8dc4b47ae94f3790fa8
+          name: server
+          ports:
+            - containerPort: 8080
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            limits:
+              cpu: "1"
+              ephemeral-storage: 1Gi
+              memory: 768Mi
+            requests:
+              cpu: 100m
+              ephemeral-storage: 128Mi
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /var/cache/searxng
+              name: cache
+            - mountPath: /etc/searxng
+              name: settings
+              readOnly: true
+            - mountPath: /tmp
+              name: tmp
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      dnsPolicy: ClusterFirst
+      enableServiceLinks: false
+      hostIPC: false
+      hostNetwork: false
+      hostPID: false
+      runtimeClassName: kata
+      securityContext:
+        fsGroup: 977
+        runAsGroup: 977
+        runAsNonRoot: true
+        runAsUser: 977
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: default
+      volumes:
+        - emptyDir:
+            sizeLimit: 256Mi
+          name: cache
+        - configMap:
+            name: web-tools
+          name: settings
+        - emptyDir:
+            sizeLimit: 1Gi
+          name: tmp
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: crawl4ai
+  namespace: web-tools
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/component: crawl4ai
+      app.kubernetes.io/name: web-tools
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: executor
+            k8s:io.kubernetes.pod.namespace: executor
+      toPorts:
+        - ports:
+            - port: "11235"
+              protocol: TCP
+          rules:
+            http:
+              - method: POST
+                path: /md
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: searxng
+  namespace: web-tools
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/component: searxng
+      app.kubernetes.io/name: web-tools
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: hermes-default
+            k8s:io.kubernetes.pod.namespace: hermes-default
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: /search([?].*)?
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: web-tools
+  namespace: web-tools
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: '*'
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 0.0.0.0/8
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 127.0.0.0/8
+            - 168.63.129.16/32
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.0.0.0/24
+            - 192.0.2.0/24
+            - 192.88.99.0/24
+            - 192.168.0.0/16
+            - 198.18.0.0/15
+            - 198.51.100.0/24
+            - 203.0.113.0/24
+            - 224.0.0.0/4
+            - 240.0.0.0/4
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+        - ports:
+            - port: "443"
+              protocol: TCP
+          serverNames:
+            - '*'
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: web-tools
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: crawl4ai
+  namespace: web-tools
+spec:
+  data:
+    - remoteRef:
+        key: WebTools/CRAWL4AI_API_TOKEN
+      secretKey: CRAWL4AI_API_TOKEN
+  refreshInterval: 1h
+  refreshPolicy: Periodic
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: crawl4ai
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: deny-all
+  namespace: web-tools
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
