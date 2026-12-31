@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "52f9cbb65c4521f4313c8fba7183bb49e33f8ca5",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T14:34:47Z",
-  "subject": "feat(vmauth): set the read role on authenticated monitoring requests"
+  "drySha": "263444b7e13f7b3296c536af77fdc9be25d56d64",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2026-12-31T21:11:47Z",
+  "subject": "chore(kubernetes-mcp): retire the scale probe"
 }
