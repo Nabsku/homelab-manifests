@@ -26,6 +26,14 @@ spec:
               protocol: TCP
     - toEndpoints:
         - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": monitoring
+            "k8s:io.cilium.k8s.policy.serviceaccount": vmauth
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
             "k8s:io.kubernetes.pod.namespace": kube-system
             "k8s:k8s-app": kube-dns
       toPorts:
@@ -35,3 +43,4 @@ spec:
           rules:
             dns:
               - matchName: victorialogs.victorialogs.svc.cluster.local
+              - matchName: vmauth.monitoring.svc.cluster.local

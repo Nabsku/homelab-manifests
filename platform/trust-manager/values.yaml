@@ -21,6 +21,7 @@ app:
     - monitoring
     - promoter-system
     - system-upgrade
+    - vector-logs
 resources:
   requests:
     cpu: 5m
