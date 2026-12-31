@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0ea47bd7dc8cd3efbe073354558c6f69135b7ce2",
+  "drySha": "79413a59c513083908bbe6ca13638c66ca03af0f",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T11:21:08Z",
-  "subject": "fix(homepage): remove direct Prometheus access"
+  "date": "2026-12-31T13:41:40Z",
+  "subject": "chore(vmauth): remove direct Promoter access to Prometheus and retire the canary"
 }
