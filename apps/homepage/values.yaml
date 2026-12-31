@@ -673,18 +673,6 @@ networkpolicies:
                 matchLabels:
                   app.kubernetes.io/name: victoria-metrics-auth
                   app.kubernetes.io/instance: vmauth
-        # The stable pod still uses Prometheus directly during the canary.
-        - ports:
-            - port: 9090
-              protocol: TCP
-          to:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: monitoring
-              podSelector:
-                matchLabels:
-                  app.kubernetes.io/name: prometheus
-                  operator.prometheus.io/name: kube-prometheus-stack-prometheus
 route:
   main:
     forceRename: homepage
