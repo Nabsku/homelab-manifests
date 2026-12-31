@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "52f9cbb65c4521f4313c8fba7183bb49e33f8ca5",
+  "drySha": "47e5aeaf0465669f06bac8c3c16a551dbed8cf1e",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T14:34:47Z",
-  "subject": "feat(vmauth): set the read role on authenticated monitoring requests"
+  "date": "2026-12-31T14:48:41Z",
+  "subject": "feat(vmauth): require the read role for Alertmanager GET requests"
 }
