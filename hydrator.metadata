@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "328c3f135c9c2840cdc949589f9c21f655af8ccf",
-  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2026-12-31T21:33:52Z",
-  "subject": "feat(kubernetes-mcp): expose core tools and delegate workload management"
+  "drySha": "2dbc5814aa339604b6acad72da6a69b666546f7c",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-31T21:21:40Z",
+  "subject": "chore(tuppr): retire the silence check and direct Alertmanager access"
 }

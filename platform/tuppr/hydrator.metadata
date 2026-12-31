@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0f87871f5abf814a0a3f1f281b99008b43c74abc",
+  "drySha": "2dbc5814aa339604b6acad72da6a69b666546f7c",
   "commands": [
     "kustomize build ./platform/tuppr --enable-helm"
   ]
