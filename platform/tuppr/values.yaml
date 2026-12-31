@@ -19,7 +19,7 @@ rbac:
 silences:
   enabled: true
   alertmanager:
-    address: http://kube-prometheus-stack-alertmanager.monitoring.svc:9093
+    address: http://127.0.0.1:18093
 monitoring:
   serviceMonitor:
     enabled: true
