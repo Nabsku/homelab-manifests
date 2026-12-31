@@ -5,8 +5,10 @@ resources:
   - runtime-class-kata.yaml
   - kubernetes-access/kubernetes-diagnostics.yaml
   - kubernetes-access/kubernetes-routine-operations.yaml
+  - kubernetes-access/kubernetes-delegated-operations.yaml
   - kubernetes-access/zitadel-kubernetes-diagnostics.yaml
   - kubernetes-access/zitadel-kubernetes-operations.yaml
+  - kubernetes-access/zitadel-kubernetes-delegated-operations.yaml
   - kubernetes-access/zitadel-kubernetes-admin.yaml
   - worker-role-labeler/service-account.yaml
   - worker-role-labeler/cluster-role.yaml

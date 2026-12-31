@@ -43,6 +43,7 @@ config:
     audience: "405254530482045809"
   toolsets: [core]
   enabled_tools:
+    - api_resources_list
     - namespaces_list
     - events_list
     - resources_get
@@ -55,6 +56,8 @@ config:
     - nodes_top
     - resources_scale
     - pods_delete
+    - pods_exec
+    - resources_create_or_update
   confirmation_fallback: deny
 resources:
   requests:
