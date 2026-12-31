@@ -9047,6 +9047,99 @@ metadata:
   namespace: monitoring
 ---
 apiVersion: v1
+data:
+  envoy.yaml: |
+    node: {id: alertmanager-silences, cluster: alertmanager-silences}
+    static_resources:
+      listeners:
+        - name: alertmanager
+          address:
+            socket_address: {address: 127.0.0.1, port_value: 18093}
+          filter_chains:
+            - filters:
+                - name: envoy.filters.network.http_connection_manager
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                    stat_prefix: alertmanager
+                    route_config:
+                      name: alertmanager
+                      virtual_hosts:
+                        - name: alertmanager
+                          domains: ["127.0.0.1:18093"]
+                          routes:
+                            - match:
+                                path: /api/v2/silences
+                                headers:
+                                  - name: ":method"
+                                    string_match: {exact: POST}
+                              route: &silences
+                                cluster: vmauth
+                                host_rewrite_literal: vmauth.monitoring.svc
+                                regex_rewrite:
+                                  pattern: {regex: "^/"}
+                                  substitution: /alertmanager/
+                                timeout: 9s
+                            - match:
+                                safe_regex: {regex: "/api/v2/silence/[0-9a-fA-F-]+"}
+                                headers:
+                                  - name: ":method"
+                                    string_match: {exact: GET}
+                              route: *silences
+                    http_filters:
+                      - name: envoy.filters.http.credential_injector
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.credential_injector.v3.CredentialInjector
+                          overwrite: true
+                          credential:
+                            name: envoy.http.injected_credentials.generic
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.http.injected_credentials.generic.v3.Generic
+                              header_value_prefix: "Bearer "
+                              credential:
+                                name: monitoring
+                                sds_config:
+                                  resource_api_version: V3
+                                  path_config_source: {path: /config/token.yaml, poll_interval: 5s}
+                      - name: envoy.filters.http.router
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+      clusters:
+        - name: vmauth
+          type: STRICT_DNS
+          dns_lookup_family: V4_ONLY
+          connect_timeout: 5s
+          load_assignment:
+            cluster_name: vmauth
+            endpoints:
+              - lb_endpoints:
+                  - endpoint:
+                      address:
+                        socket_address: {address: vmauth.monitoring.svc.cluster.local, port_value: 8427}
+          transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+              sni: vmauth.monitoring.svc
+              auto_sni_san_validation: true
+              common_tls_context:
+                tls_params:
+                  tls_minimum_protocol_version: TLSv1_3
+                  tls_maximum_protocol_version: TLSv1_3
+                  signature_algorithms: [mldsa65]
+                validation_context:
+                  trusted_ca: {filename: /etc/monitoring/ca.crt}
+  token.yaml: |
+    resources:
+      - "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.Secret
+        name: monitoring
+        generic_secret:
+          secret: {filename: /var/run/secrets/kubernetes.io/serviceaccount/token}
+kind: ConfigMap
+metadata:
+  name: alertmanager-silences-f8btkd7b8m
+  namespace: system-upgrade
+---
+apiVersion: v1
 kind: Secret
 metadata:
   labels:
@@ -9155,7 +9248,7 @@ spec:
                 fieldRef:
                   fieldPath: metadata.name
             - name: ALERTMANAGER_ADDRESS
-              value: http://kube-prometheus-stack-alertmanager.monitoring.svc:9093
+              value: http://127.0.0.1:18093
           image: ghcr.io/home-operations/tuppr:0.5.18@sha256:0037c93ce51f72b6f91674ab58ff51cc04eb21802544acfc18b37d19d7969c83
           imagePullPolicy: IfNotPresent
           livenessProbe:
@@ -9197,6 +9290,40 @@ spec:
               name: talosconfig
               readOnly: true
       enableServiceLinks: false
+      initContainers:
+        - args:
+            - -c
+            - /config/envoy.yaml
+            - --concurrency
+            - "1"
+            - --disable-hot-restart
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:16e0d4dac937ffa34103aa6ba1013dc2030b9de2a249273c8d23c7c5c2989664
+          name: alertmanager-silences
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+          restartPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - mountPath: /config
+              name: alertmanager-silences
+              readOnly: true
+            - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              name: monitoring-identity
+              readOnly: true
+            - mountPath: /etc/monitoring
+              name: monitoring-trust
+              readOnly: true
       priorityClassName: system-node-critical
       securityContext:
         fsGroup: 65532
@@ -9216,6 +9343,19 @@ spec:
           key: node.kubernetes.io/unschedulable
           operator: Exists
       volumes:
+        - configMap:
+            name: alertmanager-silences-f8btkd7b8m
+          name: alertmanager-silences
+        - configMap:
+            name: monitoring-trust
+          name: monitoring-trust
+        - name: monitoring-identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: vmauth.monitoring.svc
+                  expirationSeconds: 600
+                  path: token
         - name: cert
           secret:
             defaultMode: 420
@@ -9224,6 +9364,155 @@ spec:
           secret:
             defaultMode: 420
             secretName: tuppr-talosconfig
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tuppr-silence-check
+  namespace: system-upgrade
+spec:
+  activeDeadlineSeconds: 120
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tuppr-silence-check
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - |
+              import json
+              import time
+              from datetime import UTC, datetime, timedelta
+              from http.client import HTTPConnection
+              from uuid import UUID, uuid4
+
+
+              def request(path, payload=None, expected=200):
+                  conn = HTTPConnection("127.0.0.1", 18093, timeout=10)
+                  try:
+                      body = json.dumps(payload) if payload else None
+                      conn.request("POST" if payload else "GET", "/api/v2/" + path, body,
+                                   {"Content-Type": "application/json"})
+                      response = conn.getresponse()
+                      if response.status != expected:
+                          raise RuntimeError(f"Alertmanager returned {response.status}")
+                      return json.load(response) if expected == 200 else None
+                  finally:
+                      conn.close()
+
+
+              for attempt in range(20):
+                  try:
+                      request(f"silence/{uuid4()}", expected=404)
+                      break
+                  except (OSError, RuntimeError):
+                      pass
+                  time.sleep(1)
+              else:
+                  raise RuntimeError("Silence lookup not ready")
+
+              name = f"TupprAuthProbe_{uuid4().hex}"
+              now = datetime.now(UTC)
+              silence = {
+                  "matchers": [{"name": "alertname", "value": name, "isRegex": False, "isEqual": True}],
+                  "startsAt": now.isoformat(),
+                  "endsAt": (now + timedelta(seconds=60)).isoformat(),
+                  "createdBy": "tuppr-silence-check",
+                  "comment": "Temporary authentication check",
+              }
+              sid = str(UUID(request("silences", silence)["silenceID"]))
+              print("Created", sid, name)
+              current = request(f"silence/{sid}")
+              if (current["id"] != sid or current["matchers"] != silence["matchers"]
+                      or current["status"]["state"] != "active"):
+                  raise RuntimeError("Unexpected silence; leaving it to expire")
+              silence.update(id=sid, startsAt=current["startsAt"],
+                             endsAt=(datetime.now(UTC) + timedelta(seconds=4)).isoformat())
+              if request("silences", silence)["silenceID"] != sid:
+                  raise RuntimeError("Silence ID changed")
+              time.sleep(6)
+              if request(f"silence/{sid}")["status"]["state"] != "expired":
+                  raise RuntimeError("Expiry not confirmed")
+              print("Verified active and expired", sid)
+          command:
+            - python3
+            - -I
+            - -B
+            - -u
+            - -c
+          image: docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+          name: verify
+          resources:
+            limits:
+              memory: 96Mi
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+      enableServiceLinks: false
+      initContainers:
+        - args:
+            - -c
+            - /config/envoy.yaml
+            - --concurrency
+            - "1"
+            - --disable-hot-restart
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:16e0d4dac937ffa34103aa6ba1013dc2030b9de2a249273c8d23c7c5c2989664
+          name: alertmanager-silences
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+          restartPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - mountPath: /config
+              name: alertmanager-silences
+              readOnly: true
+            - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              name: monitoring-identity
+              readOnly: true
+            - mountPath: /etc/monitoring
+              name: monitoring-trust
+              readOnly: true
+      restartPolicy: Never
+      securityContext:
+        runAsGroup: 10000
+        runAsNonRoot: true
+        runAsUser: 10000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: tuppr
+      volumes:
+        - configMap:
+            name: alertmanager-silences-f8btkd7b8m
+          name: alertmanager-silences
+        - configMap:
+            name: monitoring-trust
+          name: monitoring-trust
+        - name: monitoring-identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: vmauth.monitoring.svc
+                  expirationSeconds: 600
+                  path: token
 ---
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaDashboard

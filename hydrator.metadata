@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "354eadca8d1e61b8963da2fdcd09ae7eb94eed5f",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T20:49:15Z",
-  "subject": "perf(hermes-default): avoid unnecessary Pod replacements (#1513)",
-  "body": "Project reasoning effort and progress cleanup without changing the Pod revision. Apply installer-only image updates on the next Pod.\n"
+  "drySha": "c62476bcc2e8b8bf3f785bd3d9e91e082edb3c7e",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-31T21:11:46Z",
+  "subject": "fix(tuppr): use the namespaced Argo CD group and kind schema"
 }
