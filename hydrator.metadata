@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "91e7fad32069dc4b9dbbeadb77f071f9ed262dee",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T08:27:11Z",
-  "subject": "Merge pull request #1420 from Nabsku/renovate/opentofu"
+  "drySha": "1da36d11c811e926790305b14e76d6d2da617d59",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-31T01:51:41Z",
+  "subject": "chore(deps): Update Hotio image rebuilds"
 }

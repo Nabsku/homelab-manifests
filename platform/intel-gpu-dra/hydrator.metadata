@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d572631c93b667d4e91d75ca2285a1a50f1ac2e6",
+  "drySha": "157ffba2e0845ad8eff7c1435bbb07e6baa8d6fb",
   "commands": [
     "kustomize build ./platform/intel-gpu-dra --enable-helm"
   ]

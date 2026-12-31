@@ -32,6 +32,7 @@ spec:
         - homepage
         - digarr
         - executor
+        - kubernetes-mcp
         - hermes-default
         - iron-proxy
         - hindsight
