@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "556661a6926b418b0050a09f0cafa8cd504285d2",
+  "drySha": "03b487c99a18b3736e9bac5ef4b6c5a5b76b9217",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T09:56:47Z",
-  "subject": "Merge pull request #1412 from Nabsku/renovate/ghcr.io-jdx-mise-2026.x"
+  "date": "2026-12-31T09:50:50Z",
+  "subject": "Merge pull request #1459 from Nabsku/feat/gemma-embeddings"
 }
