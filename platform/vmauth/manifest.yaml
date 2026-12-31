@@ -577,22 +577,6 @@ spec:
                 path: ^/api/v1/query(\?.*)?$
     - fromEndpoints:
         - matchLabels:
-            app.kubernetes.io/instance: homepage
-            app.kubernetes.io/name: homepage
-            k8s:io.cilium.k8s.policy.serviceaccount: default
-            k8s:io.kubernetes.pod.namespace: homepage
-      toPorts:
-        - ports:
-            - port: "9090"
-              protocol: TCP
-          rules:
-            http:
-              - method: ^GET$
-                path: ^/api/v1/query(\?.*)?$
-              - method: ^(GET|HEAD)$
-                path: ^/-/ready$
-    - fromEndpoints:
-        - matchLabels:
             app.kubernetes.io/instance: prometheus-auth
             app.kubernetes.io/name: prometheus-auth
             k8s:io.cilium.k8s.policy.serviceaccount: default
