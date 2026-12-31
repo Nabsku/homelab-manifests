@@ -278,7 +278,7 @@ spec:
                 secretKeyRef:
                   key: token
                   name: iron-paperless
-          image: docker.io/ironsh/iron-proxy:0.65.0@sha256:f27364d022e255a3454f997679f1d8a0eb103eeac56bd58735e20a46ac9488fe
+          image: docker.io/ironsh/iron-proxy:0.67.0@sha256:87fed0c6589777f3cecbe0874b2202b0b063a3a8a637daded3a0880dca883bb9
           name: iron
           readinessProbe:
             failureThreshold: 3
