@@ -63,7 +63,7 @@ data:
     tls_key = "/etc/tls/tls.key"
     authorization_url = "https://zitadel.apps.homeops.wahner.dev"
     confirmation_fallback = "deny"
-    enabled_tools = ["namespaces_list", "events_list", "resources_get", "resources_list", "pods_get", "pods_list", "pods_list_in_namespace", "pods_log", "pods_top", "nodes_top", "resources_scale", "pods_delete"]
+    enabled_tools = ["api_resources_list", "namespaces_list", "events_list", "resources_get", "resources_list", "pods_get", "pods_list", "pods_list_in_namespace", "pods_log", "pods_top", "nodes_top", "resources_scale", "pods_delete", "pods_exec", "resources_create_or_update"]
     kubeconfig = "/etc/mcp/kubeconfig"
     oauth_audience = "405254530666595185"
     oauth_scopes = ["openid", "profile", "offline_access"]
@@ -154,7 +154,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: 34dc43ad2714aee8bf962e662078a8fef7e2c33b87dc72336141e74dee14072a
+        checksum/config: 4e3377e20668f4e2e102fb6b7c91df2b9f79ea3b28a7edf2e6b91bcd6434d8e7
       labels:
         app.kubernetes.io/instance: kubernetes-mcp
         app.kubernetes.io/managed-by: Helm
@@ -244,50 +244,6 @@ spec:
         - configMap:
             name: kube-root-ca.crt
           name: cluster
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: scale-probe
-  namespace: kubernetes-mcp
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app.kubernetes.io/name: scale-probe
-  strategy:
-    type: Recreate
-  template:
-    metadata:
-      labels:
-        app.kubernetes.io/name: scale-probe
-    spec:
-      automountServiceAccountToken: false
-      containers:
-        - command:
-            - sleep
-            - infinity
-          image: docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
-          name: probe
-          resources:
-            limits:
-              memory: 32Mi
-            requests:
-              cpu: 5m
-              memory: 16Mi
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-            readOnlyRootFilesystem: true
-      enableServiceLinks: false
-      securityContext:
-        runAsGroup: 65532
-        runAsNonRoot: true
-        runAsUser: 65532
-        seccompProfile:
-          type: RuntimeDefault
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate
