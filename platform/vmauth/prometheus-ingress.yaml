@@ -38,21 +38,6 @@ spec:
             http:
               - method: '^GET$'
                 path: '^/api/v1/query(\?.*)?$'
-    - fromEndpoints:
-        - matchLabels:
-            "k8s:io.kubernetes.pod.namespace": homepage
-            "k8s:io.cilium.k8s.policy.serviceaccount": default
-            app.kubernetes.io/name: homepage
-            app.kubernetes.io/instance: homepage
-      toPorts:
-        - ports:
-            - {port: "9090", protocol: TCP}
-          rules:
-            http:
-              - method: '^GET$'
-                path: '^/api/v1/query(\?.*)?$'
-              - method: '^(GET|HEAD)$'
-                path: '^/-/ready$'
     # The operator UI authenticates separately through oauth2-proxy.
     - fromEndpoints:
         - matchLabels:
