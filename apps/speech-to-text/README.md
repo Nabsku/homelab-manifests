@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout 5a9775736187635a1e3fa6bfcd9c274d444b04a5
+git checkout 03b487c99a18b3736e9bac5ef4b6c5a5b76b9217
 kustomize build ./apps/speech-to-text --enable-helm
 ```
