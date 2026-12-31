@@ -9365,6 +9365,155 @@ spec:
             defaultMode: 420
             secretName: tuppr-talosconfig
 ---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: tuppr-silence-check
+  namespace: system-upgrade
+spec:
+  activeDeadlineSeconds: 120
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: tuppr-silence-check
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - |
+              import json
+              import time
+              from datetime import UTC, datetime, timedelta
+              from http.client import HTTPConnection
+              from uuid import UUID, uuid4
+
+
+              def request(path, payload=None, expected=200):
+                  conn = HTTPConnection("127.0.0.1", 18093, timeout=10)
+                  try:
+                      body = json.dumps(payload) if payload else None
+                      conn.request("POST" if payload else "GET", "/api/v2/" + path, body,
+                                   {"Content-Type": "application/json"})
+                      response = conn.getresponse()
+                      if response.status != expected:
+                          raise RuntimeError(f"Alertmanager returned {response.status}")
+                      return json.load(response) if expected == 200 else None
+                  finally:
+                      conn.close()
+
+
+              for attempt in range(20):
+                  try:
+                      request(f"silence/{uuid4()}", expected=404)
+                      break
+                  except (OSError, RuntimeError):
+                      pass
+                  time.sleep(1)
+              else:
+                  raise RuntimeError("Silence lookup not ready")
+
+              name = f"TupprAuthProbe_{uuid4().hex}"
+              now = datetime.now(UTC)
+              silence = {
+                  "matchers": [{"name": "alertname", "value": name, "isRegex": False, "isEqual": True}],
+                  "startsAt": now.isoformat(),
+                  "endsAt": (now + timedelta(seconds=60)).isoformat(),
+                  "createdBy": "tuppr-silence-check",
+                  "comment": "Temporary authentication check",
+              }
+              sid = str(UUID(request("silences", silence)["silenceID"]))
+              print("Created", sid, name)
+              current = request(f"silence/{sid}")
+              if (current["id"] != sid or current["matchers"] != silence["matchers"]
+                      or current["status"]["state"] != "active"):
+                  raise RuntimeError("Unexpected silence; leaving it to expire")
+              silence.update(id=sid, startsAt=current["startsAt"],
+                             endsAt=(datetime.now(UTC) + timedelta(seconds=4)).isoformat())
+              if request("silences", silence)["silenceID"] != sid:
+                  raise RuntimeError("Silence ID changed")
+              time.sleep(6)
+              if request(f"silence/{sid}")["status"]["state"] != "expired":
+                  raise RuntimeError("Expiry not confirmed")
+              print("Verified active and expired", sid)
+          command:
+            - python3
+            - -I
+            - -B
+            - -u
+            - -c
+          image: docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+          name: verify
+          resources:
+            limits:
+              memory: 96Mi
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+      enableServiceLinks: false
+      initContainers:
+        - args:
+            - -c
+            - /config/envoy.yaml
+            - --concurrency
+            - "1"
+            - --disable-hot-restart
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:16e0d4dac937ffa34103aa6ba1013dc2030b9de2a249273c8d23c7c5c2989664
+          name: alertmanager-silences
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+          restartPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - mountPath: /config
+              name: alertmanager-silences
+              readOnly: true
+            - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              name: monitoring-identity
+              readOnly: true
+            - mountPath: /etc/monitoring
+              name: monitoring-trust
+              readOnly: true
+      restartPolicy: Never
+      securityContext:
+        runAsGroup: 10000
+        runAsNonRoot: true
+        runAsUser: 10000
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: tuppr
+      volumes:
+        - configMap:
+            name: alertmanager-silences-f8btkd7b8m
+          name: alertmanager-silences
+        - configMap:
+            name: monitoring-trust
+          name: monitoring-trust
+        - name: monitoring-identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: vmauth.monitoring.svc
+                  expirationSeconds: 600
+                  path: token
+---
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaDashboard
 metadata:
