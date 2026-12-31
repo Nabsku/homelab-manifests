@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5fa175ff42164a8cb140b5f2847a74238773f91e",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T09:56:29Z",
-  "subject": "Merge pull request #1466 from Nabsku/renovate/ghcr.io-ggml-org-llama.cpp-server-vulkan"
+  "drySha": "5a3633ef1344969ec3e4eb139c742ed4c0b42e48",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-31T11:27:48Z",
+  "subject": "fix(hindsight-check): resolve the inference service before search domains"
 }
