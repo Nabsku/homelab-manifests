@@ -3,10 +3,7 @@ kind: RoleBinding
 metadata:
   name: scale-probe
   namespace: kubernetes-mcp
-subjects:
-  - kind: ServiceAccount
-    name: kubernetes-mcp
-    namespace: kubernetes-mcp
+subjects: []
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role

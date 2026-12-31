@@ -49,3 +49,18 @@ patches:
           resources: [configmaps]
           resourceNames: [iron-trust]
           verbs: [patch, delete]
+  - target:
+      kind: Role
+      name: trust-manager-role
+      namespace: executor
+    patch: |-
+      - op: replace
+        path: /rules/0/verbs
+        value: [get, list, watch, create]
+      - op: add
+        path: /rules/-
+        value:
+          apiGroups: [""]
+          resources: [configmaps]
+          resourceNames: [kubernetes-mcp-trust]
+          verbs: [patch, delete]

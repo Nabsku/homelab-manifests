@@ -9,6 +9,9 @@ helmCharts:
     valuesFile: values.yaml
     skipTests: true
 resources:
+  - certificate.yaml
+  - external-secret.yaml
+  - kubeconfig.yaml
   - network-policy.yaml
   - cilium-network-policy.yaml
   - quota.yaml
