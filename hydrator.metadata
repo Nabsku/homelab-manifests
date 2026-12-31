@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "6c11ad9d3f965036e5c6fbd2d3688ab94913973f",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T08:32:21Z",
-  "subject": "Merge pull request #1414 from Nabsku/renovate/tuppr"
+  "drySha": "1da36d11c811e926790305b14e76d6d2da617d59",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-31T01:51:41Z",
+  "subject": "chore(deps): Update Hotio image rebuilds"
 }
