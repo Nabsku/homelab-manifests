@@ -17,9 +17,6 @@ spec:
   # Shows the deployed commit's Argo CD health in promotion pull requests.
   activeCommitStatuses:
     - key: argocd-health-{{ $app.name }}
-    {{- if eq $app.name "gitops-promoter" }}
-    - key: cluster-health-vmauth
-    {{- end }}
   orderCommitStatusRef:
     group: promoter.argoproj.io
     kind: DependentsSuccessfulCommitStatus

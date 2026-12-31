@@ -27,10 +27,6 @@ spec:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": monitoring
             "k8s:io.cilium.k8s.policy.serviceaccount": vmauth-probe
-        # The cluster-health promotion gate checks critical alerts and Watchdog.
-        - matchLabels:
-            "k8s:io.kubernetes.pod.namespace": promoter-system
-            "k8s:io.cilium.k8s.policy.serviceaccount": gitops-promoter-controller-manager
       toPorts:
         - ports:
             - {port: "9090", protocol: TCP}
