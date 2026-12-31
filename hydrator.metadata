@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "7cda1e5950ad642effbb48dab3ae2fa618ca61c6",
+  "drySha": "3c05a3e15745c6a7d10c6c0c2213ea7e57858f78",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-23T08:24:24Z",
-  "subject": "Merge pull request #1255 from Nabsku/test/approval-canary"
+  "date": "2026-12-31T07:57:24Z",
+  "subject": "Merge pull request #1404 from Nabsku/feat/kubernetes-mcp-user-tls"
 }
