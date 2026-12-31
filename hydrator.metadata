@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "af48ad356ddb090ad92964d838be704789c9cf78",
+  "drySha": "3c05a3e15745c6a7d10c6c0c2213ea7e57858f78",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-22T16:58:09Z",
-  "subject": "Merge pull request #1197 from Nabsku/fix/inference-extproc-requests"
+  "date": "2026-12-31T07:57:24Z",
+  "subject": "Merge pull request #1404 from Nabsku/feat/kubernetes-mcp-user-tls"
 }
