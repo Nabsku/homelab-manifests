@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "3af90c5657dca2eb7400c98d51edd7a0e7c319fd",
+  "drySha": "77e4781973d9c9a692aa1cc21fa941d473afb9d3",
   "commands": [
     "kustomize build ./apps/vaultsmith --enable-helm"
   ]

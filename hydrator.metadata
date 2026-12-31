@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "3c05a3e15745c6a7d10c6c0c2213ea7e57858f78",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T07:57:24Z",
-  "subject": "Merge pull request #1404 from Nabsku/feat/kubernetes-mcp-user-tls"
+  "drySha": "1da36d11c811e926790305b14e76d6d2da617d59",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-31T01:51:41Z",
+  "subject": "chore(deps): Update Hotio image rebuilds"
 }

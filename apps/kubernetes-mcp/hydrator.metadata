@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c7f128b6a4089386f99a97d381f8d9941e2f0aa4",
+  "drySha": "b9b0ca1286ee3cc3abab617bdaa8761f6053dc50",
   "commands": [
     "kustomize build ./apps/kubernetes-mcp --enable-helm"
   ]
