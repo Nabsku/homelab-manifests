@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5eadd73956852fb6349860ca28fc3078fe9a89f2",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T10:09:07Z",
-  "subject": "fix(trust-manager): allow monitoring trust distribution to Homepage"
+  "drySha": "5fa175ff42164a8cb140b5f2847a74238773f91e",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T09:56:29Z",
+  "subject": "Merge pull request #1466 from Nabsku/renovate/ghcr.io-ggml-org-llama.cpp-server-vulkan"
 }
