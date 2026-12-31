@@ -148,6 +148,9 @@ data:
       title_generation:
         provider: openai-codex
         model: gpt-6-luna
+    web:
+      search_backend: searxng
+      keyless_fallback: false
     stt:
       enabled: true
       provider: openai
@@ -254,6 +257,9 @@ data:
     if executor["elicitation"]["enabled"] is not True or executor["sampling"]["enabled"] is not False:
         raise SystemExit("Invalid Executor interaction policy")
 
+    if managed["web"]["search_backend"] != "searxng" or managed["web"]["keyless_fallback"] is not False:
+        raise SystemExit("Invalid web search policy")
+
     stt = managed["stt"]
     if stt["enabled"] is not True or stt["provider"] != "openai" or stt["use_gateway"] is not False:
         raise SystemExit("Invalid transcription policy")
@@ -261,7 +267,7 @@ data:
         raise SystemExit("Transcription requires the local inference listener")
 kind: ConfigMap
 metadata:
-  name: hermes-managed-97gf5td98g
+  name: hermes-managed-dfk9727tt9
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -324,6 +330,9 @@ data:
       title_generation:
         provider: openai-codex
         model: gpt-6-luna
+    web:
+      search_backend: searxng
+      keyless_fallback: false
     stt:
       enabled: true
       provider: openai
@@ -1300,6 +1309,8 @@ data:
                   value: Europe/Berlin
                 - name: TZ
                   value: Europe/Berlin
+                - name: SEARXNG_URL
+                  value: http://searxng.web-tools.svc.cluster.local:8080
                 - name: FIRECRAWL_API_KEY
                   value: placeholder
                 - name: FIRECRAWL_API_URL
@@ -1722,6 +1733,9 @@ data:
     if executor["elicitation"]["enabled"] is not True or executor["sampling"]["enabled"] is not False:
         raise SystemExit("Invalid Executor interaction policy")
 
+    if managed["web"]["search_backend"] != "searxng" or managed["web"]["keyless_fallback"] is not False:
+        raise SystemExit("Invalid web search policy")
+
     stt = managed["stt"]
     if stt["enabled"] is not True or stt["provider"] != "openai" or stt["use_gateway"] is not False:
         raise SystemExit("Invalid transcription policy")
@@ -1731,7 +1745,7 @@ kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-mb4487965b
+  name: hermes-revision-782242df5h
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -2763,7 +2777,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-mb4487965b
+              value: hermes-revision-782242df5h
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -2788,6 +2802,8 @@ spec:
               value: Europe/Berlin
             - name: TZ
               value: Europe/Berlin
+            - name: SEARXNG_URL
+              value: http://searxng.web-tools.svc.cluster.local:8080
             - name: FIRECRAWL_API_KEY
               value: placeholder
             - name: FIRECRAWL_API_URL
@@ -3173,7 +3189,7 @@ spec:
                         fieldPath: metadata.namespace
                       path: namespace
         - configMap:
-            name: hermes-managed-97gf5td98g
+            name: hermes-managed-dfk9727tt9
           name: managed-config
         - configMap:
             name: hermes-hindsight
@@ -3342,7 +3358,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-mb4487965b
+              value: hermes-revision-782242df5h
           image: docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
           name: rollout
           resources:
@@ -3417,6 +3433,7 @@ spec:
               protocol: ANY
           rules:
             dns:
+              - matchName: searxng.web-tools.svc.cluster.local
               - matchName: iron-proxy.iron-proxy.svc.cluster.local
               - matchName: vmauth.monitoring.svc.cluster.local
               - matchName: inference.envoy-gateway-system.svc.cluster.local
@@ -3464,6 +3481,19 @@ spec:
               - matchName: huggingface.co
               - matchName: cas-bridge.xethub.hf.co
               - matchName: us.aws.cdn.hf.co
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/component: searxng
+            app.kubernetes.io/name: web-tools
+            k8s:io.kubernetes.pod.namespace: web-tools
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: ^/search(\?.*)?$
     - toFQDNs:
         - matchName: imap.web.de
         - matchName: imap.gmx.net

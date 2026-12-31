@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "03b487c99a18b3736e9bac5ef4b6c5a5b76b9217",
+  "drySha": "cd088ceaafbc79f34cb0118845c3835d564a58d2",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T09:50:50Z",
-  "subject": "Merge pull request #1459 from Nabsku/feat/gemma-embeddings"
+  "date": "2026-12-31T12:20:51Z",
+  "subject": "Merge pull request #1478 from Nabsku/feat/hermes-web-tools"
 }
