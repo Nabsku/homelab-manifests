@@ -548,6 +548,16 @@
       "autoReplaceStringTemplate": "releases/download/v{{{newValue}}}/gitops-promoter-argocd-extension.tar.gz{{{between}}}releases/download/v{{{newValue}}}/gitops-promoter_{{{newValue}}}_checksums.txt"
     },
     {
+      "description": "Update the HAOS image verification init container",
+      "customType": "regex",
+      "managerFilePatterns": ["/^platform\\/burrito-services\\/home-assistant\\/terraform-layer\\.yaml$/"],
+      "matchStrings": [
+        "image: (?<depName>docker\\.io/library/python):(?<currentValue>[A-Za-z0-9._-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "docker"
+    },
+    {
       "description": "Update the OpenTofu runtime inherited by Burrito layers",
       "customType": "regex",
       "managerFilePatterns": [

@@ -1,11 +1,11 @@
 provider "proxmox" {
-  endpoint  = var.proxmox_endpoint
-  api_token = var.proxmox_api_token
-  insecure  = false
+  endpoint = var.proxmox_endpoint
+  insecure = false
+  # The provider reads PROXMOX_VE_API_TOKEN directly from the runner environment.
 }
 
 locals {
-  image      = jsondecode(file("${path.module}/image.json"))
+  image      = jsondecode(file("${path.module}/../../platform/burrito-services/home-assistant/image.json"))
   image_name = "haos_ova-${local.image.version}.qcow2"
 }
 
@@ -17,7 +17,7 @@ resource "proxmox_virtual_environment_file" "haos" {
   overwrite    = false
 
   source_file {
-    path     = "${path.module}/../../.cache/haos/${local.image_name}"
+    path     = "/haos-image/${local.image_name}"
     checksum = local.image.qcow2_sha256
   }
 }

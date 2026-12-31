@@ -2,7 +2,9 @@ variable "state_passphrase" {
   description = "Passphrase for this root's OpenTofu state and plan encryption."
   type        = string
   sensitive   = true
-  nullable    = false
+  # Burrito also stores a JSON representation of the plan.
+  ephemeral = true
+  nullable  = false
 }
 
 variable "proxmox_endpoint" {
@@ -14,13 +16,6 @@ variable "proxmox_endpoint" {
     condition     = startswith(var.proxmox_endpoint, "https://")
     error_message = "The Proxmox API endpoint must use HTTPS."
   }
-}
-
-variable "proxmox_api_token" {
-  description = "Authorized Proxmox API token supplied out of band."
-  type        = string
-  sensitive   = true
-  nullable    = false
 }
 
 variable "vm" {

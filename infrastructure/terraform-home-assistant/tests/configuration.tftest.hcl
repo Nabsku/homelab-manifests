@@ -7,9 +7,8 @@ mock_provider "proxmox" {
 }
 
 variables {
-  proxmox_endpoint  = "https://pve.example.invalid:8006/"
-  proxmox_api_token = "test-only"
-  state_passphrase  = "not-a-real-state-passphrase"
+  proxmox_endpoint = "https://pve.example.invalid:8006/"
+  state_passphrase = "not-a-real-state-passphrase"
   vm = {
     id                  = 900
     node_name           = "test-host"
@@ -29,6 +28,7 @@ run "stage_without_connecting_or_starting" {
       proxmox_virtual_environment_file.haos.content_type == "import" &&
       proxmox_virtual_environment_file.haos.datastore_id == var.vm.import_datastore_id &&
       !proxmox_virtual_environment_file.haos.overwrite &&
+      proxmox_virtual_environment_file.haos.source_file[0].path == "/haos-image/${local.image_name}" &&
       proxmox_virtual_environment_file.haos.source_file[0].checksum == local.image.qcow2_sha256
     )
     error_message = "Upload only the verified QCOW2 without overwriting an existing import."
