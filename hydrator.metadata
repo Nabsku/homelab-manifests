@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5a3633ef1344969ec3e4eb139c742ed4c0b42e48",
+  "drySha": "0ea47bd7dc8cd3efbe073354558c6f69135b7ce2",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T11:27:48Z",
-  "subject": "fix(hindsight-check): resolve the inference service before search domains"
+  "date": "2026-12-31T11:21:08Z",
+  "subject": "fix(homepage): remove direct Prometheus access"
 }
