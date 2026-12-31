@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "42dfd5143defbee5a3d89a6ed0cb761bde7fb805",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T12:54:49Z",
-  "subject": "feat(hindsight-rehearsal): add an isolated PostgreSQL target"
+  "drySha": "6af3b4b3dd3321c46c5c469b1090564490bbc9c7",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T20:32:14Z",
+  "subject": "Merge pull request #1353 from Nabsku/renovate/argo-cd"
 }
