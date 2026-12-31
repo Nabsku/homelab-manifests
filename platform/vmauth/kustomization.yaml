@@ -16,6 +16,8 @@ resources:
   - listener.yaml
   - alerts.yaml
   - network-policy.yaml
+  - prometheus-ingress.yaml
+  - alertmanager-ingress.yaml
   - probe.yaml
   - probe-network-policy.yaml
   - job.yaml
