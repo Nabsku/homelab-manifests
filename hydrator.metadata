@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0ea47bd7dc8cd3efbe073354558c6f69135b7ce2",
+  "drySha": "42dfd5143defbee5a3d89a6ed0cb761bde7fb805",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T11:21:08Z",
-  "subject": "fix(homepage): remove direct Prometheus access"
+  "date": "2026-12-31T12:54:49Z",
+  "subject": "feat(hindsight-rehearsal): add an isolated PostgreSQL target"
 }
