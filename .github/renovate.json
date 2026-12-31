@@ -698,7 +698,7 @@
       "customType": "regex",
       "managerFilePatterns": [
         "/^(?:apps\\/jellystat\\/config|platform\\/zitadel)\\/database-v2\\.yaml$/",
-        "/^apps\\/(?:hindsight|paperless)\\/database\\.yaml$/"
+        "/^apps\\/(?:hindsight|hindsight-rehearsal|paperless)\\/database\\.yaml$/"
       ],
       "matchStrings": [
         "(?<indentation>(?:^|\\r?\\n)[ \\t]+)imageName:[ \\t]*(?<depName>ghcr\\.io/cloudnative-pg/postgresql):(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
@@ -711,7 +711,7 @@
     {
       "description": "Track CloudNativePG extension images mounted by Hindsight",
       "customType": "regex",
-      "managerFilePatterns": ["/^apps\\/hindsight\\/database\\.yaml$/"],
+      "managerFilePatterns": ["/^apps\\/hindsight(?:-rehearsal)?\\/database\\.yaml$/"],
       "matchStrings": [
         "reference: (?<depName>ghcr\\.io/[a-z0-9._/-]+):(?<currentValue>[A-Za-z0-9_.-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],

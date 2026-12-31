@@ -33,6 +33,7 @@ resources:
   - namespaces/iron-proxy.yaml
   - namespaces/hindsight.yaml
   - namespaces/hindsight-check.yaml
+  - namespaces/hindsight-rehearsal.yaml
   - namespaces/homepage.yaml
   - namespaces/jellystat.yaml
   - namespaces/kubernetes-mcp.yaml
@@ -101,6 +102,7 @@ resources:
   - projects/iron-proxy.yaml
   - projects/hindsight.yaml
   - projects/hindsight-check.yaml
+  - projects/hindsight-rehearsal.yaml
   - projects/homelab-etcd-backup.yaml
   - projects/homepage.yaml
   - projects/jellyfin.yaml
