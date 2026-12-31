@@ -1,8 +1,14 @@
 apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  name: hindsight-check
+  namespace: hindsight-check
+---
+apiVersion: v1
 data:
   benchmark.py: |
     import asyncio
-    import hashlib
     import json
     import math
     import os
@@ -12,38 +18,12 @@ data:
     import sys
     import time
     from datetime import datetime
-    from pathlib import Path
     from urllib.parse import urlsplit
-    from urllib.request import urlopen
 
     from corpus import corpus
 
-    ROOT = Path(__file__).parent
     BANK = "synthetic"
     DB = "HINDSIGHT_API_DATABASE_URL"
-    PROFILES = {
-        "control": {},
-        "rrf": {},
-        "interleave": {},
-        "no_recency": {"HINDSIGHT_API_RECENCY_DECAY_FUNCTION": "none"},
-        "short_window": {"HINDSIGHT_API_RECENCY_DECAY_LINEAR_WINDOW_DAYS": "30"},
-        "mmarco": {"HINDSIGHT_API_RERANKER_LOCAL_MODEL": "/models/mmarco"},
-        "repeat": {},
-    }
-
-
-    def download(directory: Path) -> None:
-        for name, spec in json.loads((ROOT / "models.json").read_text()).items():
-            digest = hashlib.sha256()
-            path = directory / name
-            path.parent.mkdir(parents=True, exist_ok=True)
-            with urlopen(spec["url"], timeout=120) as response, path.open("wb") as out:
-                while block := response.read(1024 * 1024):
-                    digest.update(block)
-                    out.write(block)
-            if digest.hexdigest() != spec["sha256"]:
-                raise ValueError(f"Invalid model digest: {name}")
-            print(f"Verified {name}", flush=True)
 
 
     def rank(ids: list[str], key: str) -> int:
@@ -93,18 +73,32 @@ data:
                     bank_id=BANK, query=request["query"], budget=Budget(request["budget"]),
                     max_tokens=request["max_tokens"], question_date=datetime.fromisoformat(request["query_timestamp"]),
                     request_context=ctx,
-                    reranking=model if model in ("rrf", "interleave") else "cross_encoder",
+                    reranking="cross_encoder",
                 )
                 return [fact.document_id for fact in response.results]
 
-            dense, final, timings = [], [], []
+            await engine.retain_batch_async(
+                bank_id="canary", contents=[dict(content="The canary lamp is amber.", document_id="lamp")],
+                request_context=ctx,
+            )
+            canary = await engine.recall_async(
+                bank_id="canary", query="What color is the canary lamp?", budget=Budget("mid"),
+                max_tokens=256, request_context=ctx,
+            )
+            if not any(fact.document_id == "lamp" for fact in canary.results):
+                raise ValueError("Post-swap write and recall failed")
+            print("Verified post-swap write and recall with migration guard active")
+
+            dense, final, timings, embedding_ms = [], [], [], []
             contrast_wins = 0
             groups = {}
             await recall(cases[0]["request"])
             for case in cases:
                 request = case["request"]
+                started = time.monotonic()
                 vector, = await engine.embeddings.encode_query([request["query"]])
-                if len(vector) != dim or not all(map(math.isfinite, vector)) or not any(vector):
+                embedding_ms.append(1000 * (time.monotonic() - started))
+                if len(vector) != dim or not math.isclose(math.hypot(*vector), 1.0, abs_tol=0.01):
                     raise ValueError(f"Invalid query vector: {model}")
                 # Keep the reference ranking exact instead of using the approximate vector index.
                 ordered = await conn.fetch(
@@ -131,6 +125,8 @@ data:
             print(json.dumps(dict(profile=model, documents=len(items), queries=len(cases),
                                   contrast_wins=contrast_wins, dense=summarize(dense), final=summarize(final),
                                   categories={key: summarize(values) for key, values in groups.items()},
+                                  embedding_median_ms=statistics.median(embedding_ms),
+                                  embedding_p95_ms=sorted(embedding_ms)[math.ceil(len(embedding_ms) * 0.95) - 1],
                                   samples=len(timings), median_ms=statistics.median(timings),
                                   p95_ms=sorted(timings)[math.ceil(len(timings) * 0.95) - 1])))
         finally:
@@ -139,7 +135,6 @@ data:
 
 
     def run() -> None:
-        import asyncpg
         from pg0 import Pg0
 
         pg = Pg0(name="recall", database="seed", username="benchmark", password=secrets.token_hex(24))
@@ -155,39 +150,25 @@ data:
 
             env.update(
                 HINDSIGHT_API_EMBEDDINGS_PROVIDER="openai",
-                HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL="http://127.0.0.1:8080/v1",
+                HINDSIGHT_API_EMBEDDINGS_OPENAI_BASE_URL="http://127.0.0.1:18081/v1",
                 HINDSIGHT_API_EMBEDDINGS_OPENAI_API_KEY=secrets.token_hex(16),
-                HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL="gemma",
+                HINDSIGHT_API_EMBEDDINGS_OPENAI_MODEL="embeddinggemma-2-q8-768-v1",
                 HINDSIGHT_API_EMBEDDINGS_OPENAI_BATCH_SIZE="4",
                 HINDSIGHT_API_EMBEDDINGS_QUERY_PREFIX="task: search result | query: ",
                 HINDSIGHT_API_EMBEDDINGS_PASSAGE_PREFIX="title: none | text: ",
             )
             subprocess.run([*admin, "--batch-size", "4", "--concurrency", "1"], env=env, check=True)
+            subprocess.run([*probe, "gateway"], env=env, check=True)
             subprocess.run([*admin, "--finish"], env=env, check=True)
-
-            async def database(statement: str) -> None:
-                conn = await asyncpg.connect(address._replace(path="/postgres").geturl())
-                try:
-                    await conn.execute(statement)
-                finally:
-                    await conn.close()
-
-            for name, settings in PROFILES.items():
-                asyncio.run(database("CREATE DATABASE trial TEMPLATE seed"))
-                child = {**env, **settings, DB: address._replace(path="/trial").geturl()}
-                subprocess.run([*probe, name], env=child, check=True)
-                asyncio.run(database("DROP DATABASE trial"))
         finally:
             pg.stop()
 
 
     if __name__ == "__main__":
         mode = sys.argv[1]
-        if mode == "download":
-            download(Path("/models"))
-        elif mode == "run":
+        if mode == "run":
             run()
-        elif mode == "seed" or mode in PROFILES:
+        elif mode in ("seed", "gateway"):
             asyncio.run(measure(mode))
         else:
             raise ValueError(mode)
@@ -408,51 +389,76 @@ data:
         items.sort(key=lambda item: item["timestamp"])
         rng.shuffle(cases)
         return items, cases
-  models.ini: |
-    version = 1
-    [*]
-    embedding = true
-    threads = 2
-    threads-batch = 2
-    ctx-size = 2048
-    batch-size = 2048
-    ubatch-size = 2048
-    parallel = 1
-
-    [gemma]
-    model = /models/gemma.gguf
-    pooling = mean
-  models.json: |
-    {
-      "gemma.gguf": {
-        "url": "https://huggingface.co/ggml-org/embeddinggemma-2-GGUF/resolve/6ea3e3a309d12a4779cfda98b8c19800d2d5da71/embeddinggemma-2-Q8_0.gguf",
-        "sha256": "2188ac1deca4b77dffefd603c2776a9d76d9d74ec01841392982ebb840b09135"
-      },
-      "mmarco/config.json": {
-        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/config.json",
-        "sha256": "cc2cfe51aa3fd759d21d21acf5dfd6994aa67a3c9210636d22e143699d336c77"
-      },
-      "mmarco/model.safetensors": {
-        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/model.safetensors",
-        "sha256": "5daeca2481a76b5976a2bdc32f0a78532b6716da4f8cd3ff59460ef8d2f359b4"
-      },
-      "mmarco/sentencepiece.bpe.model": {
-        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/sentencepiece.bpe.model",
-        "sha256": "cfc8146abe2a0488e9e2a0c56de7952f7c11ab059eca145a0a727afce0db2865"
-      },
-      "mmarco/special_tokens_map.json": {
-        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/special_tokens_map.json",
-        "sha256": "378eb3bf733eb16e65792d7e3fda5b8a4631387ca04d2015199c4d4f22ae554d"
-      },
-      "mmarco/tokenizer.json": {
-        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/tokenizer.json",
-        "sha256": "62c24cdc13d4c9952d63718d6c9fa4c287974249e16b7ade6d5a85e7bbb75626"
-      },
-      "mmarco/tokenizer_config.json": {
-        "url": "https://huggingface.co/cross-encoder/mmarco-mMiniLMv2-L12-H384-v1/resolve/1427fd652930e4ba29e8149678df786c240d8825/tokenizer_config.json",
-        "sha256": "e7fbfbfa6347b4e414c1cee50d142e2c2f9a895dad68b068ae83a8b564c3837e"
-      }
-    }
+  inference-sds.yaml: |
+    resources:
+      - "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.Secret
+        name: inference
+        generic_secret:
+          secret: {filename: /var/run/secrets/inference/token}
+  inference.yaml: |
+    node: {id: hindsight-check, cluster: hindsight-check}
+    static_resources:
+      listeners:
+        - name: inference
+          address:
+            socket_address: {address: 127.0.0.1, port_value: 18081}
+          filter_chains:
+            - filters:
+                - name: envoy.filters.network.http_connection_manager
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                    stat_prefix: inference
+                    route_config:
+                      name: inference
+                      virtual_hosts:
+                        - name: inference
+                          domains: ["127.0.0.1:18081"]
+                          routes:
+                            - match:
+                                path: /v1/embeddings
+                                headers:
+                                  - name: ":method"
+                                    string_match: {exact: POST}
+                              route: {cluster: inference, host_rewrite_literal: inference.apps.homeops.wahner.dev, timeout: 60s}
+                    http_filters:
+                      - name: envoy.filters.http.credential_injector
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.credential_injector.v3.CredentialInjector
+                          overwrite: true
+                          credential:
+                            name: envoy.http.injected_credentials.generic
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.http.injected_credentials.generic.v3.Generic
+                              header_value_prefix: "Bearer "
+                              credential:
+                                name: inference
+                                sds_config:
+                                  resource_api_version: V3
+                                  path_config_source: {path: /config/inference-sds.yaml, poll_interval: 5s}
+                      - name: envoy.filters.http.router
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+      clusters:
+        - name: inference
+          type: STRICT_DNS
+          dns_lookup_family: V4_ONLY
+          connect_timeout: 5s
+          load_assignment:
+            cluster_name: inference
+            endpoints:
+              - lb_endpoints:
+                  - endpoint:
+                      address:
+                        socket_address: {address: inference.envoy-gateway-system.svc.cluster.local, port_value: 443}
+          transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+              sni: inference.apps.homeops.wahner.dev
+              auto_sni_san_validation: true
+              common_tls_context:
+                validation_context:
+                  trusted_ca: {filename: /etc/ssl/certs/ca-certificates.crt}
   retain.json: |
     {
       "items": [
@@ -581,7 +587,7 @@ data:
     }
 kind: ConfigMap
 metadata:
-  name: recall-k57488kmh8
+  name: recall-tdh4b7khcf
   namespace: hindsight-check
 ---
 apiVersion: batch/v1
@@ -661,62 +667,22 @@ spec:
               readOnly: true
             - mountPath: /tmp
               name: scratch
-            - mountPath: /models
-              name: models
-              readOnly: true
       enableServiceLinks: false
       initContainers:
-        - command:
-            - python
-            - -Bu
-            - /test/benchmark.py
-            - download
-          image: ghcr.io/vectorize-io/hindsight-api:1.4.1@sha256:1725126377c91ae634eb2cdac6056f9344402780e89bbbc1b05b9df11b2b70fc
-          name: download
+        - args:
+            - -c
+            - /config/inference.yaml
+            - --concurrency
+            - "1"
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:16e0d4dac937ffa34103aa6ba1013dc2030b9de2a249273c8d23c7c5c2989664
+          name: inference
           resources:
             limits:
               cpu: "1"
-              ephemeral-storage: 3Gi
-              memory: 512Mi
+              memory: 256Mi
             requests:
-              cpu: 100m
-              ephemeral-storage: 2Gi
-              memory: 128Mi
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop:
-                - ALL
-            readOnlyRootFilesystem: true
-          volumeMounts:
-            - mountPath: /test
-              name: test
-              readOnly: true
-            - mountPath: /models
-              name: models
-        - args:
-            - --host
-            - 127.0.0.1
-            - --port
-            - "8080"
-            - --models-preset
-            - /test/models.ini
-            - --models-max
-            - "1"
-          env:
-            - name: HOME
-              value: /tmp
-          image: ghcr.io/ggml-org/llama.cpp:server-v1.2.0@sha256:e3f7294ef852457f7eaebcd34bf021e26a5d3433d5f8f01183787debd3e109ca
-          name: embeddings
-          resources:
-            limits:
-              cpu: "2"
-              ephemeral-storage: 3Gi
-              memory: 3Gi
-            requests:
-              cpu: 500m
-              ephemeral-storage: 2Gi
-              memory: 1Gi
+              cpu: 10m
+              memory: 48Mi
           restartPolicy: Always
           securityContext:
             allowPrivilegeEscalation: false
@@ -725,14 +691,12 @@ spec:
                 - ALL
             readOnlyRootFilesystem: true
           volumeMounts:
-            - mountPath: /test
+            - mountPath: /config
               name: test
               readOnly: true
-            - mountPath: /models
-              name: models
+            - mountPath: /var/run/secrets/inference
+              name: inference-identity
               readOnly: true
-            - mountPath: /tmp
-              name: cache
       nodeSelector:
         kubernetes.io/arch: amd64
       restartPolicy: Never
@@ -743,16 +707,19 @@ spec:
         runAsUser: 1000
         seccompProfile:
           type: RuntimeDefault
+      serviceAccountName: hindsight-check
       volumes:
         - configMap:
-            name: recall-k57488kmh8
+            name: recall-tdh4b7khcf
           name: test
-        - emptyDir:
-            sizeLimit: 2Gi
-          name: models
-        - emptyDir:
-            sizeLimit: 128Mi
-          name: cache
+        - name: inference-identity
+          projected:
+            defaultMode: 288
+            sources:
+              - serviceAccountToken:
+                  audience: inference.envoy-gateway-system.svc
+                  expirationSeconds: 600
+                  path: token
         - emptyDir:
             sizeLimit: 2Gi
           name: scratch
@@ -777,21 +744,19 @@ spec:
               protocol: ANY
           rules:
             dns:
-              - matchName: huggingface.co
-              - matchName: cas-bridge.xethub.hf.co
-              - matchName: us.aws.cdn.hf.co
-    - toFQDNs:
-        - matchName: huggingface.co
-        - matchName: cas-bridge.xethub.hf.co
-        - matchName: us.aws.cdn.hf.co
+              - matchName: inference.envoy-gateway-system.svc.cluster.local
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/component: proxy
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: inference
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
       toPorts:
         - ports:
-            - port: "443"
+            - port: "10443"
               protocol: TCP
           serverNames:
-            - huggingface.co
-            - cas-bridge.xethub.hf.co
-            - us.aws.cdn.hf.co
+            - inference.apps.homeops.wahner.dev
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: hindsight-check
