@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1da36d11c811e926790305b14e76d6d2da617d59",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-31T01:51:41Z",
-  "subject": "chore(deps): Update Hotio image rebuilds"
+  "drySha": "97c967b44ad85b37a904ec3b46e4d9138d328da7",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T09:49:42Z",
+  "subject": "Merge pull request #1458 from Nabsku/feat/homepage-monitoring-access"
 }
