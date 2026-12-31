@@ -16,6 +16,7 @@ spec:
         app.kubernetes.io/name: hindsight-check
     spec:
       restartPolicy: Never
+      serviceAccountName: hindsight-check
       automountServiceAccountToken: false
       enableServiceLinks: false
       nodeSelector:
@@ -27,33 +28,20 @@ spec:
         fsGroup: 1000
         seccompProfile: {type: RuntimeDefault}
       initContainers:
-        - name: download
-          image: ghcr.io/vectorize-io/hindsight-api:1.4.1@sha256:1725126377c91ae634eb2cdac6056f9344402780e89bbbc1b05b9df11b2b70fc
-          command: [python, -Bu, /test/benchmark.py, download]
+        - name: inference
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:16e0d4dac937ffa34103aa6ba1013dc2030b9de2a249273c8d23c7c5c2989664
+          restartPolicy: Always
+          args: ["-c", /config/inference.yaml, "--concurrency", "1"]
           securityContext: &restricted
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
             capabilities: {drop: [ALL]}
           resources:
-            requests: {cpu: 100m, memory: 128Mi, ephemeral-storage: 2Gi}
-            limits: {cpu: "1", memory: 512Mi, ephemeral-storage: 3Gi}
+            requests: {cpu: 10m, memory: 48Mi}
+            limits: {cpu: "1", memory: 256Mi}
           volumeMounts:
-            - &test {name: test, mountPath: /test, readOnly: true}
-            - {name: models, mountPath: /models}
-        - name: embeddings
-          image: ghcr.io/ggml-org/llama.cpp:server-v1.2.0@sha256:e3f7294ef852457f7eaebcd34bf021e26a5d3433d5f8f01183787debd3e109ca
-          restartPolicy: Always
-          args: ["--host", "127.0.0.1", "--port", "8080", "--models-preset", /test/models.ini, "--models-max", "1"]
-          env:
-            - {name: HOME, value: /tmp}
-          securityContext: *restricted
-          resources:
-            requests: {cpu: 500m, memory: 1Gi, ephemeral-storage: 2Gi}
-            limits: {cpu: "2", memory: 3Gi, ephemeral-storage: 3Gi}
-          volumeMounts:
-            - *test
-            - {name: models, mountPath: /models, readOnly: true}
-            - {name: cache, mountPath: /tmp}
+            - {name: test, mountPath: /config, readOnly: true}
+            - {name: inference-identity, mountPath: /var/run/secrets/inference, readOnly: true}
       containers:
         - name: benchmark
           image: ghcr.io/vectorize-io/hindsight-api:1.4.1@sha256:1725126377c91ae634eb2cdac6056f9344402780e89bbbc1b05b9df11b2b70fc
@@ -79,16 +67,19 @@ spec:
             requests: {cpu: "1", memory: 3Gi, ephemeral-storage: 1Gi}
             limits: {cpu: "2", memory: 7Gi, ephemeral-storage: 3Gi}
           volumeMounts:
-            - *test
+            - {name: test, mountPath: /test, readOnly: true}
             - {name: scratch, mountPath: /tmp}
-            - {name: models, mountPath: /models, readOnly: true}
       volumes:
         - name: test
           configMap:
             name: recall
-        - name: models
-          emptyDir: {sizeLimit: 2Gi}
-        - name: cache
-          emptyDir: {sizeLimit: 128Mi}
+        - name: inference-identity
+          projected:
+            defaultMode: 288
+            sources:
+              - serviceAccountToken:
+                  audience: inference.envoy-gateway-system.svc
+                  expirationSeconds: 600
+                  path: token
         - name: scratch
           emptyDir: {sizeLimit: 2Gi}
