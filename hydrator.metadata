@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "f85bc1b9ae505e036debde52d2ed366eb141cb20",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T12:27:03Z",
-  "subject": "Merge pull request #1488 from Nabsku/feat/promoter-vmauth"
+  "drySha": "0ea47bd7dc8cd3efbe073354558c6f69135b7ce2",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-31T11:21:08Z",
+  "subject": "fix(homepage): remove direct Prometheus access"
 }
