@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "bb1ba884471eaf73d8e5eb33a7d0c705c36e0638",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-30T16:55:47Z",
-  "subject": "Merge pull request #1416 from Nabsku/feat/hermes-x-egress"
+  "drySha": "1da36d11c811e926790305b14e76d6d2da617d59",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2026-12-31T01:51:41Z",
+  "subject": "chore(deps): Update Hotio image rebuilds"
 }
