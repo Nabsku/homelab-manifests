@@ -718,6 +718,14 @@ spec:
               protocol: TCP
     - fromEndpoints:
         - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: gitops-promoter-controller-manager
+            k8s:io.kubernetes.pod.namespace: promoter-system
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: homepage
             k8s:io.kubernetes.pod.namespace: homepage
       toPorts:
@@ -919,6 +927,17 @@ spec:
                   headers: *strip_credentials
                   drop_src_path_prefix_parts: 1
                   url_prefix: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+            - name: gitops-promoter
+              max_concurrent_requests: 4
+              jwt:
+                default_vm_access_claim: {}
+                match_claims:
+                  iss: '^https://10\.10\.10\.10:6443$'
+                  aud: '^vmauth\.monitoring\.svc$'
+                  sub: '^system:serviceaccount:promoter-system:gitops-promoter-controller-manager$'
+                public_keys:
+                  - {{ .issuerPublicKey | toJson }}
+              url_map: *instant_query
             - name: homepage
               max_concurrent_requests: 4
               jwt:
