@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "61d84691ec6d5969dcd00b655a462771f189bce4",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T20:28:06Z",
-  "subject": "Merge pull request #1501 from Nabsku/feat/hermes-admission-observer"
+  "drySha": "6e18e9a092af8598a870520c2d5e34fd11c2a45c",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-31T15:03:46Z",
+  "subject": "test(vmauth): verify Alertmanager read rules against an isolated backend"
 }

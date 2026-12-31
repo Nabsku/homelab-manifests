@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0ea47bd7dc8cd3efbe073354558c6f69135b7ce2",
+  "drySha": "6e18e9a092af8598a870520c2d5e34fd11c2a45c",
   "commands": [
     "kustomize build ./platform/vmauth --enable-helm"
   ]
