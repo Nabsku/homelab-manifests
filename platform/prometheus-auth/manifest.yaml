@@ -77,6 +77,21 @@ spec:
     app.kubernetes.io/name: prometheus-auth
   type: ClusterIP
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: prometheus-auth-preview
+  namespace: monitoring
+spec:
+  ports:
+    - name: http
+      port: 4180
+      targetPort: http
+  selector:
+    app.kubernetes.io/controller: main
+    app.kubernetes.io/instance: prometheus-auth
+    app.kubernetes.io/name: prometheus-auth
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -188,6 +203,43 @@ spec:
             name: prometheus-auth-config-8df428m7hh
           name: config
 ---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: prometheus-auth
+  namespace: monitoring
+spec:
+  replicas: 1
+  strategy:
+    blueGreen:
+      activeService: prometheus-auth
+      prePromotionAnalysis:
+        args:
+          - name: namespace
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          - name: rollout
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: hash
+            valueFrom:
+              podTemplateHashValue: Latest
+          - name: port
+            value: "4180"
+          - name: path
+            value: /ready
+        templates:
+          - clusterScope: true
+            templateName: preview-health
+      previewService: prometheus-auth-preview
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: prometheus-auth
+    scaleDown: onsuccess
+---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
@@ -289,6 +341,12 @@ spec:
               operator.prometheus.io/name: kube-prometheus-stack-prometheus
   ingress:
     - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: argo-rollouts
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: argo-rollouts
         - namespaceSelector:
             matchLabels:
               kubernetes.io/metadata.name: envoy-gateway-system

@@ -1,6 +1,90 @@
 apiVersion: cilium.io/v2
 kind: CiliumClusterwideNetworkPolicy
 metadata:
+  name: burrito-management-egress
+specs:
+  - egressDeny:
+      - toCIDR:
+          - 192.168.4.1/32
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: TCP
+      - toCIDR:
+          - 192.168.4.21/32
+          - 192.168.4.22/32
+          - 192.168.4.23/32
+        toPorts:
+          - ports:
+              - port: "8006"
+                protocol: TCP
+    enableDefaultDeny:
+      egress: false
+    endpointSelector:
+      matchExpressions:
+        - key: k8s:io.kubernetes.pod.namespace
+          operator: NotIn
+          values:
+            - burrito-services
+  - egressDeny:
+      - toCIDR:
+          - 192.168.4.1/32
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: TCP
+      - toCIDR:
+          - 192.168.4.21/32
+          - 192.168.4.22/32
+          - 192.168.4.23/32
+        toPorts:
+          - ports:
+              - port: "8006"
+                protocol: TCP
+    enableDefaultDeny:
+      egress: false
+    endpointSelector:
+      matchExpressions:
+        - key: k8s:io.cilium.k8s.policy.serviceaccount
+          operator: NotIn
+          values:
+            - terraform-runner
+  - egressDeny:
+      - toCIDR:
+          - 192.168.4.1/32
+        toPorts:
+          - ports:
+              - port: "443"
+                protocol: TCP
+    enableDefaultDeny:
+      egress: false
+    endpointSelector:
+      matchExpressions:
+        - key: k8s:homelab.wahner.dev/management-api
+          operator: NotIn
+          values:
+            - unifi
+  - egressDeny:
+      - toCIDR:
+          - 192.168.4.21/32
+          - 192.168.4.22/32
+          - 192.168.4.23/32
+        toPorts:
+          - ports:
+              - port: "8006"
+                protocol: TCP
+    enableDefaultDeny:
+      egress: false
+    endpointSelector:
+      matchExpressions:
+        - key: k8s:homelab.wahner.dev/management-api
+          operator: NotIn
+          values:
+            - proxmox
+---
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
   name: control-plane-metrics-host
 spec:
   description: Restrict control-plane metrics ports without restricting other host traffic
@@ -128,4 +212,5 @@ spec:
       - key: kubernetes.io/hostname
         operator: NotIn
         values:
+          - worker-kata-pve1
           - worker-kata-pve3

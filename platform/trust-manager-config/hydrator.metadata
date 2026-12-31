@@ -1,0 +1,7 @@
+{
+  "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
+  "drySha": "3c05a3e15745c6a7d10c6c0c2213ea7e57858f78",
+  "commands": [
+    "kustomize build ./platform/trust-manager-config --enable-helm"
+  ]
+}
