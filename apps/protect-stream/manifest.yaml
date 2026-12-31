@@ -216,7 +216,6 @@ spec:
     metadata:
       annotations:
         checksum/configMaps: 39672995d14dc3a9781bcb3f56b55f92a03d067cfe6a9b2423ce3d2e8916d79c
-        homelab.wahner.dev/rollout-check: weighted-canary
       labels:
         app.kubernetes.io/controller: main
         app.kubernetes.io/instance: protect-stream

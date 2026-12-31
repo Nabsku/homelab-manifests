@@ -11703,6 +11703,21 @@ metadata:
 apiVersion: v1
 kind: Service
 metadata:
+  name: burrito-server-preview
+  namespace: burrito-system
+spec:
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+  selector:
+    app.kubernetes.io/component: server
+    app.kubernetes.io/name: burrito-server
+    app.kubernetes.io/part-of: burrito
+---
+apiVersion: v1
+kind: Service
+metadata:
   labels:
     app.kubernetes.io/component: datastore
     app.kubernetes.io/name: burrito-datastore
@@ -12035,6 +12050,43 @@ spec:
               - key: ca.crt
                 path: burrito-ca.crt
             secretName: burrito-datastore-tls
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: burrito-server
+  namespace: burrito-system
+spec:
+  replicas: 1
+  strategy:
+    blueGreen:
+      activeService: burrito-server
+      prePromotionAnalysis:
+        args:
+          - name: namespace
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.namespace
+          - name: rollout
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.name
+          - name: hash
+            valueFrom:
+              podTemplateHashValue: Latest
+          - name: port
+            value: "80"
+          - name: path
+            value: /healthz
+        templates:
+          - clusterScope: true
+            templateName: preview-health
+      previewService: burrito-server-preview
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: burrito-server
+    scaleDown: onsuccess
 ---
 apiVersion: cert-manager.io/v1
 kind: Certificate

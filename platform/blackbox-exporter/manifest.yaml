@@ -81,6 +81,20 @@ spec:
     app.kubernetes.io/name: prometheus-blackbox-exporter
   type: ClusterIP
 ---
+apiVersion: v1
+kind: Service
+metadata:
+  name: blackbox-exporter-preview
+  namespace: monitoring
+spec:
+  ports:
+    - name: http
+      port: 9115
+      targetPort: http
+  selector:
+    app.kubernetes.io/instance: blackbox-exporter
+    app.kubernetes.io/name: prometheus-blackbox-exporter
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -176,6 +190,54 @@ spec:
             name: blackbox-exporter
           name: config
 ---
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: blackbox-probe
+  namespace: monitoring
+spec:
+  metrics:
+    - count: 3
+      initialDelay: 10s
+      interval: 10s
+      name: preview-http-probe
+      provider:
+        web:
+          url: http://blackbox-exporter-preview.monitoring.svc:9115/probe?module=http_2xx&target=http://127.0.0.1:9115/-/healthy
+      successCondition: result matches "(?m)^probe_success 1$"
+    - initialDelay: 10s
+      name: homelab-requires-https
+      provider:
+        web:
+          url: http://blackbox-exporter-preview.monitoring.svc:9115/probe?module=homelab_https&target=http://127.0.0.1:9115/-/healthy
+      successCondition: result matches "(?m)^probe_http_status_code 200$" && result matches "(?m)^probe_success 0$"
+    - initialDelay: 10s
+      name: kubiosity-requires-https
+      provider:
+        web:
+          url: http://blackbox-exporter-preview.monitoring.svc:9115/probe?module=kubiosity_health&target=http://127.0.0.1:9115/-/healthy
+      successCondition: result matches "(?m)^probe_http_status_code 200$" && result matches "(?m)^probe_success 0$"
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: blackbox-exporter
+  namespace: monitoring
+spec:
+  replicas: 1
+  strategy:
+    blueGreen:
+      activeService: blackbox-exporter
+      prePromotionAnalysis:
+        templates:
+          - templateName: blackbox-probe
+      previewService: blackbox-exporter-preview
+  workloadRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: blackbox-exporter
+    scaleDown: onsuccess
+---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -223,6 +285,10 @@ spec:
             k8s:app.kubernetes.io/name: prometheus
             k8s:io.kubernetes.pod.namespace: monitoring
             k8s:prometheus: kube-prometheus-stack-prometheus
+        - matchLabels:
+            k8s:app.kubernetes.io/component: rollouts-controller
+            k8s:app.kubernetes.io/name: argo-rollouts
+            k8s:io.kubernetes.pod.namespace: argo-rollouts
       toPorts:
         - ports:
             - port: "9115"
