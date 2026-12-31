@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e338194d4033c1845d1dec4368f04181bc55a78f",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-21T21:07:42Z",
-  "subject": "test(whisper-check): compare five speech models on Vulkan"
+  "drySha": "97c967b44ad85b37a904ec3b46e4d9138d328da7",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T09:49:42Z",
+  "subject": "Merge pull request #1458 from Nabsku/feat/homepage-monitoring-access"
 }
