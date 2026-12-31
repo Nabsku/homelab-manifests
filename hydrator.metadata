@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "326ee761b225e7ec5b5f8db08e5415196b3b4430",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-23T16:21:06Z",
-  "subject": "fix(hermes-default): select Kata workers before DaemonSet pod admission"
+  "drySha": "91e7fad32069dc4b9dbbeadb77f071f9ed262dee",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T08:27:11Z",
+  "subject": "Merge pull request #1420 from Nabsku/renovate/opentofu"
 }
