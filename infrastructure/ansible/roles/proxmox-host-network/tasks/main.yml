@@ -18,8 +18,26 @@
       - "proxmox_expected_management_cidr in proxmox_bridge_address.stdout"
     fail_msg: "pve1 management bridge is not on the expected address; refusing a network edit."
 
+- name: Read bridge definitions before changing the management network
+  ansible.builtin.slurp:
+    src: "{{ proxmox_interfaces_file }}"
+  register: interfaces_file_content
+
+# interfaces_file edits the last matching option when definitions repeat.
+- name: Refuse ambiguous bridge settings
+  vars:
+    header: '(?m)^[ \t]*iface[ \t]+{{ proxmox_vlan_bridge | regex_escape }}[ \t]+inet\b'
+    end: '(?=^[ \t]*(?:iface|mapping|source|source-dir|source-directory|auto|allow-\S+)\b|\Z)'
+    stanzas: "{{ interfaces_file_content.content | b64decode | regex_findall(header ~ '(?s:.*?)' ~ end) }}"
+  ansible.builtin.assert:
+    that:
+      - stanzas | length == 1
+      - stanzas[0] | regex_findall('(?m)^[ \t]*bridge-vlan-aware(?:[ \t]|$)') | length <= 1
+      - stanzas[0] | regex_findall('(?m)^[ \t]*bridge-vids(?:[ \t]|$)') | length <= 1
+    fail_msg: "Expected one IPv4 stanza for {{ proxmox_vlan_bridge }} without duplicate VLAN options."
+
 - name: Set the bridge VLAN options
-  community.general.interfaces_file:
+  interfaces_file:
     dest: "{{ proxmox_interfaces_file }}"
     iface: "{{ proxmox_vlan_bridge }}"
     address_family: inet
