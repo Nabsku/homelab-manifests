@@ -438,6 +438,16 @@ spec:
                     value: read
                 method: ^GET$
                 path: ^/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)(\?.*)?$
+              - headerMatches:
+                  - name: X-Monitoring-Role
+                    value: tuppr
+                method: ^GET$
+                path: ^/api/v2/silence/[0-9a-fA-F-]+$
+              - headerMatches:
+                  - name: X-Monitoring-Role
+                    value: tuppr
+                method: ^POST$
+                path: ^/api/v2/silences$
     - fromEndpoints:
         - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-prometheus
@@ -459,20 +469,6 @@ spec:
             http:
               - method: ^GET$
                 path: ^/metrics$
-    - fromEndpoints:
-        - matchLabels:
-            k8s:io.cilium.k8s.policy.serviceaccount: tuppr
-            k8s:io.kubernetes.pod.namespace: system-upgrade
-      toPorts:
-        - ports:
-            - port: "9093"
-              protocol: TCP
-          rules:
-            http:
-              - method: ^GET$
-                path: ^/api/v2/silence/[0-9a-fA-F-]+$
-              - method: ^POST$
-                path: ^/api/v2/silences$
     - fromEndpoints:
         - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-alertmanager
@@ -693,6 +689,16 @@ spec:
                     value: read
                 method: ^GET$
                 path: ^/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)(\?.*)?$
+              - headerMatches:
+                  - name: X-Monitoring-Role
+                    value: tuppr
+                method: ^GET$
+                path: ^/api/v2/silence/[0-9a-fA-F-]+$
+              - headerMatches:
+                  - name: X-Monitoring-Role
+                    value: tuppr
+                method: ^POST$
+                path: ^/api/v2/silences$
     - toEndpoints:
         - matchLabels:
             app.kubernetes.io/component: proxy
@@ -723,6 +729,14 @@ spec:
         - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: gitops-promoter-controller-manager
             k8s:io.kubernetes.pod.namespace: promoter-system
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: tuppr
+            k8s:io.kubernetes.pod.namespace: system-upgrade
       toPorts:
         - ports:
             - port: "8427"
@@ -969,6 +983,28 @@ spec:
                 - *prometheus_read
                 - *victorialogs_read
                 - *alertmanager_read
+            - name: tuppr
+              max_concurrent_requests: 4
+              jwt:
+                default_vm_access_claim: {}
+                match_claims:
+                  iss: '^https://10\.10\.10\.10:6443$'
+                  aud: '^vmauth\.monitoring\.svc$'
+                  sub: '^system:serviceaccount:system-upgrade:tuppr$'
+                public_keys:
+                  - {{ .issuerPublicKey | toJson }}
+              url_map:
+                - src_paths:
+                    - '/alertmanager/api/v2/silence/[0-9a-fA-F-]+'
+                    - '/alertmanager/api/v2/silences'
+                  headers:
+                    - "Authorization:"
+                    - "X-ID-Token:"
+                    - "X-Grafana-Id:"
+                    - "Cookie:"
+                    - "X-Monitoring-Role: tuppr"
+                  drop_src_path_prefix_parts: 1
+                  url_prefix: http://kube-prometheus-stack-alertmanager.monitoring.svc.cluster.local:9093
       engineVersion: v2
       mergePolicy: Replace
       type: Opaque
