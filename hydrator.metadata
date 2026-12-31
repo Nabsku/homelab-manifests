@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "42dfd5143defbee5a3d89a6ed0cb761bde7fb805",
+  "drySha": "52f9cbb65c4521f4313c8fba7183bb49e33f8ca5",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T12:54:49Z",
-  "subject": "feat(hindsight-rehearsal): add an isolated PostgreSQL target"
+  "date": "2026-12-31T14:34:47Z",
+  "subject": "feat(vmauth): set the read role on authenticated monitoring requests"
 }

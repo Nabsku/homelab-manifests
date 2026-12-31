@@ -854,11 +854,12 @@ spec:
               tls_server_name: vmauth.monitoring.svc
               url_map:
                 - src_paths: ["/health"]
-                  headers: &strip_credentials
+                  headers: &read_headers
                     - "Authorization:"
                     - "X-ID-Token:"
                     - "X-Grafana-Id:"
                     - "Cookie:"
+                    - "X-Monitoring-Role: read"
                   url_prefix: https://127.0.0.1:8428
             - name: grafana-oidc
               jwt:
@@ -876,7 +877,7 @@ spec:
               tls_server_name: vmauth.monitoring.svc
               url_map:
                 - src_paths: ["/health"]
-                  headers: *strip_credentials
+                  headers: *read_headers
                   url_prefix: https://127.0.0.1:8428
                 - &prometheus_read
                   src_paths:
@@ -888,7 +889,7 @@ spec:
                     - '/prometheus/api/v1/label/[^/]+/values'
                     - /prometheus/api/v1/metadata
                     - /prometheus/api/v1/status/buildinfo
-                  headers: *strip_credentials
+                  headers: *read_headers
                   drop_src_path_prefix_parts: 1
                   url_prefix: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
                 - &victorialogs_read
@@ -899,6 +900,7 @@ spec:
                     - "X-ID-Token:"
                     - "X-Grafana-Id:"
                     - "Cookie:"
+                    - "X-Monitoring-Role: read"
                     - "AccountID: 0"
                     - "ProjectID: 0"
                   drop_src_path_prefix_parts: 1
@@ -907,7 +909,7 @@ spec:
                 - &alertmanager_read
                   src_paths:
                     - '/alertmanager/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)'
-                  headers: *strip_credentials
+                  headers: *read_headers
                   drop_src_path_prefix_parts: 1
                   url_prefix: http://kube-prometheus-stack-alertmanager.monitoring.svc.cluster.local:9093
             - name: argo-rollouts
@@ -921,7 +923,7 @@ spec:
                   - {{ .issuerPublicKey | toJson }}
               url_map: &instant_query
                 - src_paths: [/prometheus/api/v1/query]
-                  headers: *strip_credentials
+                  headers: *read_headers
                   drop_src_path_prefix_parts: 1
                   url_prefix: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
             - name: gitops-promoter
