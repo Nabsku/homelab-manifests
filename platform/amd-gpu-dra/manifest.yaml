@@ -16,8 +16,8 @@ metadata:
     app.kubernetes.io/instance: amd-gpu-dra
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: k8s-gpu-dra-driver
-    app.kubernetes.io/version: v1.0.1
-    helm.sh/chart: k8s-gpu-dra-driver-v1.0.1
+    app.kubernetes.io/version: v1.1.0
+    helm.sh/chart: k8s-gpu-dra-driver-v1.1.0
   name: amd-gpu-dra-service-account
   namespace: amd-gpu-dra
 ---
@@ -115,8 +115,8 @@ metadata:
     app.kubernetes.io/instance: amd-gpu-dra
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: k8s-gpu-dra-driver
-    app.kubernetes.io/version: v1.0.1
-    helm.sh/chart: k8s-gpu-dra-driver-v1.0.1
+    app.kubernetes.io/version: v1.1.0
+    helm.sh/chart: k8s-gpu-dra-driver-v1.1.0
   name: amd-gpu-dra-kubeletplugin
   namespace: amd-gpu-dra
 spec:
@@ -152,7 +152,7 @@ spec:
                   fieldPath: metadata.namespace
             - name: HEALTHCHECK_PORT
               value: "51515"
-          image: docker.io/rocm/k8s-gpu-dra-driver:v1.0.1@sha256:f173c8e78bc819e2b8adc15192afefaf69a11307d49fca5382bda82885975830
+          image: docker.io/rocm/k8s-gpu-dra-driver:v1.1.0@sha256:7f093b6abd1b138887abdf6a2e92bc75c1ec926477b03989ab542f3bb1586420
           imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 3
@@ -178,12 +178,15 @@ spec:
               name: dev
             - mountPath: /sys
               name: sys
+            - mountPath: /lib/modules
+              name: lib-modules
+              readOnly: true
       initContainers:
         - command:
             - sh
             - -c
             - while [ ! -d /sys/class/kfd ] || [ ! -d /sys/module/amdgpu/drivers/ ]; do echo 'amdgpu driver is not loaded'; sleep 2; done
-          image: docker.io/library/busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662
+          image: docker.io/library/busybox:1.38@sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5
           name: driver-init
           resources:
             requests:
@@ -220,6 +223,10 @@ spec:
         - hostPath:
             path: /sys
           name: sys
+        - hostPath:
+            path: /lib/modules
+            type: Directory
+          name: lib-modules
   updateStrategy:
     type: RollingUpdate
 ---
