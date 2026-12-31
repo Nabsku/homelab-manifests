@@ -69,6 +69,12 @@ resources:
   - ai/service-intel-adl.yaml
   - ai/backend-intel-cml.yaml
   - ai/service-intel-cml.yaml
+  - ai/backend-gemma-intel-cml.yaml
+  - ai/service-gemma-intel-cml.yaml
+  - ai/backend-gemma-intel-adl.yaml
+  - ai/service-gemma-intel-adl.yaml
+  - ai/backend-gemma-amd.yaml
+  - ai/service-gemma-amd.yaml
   - ai/inference-client-traffic.yaml
   - ai/inference-upload.yaml
   - ai/speech-to-text.yaml
