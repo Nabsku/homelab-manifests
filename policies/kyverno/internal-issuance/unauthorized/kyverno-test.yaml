@@ -1,0 +1,29 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: internal-unauthorized
+policies:
+  - ../../../../platform/kyverno-policies/internal-listeners.yaml
+  - ../../../../platform/kyverno-policies/internal-requests.yaml
+  - ../../../../platform/kyverno-policies/internal-signers.yaml
+resources:
+  - ../monitoring.yaml
+  - ../iron-request.yaml
+  - ../iron-signer.yaml
+userinfo: ../workload.yaml
+results:
+  - policy: internal-listeners
+    isValidatingPolicy: true
+    kind: Certificate
+    resources: [vmauth-tls]
+    result: fail
+  - policy: internal-requests
+    isValidatingPolicy: true
+    kind: CertificateRequest
+    resources: [iron-listener-2]
+    result: fail
+  - policy: internal-signers
+    isValidatingPolicy: true
+    kind: ClusterIssuer
+    resources: [iron-root-ca]
+    result: fail

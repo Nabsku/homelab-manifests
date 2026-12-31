@@ -1,0 +1,27 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: internal-requests
+policies:
+  - ../../../../platform/kyverno-policies/internal-requests.yaml
+resources:
+  - ../monitoring-request.yaml
+  - ../iron-request.yaml
+  - ../wrong-owner.yaml
+userinfo: ../controller.yaml
+results:
+  - policy: internal-requests
+    isValidatingPolicy: true
+    kind: CertificateRequest
+    resources: [vmauth-tls-2]
+    result: pass
+  - policy: internal-requests
+    isValidatingPolicy: true
+    kind: CertificateRequest
+    resources: [iron-listener-2]
+    result: pass
+  - policy: internal-requests
+    isValidatingPolicy: true
+    kind: CertificateRequest
+    resources: [wrong-owner]
+    result: fail

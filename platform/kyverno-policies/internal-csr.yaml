@@ -1,0 +1,24 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: internal-csr
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  evaluation:
+    background:
+      enabled: false
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [certificates.k8s.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [certificatesigningrequests]
+  validations:
+    - expression: >-
+        !(object.spec.signerName in ['clusterissuers.cert-manager.io/monitoring-root-ca',
+                                    'clusterissuers.cert-manager.io/iron-root-ca'])
+      message: Internal roots do not accept Kubernetes CertificateSigningRequests.

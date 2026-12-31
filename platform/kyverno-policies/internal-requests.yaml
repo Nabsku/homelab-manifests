@@ -1,0 +1,38 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: internal-requests
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  evaluation:
+    background:
+      enabled: false
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [cert-manager.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [certificaterequests]
+  matchConditions:
+    - name: protected-root
+      expression: >-
+        object.spec.issuerRef.name in ['monitoring-root-ca', 'iron-root-ca']
+  validations:
+    - expression: request.userInfo.username == 'system:serviceaccount:cert-manager:cert-manager'
+      message: Only the cert-manager controller may submit internal listener requests.
+    - expression: >-
+        object.spec.issuerRef.kind == 'ClusterIssuer' && object.spec.issuerRef.group == 'cert-manager.io' &&
+        (!has(object.spec.isCA) || !object.spec.isCA) && duration(object.spec.duration) == duration('2160h') &&
+        size(object.spec.usages) == 2 && 'digital signature' in object.spec.usages && 'server auth' in object.spec.usages
+      message: Only 90-day TLS server leaves are permitted from internal ClusterIssuers.
+    - expression: >-
+        has(object.metadata.ownerReferences) && object.metadata.ownerReferences.exists(o,
+          o.apiVersion == 'cert-manager.io/v1' && o.kind == 'Certificate' && has(o.controller) && o.controller && (
+            (request.namespace == 'monitoring' && object.spec.issuerRef.name == 'monitoring-root-ca' && o.name == 'vmauth-tls') ||
+            (request.namespace == 'iron-proxy' && object.spec.issuerRef.name == 'iron-root-ca' && o.name == 'iron-listener')
+          ))
+      message: Internal requests must belong to the matching listener Certificate.

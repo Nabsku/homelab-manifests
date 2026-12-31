@@ -1,0 +1,51 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: internal-listeners
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  evaluation:
+    background:
+      enabled: false
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [cert-manager.io]
+        apiVersions: ["*"]
+        operations: [CREATE, UPDATE]
+        resources: [certificates]
+  matchConditions:
+    - name: protected-root
+      expression: >-
+        object.spec.issuerRef.name in ['monitoring-root-ca', 'iron-root-ca']
+  validations:
+    - expression: request.userInfo.username == 'system:serviceaccount:argocd:argocd-application-controller'
+      message: Only the Argo CD application controller may manage internal listener certificates.
+    - expression: >-
+        object.spec.issuerRef.kind == 'ClusterIssuer' && object.spec.issuerRef.group == 'cert-manager.io' &&
+        (!has(object.spec.isCA) || !object.spec.isCA) && duration(object.spec.duration) == duration('2160h') &&
+        size(object.spec.usages) == 2 && 'digital signature' in object.spec.usages && 'server auth' in object.spec.usages
+      message: Only 90-day TLS server leaves are permitted from internal ClusterIssuers.
+    - expression: >-
+        !has(object.spec.subject) && !has(object.spec.literalSubject) && !has(object.spec.commonName) &&
+        !has(object.spec.uris) && !has(object.spec.ipAddresses) && !has(object.spec.emailAddresses) &&
+        !has(object.spec.otherNames) && !has(object.spec.nameConstraints) && !has(object.spec.keystores) &&
+        !has(object.spec.additionalOutputFormats) && !has(object.spec.secretTemplate)
+      message: Internal listeners must use only their approved DNS names and standard TLS output.
+    - expression: >-
+        object.metadata.name == object.spec.secretName && duration(object.spec.renewBefore) == duration('720h') &&
+        object.spec.privateKey.rotationPolicy == 'Always' && (
+          (object.spec.issuerRef.name == 'monitoring-root-ca' && request.namespace == 'monitoring' &&
+           object.metadata.name == 'vmauth-tls' && object.spec.privateKey.algorithm == 'MLDSA' &&
+           object.spec.privateKey.size == 65 && object.spec.privateKey.encoding == 'PKCS8' &&
+           size(object.spec.dnsNames) == 2 && 'vmauth.monitoring.svc' in object.spec.dnsNames &&
+           'vmauth.monitoring.svc.cluster.local' in object.spec.dnsNames) ||
+          (object.spec.issuerRef.name == 'iron-root-ca' && request.namespace == 'iron-proxy' &&
+           object.metadata.name == 'iron-listener' && object.spec.privateKey.algorithm == 'ECDSA' &&
+           object.spec.privateKey.size == 384 && size(object.spec.dnsNames) == 1 &&
+           object.spec.dnsNames[0] == 'iron-proxy.iron-proxy.svc.cluster.local')
+        )
+      message: The namespace, listener, Secret, DNS names and key must match the selected root.

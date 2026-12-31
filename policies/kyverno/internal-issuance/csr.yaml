@@ -1,0 +1,8 @@
+apiVersion: certificates.k8s.io/v1
+kind: CertificateSigningRequest
+metadata:
+  name: direct
+spec:
+  signerName: clusterissuers.cert-manager.io/monitoring-root-ca
+  request: Y3Ny
+  usages: [server auth]

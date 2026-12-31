@@ -1,0 +1,8 @@
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: local-alias
+  namespace: cert-manager
+spec:
+  ca:
+    secretName: iron-root-ca

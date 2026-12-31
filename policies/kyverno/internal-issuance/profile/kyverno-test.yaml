@@ -1,0 +1,21 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: internal-profile
+policies:
+  - ../../../../platform/kyverno-policies/internal-listeners.yaml
+resources:
+  - ../extra-san.yaml
+  - ../ca.yaml
+userinfo: ../argo.yaml
+results:
+  - policy: internal-listeners
+    isValidatingPolicy: true
+    kind: Certificate
+    resources: [vmauth-tls]
+    result: fail
+  - policy: internal-listeners
+    isValidatingPolicy: true
+    kind: Certificate
+    resources: [iron-listener]
+    result: fail
