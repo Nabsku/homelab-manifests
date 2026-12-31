@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout 0b638ec0acf90f14cf99cb1c326b5d214ee569f6
+git checkout bb9f5f69f85aa4f204e112281cf6bf0cdfe9cb90
 kustomize build ./platform/trust-manager-config --enable-helm
 ```

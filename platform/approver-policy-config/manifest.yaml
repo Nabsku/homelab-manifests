@@ -1,0 +1,549 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cert-manager:use-approval-policies
+rules:
+  - apiGroups:
+      - policy.cert-manager.io
+    resourceNames:
+      - approve-apps-wildcard-tls
+      - approve-barman-cloud-client
+      - approve-barman-cloud-server
+      - approve-burrito-ca
+      - approve-burrito-datastore
+      - approve-controller-manager-metrics-tls
+      - approve-iron-ca
+      - approve-iron-listener
+      - approve-iron-p521-root
+      - approve-iron-root-ca
+      - approve-metrics-server
+      - approve-monitoring-ca
+      - approve-monitoring-root-ca
+      - approve-scheduler-metrics-tls
+      - approve-self-signed-cert-for-mutating-webhook
+      - approve-trust-manager
+      - approve-vmauth-tls
+      - internal-iron-server
+      - internal-iron-signing-ca
+      - internal-vmauth-server
+    resources:
+      - certificaterequestpolicies
+    verbs:
+      - use
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: cert-manager:use-approval-policies
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cert-manager:use-approval-policies
+subjects:
+  - kind: ServiceAccount
+    name: cert-manager
+    namespace: cert-manager
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-apps-wildcard-tls
+spec:
+  allowed:
+    dnsNames:
+      required: true
+      validations:
+        - message: Only the shared apps wildcard is allowed.
+          rule: self == '*.apps.homeops.wahner.dev'
+      values:
+        - '*.apps.homeops.wahner.dev'
+    isCA: false
+    usages:
+      - digital signature
+      - key encipherment
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: ClusterIssuer
+      name: letsencrypt-cloudflare
+    namespace:
+      matchNames:
+        - envoy-gateway-system
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-barman-cloud-client
+spec:
+  allowed:
+    commonName:
+      required: true
+      value: barman-cloud-client
+    isCA: false
+    usages:
+      - client auth
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: plugin-barman-cloud-selfsigned-issuer
+    namespace:
+      matchNames:
+        - cnpg-system
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-barman-cloud-server
+spec:
+  allowed:
+    commonName:
+      required: true
+      value: barman-cloud
+    dnsNames:
+      required: true
+      values:
+        - barman-cloud
+    isCA: false
+    usages:
+      - server auth
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: plugin-barman-cloud-selfsigned-issuer
+    namespace:
+      matchNames:
+        - cnpg-system
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-burrito-ca
+spec:
+  allowed:
+    commonName:
+      required: true
+      value: burrito-ca
+    isCA: true
+    usages:
+      - digital signature
+      - key encipherment
+      - cert sign
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: burrito-selfsigned-issuer
+    namespace:
+      matchNames:
+        - burrito-system
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-burrito-datastore
+spec:
+  allowed:
+    commonName:
+      required: true
+      value: burrito-datastore.burrito-system.svc.cluster.local
+    dnsNames:
+      required: true
+      values:
+        - burrito-datastore.burrito-system.svc.cluster.local
+        - burrito-datastore.burrito-system
+        - burrito-datastore
+    isCA: false
+    usages:
+      - digital signature
+      - key encipherment
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: burrito-ca-issuer
+    namespace:
+      matchNames:
+        - burrito-system
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-controller-manager-metrics-tls
+spec:
+  allowed:
+    dnsNames:
+      required: true
+      values:
+        - controller-manager.metrics.homeops.wahner.dev
+    isCA: false
+    usages:
+      - digital signature
+      - key encipherment
+      - server auth
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: ClusterIssuer
+      name: letsencrypt-cloudflare
+    namespace:
+      matchNames:
+        - control-plane-metrics
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-iron-ca
+spec:
+  allowed:
+    commonName:
+      required: true
+      value: Iron Proxy CA
+    isCA: true
+    usages:
+      - cert sign
+      - crl sign
+      - digital signature
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: iron-bootstrap
+    namespace:
+      matchNames:
+        - iron-proxy
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-iron-listener
+spec:
+  allowed:
+    dnsNames:
+      required: true
+      values:
+        - iron-proxy.iron-proxy.svc.cluster.local
+    isCA: false
+    usages:
+      - digital signature
+      - server auth
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: iron-ca
+    namespace:
+      matchNames:
+        - iron-proxy
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-iron-p521-root
+spec:
+  allowed:
+    commonName:
+      required: true
+      value: Iron Proxy P-521 Root CA
+    isCA: true
+    usages:
+      - cert sign
+      - crl sign
+      - digital signature
+  constraints:
+    maxDuration: 43800h
+    privateKey:
+      algorithm: ECDSA
+      maxSize: 521
+      minSize: 521
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: internal-root-bootstrap
+    namespace:
+      matchNames:
+        - cert-manager
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-iron-root-ca
+spec:
+  allowed:
+    commonName:
+      required: true
+      value: Iron Proxy Root CA
+    isCA: true
+    usages:
+      - cert sign
+      - crl sign
+      - digital signature
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: internal-root-bootstrap
+    namespace:
+      matchNames:
+        - cert-manager
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-metrics-server
+spec:
+  allowed:
+    commonName:
+      required: true
+      value: metrics-server
+    dnsNames:
+      required: true
+      values:
+        - metrics-server.metrics-server
+        - metrics-server.metrics-server.svc
+        - metrics-server.metrics-server.svc.cluster.local
+    isCA: false
+    usages:
+      - server auth
+      - client auth
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: metrics-server-issuer
+    namespace:
+      matchNames:
+        - metrics-server
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-monitoring-ca
+spec:
+  allowed:
+    commonName:
+      required: true
+      value: Monitoring CA
+    isCA: true
+    usages:
+      - cert sign
+      - crl sign
+      - digital signature
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: monitoring-bootstrap
+    namespace:
+      matchNames:
+        - monitoring
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-monitoring-root-ca
+spec:
+  allowed:
+    commonName:
+      required: true
+      value: Monitoring Root CA
+    isCA: true
+    usages:
+      - cert sign
+      - crl sign
+      - digital signature
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: internal-root-bootstrap
+    namespace:
+      matchNames:
+        - cert-manager
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-scheduler-metrics-tls
+spec:
+  allowed:
+    dnsNames:
+      required: true
+      values:
+        - scheduler.metrics.homeops.wahner.dev
+    isCA: false
+    usages:
+      - digital signature
+      - key encipherment
+      - server auth
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: ClusterIssuer
+      name: letsencrypt-cloudflare
+    namespace:
+      matchNames:
+        - control-plane-metrics
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-self-signed-cert-for-mutating-webhook
+spec:
+  allowed:
+    commonName:
+      required: true
+      value: ai-gateway-controller.envoy-gateway-system.svc
+    dnsNames:
+      required: true
+      values:
+        - ai-gateway-controller.envoy-gateway-system.svc
+    isCA: false
+    usages:
+      - digital signature
+      - key encipherment
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: self-signed-issuer-for-mutating-webhook
+    namespace:
+      matchNames:
+        - envoy-gateway-system
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-trust-manager
+spec:
+  allowed:
+    commonName:
+      required: true
+      value: trust-manager.cert-manager.svc
+    dnsNames:
+      required: true
+      values:
+        - trust-manager.cert-manager.svc
+    isCA: false
+    usages:
+      - digital signature
+      - key encipherment
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: trust-manager
+    namespace:
+      matchNames:
+        - cert-manager
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: approve-vmauth-tls
+spec:
+  allowed:
+    dnsNames:
+      required: true
+      values:
+        - vmauth.monitoring.svc.cluster.local
+        - vmauth.monitoring.svc
+    isCA: false
+    usages:
+      - digital signature
+      - server auth
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: Issuer
+      name: monitoring-ca
+    namespace:
+      matchNames:
+        - monitoring
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: internal-iron-server
+spec:
+  allowed:
+    dnsNames:
+      required: true
+      values:
+        - iron-proxy.iron-proxy.svc.cluster.local
+    isCA: false
+    usages:
+      - digital signature
+      - server auth
+  constraints:
+    maxDuration: 2160h
+    privateKey:
+      algorithm: ECDSA
+      maxSize: 384
+      minSize: 384
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: ClusterIssuer
+      name: iron-root-ca
+    namespace:
+      matchNames:
+        - iron-proxy
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: internal-iron-signing-ca
+spec:
+  allowed:
+    commonName:
+      required: true
+      value: Iron Proxy Signing CA
+    isCA: true
+    usages:
+      - cert sign
+      - crl sign
+  constraints:
+    maxDuration: 8760h
+    privateKey:
+      algorithm: ECDSA
+      maxSize: 521
+      minSize: 521
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: ClusterIssuer
+      name: iron-root-ca
+    namespace:
+      matchNames:
+        - iron-proxy
+---
+apiVersion: policy.cert-manager.io/v1alpha1
+kind: CertificateRequestPolicy
+metadata:
+  name: internal-vmauth-server
+spec:
+  allowed:
+    dnsNames:
+      required: true
+      values:
+        - vmauth.monitoring.svc.cluster.local
+        - vmauth.monitoring.svc
+    isCA: false
+    usages:
+      - digital signature
+      - server auth
+  constraints:
+    maxDuration: 2160h
+  selector:
+    issuerRef:
+      group: cert-manager.io
+      kind: ClusterIssuer
+      name: monitoring-root-ca
+    namespace:
+      matchNames:
+        - monitoring

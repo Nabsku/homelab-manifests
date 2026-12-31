@@ -6224,6 +6224,7 @@ data:
     auto-delete-pod-when-volume-detached-unexpectedly: true
     disable-scheduling-on-cordoned-node: true
     node-down-pod-deletion-policy: "delete-both-statefulset-and-deployment-pod"
+    node-drain-policy: "allow-if-replica-is-stopped"
     concurrent-replica-rebuild-per-node-limit: "2"
     disable-revision-counter: "{\"v1\":\"true\"}"
     allow-volume-creation-with-degraded-availability: true
@@ -6232,6 +6233,7 @@ data:
     v1-data-engine: false
     v2-data-engine: true
     data-engine-interrupt-mode-enabled: "{\"v2\":\"true\"}"
+    data-engine-iobuf-large-pool-size: "{\"v2\":\"6144\"}"
 kind: ConfigMap
 metadata:
   labels:
@@ -6652,7 +6654,7 @@ spec:
             - --engine-image
             - docker.io/longhornio/longhorn-engine:v1.13.1@sha256:292e7aedc43c47c5a8d2625b8ec84287cce455c1d864c8a869d0a10b38d0342d
             - --instance-manager-image
-            - docker.io/longhornio/longhorn-instance-manager:v1.13.1-rc2@sha256:d8beee4ebf2bc4a7efb0cc2b67d73b80ffdc73f12c91f70bf7f2747a734b0fac
+            - docker.io/longhornio/longhorn-instance-manager:v1.13.1@sha256:3525ad5b64c8de32d8d2f72a0660884140c4ea21adc0a6913f910cb7ae0475ce
             - --share-manager-image
             - docker.io/longhornio/longhorn-share-manager:v1.13.1@sha256:54a09fa3b02e19e6307ac2aaf7f6f03bd6b7ed0924efd45b8b2c7be72290ecba
             - --backing-image-manager-image
