@@ -268,6 +268,7 @@ for stack in infrastructure/terraform infrastructure/terraform-cloudflare infras
   tofu -chdir="$stack" validate -no-color
 done
 tofu -chdir=infrastructure/modules fmt -check -recursive
+TF_DATA_DIR="$data/infrastructure-terraform-unifi" tofu -chdir=infrastructure/terraform-unifi test -no-color
 tofu -chdir=terraform/infisical test -no-color
 bash terraform/infisical/tests/review.sh
 bash terraform/infisical/tests/freshness.sh
