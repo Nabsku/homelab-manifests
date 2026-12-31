@@ -433,7 +433,10 @@ spec:
               protocol: TCP
           rules:
             http:
-              - method: ^GET$
+              - headerMatches:
+                  - name: X-Monitoring-Role
+                    value: read
+                method: ^GET$
                 path: ^/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)(\?.*)?$
     - fromEndpoints:
         - matchLabels:
@@ -685,7 +688,10 @@ spec:
               protocol: TCP
           rules:
             http:
-              - method: ^GET$
+              - headerMatches:
+                  - name: X-Monitoring-Role
+                    value: read
+                method: ^GET$
                 path: ^/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)(\?.*)?$
     - toEndpoints:
         - matchLabels:
