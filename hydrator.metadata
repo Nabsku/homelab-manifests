@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "14baeded3c5f196996545c7fd2c3a3d68fde3504",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-22T07:45:57Z",
-  "subject": "perf(hermes-default): reuse gateway bytecode by image digest"
+  "drySha": "6c11ad9d3f965036e5c6fbd2d3688ab94913973f",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T08:32:21Z",
+  "subject": "Merge pull request #1414 from Nabsku/renovate/tuppr"
 }
