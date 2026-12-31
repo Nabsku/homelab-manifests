@@ -25,7 +25,7 @@ resources:
 configurations:
   - kustomizeconfig.yaml
 configMapGenerator:
-  # Use only the generated name. Do not deploy copies of the runtime inputs.
+  # The Pod mounts only the managed files. A cold edit isolates the entire generation.
   - name: hermes-revision
     files:
       - sandbox.yaml
@@ -42,7 +42,10 @@ configMapGenerator:
       - tools/stage2.py
       - tools/bytecode.py
       - monitor=tools/monitor.py
+  - name: hermes-live
+    envs: [config/live.env]
     options:
+      disableNameSuffixHash: true
       annotations:
         argocd.argoproj.io/hook: Skip
   - name: hermes-rollout
@@ -50,11 +53,6 @@ configMapGenerator:
       - rollout/rollout.py
     options:
       disableNameSuffixHash: true
-  - name: hermes-managed
-    files:
-      - config/config.yaml
-      - config/validate.py
-      - config/dependencies.py
   - name: hermes-hindsight
     files:
       - config.json=config/hindsight.json
@@ -73,6 +71,14 @@ configMapGenerator:
       - monitor=tools/monitor.py
     options:
       disableNameSuffixHash: true
+# vars expand after hashing; replacements run before hashing and would evict the Pod.
+vars:
+  - name: REASONING_EFFORT
+    objref: {apiVersion: v1, kind: ConfigMap, name: hermes-live}
+    fieldref: {fieldpath: data.REASONING_EFFORT}
+  - name: CLEANUP_PROGRESS
+    objref: {apiVersion: v1, kind: ConfigMap, name: hermes-live}
+    fieldref: {fieldpath: data.CLEANUP_PROGRESS}
 replacements:
   - source:
       kind: Sandbox
@@ -88,15 +94,15 @@ replacements:
           - spec.podTemplate.spec.initContainers.[name=preflight].env.[name=IMAGE_DIGEST].value
           - spec.podTemplate.spec.containers.[name=gateway].env.[name=IMAGE_DIGEST].value
   - source:
-      kind: Sandbox
-      name: hermes-default
-      fieldPath: spec.podTemplate.spec.initContainers.[name=prepare-tools].image
+      kind: DaemonSet
+      name: hermes-image-cache
+      fieldPath: spec.template.spec.initContainers.[name=prepare-tools].image
     targets:
       - select:
-          kind: DaemonSet
-          name: hermes-image-cache
+          kind: Sandbox
+          name: hermes-default
         fieldPaths:
-          - spec.template.spec.initContainers.[name=prepare-tools].image
+          - spec.podTemplate.spec.initContainers.[name=prepare-tools].image
         options:
           create: true
   - source:
