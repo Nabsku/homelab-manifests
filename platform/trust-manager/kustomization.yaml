@@ -25,7 +25,7 @@ patches:
   - target:
       kind: Role
       name: trust-manager-role
-      namespace: argo-rollouts|hermes-default|homepage|monitoring|promoter-system
+      namespace: argo-rollouts|hermes-default|homepage|monitoring|promoter-system|system-upgrade
     patch: |-
       - op: replace
         path: /rules/0/verbs
