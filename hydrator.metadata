@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "6fe67157201aad62591f8fc57cb6be04fbba4e76",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-31T20:35:15Z",
-  "subject": "chore(deps): Update docker.io/amazon/aws-cli Docker tag to v2.44.9"
+  "drySha": "c0eee5f5d692ca33017514eed5137941d2a21a04",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T20:28:46Z",
+  "subject": "Merge pull request #1514 from Nabsku/chore/retire-vmauth-role-check"
 }
