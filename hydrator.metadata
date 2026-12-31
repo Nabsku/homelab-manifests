@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5a9775736187635a1e3fa6bfcd9c274d444b04a5",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T08:31:22Z",
-  "subject": "Merge pull request #1415 from Nabsku/renovate/app-template-5.x"
+  "drySha": "0ea47bd7dc8cd3efbe073354558c6f69135b7ce2",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-31T11:21:08Z",
+  "subject": "fix(homepage): remove direct Prometheus access"
 }
