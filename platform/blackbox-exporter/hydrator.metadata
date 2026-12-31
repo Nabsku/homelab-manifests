@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c09ddbd13d96716652ef476ac1e8c78ab825fd1b",
+  "drySha": "13df4699a77380515d8d945b70136884d51d18d9",
   "commands": [
     "kustomize build ./platform/blackbox-exporter --enable-helm"
   ]

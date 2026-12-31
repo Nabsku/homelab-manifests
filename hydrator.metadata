@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e9ef60144c325c029959b16613f87ce97b00139d",
-  "author": "Yannick Wahner <github@wahner.dev>",
-  "date": "2026-12-17T12:55:03Z",
-  "subject": "refactor(kube-prometheus-stack): check preview HTTP health before promotion"
+  "drySha": "13df4699a77380515d8d945b70136884d51d18d9",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T08:27:25Z",
+  "subject": "Merge pull request #1421 from Nabsku/renovate/major-blackbox-exporter"
 }
