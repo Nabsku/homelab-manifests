@@ -19,6 +19,7 @@ app:
     - hermes-default
     - homepage
     - monitoring
+    - promoter-system
 resources:
   requests:
     cpu: 5m

@@ -23,6 +23,8 @@ spec:
       namespace: iron-proxy
     - server: https://kubernetes.default.svc
       namespace: monitoring
+    - server: https://kubernetes.default.svc
+      namespace: promoter-system
   clusterResourceWhitelist:
     - group: admissionregistration.k8s.io
       kind: ValidatingWebhookConfiguration

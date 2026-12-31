@@ -1,4 +1,6 @@
 manager:
+  annotations:
+    monitoring.homeops.wahner.dev/prometheus-query: "true"
   image:
     repository: quay.io/argoprojlabs/gitops-promoter
     tag: v0.51.0@sha256:23a135d0c2f2bd28e9a7e17e9e0e8c7919943a112e60094318135e44597d9356
