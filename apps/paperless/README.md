@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout b1e511f4e78187409a4115164264bf8ce10a386c
+git checkout 6c11ad9d3f965036e5c6fbd2d3688ab94913973f
 kustomize build ./apps/paperless --enable-helm
 ```

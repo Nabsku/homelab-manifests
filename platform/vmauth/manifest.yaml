@@ -119,6 +119,78 @@ metadata:
   namespace: monitoring
 ---
 apiVersion: v1
+data:
+  role-backend.py: |
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from threading import Thread
+    from time import sleep
+
+
+    class Backend(BaseHTTPRequestHandler):
+        def do_GET(self) -> None:
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b"disposable-role-check")
+
+        do_POST = do_GET
+
+
+    servers = [HTTPServer(("0.0.0.0", p), Backend) for p in (9093, 9094, 9095)]
+    for server in servers:
+        Thread(target=server.serve_forever, daemon=True).start()
+    sleep(150)
+  role-client.py: |
+    from http.client import HTTPConnection, HTTPException
+    from os import environ
+    from time import sleep
+
+    HOST = environ["VMAUTH_ROLE_CHECK_SERVICE_HOST"]
+    CASES = (
+        ("GET", "read", 200),
+        ("GET", "", 403),
+        ("GET", "write", 403),
+        ("GET", "read-more", 403),
+        ("POST", "read", 403),
+        ("GET", "read", 200),
+    )
+
+
+    def check(port: int, role: str, method: str = "GET") -> int:
+        conn = HTTPConnection(HOST, port, timeout=3)
+        try:
+            headers = {"X-Monitoring-Role": role} if role else {}
+            conn.request(method, "/api/v2/silences", headers=headers)
+            response = conn.getresponse()
+            data = response.read(1024)
+            if response.status == 200 and data != b"disposable-role-check":
+                raise RuntimeError("unexpected backend")
+            return response.status
+        finally:
+            conn.close()
+
+
+    for port in (9093, 9094, 9095):
+        for _ in range(25):
+            try:
+                if check(port, "read") == 200:
+                    break
+            except (OSError, HTTPException):
+                pass
+            sleep(1)
+        else:
+            raise RuntimeError(f"{port}: no positive control")
+
+        for method, role, expected in CASES:
+            status = check(port, role, method)
+            print(port, method, role or "missing", status, flush=True)
+            if status != expected:
+                raise RuntimeError(f"{port}: expected {expected}, got {status}")
+kind: ConfigMap
+metadata:
+  name: vmauth-role-check-h7t957b7tt
+  namespace: monitoring
+---
+apiVersion: v1
 kind: Service
 metadata:
   labels:
@@ -142,6 +214,26 @@ spec:
   selector:
     app.kubernetes.io/instance: vmauth
     app.kubernetes.io/name: victoria-metrics-auth
+  type: ClusterIP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: vmauth-role-check
+  namespace: monitoring
+spec:
+  ports:
+    - name: http-9093
+      port: 9093
+      targetPort: 9093
+    - name: http-9094
+      port: 9094
+      targetPort: 9094
+    - name: http-9095
+      port: 9095
+      targetPort: 9095
+  selector:
+    app.kubernetes.io/name: vmauth-role-check-backend
   type: ClusterIP
 ---
 apiVersion: apps/v1
@@ -337,6 +429,112 @@ spec:
                   expirationSeconds: 600
                   path: wrong-audience
 ---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: vmauth-role-check-backend
+  namespace: monitoring
+spec:
+  activeDeadlineSeconds: 240
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vmauth-role-check-backend
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - python3
+            - -I
+            - -B
+            - /check/role-backend.py
+          image: docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+          name: backend
+          resources:
+            limits:
+              memory: 96Mi
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /check
+              name: check
+              readOnly: true
+      enableServiceLinks: false
+      restartPolicy: Never
+      securityContext:
+        runAsGroup: 10000
+        runAsNonRoot: true
+        runAsUser: 10000
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - configMap:
+            name: vmauth-role-check-h7t957b7tt
+          name: check
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  name: vmauth-role-check-client
+  namespace: monitoring
+spec:
+  activeDeadlineSeconds: 240
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: vmauth-role-check-client
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - command:
+            - python3
+            - -I
+            - -B
+            - /check/role-client.py
+          image: docker.io/library/python:3.13-slim@sha256:608ead88b4be5e5f73e861b3fc7cc07076c9565a907051140a252e4d7be36534
+          name: client
+          resources:
+            limits:
+              memory: 96Mi
+            requests:
+              cpu: 10m
+              memory: 32Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - mountPath: /check
+              name: check
+              readOnly: true
+      enableServiceLinks: true
+      restartPolicy: Never
+      securityContext:
+        runAsGroup: 10000
+        runAsNonRoot: true
+        runAsUser: 10000
+        seccompProfile:
+          type: RuntimeDefault
+      volumes:
+        - configMap:
+            name: vmauth-role-check-h7t957b7tt
+          name: check
+---
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -433,7 +631,10 @@ spec:
               protocol: TCP
           rules:
             http:
-              - method: ^GET$
+              - headerMatches:
+                  - name: X-Monitoring-Role
+                    value: read
+                method: ^GET$
                 path: ^/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)(\?.*)?$
     - fromEndpoints:
         - matchLabels:
@@ -564,9 +765,6 @@ spec:
         - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: vmauth-probe
             k8s:io.kubernetes.pod.namespace: monitoring
-        - matchLabels:
-            k8s:io.cilium.k8s.policy.serviceaccount: gitops-promoter-controller-manager
-            k8s:io.kubernetes.pod.namespace: promoter-system
       toPorts:
         - ports:
             - port: "9090"
@@ -575,22 +773,6 @@ spec:
             http:
               - method: ^GET$
                 path: ^/api/v1/query(\?.*)?$
-    - fromEndpoints:
-        - matchLabels:
-            app.kubernetes.io/instance: homepage
-            app.kubernetes.io/name: homepage
-            k8s:io.cilium.k8s.policy.serviceaccount: default
-            k8s:io.kubernetes.pod.namespace: homepage
-      toPorts:
-        - ports:
-            - port: "9090"
-              protocol: TCP
-          rules:
-            http:
-              - method: ^GET$
-                path: ^/api/v1/query(\?.*)?$
-              - method: ^(GET|HEAD)$
-                path: ^/-/ready$
     - fromEndpoints:
         - matchLabels:
             app.kubernetes.io/instance: prometheus-auth
@@ -704,7 +886,10 @@ spec:
               protocol: TCP
           rules:
             http:
-              - method: ^GET$
+              - headerMatches:
+                  - name: X-Monitoring-Role
+                    value: read
+                method: ^GET$
                 path: ^/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)(\?.*)?$
     - toEndpoints:
         - matchLabels:
@@ -728,6 +913,22 @@ spec:
         - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: argo-rollouts
             k8s:io.kubernetes.pod.namespace: argo-rollouts
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: gitops-promoter-controller-manager
+            k8s:io.kubernetes.pod.namespace: promoter-system
+      toPorts:
+        - ports:
+            - port: "8427"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: homepage
+            k8s:io.kubernetes.pod.namespace: homepage
       toPorts:
         - ports:
             - port: "8427"
@@ -813,6 +1014,88 @@ spec:
     - fromEntities:
         - all
 ---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vmauth-role-check-backend
+  namespace: monitoring
+spec:
+  egressDeny:
+    - toEntities:
+        - all
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: vmauth-role-check-backend
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: vmauth-role-check-client
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+          rules:
+            http:
+              - headerMatches:
+                  - name: X-Monitoring-Role
+                    value: read
+                method: ^GET$
+                path: ^/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)(\?.*)?$
+        - ports:
+            - port: "9094"
+              protocol: TCP
+        - ports:
+            - port: "9095"
+              protocol: TCP
+          rules:
+            http:
+              - headerMatches:
+                  - name: X-Monitoring-Role
+                    value: read
+                method: ^GET$
+                path: ^/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)(\?.*)?$
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vmauth-role-check-client
+  namespace: monitoring
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/name: vmauth-role-check-backend
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+          rules:
+            http:
+              - headerMatches:
+                  - name: X-Monitoring-Role
+                    value: read
+                method: ^GET$
+                path: ^/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)(\?.*)?$
+        - ports:
+            - port: "9094"
+              protocol: TCP
+          rules:
+            http:
+              - headerMatches:
+                  - name: X-Monitoring-Role
+                    value: read
+                method: ^GET$
+                path: ^/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)(\?.*)?$
+        - ports:
+            - port: "9095"
+              protocol: TCP
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: vmauth-role-check-client
+  ingressDeny:
+    - fromEntities:
+        - all
+---
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
@@ -857,11 +1140,12 @@ spec:
               tls_server_name: vmauth.monitoring.svc
               url_map:
                 - src_paths: ["/health"]
-                  headers: &strip_credentials
+                  headers: &read_headers
                     - "Authorization:"
                     - "X-ID-Token:"
                     - "X-Grafana-Id:"
                     - "Cookie:"
+                    - "X-Monitoring-Role: read"
                   url_prefix: https://127.0.0.1:8428
             - name: grafana-oidc
               jwt:
@@ -879,7 +1163,7 @@ spec:
               tls_server_name: vmauth.monitoring.svc
               url_map:
                 - src_paths: ["/health"]
-                  headers: *strip_credentials
+                  headers: *read_headers
                   url_prefix: https://127.0.0.1:8428
                 - &prometheus_read
                   src_paths:
@@ -891,7 +1175,7 @@ spec:
                     - '/prometheus/api/v1/label/[^/]+/values'
                     - /prometheus/api/v1/metadata
                     - /prometheus/api/v1/status/buildinfo
-                  headers: *strip_credentials
+                  headers: *read_headers
                   drop_src_path_prefix_parts: 1
                   url_prefix: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
                 - &victorialogs_read
@@ -902,6 +1186,7 @@ spec:
                     - "X-ID-Token:"
                     - "X-Grafana-Id:"
                     - "Cookie:"
+                    - "X-Monitoring-Role: read"
                     - "AccountID: 0"
                     - "ProjectID: 0"
                   drop_src_path_prefix_parts: 1
@@ -910,7 +1195,7 @@ spec:
                 - &alertmanager_read
                   src_paths:
                     - '/alertmanager/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)'
-                  headers: *strip_credentials
+                  headers: *read_headers
                   drop_src_path_prefix_parts: 1
                   url_prefix: http://kube-prometheus-stack-alertmanager.monitoring.svc.cluster.local:9093
             - name: argo-rollouts
@@ -922,11 +1207,33 @@ spec:
                   sub: '^system:serviceaccount:argo-rollouts:argo-rollouts$'
                 public_keys:
                   - {{ .issuerPublicKey | toJson }}
-              url_map:
+              url_map: &instant_query
                 - src_paths: [/prometheus/api/v1/query]
-                  headers: *strip_credentials
+                  headers: *read_headers
                   drop_src_path_prefix_parts: 1
                   url_prefix: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+            - name: gitops-promoter
+              max_concurrent_requests: 4
+              jwt:
+                default_vm_access_claim: {}
+                match_claims:
+                  iss: '^https://10\.10\.10\.10:6443$'
+                  aud: '^vmauth\.monitoring\.svc$'
+                  sub: '^system:serviceaccount:promoter-system:gitops-promoter-controller-manager$'
+                public_keys:
+                  - {{ .issuerPublicKey | toJson }}
+              url_map: *instant_query
+            - name: homepage
+              max_concurrent_requests: 4
+              jwt:
+                default_vm_access_claim: {}
+                match_claims:
+                  iss: '^https://10\.10\.10\.10:6443$'
+                  aud: '^vmauth\.monitoring\.svc$'
+                  sub: '^system:serviceaccount:homepage:homepage$'
+                public_keys:
+                  - {{ .issuerPublicKey | toJson }}
+              url_map: *instant_query
             - name: hermes-default-observer
               # Per replica, across all observer routes. Leave capacity for Grafana.
               max_concurrent_requests: 1
