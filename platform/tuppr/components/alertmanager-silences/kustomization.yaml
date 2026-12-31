@@ -11,3 +11,9 @@ patches:
       kind: Deployment
       name: tuppr
     path: sidecar.yaml
+  - target:
+      group: batch
+      version: v1
+      kind: Job
+      name: tuppr-silence-check
+    path: sidecar.yaml
