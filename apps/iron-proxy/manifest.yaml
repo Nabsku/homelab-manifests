@@ -198,7 +198,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: iron-proxy
     app.kubernetes.io/service: iron-proxy
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: iron-proxy
   namespace: iron-proxy
 spec:
@@ -225,7 +225,7 @@ metadata:
     app.kubernetes.io/instance: iron-proxy
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: iron-proxy
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: iron-proxy
   namespace: iron-proxy
 spec:

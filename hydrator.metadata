@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c37b5fb81f922762c48005301d99fd0ca11539e1",
+  "drySha": "5a9775736187635a1e3fa6bfcd9c274d444b04a5",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-26T14:37:28Z",
-  "subject": "Merge pull request #1402 from Nabsku/feat/iron-p521-signer"
+  "date": "2026-12-31T08:31:22Z",
+  "subject": "Merge pull request #1415 from Nabsku/renovate/app-template-5.x"
 }
