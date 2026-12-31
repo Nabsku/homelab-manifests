@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: vmauth-role-check
+  namespace: monitoring
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: vmauth-role-check-backend
+  ports:
+    - port: 9093
+      targetPort: 9093
+      name: http-9093
+    - port: 9094
+      targetPort: 9094
+      name: http-9094
+    - port: 9095
+      targetPort: 9095
+      name: http-9095
