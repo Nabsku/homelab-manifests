@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "264ee730b008ea8f2e17cf362080ea749b7bcf6c",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-26T14:08:01Z",
-  "subject": "Merge pull request #1395 from Nabsku/fix/iron-rotation-reporting"
+  "drySha": "a55d22c344c676524ecd60164b3bc8839aef0000",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-31T10:50:04Z",
+  "subject": "test(hindsight-check): verify Gemma through the inference gateway"
 }
