@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e1d558d7f49bbde6332f06162f4ec334cc8826b6",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T20:38:52Z",
-  "subject": "feat(vmauth): authorize Tuppr to manage Alertmanager silences"
+  "drySha": "354eadca8d1e61b8963da2fdcd09ae7eb94eed5f",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T20:49:15Z",
+  "subject": "perf(hermes-default): avoid unnecessary Pod replacements (#1513)",
+  "body": "Project reasoning effort and progress cleanup without changing the Pod revision. Apply installer-only image updates on the next Pod.\n"
 }
