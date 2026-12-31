@@ -171,6 +171,9 @@ data:
       creation_nudge_interval: 15
     display:
       cleanup_progress: false
+    kanban:
+      dispatch_in_gateway: false
+      notify_in_gateway: false
     sessions:
       auto_prune: true
       retention_days: 90
@@ -258,7 +261,7 @@ data:
         raise SystemExit("Transcription requires the local inference listener")
 kind: ConfigMap
 metadata:
-  name: hermes-managed-kbtgc8d9d9
+  name: hermes-managed-97gf5td98g
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -344,6 +347,9 @@ data:
       creation_nudge_interval: 15
     display:
       cleanup_progress: false
+    kanban:
+      dispatch_in_gateway: false
+      notify_in_gateway: false
     sessions:
       auto_prune: true
       retention_days: 90
@@ -1725,7 +1731,7 @@ kind: ConfigMap
 metadata:
   annotations:
     argocd.argoproj.io/hook: Skip
-  name: hermes-revision-tt5khm5gf5
+  name: hermes-revision-dc92tkk74m
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -2757,7 +2763,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-tt5khm5gf5
+              value: hermes-revision-dc92tkk74m
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -3167,7 +3173,7 @@ spec:
                         fieldPath: metadata.namespace
                       path: namespace
         - configMap:
-            name: hermes-managed-kbtgc8d9d9
+            name: hermes-managed-97gf5td98g
           name: managed-config
         - configMap:
             name: hermes-hindsight
@@ -3336,7 +3342,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-tt5khm5gf5
+              value: hermes-revision-dc92tkk74m
           image: docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
           name: rollout
           resources:
@@ -3421,6 +3427,15 @@ spec:
               - matchName: chatgpt.com
               - matchName: auth.openai.com
               - matchName: api.telegram.org
+              - matchName: x.com
+              - matchName: api.x.com
+              - matchName: twitter.com
+              - matchName: publish.twitter.com
+              - matchName: cdn.syndication.twimg.com
+              - matchName: abs.twimg.com
+              - matchName: pbs.twimg.com
+              - matchName: video.twimg.com
+              - matchName: api.fxtwitter.com
               - matchName: api.github.com
               - matchName: github.com
               - matchName: raw.githubusercontent.com
@@ -3465,6 +3480,15 @@ spec:
         - matchName: chatgpt.com
         - matchName: auth.openai.com
         - matchName: api.telegram.org
+        - matchName: x.com
+        - matchName: api.x.com
+        - matchName: twitter.com
+        - matchName: publish.twitter.com
+        - matchName: cdn.syndication.twimg.com
+        - matchName: abs.twimg.com
+        - matchName: pbs.twimg.com
+        - matchName: video.twimg.com
+        - matchName: api.fxtwitter.com
         - matchName: api.github.com
         - matchName: github.com
         - matchName: raw.githubusercontent.com
@@ -3501,6 +3525,15 @@ spec:
             - chatgpt.com
             - auth.openai.com
             - api.telegram.org
+            - x.com
+            - api.x.com
+            - twitter.com
+            - publish.twitter.com
+            - cdn.syndication.twimg.com
+            - abs.twimg.com
+            - pbs.twimg.com
+            - video.twimg.com
+            - api.fxtwitter.com
             - api.github.com
             - github.com
             - raw.githubusercontent.com
