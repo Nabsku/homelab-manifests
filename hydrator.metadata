@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "a55d22c344c676524ecd60164b3bc8839aef0000",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T10:50:04Z",
-  "subject": "test(hindsight-check): verify Gemma through the inference gateway"
+  "drySha": "5fa175ff42164a8cb140b5f2847a74238773f91e",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T09:56:29Z",
+  "subject": "Merge pull request #1466 from Nabsku/renovate/ghcr.io-ggml-org-llama.cpp-server-vulkan"
 }
