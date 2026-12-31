@@ -198,3 +198,4 @@ spec:
             - homepage
             - monitoring
             - promoter-system
+            - system-upgrade

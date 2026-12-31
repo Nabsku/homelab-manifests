@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "263444b7e13f7b3296c536af77fdc9be25d56d64",
-  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2026-12-31T21:11:47Z",
-  "subject": "chore(kubernetes-mcp): retire the scale probe"
+  "drySha": "e1d558d7f49bbde6332f06162f4ec334cc8826b6",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-31T20:38:52Z",
+  "subject": "feat(vmauth): authorize Tuppr to manage Alertmanager silences"
 }
