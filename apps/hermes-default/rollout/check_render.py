@@ -223,8 +223,6 @@ def render(root: Path, *, smoke: bool = False) -> str:
                      "subPath": "stage2-hook.sh", "readOnly": True}),
         ("gateway", {"name": "stage2", "mountPath": "/opt/hermes/plugins/platforms/telegram/adapter.py",
                      "subPath": "adapter.py", "readOnly": True}),
-        ("gateway", {"name": "stage2", "mountPath": "/opt/hermes/gateway/run_bootstrap.py",
-                     "subPath": "run_bootstrap.py", "readOnly": True}),
         ("gateway", {"name": "stage2", "mountPath": "/opt/hermes/gateway/run_platform_reconcile.py",
                      "subPath": "run_platform_reconcile.py", "readOnly": True}),
     ]
