@@ -6,7 +6,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: argocd-mcp
     app.kubernetes.io/service: argocd-mcp
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: argocd-mcp
   namespace: argocd-mcp
 spec:
@@ -29,7 +29,7 @@ metadata:
     app.kubernetes.io/instance: argocd-mcp
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: argocd-mcp
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: argocd-mcp
   namespace: argocd-mcp
 spec:
