@@ -6,7 +6,7 @@ metadata:
     app.kubernetes.io/instance: cloudflared
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: cloudflared
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: cloudflared
   namespace: cloudflared
 spec:
