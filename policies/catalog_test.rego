@@ -2,7 +2,7 @@ package catalog
 
 import rego.v1
 
-homepage := {"path": ".cache/rendered/apps-homepage.yaml", "contents": {"kind": "ConfigMap", "metadata": {"name": "homepage-config"}, "data": {"services.yaml": "- Apps:\n    - Demo:\n        href: https://demo.example\n"}}}
+homepage := {"path": ".cache/rendered/apps-homepage.yaml", "contents": {"kind": "ConfigMap", "metadata": {"name": "homepage-config-v2"}, "data": {"services.yaml": "- Apps:\n    - Demo:\n        href: https://demo.example\n"}}}
 
 route(host, annotations) := {"path": ".cache/rendered/apps-demo.yaml", "contents": {"kind": "HTTPRoute", "metadata": {"name": "demo", "annotations": annotations}, "spec": {"hostnames": [host]}}}
 

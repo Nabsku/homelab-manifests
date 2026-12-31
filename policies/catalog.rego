@@ -9,7 +9,7 @@ url_host(url) := match[1] if match := regex.find_all_string_submatch_n(`^https?:
 homepage_hosts contains host if {
   some document in input
   document.contents.kind == "ConfigMap"
-  document.contents.metadata.name == "homepage-config"
+  document.contents.metadata.name == "homepage-config-v2"
   services := yaml.unmarshal(document.contents.data["services.yaml"])
   some group in services
   some _, entries in group

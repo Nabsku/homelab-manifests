@@ -38,7 +38,7 @@ deny contains message if {
 # Every Homepage tile with siteMonitor needs a matching icon entry in custom.js.
 deny contains message if {
   input.kind == "ConfigMap"
-  input.metadata.name == "homepage-config"
+  input.metadata.name == "homepage-config-v2"
   services := yaml.unmarshal(input.data["services.yaml"])
   custom_js := object.get(input.data, "custom.js", "")
   some group in services
@@ -47,7 +47,7 @@ deny contains message if {
   some name, cfg in entry
   cfg.siteMonitor
   not contains(custom_js, sprintf("%q:", [name]))
-  message := sprintf("ConfigMap homepage-config: service %q sets siteMonitor but has no icon entry in custom.js", [name])
+  message := sprintf("ConfigMap homepage-config-v2: service %q sets siteMonitor but has no icon entry in custom.js", [name])
 }
 
 private_gateways := {"homelab", "homelab-tailscale"}
