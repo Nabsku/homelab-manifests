@@ -27,6 +27,8 @@ spec:
       namespace: promoter-system
     - server: https://kubernetes.default.svc
       namespace: system-upgrade
+    - server: https://kubernetes.default.svc
+      namespace: vector-logs
   clusterResourceWhitelist:
     - group: admissionregistration.k8s.io
       kind: ValidatingWebhookConfiguration

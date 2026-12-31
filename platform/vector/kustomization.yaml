@@ -8,6 +8,8 @@ resources:
   - cluster-role.yaml
   - cluster-role-binding.yaml
 configMapGenerator:
+  - name: victorialogs-ingest
+    files: [envoy.yaml, token.yaml]
   - name: vector
     files:
       - vector.yaml

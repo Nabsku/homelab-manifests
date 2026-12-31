@@ -132,4 +132,4 @@ spec:
       matchExpressions:
         - key: kubernetes.io/metadata.name
           operator: In
-          values: [argo-rollouts, hermes-default, homepage, monitoring, promoter-system, system-upgrade]
+          values: [argo-rollouts, hermes-default, homepage, monitoring, promoter-system, system-upgrade, vector-logs]
