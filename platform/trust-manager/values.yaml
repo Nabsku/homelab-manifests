@@ -17,6 +17,7 @@ app:
     - argo-rollouts
     - executor
     - hermes-default
+    - homepage
     - monitoring
 resources:
   requests:
