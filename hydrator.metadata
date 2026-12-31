@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e1d558d7f49bbde6332f06162f4ec334cc8826b6",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T20:38:52Z",
-  "subject": "feat(vmauth): authorize Tuppr to manage Alertmanager silences"
+  "drySha": "c0eee5f5d692ca33017514eed5137941d2a21a04",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T20:28:46Z",
+  "subject": "Merge pull request #1514 from Nabsku/chore/retire-vmauth-role-check"
 }
