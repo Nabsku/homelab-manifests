@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "bd434d7d6ee958ca8387936b183dc3c383da5c6a",
+  "drySha": "2dbc5814aa339604b6acad72da6a69b666546f7c",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T21:48:30Z",
-  "subject": "feat(vector): authenticate VictoriaLogs ingestion through vmauth"
+  "date": "2026-12-31T21:21:40Z",
+  "subject": "chore(tuppr): retire the silence check and direct Alertmanager access"
 }

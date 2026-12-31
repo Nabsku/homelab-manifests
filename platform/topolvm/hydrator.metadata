@@ -1,0 +1,7 @@
+{
+  "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
+  "drySha": "3411d9fe9fac3be999b8375cf8949ac06f6f9f37",
+  "commands": [
+    "kustomize build ./platform/topolvm --enable-helm"
+  ]
+}

@@ -6,7 +6,7 @@ metadata:
     app.kubernetes.io/instance: cloudflared
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: cloudflared
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: cloudflared
   namespace: cloudflared
 spec:
@@ -157,6 +157,10 @@ spec:
       envoyDeployment:
         container:
           image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:09ca6f2140a61ad8df11779a4a30d52b48433d444466328494f9188c9c35eded
+          resources:
+            requests:
+              cpu: 50m
+              memory: 512Mi
       envoyService:
         name: homelab-public
         type: ClusterIP
