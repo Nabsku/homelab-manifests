@@ -122,6 +122,9 @@ spec:
             http:
               - method: '^GET$'
                 path: '^/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)(\?.*)?$'
+                headerMatches:
+                  - name: X-Monitoring-Role
+                    value: read
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": envoy-gateway-system
