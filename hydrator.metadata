@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1da36d11c811e926790305b14e76d6d2da617d59",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-31T01:51:41Z",
-  "subject": "chore(deps): Update Hotio image rebuilds"
+  "drySha": "556661a6926b418b0050a09f0cafa8cd504285d2",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T09:56:47Z",
+  "subject": "Merge pull request #1412 from Nabsku/renovate/ghcr.io-jdx-mise-2026.x"
 }
