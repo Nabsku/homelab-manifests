@@ -415,6 +415,85 @@ spec:
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
+  name: alertmanager-ingress
+  namespace: monitoring
+spec:
+  endpointSelector:
+    matchLabels:
+      alertmanager: kube-prometheus-stack-alertmanager
+      app.kubernetes.io/name: alertmanager
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: vmauth
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^GET$
+                path: ^/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)(\?.*)?$
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-prometheus
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^GET$
+                path: ^/metrics$
+              - method: ^POST$
+                path: ^/api/v2/alerts$
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^GET$
+                path: ^/metrics$
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: tuppr
+            k8s:io.kubernetes.pod.namespace: system-upgrade
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^GET$
+                path: ^/api/v2/silence/[0-9a-fA-F-]+$
+              - method: ^POST$
+                path: ^/api/v2/silences$
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-alertmanager
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9094"
+              protocol: TCP
+            - port: "9094"
+              protocol: UDP
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^GET$
+                path: ^/-/(healthy|ready)$
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
   name: grafana-no-direct-alertmanager
   namespace: monitoring
 spec:
@@ -455,6 +534,115 @@ spec:
   endpointSelector:
     matchLabels:
       k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-grafana
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: prometheus-ingress
+  namespace: monitoring
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: prometheus
+      operator.prometheus.io/name: kube-prometheus-stack-prometheus
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: vmauth
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^(GET|POST)$
+                path: ^/api/v1/(query|query_range|query_exemplars|series|labels)(\?.*)?$
+              - method: ^GET$
+                path: ^/api/v1/(label/[^/?]+/values|metadata|status/buildinfo)(\?.*)?$
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: vmauth-probe
+            k8s:io.kubernetes.pod.namespace: monitoring
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: gitops-promoter-controller-manager
+            k8s:io.kubernetes.pod.namespace: promoter-system
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^GET$
+                path: ^/api/v1/query(\?.*)?$
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: homepage
+            app.kubernetes.io/name: homepage
+            k8s:io.cilium.k8s.policy.serviceaccount: default
+            k8s:io.kubernetes.pod.namespace: homepage
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^GET$
+                path: ^/api/v1/query(\?.*)?$
+              - method: ^(GET|HEAD)$
+                path: ^/-/ready$
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: prometheus-auth
+            app.kubernetes.io/name: prometheus-auth
+            k8s:io.cilium.k8s.policy.serviceaccount: default
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^(GET|HEAD)$
+                path: ^/(query|graph|alerts|rules|config|flags|status|targets|version|metrics)?(\?.*)?$
+              - method: ^(GET|HEAD)$
+                path: ^/((service|alertmanager)-discovery|tsdb-status|-/(ready|healthy))(\?.*)?$
+              - method: ^GET$
+                path: ^/((assets|static)/[^?]+|favicon\.(ico|svg)|manifest\.json)(\?.*)?$
+              - method: ^GET$
+                path: ^/api/v1/(alerts|alertmanagers|rules|features|notifications(/live)?)(\?.*)?$
+              - method: ^GET$
+                path: ^/api/v1/(targets(/metadata|/relabel_steps)?|scrape_pools(/config)?)(\?.*)?$
+              - method: ^GET$
+                path: ^/api/v1/(metadata|label/[^/?]+/values|status/[a-z_]+(/blocks)?)(\?.*)?$
+              - method: ^(GET|POST)$
+                path: ^/api/v1/(query(_range)?(_cost)?|query_exemplars|format_query|parse_query)(\?.*)?$
+              - method: ^(GET|POST)$
+                path: ^/api/v1/(labels|series|search/(metric_names|label_names|label_values))(\?.*)?$
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-prometheus
+            k8s:io.kubernetes.pod.namespace: monitoring
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^GET$
+                path: ^/metrics$
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+          rules:
+            http:
+              - method: ^GET$
+                path: ^/-/(healthy|ready)$
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
