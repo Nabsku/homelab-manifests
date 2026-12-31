@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e338194d4033c1845d1dec4368f04181bc55a78f",
+  "drySha": "bd434d7d6ee958ca8387936b183dc3c383da5c6a",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-21T21:07:42Z",
-  "subject": "test(whisper-check): compare five speech models on Vulkan"
+  "date": "2026-12-31T21:48:30Z",
+  "subject": "feat(vector): authenticate VictoriaLogs ingestion through vmauth"
 }
