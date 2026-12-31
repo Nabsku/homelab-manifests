@@ -1,0 +1,25 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: restore-v2
+  namespace: hindsight-rehearsal
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  cluster:
+    name: hindsight-restore
+  name: hindsight_v2
+  owner: hindsight
+  ensure: present
+  databaseReclaimPolicy: retain
+  extensions:
+    - name: vector
+      version: 1.0.0
+    - name: vectorscale
+      version: 0.9.1
+    - name: pg_textsearch
+      version: 1.6.1
+    - name: pg_trgm
+      version: '1.6'
+    - name: btree_gin
+      version: '1.3'

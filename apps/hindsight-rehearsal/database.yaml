@@ -1,0 +1,37 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: hindsight-restore
+  namespace: hindsight-rehearsal
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.7-202612140810-minimal-trixie@sha256:219bfbb7aba55a5bb19af7e4969aed6c8c88d1b6e86439a38df66ff3ce84fdcd
+  postgresql:
+    extensions:
+      - name: pgvector
+        image:
+          reference: ghcr.io/cloudnative-pg/pgvector:1.0.0-202612161110-18-trixie@sha256:3169e02de539803cb8ba5ca9d55b454660deab345d5d05a04cf09722c9924113
+      - name: pgvectorscale
+        image:
+          reference: ghcr.io/pglayers/pgx-pgvectorscale:18-0.9.1@sha256:775f59a0b7828695e8b141a364235fad768993e62eb3f414b6a353438d2786c0
+      - name: pg-textsearch
+        image:
+          reference: ghcr.io/cnpg-extensions/pg-textsearch:1.6.1-202612092219-18-trixie@sha256:00b5bb5a6892895bf1d7faba87de7f6c8f1f5cd553421f8cab1798abf585f164
+    shared_preload_libraries:
+      - pg_textsearch
+    parameters:
+      hot_standby_feedback: 'on'
+  bootstrap:
+    initdb:
+      database: hindsight_v2
+      owner: hindsight
+      dataChecksums: true
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+  storage:
+    storageClass: local-lvm
+    size: 10Gi
