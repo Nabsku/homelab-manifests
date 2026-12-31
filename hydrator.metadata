@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1da36d11c811e926790305b14e76d6d2da617d59",
+  "drySha": "97ea6a18c7ab87494d9cc795ca6d3d941a3e3968",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-31T01:51:41Z",
-  "subject": "chore(deps): Update Hotio image rebuilds"
+  "date": "2026-12-31T18:34:13Z",
+  "subject": "chore(deps): Update Helm release prometheus-blackbox-exporter to v13.0.1"
 }
