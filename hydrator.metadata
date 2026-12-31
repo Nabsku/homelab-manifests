@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1da36d11c811e926790305b14e76d6d2da617d59",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-31T01:51:41Z",
-  "subject": "chore(deps): Update Hotio image rebuilds"
+  "drySha": "2574c99fdc77663fcdf2e6530c4188a3f5e037b5",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2026-12-31T14:39:04Z",
+  "subject": "feat(kubernetes-mcp): allow delegated admins to exec into pods and patch nodes"
 }
