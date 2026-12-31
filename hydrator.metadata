@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "cd088ceaafbc79f34cb0118845c3835d564a58d2",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T12:20:51Z",
-  "subject": "Merge pull request #1478 from Nabsku/feat/hermes-web-tools"
+  "drySha": "42dfd5143defbee5a3d89a6ed0cb761bde7fb805",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-31T12:54:49Z",
+  "subject": "feat(hindsight-rehearsal): add an isolated PostgreSQL target"
 }
