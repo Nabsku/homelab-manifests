@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0ea47bd7dc8cd3efbe073354558c6f69135b7ce2",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T11:21:08Z",
-  "subject": "fix(homepage): remove direct Prometheus access"
+  "drySha": "61d84691ec6d5969dcd00b655a462771f189bce4",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2026-12-31T20:28:06Z",
+  "subject": "Merge pull request #1501 from Nabsku/feat/hermes-admission-observer"
 }
