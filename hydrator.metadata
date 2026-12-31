@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c0eee5f5d692ca33017514eed5137941d2a21a04",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T20:28:46Z",
-  "subject": "Merge pull request #1514 from Nabsku/chore/retire-vmauth-role-check"
+  "drySha": "a63820343341a53ecb48976e57979cd7bc3e4a0e",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-31T20:40:41Z",
+  "subject": "fix(hermes-default): support Hermes v1.1.2 startup",
+  "body": "Use the upstream bootstrap without line-based timing probes. Check the\npolling, recovery and skill sync code that the overrides depend on\ninstead of rejecting unrelated changes to Python modules. Keep the\nexact shell hook check for ownership changes.\n"
 }
