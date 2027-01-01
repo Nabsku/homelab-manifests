@@ -198,3 +198,5 @@ spec:
             - homepage
             - monitoring
             - promoter-system
+            - system-upgrade
+            - vector-logs

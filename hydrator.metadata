@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5c6c15afb15a79b78c9ceb55db3ccf240fb0b2a4",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2027-01-01T14:12:55Z",
-  "subject": "Merge pull request #1552 from Nabsku/renovate/searxng-searxng-latest"
+  "drySha": "11648717d1e82fa5b773c409502b6f16eb74b561",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2027-01-01T09:38:43Z",
+  "subject": "chore(kubernetes-mcp): retire empty scale probe RBAC and project grants"
 }
