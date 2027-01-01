@@ -9,6 +9,10 @@ global:
 controllers:
   main:
     type: deployment
+    annotations:
+      monitoring.homeops.wahner.dev/prometheus-query: "true"
+    serviceAccount:
+      name: homepage
     replicas: 1
     revisionHistoryLimit: 10
     strategy: RollingUpdate
@@ -115,7 +119,7 @@ service:
 persistence:
   config:
     type: configMap
-    name: homepage-config
+    name: homepage-config-v2
     globalMounts:
       - path: /app/config
         readOnly: true
@@ -129,7 +133,7 @@ persistence:
     type: emptyDir
 configMaps:
   config:
-    forceRename: homepage-config
+    forceRename: homepage-config-v2
     # Keep config updates refresh-only, without an automatic Pod restart.
     includeInChecksum: false
     data:
@@ -307,7 +311,7 @@ configMaps:
                 description: CPU and memory across reporting hosts
                 widget:
                   type: prometheusmetric
-                  url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090
+                  url: http://127.0.0.1:18090
                   refreshInterval: 30000
                   metrics:
                     - label: CPU (5m)
@@ -489,7 +493,7 @@ configMaps:
                 description: Dashboards
             - Prometheus:
                 href: https://prometheus.apps.homeops.wahner.dev
-                siteMonitor: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local:9090/-/ready
+                siteMonitor: http://127.0.0.1:18090/api/v1/query?query=vector%281%29
                 description: Metrics
             - Argo CD:
                 href: https://argocd.apps.homeops.wahner.dev
@@ -659,7 +663,7 @@ networkpolicies:
                   app.kubernetes.io/name: envoy
                   gateway.envoyproxy.io/owning-gateway-name: homelab
         - ports:
-            - port: 9090
+            - port: 8427
               protocol: TCP
           to:
             - namespaceSelector:
@@ -667,8 +671,8 @@ networkpolicies:
                   kubernetes.io/metadata.name: monitoring
               podSelector:
                 matchLabels:
-                  app.kubernetes.io/name: prometheus
-                  operator.prometheus.io/name: kube-prometheus-stack-prometheus
+                  app.kubernetes.io/name: victoria-metrics-auth
+                  app.kubernetes.io/instance: vmauth
 route:
   main:
     forceRename: homepage

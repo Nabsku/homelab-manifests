@@ -503,14 +503,8 @@ configs:
   rbac:
     policy.default: ""
     policy.csv: |
-      g, native:argocd-admins, role:admin
-      g, delegated:argocd-operators, role:argocd-operator
-      p, role:argocd-operator, applications, get, */*, allow
-      p, role:argocd-operator, applications, sync, */*, allow
-      p, role:argocd-operator, projects, get, *, allow
-      p, role:argocd-operator, clusters, get, *, allow
-      p, role:argocd-operator, logs, get, */*, allow
-    scopes: "[argocd_groups]"
+      g, admin, role:admin
+    scopes: "[groups]"
 dex:
   enabled: false
 notifications:

@@ -18,6 +18,7 @@ spec:
               protocol: ANY
           rules:
             dns:
+              - matchName: searxng.web-tools.svc.cluster.local
               - matchName: iron-proxy.iron-proxy.svc.cluster.local
               - matchName: vmauth.monitoring.svc.cluster.local
               - matchName: inference.envoy-gateway-system.svc.cluster.local
@@ -28,6 +29,15 @@ spec:
               - matchName: chatgpt.com
               - matchName: auth.openai.com
               - matchName: api.telegram.org
+              - matchName: x.com
+              - matchName: api.x.com
+              - matchName: twitter.com
+              - matchName: publish.twitter.com
+              - matchName: cdn.syndication.twimg.com
+              - matchName: abs.twimg.com
+              - matchName: pbs.twimg.com
+              - matchName: video.twimg.com
+              - matchName: api.fxtwitter.com
               - matchName: api.github.com
               - matchName: github.com
               - matchName: raw.githubusercontent.com
@@ -56,6 +66,19 @@ spec:
               - matchName: huggingface.co
               - matchName: cas-bridge.xethub.hf.co
               - matchName: us.aws.cdn.hf.co
+    - toEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": web-tools
+            app.kubernetes.io/name: web-tools
+            app.kubernetes.io/component: searxng
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+          rules:
+            http:
+              - method: GET
+                path: '^/search(\?.*)?$'
     - toFQDNs:
         - matchName: imap.web.de
         - matchName: imap.gmx.net
@@ -72,6 +95,15 @@ spec:
         - matchName: chatgpt.com
         - matchName: auth.openai.com
         - matchName: api.telegram.org
+        - matchName: x.com
+        - matchName: api.x.com
+        - matchName: twitter.com
+        - matchName: publish.twitter.com
+        - matchName: cdn.syndication.twimg.com
+        - matchName: abs.twimg.com
+        - matchName: pbs.twimg.com
+        - matchName: video.twimg.com
+        - matchName: api.fxtwitter.com
         - matchName: api.github.com
         - matchName: github.com
         - matchName: raw.githubusercontent.com
@@ -108,6 +140,15 @@ spec:
             - chatgpt.com
             - auth.openai.com
             - api.telegram.org
+            - x.com
+            - api.x.com
+            - twitter.com
+            - publish.twitter.com
+            - cdn.syndication.twimg.com
+            - abs.twimg.com
+            - pbs.twimg.com
+            - video.twimg.com
+            - api.fxtwitter.com
             - api.github.com
             - github.com
             - raw.githubusercontent.com

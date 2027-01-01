@@ -34,7 +34,7 @@ controllers:
       iron:
         image:
           repository: docker.io/ironsh/iron-proxy
-          tag: 0.65.0@sha256:f27364d022e255a3454f997679f1d8a0eb103eeac56bd58735e20a46ac9488fe
+          tag: 0.67.0@sha256:87fed0c6589777f3cecbe0874b2202b0b063a3a8a637daded3a0880dca883bb9
         args: ["-config", /config/proxy.yaml]
         env:
           IRON_METRICS_LISTEN: 127.0.0.1:9090
@@ -66,6 +66,11 @@ controllers:
             drop: [ALL]
         resources:
           requests: {cpu: 25m, memory: 64Mi}
+        probes:
+          readiness:
+            enabled: true
+            type: TCP
+            port: 8443
       tls:
         image:
           repository: docker.io/envoyproxy/envoy
@@ -99,7 +104,7 @@ persistence:
         readOnly: true
   issuer:
     type: secret
-    name: iron-ca
+    name: iron-signing-ca
     items:
       - {key: tls.crt, path: signing.crt}
       - {key: tls.key, path: signing.key}

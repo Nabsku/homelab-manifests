@@ -3,7 +3,7 @@ kind: Kustomization
 helmCharts:
   - name: app-template
     repo: oci://ghcr.io/bjw-s-labs/helm
-    version: 5.4.0
+    version: 5.5.2
     releaseName: speech-to-text
     namespace: speech-to-text
     valuesFile: values.yaml
@@ -20,22 +20,43 @@ resources:
 patches:
   - target:
       kind: Deployment
-      name: speech-to-text-amd
+      name: speech-to-text-(gemma-)?intel-cml
     patch: |-
       - op: add
         path: /spec/template/spec/resourceClaims
-        value: [{name: gpu, resourceClaimTemplateName: amd}]
-  - target:
-      kind: Deployment
-      name: speech-to-text-intel-adl
-    patch: |-
-      - op: add
-        path: /spec/template/spec/resourceClaims
-        value: [{name: gpu, resourceClaimTemplateName: intel-adl}]
+        value: [{name: gpu, resourceClaimName: intel-cml}]
   - target:
       kind: Deployment
       name: speech-to-text-intel-cml
     patch: |-
       - op: add
+        path: /metadata/annotations
+        value: {argocd.argoproj.io/sync-wave: "1"}
+  - target:
+      kind: Deployment
+      name: speech-to-text-(gemma-)?intel-adl
+    patch: |-
+      - op: add
         path: /spec/template/spec/resourceClaims
-        value: [{name: gpu, resourceClaimTemplateName: intel-cml}]
+        value: [{name: gpu, resourceClaimName: intel-adl}]
+  - target:
+      kind: Deployment
+      name: speech-to-text-intel-adl
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value: {argocd.argoproj.io/sync-wave: "2"}
+  - target:
+      kind: Deployment
+      name: speech-to-text-(gemma-)?amd
+    patch: |-
+      - op: add
+        path: /spec/template/spec/resourceClaims
+        value: [{name: gpu, resourceClaimName: amd}]
+  - target:
+      kind: Deployment
+      name: speech-to-text-amd
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value: {argocd.argoproj.io/sync-wave: "3"}

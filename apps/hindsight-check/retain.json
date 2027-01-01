@@ -1,0 +1,125 @@
+{
+  "items": [
+    {
+      "content": "On April 2 the west pump stopped because a valve stuck.",
+      "document_id": "fixture-08",
+      "timestamp": "2026-04-02T12:00:00Z"
+    },
+    {
+      "content": "On April 2, Pia allowed unattended deployments for Delta.",
+      "document_id": "fixture-10",
+      "timestamp": "2026-04-02T12:00:00Z"
+    },
+    {
+      "content": "On April 2, Atlas scheduled maintenance on Fridays.",
+      "document_id": "fixture-20",
+      "timestamp": "2026-04-02T12:00:00Z"
+    },
+    {
+      "content": "The west lab lost connectivity during a power failure.",
+      "document_id": "fixture-22",
+      "timestamp": "2026-04-02T12:00:00Z"
+    },
+    {
+      "content": "Bei Falke wird der alte Speicher bis zum Ablauf der Garantie aufbewahrt.",
+      "document_id": "fixture-00",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "On April 12 the west pump stopped because a fuse blew.",
+      "document_id": "fixture-01",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "Northwind keeps spare cables at reception for new staff.",
+      "document_id": "fixture-02",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "On April 12, Pia revoked unattended deployments for Delta. Manual approval is now mandatory.",
+      "document_id": "fixture-03",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "Rowan stores the daily access badge in the green drawer.",
+      "document_id": "fixture-04",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "The Cedar team postponed the rollout because recovery from a snapshot had never been rehearsed.",
+      "document_id": "fixture-05",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "Jon prefers day, month, year on printed invitations.",
+      "document_id": "fixture-06",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "Lea möchte bei nächtlichen Fehlalarmen nur eine Nachricht am nächsten Morgen.",
+      "document_id": "fixture-07",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "Mira prefers a written summary after a design review.",
+      "document_id": "fixture-09",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "Linden rejected the hosted service because records must stay on the premises.",
+      "document_id": "fixture-11",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "The Birch team postponed the rollout because its certificate expired.",
+      "document_id": "fixture-12",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "On April 12, Atlas replaced its Friday maintenance window with Tuesday nights.",
+      "document_id": "fixture-13",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "Bei einem echten Ausfall möchte Lea nachts sofort angerufen werden.",
+      "document_id": "fixture-14",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "The east lab lost connectivity during a switch upgrade.",
+      "document_id": "fixture-15",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "Mira prefers a phone call after an urgent incident.",
+      "document_id": "fixture-16",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "Bei Kranich bleibt der alte Speicher bis zur erfolgreichen Wiederherstellungsprobe erhalten.",
+      "document_id": "fixture-17",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "Linden rejected the backup appliance because it was too expensive.",
+      "document_id": "fixture-18",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "Northwind keeps spare hardware off site in case of flooding.",
+      "document_id": "fixture-19",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "Rowan stores the emergency key in the blue safe.",
+      "document_id": "fixture-21",
+      "timestamp": "2026-04-12T12:00:00Z"
+    },
+    {
+      "content": "Jon wants dates expressed as year, month, day in reports.",
+      "document_id": "fixture-23",
+      "timestamp": "2026-04-12T12:00:00Z"
+    }
+  ],
+  "async": false
+}

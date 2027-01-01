@@ -15,8 +15,13 @@ app:
     namespace: cert-manager
   targetNamespaces:
     - argo-rollouts
+    - executor
     - hermes-default
+    - homepage
     - monitoring
+    - promoter-system
+    - system-upgrade
+    - vector-logs
 resources:
   requests:
     cpu: 5m

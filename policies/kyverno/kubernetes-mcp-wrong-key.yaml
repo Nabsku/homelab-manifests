@@ -1,0 +1,31 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: kubernetes-mcp-wrong-key
+  namespace: kubernetes-mcp
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    name: kubernetes-mcp-wrong-key
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    template:
+      engineVersion: v2
+      data:
+        exchange.toml: |
+          [token_exchange.client_auth]
+          method = "client_secret_basic"
+          client_id = {{ .clientId | toJson }}
+          client_secret = {{ .clientSecret | toJson }}
+  data:
+    - secretKey: clientId
+      remoteRef:
+        key: KubernetesMCP/KUBE_EXCHANGE_OIDC_CLIENT_ID
+    - secretKey: clientSecret
+      remoteRef:
+        key: Executor/KUBE_LINK_OIDC_CLIENT_SECRET

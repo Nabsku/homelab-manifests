@@ -13,15 +13,14 @@
     "kubernetes",
     "mise",
     "terraform",
-    "custom.regex",
-    "ansible-galaxy"
+    "custom.regex"
   ],
   "helm-values": {
-    "includePaths": ["platform/amd-gpu-dra/values.yaml", "platform/argo-rollouts/values.yaml", "platform/argocd/values.yaml", "apps/argocd-mcp/values.yaml", "apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/executor/values.yaml", "apps/grafana/values.yaml", "apps/iron-proxy/values.yaml", "apps/hindsight/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/paperless/values.yaml", "platform/kubelet-serving-cert-approver/values.yaml", "platform/metrics-server/values.yaml", "platform/node-exporter/values.yaml", "platform/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/speech-to-text/values.yaml", "apps/vaultsmith/values.yaml", "platform/victorialogs/values.yaml", "platform/vmauth/values.yaml", "platform/cert-manager/values.yaml", "platform/approver-policy/values.yaml", "platform/trust-manager/values.yaml", "platform/chaski/values.yaml", "platform/cloudflared/values.yaml", "platform/cloudnative-pg/values.yaml", "platform/descheduler/values.yaml", "platform/envoy-gateway/values.yaml", "platform/envoy-gateway/ai/values.yaml", "platform/external-secrets/values.yaml", "platform/gitops-promoter/values.yaml", "platform/grafana-operator/values.yaml", "platform/kube-prometheus-stack/values.yaml", "platform/kyverno/values.yaml", "platform/node-feature-discovery/values.yaml", "platform/plugin-barman-cloud/values.yaml", "platform/arc-controller/values.yaml", "platform/burrito/values.yaml", "platform/tailscale-operator/values.yaml", "platform/tuppr/values.yaml", "platform/zitadel/values.yaml"],
+    "includePaths": ["platform/amd-gpu-dra/values.yaml", "platform/argo-rollouts/values.yaml", "platform/argocd/values.yaml", "apps/argocd-mcp/values.yaml", "apps/bazarr/values.yaml", "apps/bookshelf/values.yaml", "apps/digarr/values.yaml", "apps/executor/values.yaml", "apps/grafana/values.yaml", "apps/iron-proxy/values.yaml", "apps/hindsight/values.yaml", "apps/homepage/values.yaml", "apps/jellyfin/values.yaml", "apps/jellystat/values.yaml", "apps/paperless/values.yaml", "platform/kubelet-serving-cert-approver/values.yaml", "platform/metrics-server/values.yaml", "platform/node-exporter/values.yaml", "platform/prometheus-auth/values.yaml", "apps/protect-stream/values.yaml", "apps/prowlarr/values.yaml", "apps/radarr/values.yaml", "apps/recyclarr/values.yaml", "apps/sabnzbd/values.yaml", "apps/seerr/values.yaml", "apps/sonarr/values.yaml", "apps/speech-to-text/values.yaml", "apps/vaultsmith/values.yaml", "apps/web-tools/values.yaml", "platform/victorialogs/values.yaml", "platform/vmauth/values.yaml", "platform/cert-manager/values.yaml", "platform/approver-policy/values.yaml", "platform/trust-manager/values.yaml", "platform/chaski/values.yaml", "platform/cloudflared/values.yaml", "platform/cloudnative-pg/values.yaml", "platform/descheduler/values.yaml", "platform/envoy-gateway/values.yaml", "platform/envoy-gateway/ai/values.yaml", "platform/external-secrets/values.yaml", "platform/gitops-promoter/values.yaml", "platform/grafana-operator/values.yaml", "platform/kube-prometheus-stack/values.yaml", "platform/kyverno/values.yaml", "platform/node-feature-discovery/values.yaml", "platform/plugin-barman-cloud/values.yaml", "platform/arc-controller/values.yaml", "platform/burrito/values.yaml", "platform/tailscale-operator/values.yaml", "platform/tuppr/values.yaml", "platform/zitadel/values.yaml"],
     "pinDigests": true
   },
   "kubernetes": {
-    "managerFilePatterns": ["/^(?:apps|platform)\\/[^/]+\\/components\\/prometheus-query\\/sidecar\\.yaml$/", "/^apps\\/kubernetes-mcp\\/probe\\.yaml$/", "/^apps\\/gpu-(?:amd|intel)-check\\/job\\.yaml$/", "/^tests\\/upgrade\\/offsite\\/smoke\\.yaml$/", "/^platform\\/cilium\\/bootstrap\\/[^/]+\\.yaml$/", "/^platform\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vmauth\\/job\\.yaml$/", "/^platform\\/envoy-gateway\\/ai\\/jwks\\/cron-job\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/(?:daemonset|rocm)\\.yaml$/", "/^apps\\/hermes-default\\/(?:sandbox|rollout\\/job)\\.yaml$/", "/^apps\\/hindsight\\/reranker\\.yaml$/", "/^platform\\/soci-image-repair\\/daemonset\\.yaml$/", "/^platform\\/control-plane-metrics\\/daemonset\\.yaml$/", "/^platform\\/(?:cloudflared|envoy-gateway)\\/envoy-proxy(?:-(?:tailscale|inference))?\\.yaml$/", "/^platform\\/tailscale(?:-peer-relay)?\\/[^/]+\\.yaml$/", "/^platform\\/kubiosity-ci-store\\/bootstrap\\.yaml$/", "/^platform\\/backblaze-metrics\\/deployment\\.yaml$/", "/^cluster\\/worker-role-labeler\\/cron-job\\.yaml$/"],
+    "managerFilePatterns": ["/^(?:apps|platform)\\/[^/]+\\/components\\/(?:prometheus-query|alertmanager-silences)\\/sidecar\\.yaml$/", "/^apps\\/kubernetes-mcp\\/probe\\.yaml$/", "/^apps\\/(?:gpu-amd|gpu-intel|hindsight)-check\\/job\\.yaml$/", "/^tests\\/upgrade\\/offsite\\/smoke\\.yaml$/", "/^platform\\/cilium\\/bootstrap\\/[^/]+\\.yaml$/", "/^platform\\/vector\\/daemonset\\.yaml$/", "/^platform\\/vmauth\\/job\\.yaml$/", "/^platform\\/envoy-gateway\\/ai\\/jwks\\/cron-job\\.yaml$/", "/^platform\\/vaapi-device-plugin\\/(?:daemonset|rocm)\\.yaml$/", "/^apps\\/hermes-default\\/(?:sandbox|image-cache|rollout\\/job)\\.yaml$/", "/^apps\\/hindsight\\/reranker\\.yaml$/", "/^platform\\/soci-image-repair\\/daemonset\\.yaml$/", "/^platform\\/control-plane-metrics\\/daemonset\\.yaml$/", "/^platform\\/(?:cloudflared|envoy-gateway)\\/envoy-proxy(?:-(?:tailscale|inference))?\\.yaml$/", "/^platform\\/tailscale(?:-peer-relay)?\\/[^/]+\\.yaml$/", "/^platform\\/kubiosity-ci-store\\/bootstrap\\.yaml$/", "/^platform\\/backblaze-metrics\\/deployment\\.yaml$/", "/^cluster\\/worker-role-labeler\\/cron-job\\.yaml$/"],
     "pinDigests": true
   },
   "dependencyDashboard": {
@@ -525,6 +524,19 @@
   ],
   "customManagers": [
     {
+      "description": "Watch community.general releases for changes to interfaces_file",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^infrastructure\\/ansible\\/roles\\/proxmox-host-network\\/VENDOR\\.md$/"
+      ],
+      "matchStrings": [
+        "Upstream release tracked by Renovate: (?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "ansible-collections/community.general",
+      "datasourceTemplate": "github-tags",
+      "versioningTemplate": "semver"
+    },
+    {
       "description": "Track the Agent Sandbox Kustomize base by release tag and commit",
       "customType": "regex",
       "managerFilePatterns": ["/^platform\\/agent-sandbox\\/kustomization\\.yaml$/"],
@@ -686,7 +698,7 @@
       "customType": "regex",
       "managerFilePatterns": [
         "/^(?:apps\\/jellystat\\/config|platform\\/zitadel)\\/database-v2\\.yaml$/",
-        "/^apps\\/(?:hindsight|paperless)\\/database\\.yaml$/"
+        "/^apps\\/(?:hindsight|hindsight-rehearsal|paperless)\\/database\\.yaml$/"
       ],
       "matchStrings": [
         "(?<indentation>(?:^|\\r?\\n)[ \\t]+)imageName:[ \\t]*(?<depName>ghcr\\.io/cloudnative-pg/postgresql):(?<currentValue>[A-Za-z0-9_][A-Za-z0-9_.-]*)(?:@(?<currentDigest>sha256:[a-f0-9]{64}))?"
@@ -699,7 +711,7 @@
     {
       "description": "Track CloudNativePG extension images mounted by Hindsight",
       "customType": "regex",
-      "managerFilePatterns": ["/^apps\\/hindsight\\/database\\.yaml$/"],
+      "managerFilePatterns": ["/^apps\\/hindsight(?:-rehearsal)?\\/database\\.yaml$/"],
       "matchStrings": [
         "reference: (?<depName>ghcr\\.io/[a-z0-9._/-]+):(?<currentValue>[A-Za-z0-9_.-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
       ],

@@ -39,7 +39,7 @@ spec:
       terminationGracePeriodSeconds: 60
       initContainers:
         - name: prepare-tools
-          image: ghcr.io/jdx/mise:2026.12.18-debian@sha256:be3c27c4f603c8bba9a4ab09ab9d6d1ed98ec06133f20c53ced9de7d54ffca30
+          # Filled from image-cache.yaml; installer updates take effect on the next Pod.
           workingDir: /config
           command: ["/bin/sh", "-ec"]
           args:
@@ -99,7 +99,7 @@ spec:
             - name: tools-tmp
               mountPath: /tmp
         - name: preflight
-          image: docker.io/nousresearch/hermes-agent:v1.1.1@sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f
+          image: docker.io/nousresearch/hermes-agent:v1.1.2@sha256:9f8dd7b15c93167a77a9fc0b72eca822d1ff35c322f5cdd0381c3bb18ca3d312
           workingDir: /opt/hermes
           command: ["/bin/sh", "-ec"]
           args:
@@ -133,9 +133,9 @@ spec:
               py=/opt/hermes/.venv/bin/python
               "$py" -B - < /etc/hermes/validate.py
               "$py" scripts/docker_config_migrate.py
-              "$py" -c 'from pathlib import Path; from pm.recovery import refresh_dependencies; print("dependency refresh", refresh_dependencies(Path("/opt/hermes")))'
               # Exit 4 means fetching is disabled by policy, not an install failure.
               "$py" -m hermes_cli.default_plugins ensure --json --timeout 30 || [ "$?" -eq 4 ]
+              "$py" -B - < /etc/hermes/dependencies.py
           env:
             - name: HOME
               value: /opt/data
@@ -205,7 +205,7 @@ spec:
               readOnly: true
       containers:
         - name: gateway
-          image: docker.io/nousresearch/hermes-agent:v1.1.1@sha256:ddd4943cdf27b97202d3d045490bc4413cddfffd7d91ba7b04f06964b977ec6f
+          image: docker.io/nousresearch/hermes-agent:v1.1.2@sha256:9f8dd7b15c93167a77a9fc0b72eca822d1ff35c322f5cdd0381c3bb18ca3d312
           # s6 supervises the gateway; persistent state controls subsequent starts.
           args: ["sleep", "infinity"]
           workingDir: /workspace
@@ -236,6 +236,8 @@ spec:
               value: Europe/Berlin
             - name: TZ
               value: Europe/Berlin
+            - name: SEARXNG_URL
+              value: http://searxng.web-tools.svc.cluster.local:8080
             - name: FIRECRAWL_API_KEY
               value: placeholder
             - name: FIRECRAWL_API_URL
@@ -356,10 +358,6 @@ spec:
               subPath: adapter.py
               readOnly: true
             - name: stage2
-              mountPath: /opt/hermes/gateway/run_bootstrap.py
-              subPath: run_bootstrap.py
-              readOnly: true
-            - name: stage2
               mountPath: /opt/hermes/gateway/run_platform_reconcile.py
               subPath: run_platform_reconcile.py
               readOnly: true
@@ -422,7 +420,11 @@ spec:
                         fieldPath: metadata.namespace
         - name: managed-config
           configMap:
-            name: hermes-managed
+            name: hermes-revision
+            items:
+              - {key: config.yaml, path: config.yaml}
+              - {key: validate.py, path: validate.py}
+              - {key: dependencies.py, path: dependencies.py}
         - name: hindsight-config
           configMap:
             name: hermes-hindsight

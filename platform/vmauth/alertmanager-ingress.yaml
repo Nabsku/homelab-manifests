@@ -1,0 +1,71 @@
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: alertmanager-ingress
+  namespace: monitoring
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: alertmanager
+      alertmanager: kube-prometheus-stack-alertmanager
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": monitoring
+            "k8s:io.cilium.k8s.policy.serviceaccount": vmauth
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+          rules:
+            http:
+              - method: '^GET$'
+                path: '^/api/v2/(status|alerts|alerts/groups|receivers|silences|silence/[0-9a-fA-F-]+)(\?.*)?$'
+                headerMatches:
+                  - name: X-Monitoring-Role
+                    value: read
+              - method: '^GET$'
+                path: '^/api/v2/silence/[0-9a-fA-F-]+$'
+                headerMatches:
+                  - name: X-Monitoring-Role
+                    value: tuppr
+              - method: '^POST$'
+                path: '^/api/v2/silences$'
+                headerMatches:
+                  - name: X-Monitoring-Role
+                    value: tuppr
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": monitoring
+            "k8s:io.cilium.k8s.policy.serviceaccount": kube-prometheus-stack-prometheus
+      toPorts:
+        - ports:
+            - {port: "9093", protocol: TCP}
+          rules:
+            http:
+              - method: '^GET$'
+                path: '^/metrics$'
+              - method: '^POST$'
+                path: '^/api/v2/alerts$'
+        - ports:
+            - {port: "8080", protocol: TCP}
+          rules:
+            http:
+              - method: '^GET$'
+                path: '^/metrics$'
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": monitoring
+            "k8s:io.cilium.k8s.policy.serviceaccount": kube-prometheus-stack-alertmanager
+      toPorts:
+        - ports:
+            - {port: "9094", protocol: TCP}
+            - {port: "9094", protocol: UDP}
+    - fromEntities: [host]
+      toPorts:
+        - ports:
+            - {port: "9093", protocol: TCP}
+          rules:
+            http:
+              - method: '^GET$'
+                path: '^/-/(healthy|ready)$'

@@ -3,6 +3,7 @@ kind: DaemonSet
 metadata:
   name: vector
 spec:
+  minReadySeconds: 20
   selector:
     matchLabels:
       app.kubernetes.io/name: vector
@@ -57,6 +58,25 @@ spec:
           volumeMounts:
             - name: state
               mountPath: /state
+        - name: victorialogs-ingest
+          restartPolicy: Always
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:16e0d4dac937ffa34103aa6ba1013dc2030b9de2a249273c8d23c7c5c2989664
+          args: ["-c", /config/envoy.yaml, "--concurrency", "1", "--disable-hot-restart"]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+            seccompProfile:
+              type: RuntimeDefault
+          resources:
+            requests: {cpu: 10m, memory: 48Mi}
+          volumeMounts:
+            - {name: victorialogs-ingest, mountPath: /config, readOnly: true}
+            - {name: monitoring-identity, mountPath: /var/run/secrets/kubernetes.io/serviceaccount, readOnly: true}
+            - {name: monitoring-trust, mountPath: /etc/monitoring, readOnly: true}
       containers:
         - name: vector
           image: docker.io/timberio/vector:0.64.0-debian@sha256:505ae9239405e3ce0b0016671cc6dd5b488a69c18addc98339f352903942992c
@@ -70,7 +90,7 @@ spec:
               fi
               VECTOR_CUTOVER_AT="$(cat /state/cutover)"
               export VECTOR_CUTOVER_AT
-              exec vector --config /etc/vector/vector.yaml
+              exec vector --require-healthy true --config /etc/vector/vector.yaml
           env:
             - name: VECTOR_SELF_NODE_NAME
               valueFrom:
@@ -98,6 +118,19 @@ spec:
               mountPath: /var/run/secrets/kubernetes.io/serviceaccount
               readOnly: true
       volumes:
+        - name: victorialogs-ingest
+          configMap:
+            name: victorialogs-ingest
+        - name: monitoring-trust
+          configMap:
+            name: monitoring-trust
+        - name: monitoring-identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: vmauth.monitoring.svc
+                  expirationSeconds: 600
+                  path: token
         - name: pod-logs
           hostPath:
             path: /var/log/pods

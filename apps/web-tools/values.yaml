@@ -1,0 +1,151 @@
+global:
+  nameOverride: web-tools
+  fullnameOverride: web-tools
+  createDefaultServiceAccount: false
+defaultPodOptions:
+  runtimeClassName: kata
+  enableServiceLinks: false
+  automountServiceAccountToken: false
+  dnsConfig:
+    options: [{name: ndots, value: "1"}]
+controllers:
+  searxng:
+    type: deployment
+    strategy: Recreate
+    replicas: 1
+    pod:
+      labels:
+        app.kubernetes.io/component: searxng
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+        runAsUser: 977
+        runAsGroup: 977
+        fsGroup: 977
+    containers:
+      server:
+        image:
+          repository: searxng/searxng
+          tag: latest@sha256:98cd9865379b7e9140baffe5f2f6682a707ace5360c1f8dc4b47ae94f3790fa8
+        securityContext: &security
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+        command: [/bin/sh, -ec]
+        args:
+          - |-
+            SEARXNG_SECRET="$(/usr/local/searxng/.venv/bin/python -c 'import secrets; print(secrets.token_hex(32))')"
+            export SEARXNG_SECRET
+            exec /usr/local/searxng/entrypoint.sh
+        env:
+          GRANIAN_HOST: 0.0.0.0
+          GRANIAN_PORT: "8080"
+        ports: [{name: http, containerPort: 8080}]
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet: {path: /healthz, port: http}
+              periodSeconds: 10
+              timeoutSeconds: 5
+        resources:
+          requests: {cpu: 100m, memory: 256Mi, ephemeral-storage: 128Mi}
+          limits: {cpu: "1", memory: 768Mi, ephemeral-storage: 1Gi}
+  crawl4ai:
+    type: deployment
+    strategy: Recreate
+    replicas: 1
+    pod:
+      labels:
+        app.kubernetes.io/component: crawl4ai
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+    containers:
+      server:
+        image:
+          repository: unclecode/crawl4ai
+          tag: 0.9.7@sha256:4164cb5aa9e5541c9ed1ddc68e76080c6faf1224e0f3594fca1aedaaacf7be8c
+        securityContext: *security
+        env:
+          CRAWL4AI_API_TOKEN:
+            valueFrom:
+              secretKeyRef: {name: crawl4ai, key: CRAWL4AI_API_TOKEN}
+          GUNICORN_BIND: 0.0.0.0:11235
+          HOME: /tmp
+          PLAYWRIGHT_BROWSERS_PATH: /home/appuser/.cache/ms-playwright
+        ports: [{name: http, containerPort: 11235}]
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet: {path: /health, port: http}
+              periodSeconds: 10
+              timeoutSeconds: 5
+        resources:
+          requests: {cpu: 250m, memory: 1Gi, ephemeral-storage: 512Mi}
+          limits: {cpu: "2", memory: 3Gi, ephemeral-storage: 2Gi}
+service:
+  searxng:
+    controller: searxng
+    forceRename: searxng
+    type: ClusterIP
+    ports:
+      http: {port: 8080, targetPort: http}
+  crawl4ai:
+    controller: crawl4ai
+    forceRename: crawl4ai
+    type: ClusterIP
+    ports:
+      http: {port: 11235, targetPort: http}
+configMaps:
+  settings:
+    data:
+      settings.yml: |-
+        use_default_settings: true
+        search:
+          formats: [html, json]
+        server:
+          limiter: false
+          image_proxy: false
+persistence:
+  settings:
+    type: configMap
+    identifier: settings
+    advancedMounts:
+      searxng:
+        server: [{path: /etc/searxng, readOnly: true}]
+  cache:
+    type: emptyDir
+    sizeLimit: 256Mi
+    advancedMounts:
+      searxng:
+        server: [{path: /var/cache/searxng}]
+  tmp:
+    type: emptyDir
+    sizeLimit: 1Gi
+    globalMounts: [{path: /tmp}]
+  redis:
+    type: emptyDir
+    sizeLimit: 128Mi
+    advancedMounts:
+      crawl4ai:
+        server: [{path: /var/lib/redis}]
+  artifacts:
+    type: emptyDir
+    sizeLimit: 512Mi
+    advancedMounts:
+      crawl4ai:
+        server: [{path: /var/lib/crawl4ai}]
+  shm:
+    type: emptyDir
+    medium: Memory
+    sizeLimit: 512Mi
+    advancedMounts:
+      crawl4ai:
+        server: [{path: /dev/shm}]

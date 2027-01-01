@@ -1,7 +1,10 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
+components:
+  - components/prometheus-query
 resources:
   - canary-service.yaml
+  - service-account.yaml
   - rollout.yaml
   - canary-health.yaml
 helmCharts:
@@ -25,6 +28,13 @@ configMapGenerator:
 generatorOptions:
   disableNameSuffixHash: true
 patches:
+  - target:
+      kind: ConfigMap
+      name: prometheus-query
+    patch: |-
+      - op: add
+        path: /metadata/namespace
+        value: homepage
   # Preserve the existing immutable selector and keep serving old pods during adoption.
   - target:
       kind: Deployment

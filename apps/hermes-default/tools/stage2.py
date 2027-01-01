@@ -10,7 +10,6 @@ REVIEWED = "4d4975d00804bf53036ce6863e6b9c703bbeb600fb889161bafd132c274d62c2"
 LOOP = b"for sub in profiles cron installs cache/uv platforms/pairing pairing; do"
 
 ADAPTER = Path("/opt/hermes/plugins/platforms/telegram/adapter.py")
-ADAPTER_SHA = "8d7b2d590f2701dc8aa9fc0d20df8e12f3de9e154d936a76dc9f411b4103a36e"
 START = b"        context_token = _POLLING_GENERATION_CONTEXT.set(generation)\n"
 SEND = b"                result = await super().do_request(*args, **kwargs)\n"
 # NousResearch/hermes-agent#160841: keep PTB's one updater, offset and readiness gate.
@@ -25,49 +24,18 @@ FIRST_POLL = b'''                if generation is not None and generation == get
 
 
 BOOTSTRAP = Path("/opt/hermes/gateway/run_bootstrap.py")
-BOOTSTRAP_SHA = "a65cf4f811e9d12a28591c270cf49f26609fa45165d0c0c8463655d1f10f9bc1"
-# End-of-phase checkpoints in the reviewed bootstrap. No arguments or profile data.
-CHECKPOINTS = {
-    1013: "entry", 1067: "environment", 1071: "fingerprint", 1075: "platform_baseline",
-    1076: "config", 1080: "environment_probe", 1092: "host_attach", 1117: "ownership",
-    195: "skills_sync", 199: "logging", 211: "security_audit", 1127: "plugin_recovery",
-    1132: "store_pin", 1134: "runner_init", 1139: "runtime_init", 1189: "control_socket",
-    1194: "host_record", 891: "runtime_api", 926: "ledger_keepalive", 928: "stop_preload",
-    948: "runner_start", 1215: "ready",
-}
-TIMER = b'''
-
-_boot_last = None
 
 
-def _boot_mark(phase):
-    global _boot_last
-    now = time.monotonic_ns()
-    elapsed = 0 if _boot_last is None else (now - _boot_last) // 1_000_000
-    _boot_last = now
-    try:
-        print(f"[gateway-boot] through={phase} delta_ms={elapsed}", file=sys.stderr, flush=True)
-    except (OSError, ValueError):
-        pass
-'''
-
-
-def prepare_bootstrap(source: bytes) -> bytes:
-    if hashlib.sha256(source).hexdigest() != BOOTSTRAP_SHA:
-        return source
-    lines = source.splitlines(keepends=True)
-    for number, phase in CHECKPOINTS.items():
-        line = lines[number - 1]
-        indent = line[:len(line) - len(line.lstrip())]
-        lines[number - 1] += indent + f'_boot_mark("{phase}")\n'.encode()
-    # Outside the discovery exception handler, including when a provider fails.
-    start = next(n for n, phase in CHECKPOINTS.items() if phase == "runner_start") - 1
-    lines[start] = b'        _boot_mark("mcp_discovery")\n' + lines[start]
-    return b"".join(lines) + TIMER
+def unique(source: bytes, *anchors: bytes) -> bool:
+    return all(source.count(anchor) == 1 for anchor in anchors)
 
 
 def prepare_adapter(source: bytes) -> bytes:
-    if hashlib.sha256(source).hexdigest() != ADAPTER_SHA or source.count(START) != 1 or source.count(SEND) != 1:
+    if b"_short_poll_generation" in source or not unique(
+        source, START, SEND, b"schedule_verifier: bool = True)",
+        b"                generation = _POLLING_GENERATION_CONTEXT.get()\n" + SEND
+        + b"                adapter._observe_polling_request_result(self, generation, result)\n",
+    ):
         return source
     # Only the strict cold-start path disables the background progress verifier.
     arm = b"        self._short_poll_generation = None if schedule_verifier else generation\n"
@@ -75,15 +43,20 @@ def prepare_adapter(source: bytes) -> bytes:
 
 
 RECONCILE = BOOTSTRAP.with_name("run_platform_reconcile.py")
-RECONCILE_SHA = "2429e6416d58fa03ba234c6d2e25a8d002026400a30a1d882a4b45f45d5f4584"
 HEAD_START = b"_RECOVERY_HEAD_START_SECS = 5.0\n"
 SYNC = b"# --- Sync bundled skills ---"
 AFTER_SYNC = b"# --- Check the pinned Chromium binary ---"
 
 
-def prepare_recovery(source: bytes) -> bytes:
+def prepare_recovery(source: bytes, bootstrap: bytes) -> bytes:
     # Keep upstream recovery and late platform reconciliation, not its five-second head start.
-    if hashlib.sha256(source).hexdigest() != RECONCILE_SHA or source.count(HEAD_START) != 1:
+    if not unique(
+        bootstrap, b"await recover_plugins_for_start(skip=sessions_only)",
+        b"start_recovered_platforms(runner, _plugin_recovery)",
+    ) or not unique(
+        source, HEAD_START, b"await asyncio.wait({recovery}, timeout=_RECOVERY_HEAD_START_SECS)",
+        b"return False, recovery", b"recovery.add_done_callback(_done)",
+    ):
         return source
     return source.replace(HEAD_START, b"_RECOVERY_HEAD_START_SECS = 0\n")
 
@@ -92,8 +65,11 @@ def prepare(source: bytes, destination: Path, bootstrap: bytes) -> bool:
     matched = hashlib.sha256(source).hexdigest() == REVIEWED and source.count(LOOP) == 1
     if matched:
         source = source.replace(LOOP, LOOP.replace(b" installs cache/uv", b""))
-        # Only the reviewed gateway is known to run sync_skills itself before connecting.
-        if hashlib.sha256(bootstrap).hexdigest() == BOOTSTRAP_SHA and source.count(SYNC) == source.count(AFTER_SYNC) == 1:
+        # Keep the shell sync unless the gateway still syncs during startup.
+        if unique(source, SYNC, AFTER_SYNC) and unique(
+            bootstrap, b"        sync_skills(quiet=True)\n\n    _best_effort(_sync_skills)",
+            b"        _start_gateway_configure_logging(verbosity)\n",
+        ):
             source = source[:source.index(SYNC)] + source[source.index(AFTER_SYNC):]
     else:
         print("Unrecognized Hermes stage2 hook; keeping upstream ownership checks", file=sys.stderr)
@@ -107,37 +83,31 @@ if __name__ == "__main__":
     original = HOOK.read_bytes()
     bootstrap = BOOTSTRAP.read_bytes()
     applied = prepare(original, output, bootstrap)
-    timed = prepare_bootstrap(bootstrap)
     reconcile = RECONCILE.read_bytes()
-    recovery = prepare_recovery(reconcile) if applied and timed != bootstrap else reconcile
+    recovery = prepare_recovery(reconcile, bootstrap) if applied else reconcile
     if recovery == reconcile:
         print("Unrecognized startup sources; keeping plugin recovery head start", file=sys.stderr)
     (output.parent / RECONCILE.name).write_bytes(recovery)
-    if timed == bootstrap:
-        print("Unrecognized gateway bootstrap; skipping timings", file=sys.stderr)
-    (output.parent / BOOTSTRAP.name).write_bytes(timed)
     adapter = ADAPTER.read_bytes()
     patched = prepare_adapter(adapter)
     if patched == adapter:
         print("Unrecognized Telegram adapter; keeping upstream polling", file=sys.stderr)
     (output.parent / ADAPTER.name).write_bytes(patched)
     if sys.argv[2:] == ["--check"]:
-        assert timed != bootstrap, "Review or remove the startup timing checkpoints"
-        assert prepare_bootstrap(bootstrap + b"\n") == bootstrap + b"\n"
-        compile(timed, str(BOOTSTRAP), "exec")
-        # Removing only the diagnostic statements must recover upstream byte-for-byte.
-        clean = b"".join(line for line in timed.removesuffix(TIMER).splitlines(keepends=True)
-                         if not line.lstrip().startswith(b'_boot_mark("'))
-        assert clean == bootstrap
-        assert timed.count(b'_boot_mark("mcp_discovery")\n        success = await runner.start()') == 1
+        extra = b"\nUNRELATED_SETTING = True\n"
+        assert prepare_adapter(adapter + extra) == patched + extra
+        assert prepare_recovery(reconcile + extra, bootstrap + extra) == recovery + extra
+        missing = adapter.replace(SEND, b"")
+        assert prepare_adapter(missing) == missing
+        assert prepare_adapter(adapter + START) == adapter + START
         assert patched != adapter, "Review the Telegram adapter or remove the first-poll override"
-        assert prepare_adapter(adapter + b"\n") == adapter + b"\n"
         if not applied:
             sys.exit("Review the updated hook or remove the workaround")
         launcher = Path("/etc/cont-init.d/01-hermes-setup").read_text()
         assert f"exec {HOOK}" in launcher.splitlines()
         assert recovery != reconcile, "Review the plugin recovery head start"
-        assert prepare_recovery(reconcile + b"\n") == reconcile + b"\n"
+        assert prepare_recovery(reconcile, b"") == reconcile
+        assert prepare_recovery(reconcile + HEAD_START, bootstrap) == reconcile + HEAD_START
         assert bootstrap.count(b"sync_skills(quiet=True)") == 1 and b"_best_effort(_sync_skills)" in bootstrap
         ownership_only = original.replace(b"cron installs cache/uv platforms", b"cron platforms", 1)
         assert SYNC not in output.read_bytes()
@@ -146,7 +116,7 @@ if __name__ == "__main__":
         subprocess.run(["/bin/sh", "-n", str(output)], check=True)
         changed = original + b"\n# upstream change\n"
         fallback = output.with_suffix(".fallback")
-        assert prepare(original, fallback, bootstrap + b"\n")
+        assert prepare(original, fallback, bootstrap.replace(b"_best_effort(_sync_skills)", b""))
         assert fallback.read_bytes() == ownership_only
         assert not prepare(changed, fallback, bootstrap)
         assert fallback.read_bytes() == changed

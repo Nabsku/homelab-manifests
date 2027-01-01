@@ -1,7 +1,7 @@
 image:
   repository: ghcr.io/home-operations/tuppr
   # The chart drops the tag when digest is set, so keep both in tag.
-  tag: 0.5.16@sha256:f7126e38f49a6e66bcf2d41e2298a02ad6993f9207544d882d4bcf1458c95861
+  tag: 0.5.18@sha256:0037c93ce51f72b6f91674ab58ff51cc04eb21802544acfc18b37d19d7969c83
   digest: ""
 resources:
   requests:
@@ -19,7 +19,7 @@ rbac:
 silences:
   enabled: true
   alertmanager:
-    address: http://kube-prometheus-stack-alertmanager.monitoring.svc:9093
+    address: http://127.0.0.1:18093
 monitoring:
   serviceMonitor:
     enabled: true

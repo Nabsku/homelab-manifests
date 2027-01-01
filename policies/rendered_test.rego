@@ -51,7 +51,7 @@ test_applicationset_without_self_heal_rejected if {
 }
 
 test_homepage_tile_without_icon_rejected if {
-  count(deny) == 1 with input as {"kind": "ConfigMap", "metadata": {"name": "homepage-config"}, "data": {"services.yaml": "- Apps:\n    - Demo:\n        siteMonitor: https://demo.example\n", "custom.js": "const icons = {};"}}
+  count(deny) == 1 with input as {"kind": "ConfigMap", "metadata": {"name": "homepage-config-v2"}, "data": {"services.yaml": "- Apps:\n    - Demo:\n        siteMonitor: https://demo.example\n", "custom.js": "const icons = {};"}}
 }
 
 test_public_parent_rejected if {

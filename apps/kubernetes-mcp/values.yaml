@@ -8,12 +8,40 @@ rbac:
   create: false
 serviceAccount:
   name: kubernetes-mcp
-  automountToken: true
+  automountToken: false
+service:
+  port: 8443
+tls:
+  enabled: true
+  secretName: kubernetes-mcp-tls
+extraArgs: ["--config-dir", "/etc/exchange"]
+extraVolumes:
+  - name: exchange
+    secret:
+      secretName: kubernetes-mcp-exchange
+  - name: kubeconfig
+    configMap:
+      name: kubernetes-mcp-cluster
+  - name: cluster
+    configMap:
+      name: kube-root-ca.crt
+extraVolumeMounts:
+  - {name: exchange, mountPath: /etc/exchange, readOnly: true}
+  - {name: kubeconfig, mountPath: /etc/mcp, readOnly: true}
+  - {name: cluster, mountPath: /etc/cluster, readOnly: true}
 config:
-  port: "8080"
-  cluster_provider_strategy: in-cluster
+  require_tls: true
+  require_oauth: true
+  authorization_url: https://zitadel.apps.homeops.wahner.dev
+  oauth_audience: "405254530666595185"
+  server_url: https://kubernetes-mcp.kubernetes-mcp.svc.cluster.local:8443/mcp
+  oauth_scopes: [openid, profile, offline_access]
+  kubeconfig: /etc/mcp/kubeconfig
+  token_exchange:
+    strategy: rfc8693
+    requested_token_type: urn:ietf:params:oauth:token-type:jwt
+    audience: "405254530482045809"
   toolsets: [core]
-  enabled_tools: [resources_scale, pods_delete]
   confirmation_fallback: deny
 resources:
   requests:

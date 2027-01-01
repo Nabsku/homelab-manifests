@@ -68,6 +68,9 @@ spec:
       name: internal-iron-server
     - group: policy.cert-manager.io
       kind: CertificateRequestPolicy
+      name: internal-kubernetes-mcp
+    - group: policy.cert-manager.io
+      kind: CertificateRequestPolicy
       name: internal-iron-signing-ca
     - group: policy.cert-manager.io
       kind: CertificateRequestPolicy

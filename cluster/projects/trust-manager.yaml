@@ -14,11 +14,21 @@ spec:
     - server: https://kubernetes.default.svc
       namespace: cert-manager
     - server: https://kubernetes.default.svc
+      namespace: executor
+    - server: https://kubernetes.default.svc
       namespace: hermes-default
+    - server: https://kubernetes.default.svc
+      namespace: homepage
     - server: https://kubernetes.default.svc
       namespace: iron-proxy
     - server: https://kubernetes.default.svc
       namespace: monitoring
+    - server: https://kubernetes.default.svc
+      namespace: promoter-system
+    - server: https://kubernetes.default.svc
+      namespace: system-upgrade
+    - server: https://kubernetes.default.svc
+      namespace: vector-logs
   clusterResourceWhitelist:
     - group: admissionregistration.k8s.io
       kind: ValidatingWebhookConfiguration

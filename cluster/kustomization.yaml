@@ -5,8 +5,10 @@ resources:
   - runtime-class-kata.yaml
   - kubernetes-access/kubernetes-diagnostics.yaml
   - kubernetes-access/kubernetes-routine-operations.yaml
+  - kubernetes-access/kubernetes-delegated-operations.yaml
   - kubernetes-access/zitadel-kubernetes-diagnostics.yaml
   - kubernetes-access/zitadel-kubernetes-operations.yaml
+  - kubernetes-access/zitadel-kubernetes-delegated-operations.yaml
   - kubernetes-access/zitadel-kubernetes-admin.yaml
   - worker-role-labeler/service-account.yaml
   - worker-role-labeler/cluster-role.yaml
@@ -32,6 +34,8 @@ resources:
   - namespaces/hermes-default.yaml
   - namespaces/iron-proxy.yaml
   - namespaces/hindsight.yaml
+  - namespaces/hindsight-check.yaml
+  - namespaces/hindsight-rehearsal.yaml
   - namespaces/homepage.yaml
   - namespaces/jellystat.yaml
   - namespaces/kubernetes-mcp.yaml
@@ -59,6 +63,7 @@ resources:
   - namespaces/vector-logs.yaml
   - namespaces/victorialogs.yaml
   - namespaces/wanderer.yaml
+  - namespaces/web-tools.yaml
   - namespaces/zitadel.yaml
   - projects/agent-sandbox.yaml
   - projects/amd-gpu-dra.yaml
@@ -98,6 +103,8 @@ resources:
   - projects/intel-gpu-dra.yaml
   - projects/iron-proxy.yaml
   - projects/hindsight.yaml
+  - projects/hindsight-check.yaml
+  - projects/hindsight-rehearsal.yaml
   - projects/homelab-etcd-backup.yaml
   - projects/homepage.yaml
   - projects/jellyfin.yaml
@@ -141,6 +148,7 @@ resources:
   - projects/victorialogs.yaml
   - projects/vmauth.yaml
   - projects/wanderer.yaml
+  - projects/web-tools.yaml
   - projects/zitadel.yaml
   - policies/victorialogs-internal-services.yaml
   - policies/victorialogs-internal-services-binding.yaml

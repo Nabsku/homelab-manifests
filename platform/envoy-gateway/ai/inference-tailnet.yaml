@@ -21,6 +21,6 @@ spec:
   authorization:
     defaultAction: Deny
     rules:
-      - name: client-transcription
+      - name: client-inference
         action: Allow
-        cel: "request.method == 'POST' && request.path == '/v1/audio/transcriptions'"
+        cel: "request.method == 'POST' && request.path in ['/v1/audio/transcriptions', '/v1/embeddings']"

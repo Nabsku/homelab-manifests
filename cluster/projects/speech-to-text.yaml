@@ -28,4 +28,4 @@ spec:
     - group: networking.k8s.io
       kind: NetworkPolicy
     - group: resource.k8s.io
-      kind: ResourceClaimTemplate
+      kind: ResourceClaim

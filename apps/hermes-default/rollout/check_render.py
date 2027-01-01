@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -20,7 +21,7 @@ def changed(*paths: str) -> bool:
 
 
 def check_tools(installer: dict, data: dict) -> None:
-    if not changed("tools-cache.yaml", "tools/mise.toml", "tools/mise.lock", "cilium-network-policy.yaml"):
+    if not changed("image-cache.yaml", "tools-cache.yaml", "tools/mise.toml", "tools/mise.lock", "cilium-network-policy.yaml"):
         return
     with tempfile.TemporaryDirectory() as directory:
         config = Path(directory)
@@ -62,7 +63,7 @@ def check_image(image: str, script: str, bytecode: str) -> None:
 
 
 def check_managed(image: str, data: dict) -> None:
-    if not changed("config/config.yaml", "config/validate.py"):
+    if not changed("config/live.env", "config/config.yaml", "config/validate.py", "config/dependencies.py", "rollout/check_dependencies.py"):
         return
     with tempfile.TemporaryDirectory() as directory:
         config = Path(directory)
@@ -75,10 +76,14 @@ def check_managed(image: str, data: dict) -> None:
                    "--user", "10000:10000", "--cap-drop=ALL", "-v", f"{config}:/etc/hermes:ro", "-w", "/opt/hermes",
                    "--entrypoint", "/opt/hermes/.venv/bin/python", image, "-B", "-"]
         probe = data["validate.py"].encode()
-        missing = subprocess.run(command, input=probe, capture_output=True)
-        assert missing.returncode == 1 and b"Invalid transcription selection" in missing.stderr
-        profile = b'from pathlib import Path\nPath("/stage2/config.yaml").write_text("stt: {provider: openai}")\n'
-        subprocess.run(command, input=profile + probe, check=True)
+        subprocess.run(command, input=probe, check=True)
+        (config / "dependencies.py").write_text(data["dependencies.py"])
+        trial = Path(__file__).with_name("check_dependencies.py").read_bytes()
+        subprocess.run([
+            "docker", "run", "--rm", "-i", "--cap-drop=ALL", "--user", "10000:10000",
+            "-v", f"{config}:/etc/hermes:ro", "-w", "/opt/hermes", "-e", "HOME=/tmp", "-e", "HERMES_HOME=/tmp",
+            "-e", "HERMES_DISABLE_LAZY_INSTALLS=1", "--entrypoint", "/opt/hermes/.venv/bin/python", image, "-B", "-",
+        ], input=trial, check=True, timeout=600)
         policy.write_text("mcp_servers: [")
         result = subprocess.run(command, input=probe, capture_output=True)
         assert result.returncode == 1 and b"load_managed_config" in result.stderr
@@ -133,6 +138,7 @@ def render(root: Path, *, smoke: bool = False) -> str:
     assert not warm.get("volumes") and not warm.get("serviceAccountName")
     cached = warm["initContainers"] + warm["containers"]
     assert {c["image"] for c in cached} == {c["image"] for c in containers}
+    assert re.fullmatch(r"ghcr.io/jdx/mise:\d{4}\.\d+\.\d+-debian@sha256:[0-9a-f]{64}", installer["image"])
     for c in cached:
         assert c["imagePullPolicy"] == "IfNotPresent" and "@sha256:" in c["image"]
         assert not any(c.get(key) for key in ("volumeMounts", "env", "envFrom"))
@@ -159,6 +165,27 @@ def render(root: Path, *, smoke: bool = False) -> str:
     assert {"name": "runtime", "mountPath": "/run", "subPath": "private"} in gateway["volumeMounts"]
     policy, = [o for o in objects if o["kind"] == "CiliumNetworkPolicy" and o["metadata"]["name"] == "hermes-gateway"]
     rules = policy["spec"]["egress"]
+    search_host = "searxng.web-tools.svc.cluster.local"
+    assert [env for env in gateway["env"] if env["name"] == "SEARXNG_URL"] == [
+        {"name": "SEARXNG_URL", "value": f"http://{search_host}:8080"},
+    ]
+    assert {"matchName": search_host} in [d for rule in rules for port in rule.get("toPorts", [])
+                                         for d in port.get("rules", {}).get("dns", [])]
+    search, = [rule for rule in rules if any(
+        endpoint["matchLabels"].get("k8s:io.kubernetes.pod.namespace") == "web-tools"
+        for endpoint in rule.get("toEndpoints", [])
+    )]
+    assert search == {
+        "toEndpoints": [{"matchLabels": {
+            "k8s:io.kubernetes.pod.namespace": "web-tools",
+            "app.kubernetes.io/name": "web-tools",
+            "app.kubernetes.io/component": "searxng",
+        }}],
+        "toPorts": [{
+            "ports": [{"port": "8080", "protocol": "TCP"}],
+            "rules": {"http": [{"method": "GET", "path": r"^/search(\?.*)?$"}]},
+        }],
+    }
     assert any(d.get("matchName") == "inference.envoy-gateway-system.svc.cluster.local"
                for rule in rules for port in rule.get("toPorts", []) for d in port.get("rules", {}).get("dns", []))
     inference, = [rule for rule in rules if any(
@@ -198,8 +225,6 @@ def render(root: Path, *, smoke: bool = False) -> str:
                      "subPath": "stage2-hook.sh", "readOnly": True}),
         ("gateway", {"name": "stage2", "mountPath": "/opt/hermes/plugins/platforms/telegram/adapter.py",
                      "subPath": "adapter.py", "readOnly": True}),
-        ("gateway", {"name": "stage2", "mountPath": "/opt/hermes/gateway/run_bootstrap.py",
-                     "subPath": "run_bootstrap.py", "readOnly": True}),
         ("gateway", {"name": "stage2", "mountPath": "/opt/hermes/gateway/run_platform_reconcile.py",
                      "subPath": "run_platform_reconcile.py", "readOnly": True}),
     ]
@@ -226,12 +251,26 @@ def render(root: Path, *, smoke: bool = False) -> str:
     assert script == (root / "tools/stage2.py").read_text()
     managed, = [v for v in pod["volumes"] if v["name"] == "managed-config"]
     config_name = managed["configMap"]["name"]
-    assert config_name.startswith("hermes-managed-")
+    assert config_name == revision(pod)
     config, = [o for o in objects if o["kind"] == "ConfigMap" and o["metadata"]["name"] == config_name]
-    assert config["data"] == {k: (root / "config" / k).read_text() for k in ("config.yaml", "validate.py")}
+    assert {item["path"]: item["key"] for item in managed["configMap"]["items"]} == {
+        k: k for k in ("config.yaml", "validate.py", "dependencies.py")
+    }
+    settings = dict(line.split("=", 1) for line in (root / "config/live.env").read_text().splitlines())
+    assert set(settings) == {"REASONING_EFFORT", "CLEANUP_PROGRESS"}
+    assert settings["REASONING_EFFORT"] in {"low", "medium", "high"}
+    assert settings["CLEANUP_PROGRESS"] in {"true", "false"}
+    expected = (root / "config/config.yaml").read_text()
+    for key, value in settings.items():
+        expected = expected.replace(f"$({key})", value)
+    assert "$(" not in expected and config["data"]["config.yaml"] == expected
+    policy_doc = json.loads(subprocess.check_output(["yq", "-o=json", ".", "-"], input=expected.encode()))
+    assert policy_doc["agent"]["reasoning_effort"] == settings["REASONING_EFFORT"]
+    assert policy_doc["display"]["cleanup_progress"] is (settings["CLEANUP_PROGRESS"] == "true")
     for container in (preflight, gateway):
         assert {"name": "managed-config", "mountPath": "/etc/hermes", "readOnly": True} in container["volumeMounts"]
     assert '"$py" -B - < /etc/hermes/validate.py' in preflight["args"][0]
+    assert '"$py" -B - < /etc/hermes/dependencies.py' in preflight["args"][0]
     if smoke and changed("tools/iron.yaml", "tools/inference-sds.yaml"):
         sidecar, = [c for c in containers if c["name"] == "iron-client"]
         subprocess.run([
@@ -250,8 +289,15 @@ def render(root: Path, *, smoke: bool = False) -> str:
     (role,) = [obj for obj in objects if obj["kind"] == "ClusterRole"]
     assert role["metadata"]["name"] == observer and "aggregationRule" not in role
     assert "rbac.authorization.k8s.io/aggregate-to-view" not in role["metadata"].get("labels", {})
+    admission = "admissionregistration.k8s.io"
+    assert [rule for rule in role["rules"] if admission in rule["apiGroups"]] == [{
+        "apiGroups": [admission],
+        "resources": ["validatingadmissionpolicies", "validatingadmissionpolicybindings"],
+        "verbs": ["get", "list"],
+    }]
     for rule in role["rules"]:
-        assert set(rule["verbs"]) == {"get", "list", "watch"}
+        if admission not in rule["apiGroups"]:
+            assert set(rule["verbs"]) == {"get", "list", "watch"}
         assert "nonResourceURLs" not in rule and "*" not in rule["apiGroups"]
         for resource in rule["resources"]:
             assert "/" not in resource and "*" not in resource and resource != "secrets"
@@ -265,7 +311,30 @@ def render(root: Path, *, smoke: bool = False) -> str:
 with tempfile.TemporaryDirectory() as directory:
     app = shutil.copytree(Path(__file__).resolve().parents[1], Path(directory) / "app")
     baseline = render(app, smoke=True)
-    for path in [app / "sandbox.yaml", *sorted((app / "config").iterdir()), *sorted((app / "tools").iterdir())]:
+    live = app / "config/live.env"
+    original_settings = live.read_text()
+    alternate = "low" if "REASONING_EFFORT=high" in original_settings else "high"
+    cleanup = "false" if "CLEANUP_PROGRESS=true" in original_settings else "true"
+    live.write_text(f"REASONING_EFFORT={alternate}\nCLEANUP_PROGRESS={cleanup}\n")
+    assert render(app) == baseline
+    policy = app / "config/config.yaml"
+    original_policy = policy.read_text()
+    policy.write_text(original_policy.replace("allow_tool_override: false", "allow_tool_override: true"))
+    assert render(app) != baseline  # A mixed change cannot reach the old Pod.
+    policy.write_text(original_policy + "\nunknown: true\n")
+    assert render(app) != baseline
+    policy.write_text(original_policy)
+    live.write_text(original_settings)
+    assert render(app) == baseline
+    cache = app / "image-cache.yaml"
+    original_cache = cache.read_text()
+    updated = re.sub(r"(ghcr.io/jdx/mise:.*@sha256:)[a-f0-9]{64}", r"\g<1>" + "a" * 64, original_cache)
+    assert updated != original_cache
+    cache.write_text(updated)
+    assert render(app) == baseline
+    cache.write_text(original_cache)
+    cold = {app / "sandbox.yaml", *(app / "config").iterdir(), *(app / "tools").iterdir()} - {live}
+    for path in sorted(cold):
         original = path.read_bytes()
         path.write_bytes(original + b"\n")
         assert render(app) != baseline, path

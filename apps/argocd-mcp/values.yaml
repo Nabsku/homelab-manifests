@@ -25,8 +25,8 @@ controllers:
     containers:
       server:
         image:
-          repository: ghcr.io/argoproj-labs/mcp-for-argocd
-          tag: 0.9.1@sha256:93dd25194e0d34c4364deda3c907e39049d2023f84f262005359d529e46e0ff9
+          repository: ghcr.io/nabsku/argocd-mcp
+          tag: pr167-e434729f3f80-53139632700-1@sha256:b20032c6f7f4706117e1655e95e9cb77f603514501caaf326f6ef8384143a020
         args:
           - http
           - --stateless

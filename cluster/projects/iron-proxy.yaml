@@ -13,6 +13,14 @@ spec:
       namespace: iron-proxy
   clusterResourceWhitelist: []
   namespaceResourceWhitelist:
+    - group: policies.kyverno.io
+      kind: NamespacedMutatingPolicy
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding
+    - group: monitoring.coreos.com
+      kind: PrometheusRule
     - group: cert-manager.io
       kind: Issuer
     - group: cert-manager.io

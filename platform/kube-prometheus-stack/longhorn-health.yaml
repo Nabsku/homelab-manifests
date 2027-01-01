@@ -137,6 +137,28 @@ spec:
               Longhorn node {{$labels.node}} has scheduled {{$value}}% of usable
               storage. The 162% warning is 90% of the temporary 180% scheduling
               ceiling; remeasure this threshold if the ceiling changes.
+        - alert: LonghornFilesystemEmergencyReadOnly
+          expr: node_longhorn_emergency_read_only{job="node-exporter"} == 1
+          labels:
+            component: longhorn
+            severity: critical
+          annotations:
+            summary: Longhorn filesystem entered emergency read-only mode
+            description: >-
+              The kernel stopped writes to {{$labels.volume}} on {{$labels.instance}}.
+              Check the filesystem journal and NVMe paths before resuming writes.
+        - alert: LonghornMappingSuspended
+          expr: node_longhorn_mapping_suspended{job="node-exporter"} == 1
+          # Allow transient rebuild suspensions across several 30s scrapes.
+          for: 2m
+          labels:
+            component: longhorn
+            severity: warning
+          annotations:
+            summary: Longhorn device mapping remains suspended
+            description: >-
+              {{$labels.volume}} on {{$labels.instance}} has been suspended for
+              2 minutes. Check the engine frontend and any blocked I/O.
         - alert: LonghornVolumeReadOnly
           expr: longhorn_volume_file_system_read_only == 1
           for: 5m

@@ -6,7 +6,7 @@ controllers:
     type: deployment
     strategy: Recreate
     replicas: 1
-    pod:
+    pod: &pod
       enableServiceLinks: false
       automountServiceAccountToken: false
       dnsConfig:
@@ -18,7 +18,7 @@ controllers:
         fsGroup: 10001
         seccompProfile: {type: RuntimeDefault}
     initContainers:
-      model:
+      model: &model
         image: &image
           repository: ghcr.io/crispstrobe/crispasr
           tag: main-vulkan@sha256:92be8ca7f271e1aefcc0869f25a55abd72e4ad94807ca98ee40a14a9b72543eb
@@ -69,6 +69,71 @@ controllers:
         <<: *server
         env: {HOME: /tmp, DRIVER: intel}
   intel-cml: *intel
+  gemma-amd: &gemma
+    type: deployment
+    strategy: Recreate
+    replicas: 1
+    annotations: {argocd.argoproj.io/sync-wave: "4"}
+    pod: *pod
+    initContainers:
+      model:
+        <<: *model
+        args:
+          - |-
+            curl -fsSL --proto '=https' --retry 2 --connect-timeout 15 --max-time 600 \
+              -o /models/gemma.gguf https://huggingface.co/ggml-org/embeddinggemma-2-GGUF/resolve/6ea3e3a309d12a4779cfda98b8c19800d2d5da71/embeddinggemma-2-Q8_0.gguf
+            echo '2188ac1deca4b77dffefd603c2776a9d76d9d74ec01841392982ebb840b09135  /models/gemma.gguf' | sha256sum -c -
+    containers:
+      server:
+        image:
+          repository: ghcr.io/ggml-org/llama.cpp
+          tag: server-vulkan@sha256:8fd5c22632ebc63660ef2b5b32465b3e370b6e5aa60706196a9e52e1444d69fe
+        securityContext: *security
+        args:
+          - --model
+          - /models/gemma.gguf
+          - --alias
+          - embeddinggemma-2-q8-768-v1
+          - --embedding
+          - --no-webui
+          - --pooling
+          - mean
+          - --device
+          - Vulkan0
+          - --n-gpu-layers
+          - "99"
+          - --parallel
+          - "1"
+          - --threads
+          - "2"
+          - --threads-batch
+          - "2"
+          - --ctx-size
+          - "2048"
+          - --batch-size
+          - "2048"
+          - --ubatch-size
+          - "2048"
+          - --host
+          - 0.0.0.0
+          - --port
+          - "8080"
+        env: {HOME: /tmp, XDG_CACHE_HOME: /tmp}
+        ports: [{name: http, containerPort: 8080}]
+        probes:
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet: {path: /health, port: http}
+              periodSeconds: 10
+              timeoutSeconds: 5
+        resources:
+          claims: [{name: gpu}]
+          requests: {cpu: 500m, memory: 1536Mi, ephemeral-storage: 1Gi}
+          limits: {cpu: "2", memory: 3Gi, ephemeral-storage: 2Gi}
+  gemma-intel-adl: *gemma
+  gemma-intel-cml: *gemma
 service:
   amd: &service
     controller: amd
@@ -81,6 +146,15 @@ service:
   intel-cml:
     <<: *service
     controller: intel-cml
+  gemma-intel-cml:
+    <<: *service
+    controller: gemma-intel-cml
+  gemma-intel-adl:
+    <<: *service
+    controller: gemma-intel-adl
+  gemma-amd:
+    <<: *service
+    controller: gemma-amd
 persistence:
   models:
     type: emptyDir
@@ -91,6 +165,9 @@ persistence:
         server: [{path: /models, readOnly: true}]
       intel-adl: *download
       intel-cml: *download
+      gemma-intel-cml: *download
+      gemma-intel-adl: *download
+      gemma-amd: *download
   tmp:
     type: emptyDir
     sizeLimit: 1Gi

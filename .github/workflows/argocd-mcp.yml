@@ -1,0 +1,106 @@
+name: Argo CD MCP image
+
+on:
+  pull_request:
+    paths: [.github/workflows/argocd-mcp.yml]
+  push:
+    branches: [main]
+    paths: [.github/workflows/argocd-mcp.yml]
+
+permissions: {}
+
+env:
+  IMAGE: ghcr.io/nabsku/argocd-mcp
+  # argoproj-labs/mcp-for-argocd#167: per-user token exchange with ZITADEL.
+  UPSTREAM_SHA: e434729f3f809e39ed0c41d69ca63cec40d510d9
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      image_id: ${{ steps.build.outputs.image_id }}
+    steps:
+      - name: Export only the pinned upstream tree
+        run: |
+          git init --bare upstream.git
+          git -C upstream.git fetch --no-tags --depth=1 https://github.com/argoproj-labs/mcp-for-argocd.git "$UPSTREAM_SHA"
+          test "$(git -C upstream.git rev-parse FETCH_HEAD)" = "$UPSTREAM_SHA"
+          mkdir source
+          git -C upstream.git archive "$UPSTREAM_SHA" | tar -x -C source
+      - name: Build and test the upstream builder stage
+        run: |
+          docker build --platform linux/amd64 --target build -t argocd-mcp:build source
+          docker run --rm --network none argocd-mcp:build sh -ec '
+            pnpm run lint
+            pnpm run typecheck
+            pnpm test
+          '
+      - name: Smoke-test the non-root runtime
+        id: build
+        run: |
+          docker build --platform linux/amd64 --provenance=false \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "dev.wahner.upstream.revision=$UPSTREAM_SHA" \
+            -t argocd-mcp:tested source
+          test "$(docker inspect --format '{{.Config.User}}' argocd-mcp:tested)" = 1000
+          docker run --rm --network none --read-only argocd-mcp:tested --help
+          echo "image_id=$(docker image inspect --format '{{.Id}}' argocd-mcp:tested)" >> "$GITHUB_OUTPUT"
+      - name: Export the tested image
+        if: github.event_name == 'push'
+        run: docker save argocd-mcp:tested -o argocd-mcp.tar
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'push'
+        with:
+          name: argocd-mcp-${{ github.run_id }}
+          path: argocd-mcp.tar
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Nabsku/homelab-manifests'
+    needs: check
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      packages: write
+    steps:
+      - name: Load the tested image from this run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_ID: ${{ needs.check.outputs.image_id }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "argocd-mcp-$GITHUB_RUN_ID"
+          docker load -i argocd-mcp.tar
+          test "$(docker image inspect --format '{{.Id}}' argocd-mcp:tested)" = "$EXPECTED_ID"
+          test "$(docker inspect --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}' argocd-mcp:tested)" = "$GITHUB_SHA"
+          test "$(docker inspect --format '{{ index .Config.Labels "dev.wahner.upstream.revision" }}' argocd-mcp:tested)" = "$UPSTREAM_SHA"
+      - name: Push a new version and verify anonymous access
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="pr167-${UPSTREAM_SHA:0:12}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          ref="$IMAGE:$tag"
+          docker tag argocd-mcp:tested "$ref"
+          export DOCKER_CONFIG="$RUNNER_TEMP/registry"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          trap 'docker logout ghcr.io' EXIT
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$ref" | tee push.log
+          digest=$(awk '$2 == "digest:" {print $3}' push.log)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "Pushed $ref@$digest" >> "$GITHUB_STEP_SUMMARY"
+          mkdir -m 700 "$RUNNER_TEMP/anonymous"
+          for delay in 0 2 5 10 20; do
+            sleep "$delay"
+            if docker --config "$RUNNER_TEMP/anonymous" buildx imagetools inspect "$ref" --raw > manifest.json &&
+               test "sha256:$(sha256sum manifest.json | cut -d' ' -f1)" = "$digest"; then
+              echo "$ref@$digest" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          done
+          echo "::error::Anonymous lookup of $ref did not return $digest. Check GHCR visibility and tag ownership."
+          exit 1

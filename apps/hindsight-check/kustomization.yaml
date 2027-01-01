@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - network-policy.yaml
+  - egress.yaml
+  - service-account.yaml
+  - job.yaml
+configMapGenerator:
+  - name: recall
+    namespace: hindsight-check
+    files: [benchmark.py, corpus.py, cases.json, retain.json, inference.yaml, inference-sds.yaml]

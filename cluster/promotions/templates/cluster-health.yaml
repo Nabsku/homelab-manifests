@@ -18,7 +18,7 @@ spec:
     httpRequestVariables:
       expression: |
         { query: urlValuesEncode({ query: '(count(ALERTS{alertstate="firing",severity="critical"}) or vector(0)) and on() ALERTS{alertname="Watchdog",alertstate="firing"}' }) }
-    urlTemplate: {{`'http://kube-prometheus-stack-prometheus.monitoring.svc:9090/api/v1/query?{{ index .HTTPRequestVariables "query" }}'`}}
+    urlTemplate: {{`'http://127.0.0.1:18090/api/v1/query?{{ index .HTTPRequestVariables "query" }}'`}}
     methodTemplate: GET
     timeout: 10s
   # Trigger mode re-checks every minute; polling mode would keep the first success for a commit.

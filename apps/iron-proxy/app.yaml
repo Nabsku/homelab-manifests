@@ -1,1 +1,12 @@
 name: iron-proxy
+spec:
+  syncPolicy:
+    syncOptions:
+      - RespectIgnoreDifferences=true
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: iron-proxy
+      namespace: iron-proxy
+      jsonPointers:
+        - /spec/template/metadata/annotations/iron-proxy.wahner.dev~1signing-revision

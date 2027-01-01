@@ -1,0 +1,146 @@
+[
+  {
+    "category": "paraphrase",
+    "expected": "fixture-05",
+    "contrast": "fixture-12",
+    "request": {
+      "query": "What disaster recovery gap blocked Cedar from going live?",
+      "budget": "mid",
+      "max_tokens": 2048,
+      "query_timestamp": "2026-04-20T12:00:00Z",
+      "trace": false
+    }
+  },
+  {
+    "category": "paraphrase",
+    "expected": "fixture-19",
+    "contrast": "fixture-02",
+    "request": {
+      "query": "How does Northwind protect replacement equipment against water damage?",
+      "budget": "mid",
+      "max_tokens": 2048,
+      "query_timestamp": "2026-04-20T12:00:00Z",
+      "trace": false
+    }
+  },
+  {
+    "category": "preference",
+    "expected": "fixture-09",
+    "contrast": "fixture-16",
+    "request": {
+      "query": "How should I follow up with Mira after discussing architecture?",
+      "budget": "mid",
+      "max_tokens": 2048,
+      "query_timestamp": "2026-04-20T12:00:00Z",
+      "trace": false
+    }
+  },
+  {
+    "category": "preference",
+    "expected": "fixture-23",
+    "contrast": "fixture-06",
+    "request": {
+      "query": "Which part of the date comes first in Jon’s status updates?",
+      "budget": "mid",
+      "max_tokens": 2048,
+      "query_timestamp": "2026-04-20T12:00:00Z",
+      "trace": false
+    }
+  },
+  {
+    "category": "correction",
+    "expected": "fixture-13",
+    "contrast": "fixture-20",
+    "request": {
+      "query": "When is the current Atlas service window?",
+      "budget": "mid",
+      "max_tokens": 2048,
+      "query_timestamp": "2026-04-20T12:00:00Z",
+      "trace": false
+    }
+  },
+  {
+    "category": "correction",
+    "expected": "fixture-03",
+    "contrast": "fixture-10",
+    "request": {
+      "query": "Can Delta release without a person signing off now?",
+      "budget": "mid",
+      "max_tokens": 2048,
+      "query_timestamp": "2026-04-20T12:00:00Z",
+      "trace": false
+    }
+  },
+  {
+    "category": "en-de",
+    "expected": "fixture-17",
+    "contrast": "fixture-00",
+    "request": {
+      "query": "What has to succeed before Kranich can retire its old storage?",
+      "budget": "mid",
+      "max_tokens": 2048,
+      "query_timestamp": "2026-04-20T12:00:00Z",
+      "trace": false
+    }
+  },
+  {
+    "category": "en-de",
+    "expected": "fixture-07",
+    "contrast": "fixture-14",
+    "request": {
+      "query": "When should Lea hear about a false alarm overnight?",
+      "budget": "mid",
+      "max_tokens": 2048,
+      "query_timestamp": "2026-04-20T12:00:00Z",
+      "trace": false
+    }
+  },
+  {
+    "category": "de-en",
+    "expected": "fixture-21",
+    "contrast": "fixture-04",
+    "request": {
+      "query": "Wo liegt Rowans Notschlüssel?",
+      "budget": "mid",
+      "max_tokens": 2048,
+      "query_timestamp": "2026-04-20T12:00:00Z",
+      "trace": false
+    }
+  },
+  {
+    "category": "de-en",
+    "expected": "fixture-11",
+    "contrast": "fixture-18",
+    "request": {
+      "query": "Warum wurde der externe Dienst bei Linden abgelehnt?",
+      "budget": "mid",
+      "max_tokens": 2048,
+      "query_timestamp": "2026-04-20T12:00:00Z",
+      "trace": false
+    }
+  },
+  {
+    "category": "event",
+    "expected": "fixture-01",
+    "contrast": "fixture-08",
+    "request": {
+      "query": "Why did the west pump stop on April 12, 2026?",
+      "budget": "mid",
+      "max_tokens": 2048,
+      "query_timestamp": "2026-04-20T12:00:00Z",
+      "trace": false
+    }
+  },
+  {
+    "category": "event",
+    "expected": "fixture-15",
+    "contrast": "fixture-22",
+    "request": {
+      "query": "Which change knocked the eastern facility offline?",
+      "budget": "mid",
+      "max_tokens": 2048,
+      "query_timestamp": "2026-04-20T12:00:00Z",
+      "trace": false
+    }
+  }
+]

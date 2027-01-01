@@ -24,6 +24,7 @@ rules:
       - approve-trust-manager
       - approve-vmauth-tls
       - internal-iron-server
+      - internal-kubernetes-mcp
       - internal-iron-signing-ca
       - internal-vmauth-server
     verbs: [use]
