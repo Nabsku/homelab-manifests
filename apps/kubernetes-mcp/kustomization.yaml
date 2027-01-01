@@ -15,8 +15,6 @@ resources:
   - network-policy.yaml
   - cilium-network-policy.yaml
   - quota.yaml
-  - role.yaml
-  - binding.yaml
   - routine-role.yaml
   - routine-binding.yaml
 images:
