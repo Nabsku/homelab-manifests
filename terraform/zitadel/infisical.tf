@@ -12,7 +12,7 @@ locals {
       field  = field
       folder = "/kubernetes/${folder}"
     }
-  } if app != "prometheus"]...)
+  } if contains(keys(local.oidc_apps), app)]...)
 }
 
 # Grafana and vmauth must agree on the same API audience.
@@ -44,7 +44,6 @@ resource "infisical_secret" "oidc" {
   value_wo_version = 1
 
   lifecycle {
-    prevent_destroy = true
     # Infisical owns reminders. The provider imports an unset reminder as zero days.
     ignore_changes = [secret_reminder]
 

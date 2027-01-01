@@ -18,6 +18,24 @@ variable "project_id" {
 
 locals {
   homelab_slug = "homelab-x-im5"
+  oidc_folders = jsondecode(file("${path.module}/../zitadel/oidc-folders.json"))
+  oidc_permissions = concat([for app, folder in local.oidc_folders : {
+    action  = ["describeSecret", "create", "edit", "delete"]
+    subject = "secrets"
+    conditions = jsonencode({
+      environment = { "$eq" = "prod" }
+      secretPath  = { "$eq" = "/kubernetes/${folder}" }
+      secretName  = { "$in" = [for field in(app == "paperless" ? ["ID"] : ["ID", "SECRET"]) : "${upper(app)}_OIDC_CLIENT_${field}"] }
+    })
+    }], [{
+    action  = ["describeSecret", "create", "edit"]
+    subject = "secrets"
+    conditions = jsonencode({
+      environment = { "$eq" = "prod" }
+      secretPath  = { "$eq" = "/kubernetes/${local.oidc_folders.grafana}" }
+      secretName  = { "$in" = ["GRAFANA_MONITORING_PROJECT_ID"] }
+    })
+  }])
 }
 
 module "organization" {
@@ -62,22 +80,10 @@ module "organization" {
 
   grants = {
     zitadel_writer = {
-      project  = "homelab"
-      identity = "zitadel_writer"
-      slug     = "zitadel-oidc-writer"
-      permissions = [for app, folder in jsondecode(file("${path.module}/../zitadel/oidc-folders.json")) : {
-        action  = ["describeSecret", "create", "edit"]
-        subject = "secrets"
-        conditions = jsonencode({
-          environment = { "$eq" = "prod" }
-          secretPath  = { "$eq" = "/kubernetes/${folder}" }
-          secretName = { "$in" = concat(
-            ["${upper(app)}_OIDC_CLIENT_ID"],
-            app == "paperless" ? [] : ["${upper(app)}_OIDC_CLIENT_SECRET"],
-            app == "grafana" ? ["GRAFANA_MONITORING_PROJECT_ID"] : []
-          ) }
-        })
-      }]
+      project     = "homelab"
+      identity    = "zitadel_writer"
+      slug        = "zitadel-oidc-writer"
+      permissions = local.oidc_permissions
     }
     eso = {
       project  = "homelab"
