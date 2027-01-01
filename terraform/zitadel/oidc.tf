@@ -93,10 +93,6 @@ resource "zitadel_project_role" "this" {
   project_id   = zitadel_project.this[each.value.project].id
   role_key     = each.value.key
   display_name = each.value.name
-
-  lifecycle {
-    prevent_destroy = true
-  }
 }
 
 resource "zitadel_user_grant" "owner" {
@@ -128,9 +124,5 @@ resource "zitadel_application_oidc" "this" {
 
   login_version {
     login_v2 {}
-  }
-
-  lifecycle {
-    prevent_destroy = true
   }
 }
