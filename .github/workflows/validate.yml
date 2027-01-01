@@ -22,23 +22,26 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
-      - run: mise run validate
+      - name: Validate
+        run: |
+          if [[ $GITHUB_EVENT_NAME != pull_request ]]; then exec mise run validate; fi
+          mise run validate &
+          validation=$!
+          if BASE=HEAD^1 mise run render-base; then echo 'base=true' >>"$GITHUB_OUTPUT"; fi
+          wait "$validation"
         id: validate
         env:
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD' }}
       - name: Compare rendered objects
         id: diff
-        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.validate.outcome != 'skipped' }}
+        if: ${{ !cancelled() && github.event_name == 'pull_request' && steps.validate.outputs.base == 'true' }}
         continue-on-error: true
         env:
-          BASE: HEAD^1
-          RENDERED: ${{ steps.validate.outputs.rendered }}
+          VALIDATED: ${{ steps.validate.outcome }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          if [[ $RENDERED == true ]]; then
-            export RENDERED_HEAD="$GITHUB_WORKSPACE/.cache/rendered"
-          fi
-          mise run render-diff
+          if [[ $VALIDATED != success ]]; then mise run render; fi
+          mise run --skip-deps render-diff
           changes=.cache/render-diff/changes.tsv
           restarts=.cache/render-diff/restarts.tsv
           promotions=.cache/render-diff/promotions.txt
@@ -84,9 +87,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Require the comparison artifact
-        env:
-          RESULT: ${{ needs.validate.outputs.artifact }}
-        run: test "$RESULT" = success
+        if: needs.validate.outputs.artifact != 'success'
+        run: exit 1
       - name: Comment
         if: github.event.pull_request.head.repo.full_name == github.repository
         env:
