@@ -20,7 +20,6 @@ locals {
     vaultsmith_operator = { project = "platform", key = "vaultsmith_operator", name = "Vaultsmith operator" }
     wanderer_user       = { project = "platform", key = "wanderer_user", name = "Wanderer user" }
     burrito_operator    = { project = "platform", key = "burrito_operator", name = "Burrito operator" }
-    prometheus_operator = { project = "platform", key = "prometheus_operator", name = "Prometheus operator" }
     jellyfin_user       = { project = "jellyfin", key = "jellyfin_user", name = "Jellyfin user" }
     jellystat_owner     = { project = "jellystat", key = "jellystat_owner", name = "Jellystat owner" }
     digarr_owner        = { project = "digarr", key = "digarr_owner", name = "Digarr owner" }
@@ -34,7 +33,7 @@ locals {
   # The owner holds one grant per project. ZITADEL replaces a grant's complete
   # role set when it changes. Other household members are granted in ZITADEL.
   owner_grants = {
-    platform  = ["argocd_admin", "grafana_admin", "vaultsmith_operator", "wanderer_user", "burrito_operator", "prometheus_operator"]
+    platform  = ["argocd_admin", "grafana_admin", "vaultsmith_operator", "wanderer_user", "burrito_operator"]
     jellyfin  = ["jellyfin_user"]
     jellystat = ["jellystat_owner"]
     digarr    = ["digarr_owner"]
@@ -64,7 +63,6 @@ locals {
     wanderer       = { name = "Wanderer", host = "wanderer", redirect_paths = ["/login/redirect"], role_assertion = true }
     burrito        = { name = "Burrito", host = "burrito", redirect_paths = ["/auth/callback"], role_assertion = true }
     homepage       = { name = "Homepage", host = "homepage", redirect_paths = ["/api/auth/callback/homepage-oidc"] }
-    prometheus     = { name = "Prometheus", host = "prometheus", redirect_paths = ["/oauth2/callback"] }
     protect_stream = { name = "Protect stream", host = "protect-stream", redirect_paths = ["/oauth2/callback"] }
     digarr         = { name = "Digarr", host = "digarr", project = "digarr", redirect_paths = ["/oauth2/callback"] }
     executor       = { name = "Executor", host = "executor", project = "executor", redirect_paths = ["/api/auth/callback/sso"], auth_method_type = "OIDC_AUTH_METHOD_TYPE_POST" }
