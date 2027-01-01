@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "122fa2eaef1a7e47d4485926a5960edbcb34571d",
+  "drySha": "3cc5b8d3ca36e13d09dfb5d1d6caf0db17d71db6",
   "commands": [
     "kustomize build ./platform/kubelet-serving-cert-approver --enable-helm"
   ]
