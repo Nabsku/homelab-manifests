@@ -32,6 +32,7 @@ spec:
         - homepage
         - digarr
         - executor
+        - kubernetes-mcp
         - hermes-default
         - iron-proxy
         - hindsight
@@ -44,6 +45,7 @@ spec:
         - tailscale
         - vaultsmith
         - wanderer
+        - web-tools
         - zitadel
   provider:
     infisical:

@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "b916335729c6e028530a6c2781673b94541edd6c",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2027-01-01T12:41:47Z",
-  "subject": "chore(deps): Update ghcr.io/hotio/sonarr:release-4.0.20.3014 Docker digest to d21d04a"
+  "drySha": "11648717d1e82fa5b773c409502b6f16eb74b561",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2027-01-01T09:38:43Z",
+  "subject": "chore(kubernetes-mcp): retire empty scale probe RBAC and project grants"
 }
