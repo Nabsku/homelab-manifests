@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "0ea47bd7dc8cd3efbe073354558c6f69135b7ce2",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T11:21:08Z",
-  "subject": "fix(homepage): remove direct Prometheus access"
+  "drySha": "993ed9fa4e9a5bb9a3f04068445080e998aec7a0",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2027-01-01T09:58:41Z",
+  "subject": "Merge pull request #1557 from Nabsku/feat/iron-credential-refresh"
 }
