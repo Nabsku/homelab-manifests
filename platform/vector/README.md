@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout 122fa2eaef1a7e47d4485926a5960edbcb34571d
+git checkout e8b61f0e3f2ac7a7667911e95a3e6aa8515364f2
 kustomize build ./platform/vector --enable-helm
 ```

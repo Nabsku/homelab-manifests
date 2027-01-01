@@ -23,28 +23,10 @@ metadata:
   namespace: kubernetes-mcp
 ---
 apiVersion: rbac.authorization.k8s.io/v1
-kind: Role
-metadata:
-  name: scale-probe
-  namespace: kubernetes-mcp
-rules: []
----
-apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: kubernetes-mcp-routine
 rules: []
----
-apiVersion: rbac.authorization.k8s.io/v1
-kind: RoleBinding
-metadata:
-  name: scale-probe
-  namespace: kubernetes-mcp
-roleRef:
-  apiGroup: rbac.authorization.k8s.io
-  kind: Role
-  name: scale-probe
-subjects: []
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
