@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5a9775736187635a1e3fa6bfcd9c274d444b04a5",
+  "drySha": "993ed9fa4e9a5bb9a3f04068445080e998aec7a0",
   "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T08:31:22Z",
-  "subject": "Merge pull request #1415 from Nabsku/renovate/app-template-5.x"
+  "date": "2027-01-01T09:58:41Z",
+  "subject": "Merge pull request #1557 from Nabsku/feat/iron-credential-refresh"
 }
