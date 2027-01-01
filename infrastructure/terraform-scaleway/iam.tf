@@ -7,7 +7,7 @@ resource "scaleway_iam_application" "bootstrap" {
 }
 
 locals {
-  roots = toset(["cloudflare", "foundation", "infisical", "proxmox-access", "unifi", "zitadel"])
+  roots = toset(["cloudflare", "foundation", "home-assistant", "infisical", "proxmox-access", "unifi", "zitadel"])
 }
 
 moved {

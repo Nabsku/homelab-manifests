@@ -1,0 +1,96 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  name: home-assistant
+  namespace: burrito-services
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+    config.terraform.padok.cloud/additionnal-trigger-paths: "../../platform/burrito-services/home-assistant"
+spec:
+  branch: main
+  path: infrastructure/terraform-home-assistant
+  repository:
+    name: homelab-manifests
+    namespace: burrito-services
+  opentofu:
+    enabled: true
+  remediationStrategy:
+    autoApply: false
+    applyWithoutPlanArtifact: false
+    onError:
+      maxRetries: 0
+  overrideRunnerSpec:
+    metadata:
+      labels:
+        homelab.wahner.dev/management-api: proxmox
+    serviceAccountName: terraform-runner
+    podSecurityContext:
+      runAsNonRoot: true
+      fsGroup: 65532
+      seccompProfile:
+        type: RuntimeDefault
+    resources:
+      requests:
+        cpu: 50m
+        memory: 256Mi
+        # The provider needs a second QCOW2-sized temporary file for multipart upload.
+        ephemeral-storage: 3Gi
+    envFrom:
+      - configMapRef:
+          name: home-assistant-terraform-config
+      - secretRef:
+          name: home-assistant-terraform-inputs
+    env:
+      - name: TF_INPUT
+        value: "0"
+      - name: TENV_GITHUB_TOKEN
+        valueFrom:
+          secretKeyRef:
+            name: burrito-github-token
+            key: TENV_GITHUB_TOKEN
+    initContainers:
+      - name: prepare-haos-image
+        image: docker.io/library/python:3.12-slim@sha256:d348349087e79cfc52b4a3eda389c62ff9cee8f71f01cafb9e0f4e3e7eb70c14
+        command: ["python", "-B", "/prepare/prepare_image.py", "/prepare/image.json", "/haos-image"]
+        env:
+          - name: ACTION
+            valueFrom:
+              fieldRef:
+                fieldPath: metadata.labels['burrito/action']
+        resources:
+          requests:
+            cpu: 250m
+            memory: 96Mi
+            ephemeral-storage: 2Gi
+        securityContext:
+          runAsUser: 65532
+          runAsGroup: 65532
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop: [ALL]
+        volumeMounts:
+          - name: haos-image-prep
+            mountPath: /prepare
+            readOnly: true
+          - name: haos-image
+            mountPath: /haos-image
+    volumeMounts:
+      - name: haos-image
+        mountPath: /haos-image
+        readOnly: true
+      - name: proxmox-ca
+        mountPath: /etc/ssl/certs/proxmox-ca.crt
+        subPath: proxmox-ca.crt
+        readOnly: true
+    volumes:
+      - name: haos-image-prep
+        configMap:
+          name: home-assistant-image-prep
+      - name: haos-image
+        emptyDir:
+          # The verified release archive and the extracted disk coexist during preparation.
+          sizeLimit: 2Gi
+      - name: proxmox-ca
+        configMap:
+          name: proxmox-ca

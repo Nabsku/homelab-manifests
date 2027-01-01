@@ -1,0 +1,8 @@
+nameReference:
+  - kind: ConfigMap
+    version: v1
+    fieldSpecs:
+      - group: config.terraform.padok.cloud
+        version: v1alpha1
+        kind: TerraformLayer
+        path: spec/overrideRunnerSpec/volumes/configMap/name

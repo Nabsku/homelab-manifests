@@ -261,17 +261,19 @@ run = '''
 set -euo pipefail
 data="$(mktemp -d)"
 trap 'rm -rf "$data"' EXIT
-for stack in infrastructure/terraform infrastructure/terraform-cloudflare infrastructure/terraform-proxmox-access infrastructure/terraform-scaleway infrastructure/terraform-unifi terraform/zitadel terraform/infisical; do
+for stack in infrastructure/terraform infrastructure/terraform-cloudflare infrastructure/terraform-home-assistant infrastructure/terraform-proxmox-access infrastructure/terraform-scaleway infrastructure/terraform-unifi terraform/zitadel terraform/infisical; do
   export TF_DATA_DIR="$data/${stack//\//-}"
   tofu -chdir="$stack" fmt -check -recursive
   tofu -chdir="$stack" init -backend=false -input=false -lockfile=readonly -no-color
   tofu -chdir="$stack" validate -no-color
 done
 tofu -chdir=infrastructure/modules fmt -check -recursive
+TF_DATA_DIR="$data/infrastructure-terraform-home-assistant" tofu -chdir=infrastructure/terraform-home-assistant test -no-color
 tofu -chdir=terraform/infisical test -no-color
 bash terraform/infisical/tests/review.sh
 bash terraform/infisical/tests/freshness.sh
 python3 -B -m unittest discover -s platform/burrito-services -v
+python3 -B -m unittest discover -s platform/burrito-services/home-assistant -v
 '''
 
 [tasks.tflint]
