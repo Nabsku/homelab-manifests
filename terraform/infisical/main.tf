@@ -16,11 +16,15 @@ variable "project_id" {
   type = string
 }
 
+locals {
+  homelab_slug = "homelab-x-im5"
+}
+
 module "organization" {
   source = "./modules/organization"
 
   projects = {
-    homelab = { id = var.project_id, slug = "homelab-x-im5" }
+    homelab = { id = var.project_id, slug = local.homelab_slug }
   }
 
   folders = {
