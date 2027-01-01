@@ -1,0 +1,38 @@
+node:
+  id: mcp-listener
+  cluster: argocd-mcp
+static_resources:
+  listeners:
+    - name: mcp-tls
+      address:
+        socket_address: {address: 0.0.0.0, port_value: 8443}
+      filter_chains:
+        - transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+              common_tls_context:
+                tls_params: {tls_minimum_protocol_version: TLSv1_2}
+                tls_certificate_sds_secret_configs:
+                  - name: mcp-listener
+                    sds_config:
+                      resource_api_version: V3
+                      path_config_source:
+                        path: /config/listener-sds.yaml
+          filters:
+            - name: envoy.filters.network.tcp_proxy
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+                stat_prefix: connect
+                cluster: mcp
+  clusters:
+    - name: mcp
+      connect_timeout: 2s
+      type: STATIC
+      load_assignment:
+        cluster_name: mcp
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: {address: 127.0.0.1, port_value: 3000}

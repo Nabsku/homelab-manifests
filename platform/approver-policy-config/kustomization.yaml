@@ -23,4 +23,5 @@ resources:
   - internal-vmauth-server.yaml
   - use.yaml
   - binding.yaml
+  - internal-argocd-mcp.yaml
   - internal-kubernetes-mcp.yaml

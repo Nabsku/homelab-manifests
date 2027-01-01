@@ -15,6 +15,10 @@ spec:
   namespaceResourceWhitelist:
     - group: ""
       kind: Service
+    - group: ""
+      kind: ConfigMap
+    - group: cert-manager.io
+      kind: Certificate
     - group: apps
       kind: Deployment
     - group: cilium.io

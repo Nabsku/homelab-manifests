@@ -9,6 +9,15 @@ spec:
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: argocd-mcp
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            "k8s:io.kubernetes.pod.namespace": executor
+            app.kubernetes.io/name: executor
+            app.kubernetes.io/instance: executor
+      toPorts:
+        - ports:
+            - {port: "8443", protocol: TCP}
   egress:
     - toEndpoints:
         - matchLabels:
