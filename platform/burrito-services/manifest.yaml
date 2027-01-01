@@ -443,7 +443,7 @@ metadata:
 spec:
   opentofu:
     enabled: true
-    version: 1.13.13
+    version: 1.13.14
   overrideRunnerSpec:
     podSecurityContext:
       runAsNonRoot: true

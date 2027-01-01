@@ -6660,7 +6660,7 @@ spec:
             - --backing-image-manager-image
             - docker.io/longhornio/backing-image-manager:v1.13.1@sha256:83cf117fd4e8d78cd6c1a671f879af6ca3d0fbed1e1ec05bda2b819f1f0fa97d
             - --support-bundle-manager-image
-            - docker.io/longhornio/support-bundle-kit:v1.1.5@sha256:7a90628ce7191712f25e728c76e5d7bc3850a7712d846ec2e192c689e771f809
+            - docker.io/longhornio/support-bundle-kit:v1.2.1@sha256:8f8c434589b810e87f5957687f546c4ba27899e99ee59ec9a561ee7650ec2652
             - --manager-image
             - docker.io/longhornio/longhorn-manager:v1.13.1@sha256:3f09dedea6a8615ec696c934361d0c152494d1e6336da92e1f90d748b20e5ff9
             - --service-account

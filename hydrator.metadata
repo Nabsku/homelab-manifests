@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "32994ea5fa8180755e4ec1fdd661cd29152ab92d",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2027-01-01T08:30:34Z",
-  "subject": "chore(deps): Update ghcr.io/hotio/bazarr:release-1.6.3 Docker digest to 3f98dda"
+  "drySha": "2dbc5814aa339604b6acad72da6a69b666546f7c",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2026-12-31T21:21:40Z",
+  "subject": "chore(tuppr): retire the silence check and direct Alertmanager access"
 }
