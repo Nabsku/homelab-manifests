@@ -1,6 +1,8 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
+  - plan-role.yaml
+  - plan-binding.yaml
   - external-secrets-externalsecret-burrito-github-token.yaml
   - external-secrets-externalsecret-cloudflare-terraform-inputs.yaml
   - terraform-layer-cloudflare-hooks.yaml
