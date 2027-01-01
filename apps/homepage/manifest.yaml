@@ -2480,17 +2480,6 @@ spec:
             matchLabels:
               app.kubernetes.io/instance: vmauth
               app.kubernetes.io/name: victoria-metrics-auth
-    - ports:
-        - port: 9090
-          protocol: TCP
-      to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: monitoring
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: prometheus
-              operator.prometheus.io/name: kube-prometheus-stack-prometheus
   ingress:
     - from:
         - namespaceSelector:

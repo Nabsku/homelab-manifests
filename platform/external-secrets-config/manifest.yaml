@@ -45,6 +45,7 @@ spec:
         - tailscale
         - vaultsmith
         - wanderer
+        - web-tools
         - zitadel
   provider:
     infisical:
