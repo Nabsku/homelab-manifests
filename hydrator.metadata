@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "42dfd5143defbee5a3d89a6ed0cb761bde7fb805",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T12:54:49Z",
-  "subject": "feat(hindsight-rehearsal): add an isolated PostgreSQL target"
+  "drySha": "5c6c15afb15a79b78c9ceb55db3ccf240fb0b2a4",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2027-01-01T14:12:55Z",
+  "subject": "Merge pull request #1552 from Nabsku/renovate/searxng-searxng-latest"
 }
