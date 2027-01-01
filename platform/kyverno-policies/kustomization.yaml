@@ -12,6 +12,7 @@ resources:
   - hermes-external-secrets.yaml
   - httproute-gateways.yaml
   - inference-route-writer.yaml
+  - iron-credential-refresh.yaml
   - image-digest.yaml
   - namespace-pod-security.yaml
   - no-secret-write-back.yaml

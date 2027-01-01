@@ -13,6 +13,8 @@ resources:
   - network-policy.yaml
   - cilium-network-policy.yaml
   - credentials.yaml
+  - refresh-role.yaml
+  - refresh-binding.yaml
   - api-secret.yaml
   - paperless-secret.yaml
   - bootstrap.yaml
