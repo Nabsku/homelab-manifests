@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e338194d4033c1845d1dec4368f04181bc55a78f",
+  "drySha": "cc96dc3138ffe15c95107c6f92c1e21ddfde2ab1",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-21T21:07:42Z",
-  "subject": "test(whisper-check): compare five speech models on Vulkan"
+  "date": "2027-01-01T09:32:01Z",
+  "subject": "fix(kubiosity-runners): request 2 GiB for the runner"
 }
