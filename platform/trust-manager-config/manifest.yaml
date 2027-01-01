@@ -197,3 +197,6 @@ spec:
             - hermes-default
             - homepage
             - monitoring
+            - promoter-system
+            - system-upgrade
+            - vector-logs
