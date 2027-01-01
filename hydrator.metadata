@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "5fa175ff42164a8cb140b5f2847a74238773f91e",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2026-12-31T09:56:29Z",
-  "subject": "Merge pull request #1466 from Nabsku/renovate/ghcr.io-ggml-org-llama.cpp-server-vulkan"
+  "drySha": "0b2b53fddb55761e11ad95c4b61de0b4cbc45fc8",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2027-01-01T17:42:42Z",
+  "subject": "chore(prometheus-auth): retire the native Prometheus UI proxy"
 }
