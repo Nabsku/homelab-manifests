@@ -23,7 +23,7 @@ jobs:
           persist-credentials: false
       # Use the merge's first parent for tools and enrollment, even on stacked PRs.
       - run: git checkout --detach "$GITHUB_SHA^1"
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
         with:
           install_args: yq
       - id: select
@@ -46,7 +46,7 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
       - run: git checkout --detach "$GITHUB_SHA^1"
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
       - id: replay
         env:
           APP_PATH: ${{ matrix.app.path }}
