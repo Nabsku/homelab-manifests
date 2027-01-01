@@ -169,8 +169,6 @@ def render(root: Path, *, smoke: bool = False, probes=()) -> str:
     assert [env for env in gateway["env"] if env["name"] == "SEARXNG_URL"] == [
         {"name": "SEARXNG_URL", "value": f"http://{search_host}:8080"},
     ]
-    assert {"matchName": search_host} in [d for rule in rules for port in rule.get("toPorts", [])
-                                         for d in port.get("rules", {}).get("dns", [])]
     search, = [rule for rule in rules if any(
         endpoint["matchLabels"].get("k8s:io.kubernetes.pod.namespace") == "web-tools"
         for endpoint in rule.get("toEndpoints", [])
@@ -186,8 +184,6 @@ def render(root: Path, *, smoke: bool = False, probes=()) -> str:
             "rules": {"http": [{"method": "GET", "path": r"^/search(\?.*)?$"}]},
         }],
     }
-    assert any(d.get("matchName") == "inference.envoy-gateway-system.svc.cluster.local"
-               for rule in rules for port in rule.get("toPorts", []) for d in port.get("rules", {}).get("dns", []))
     inference, = [rule for rule in rules if any(
         endpoint["matchLabels"].get("gateway.envoyproxy.io/owning-gateway-name") == "inference"
         for endpoint in rule.get("toEndpoints", [])
@@ -200,11 +196,26 @@ def render(root: Path, *, smoke: bool = False, probes=()) -> str:
         "dl.k8s.io", "cdn.dl.k8s.io", "get.helm.sh", "charts.jetstack.io", "quay.io", "cdn.quay.io",
         "cdn01.quay.io", "cdn02.quay.io", "cdn03.quay.io", "cdn04.quay.io", "cdn05.quay.io", "cdn06.quay.io",
     }
-    assert hosts <= {d.get("matchName") for rule in rules for port in rule.get("toPorts", [])
-                     for d in port.get("rules", {}).get("dns", [])}
-    assert any(hosts <= {d.get("matchName") for d in rule.get("toFQDNs", [])}
-               and hosts <= set(port.get("serverNames", [])) and {"port": "443", "protocol": "TCP"} in port["ports"]
-               for rule in rules for port in rule.get("toPorts", []))
+    dns_only = {search_host, "iron-proxy.iron-proxy.svc.cluster.local", "vmauth.monitoring.svc.cluster.local",
+                "inference.envoy-gateway-system.svc.cluster.local", "executor.apps.homeops.wahner.dev"}
+    external = {}
+    for rule in rules:
+        if "toFQDNs" not in rule:
+            continue
+        port, = rule["toPorts"]
+        target, = port["ports"]
+        number = target["port"]
+        assert target == {"port": number, "protocol": "TCP"} and number not in external
+        names = set(port["serverNames"])
+        assert names and len(names) == len(port["serverNames"]) and names.isdisjoint(dns_only)
+        assert all(name and "*" not in name for name in names)
+        assert len(rule["toFQDNs"]) == len(names) and all({"matchName": name} in rule["toFQDNs"] for name in names), number
+        external[number] = names
+    assert set(external) == {"443", "993"} and hosts <= external["443"]
+    assert external["443"].isdisjoint(external["993"])
+    dns = [d for rule in rules for port in rule.get("toPorts", []) for d in port.get("rules", {}).get("dns", [])]
+    expected_dns = dns_only | external["443"] | external["993"]
+    assert len(dns) == len(expected_dns) and all({"matchName": name} in dns for name in expected_dns)
     assert preflight["image"] == gateway["image"]
     digest = gateway["image"].split("@sha256:")[1]
     for container in (preflight, gateway):
