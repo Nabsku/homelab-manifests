@@ -5,6 +5,6 @@ To hydrate the manifests in this repository, run the following commands:
 ```shell
 git clone https://github.com/Nabsku/homelab-manifests.git
 # cd into the cloned directory
-git checkout 446d3d956ad1dba5534de7ab64e4fa48214072b2
+git checkout 5a9775736187635a1e3fa6bfcd9c274d444b04a5
 kustomize build ./apps/jellystat --enable-helm
 ```

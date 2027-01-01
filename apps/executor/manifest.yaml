@@ -6,7 +6,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: executor
     app.kubernetes.io/service: executor
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: executor
   namespace: executor
 spec:
@@ -42,7 +42,7 @@ metadata:
     app.kubernetes.io/instance: executor
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: executor
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: executor
   namespace: executor
 spec:
@@ -70,7 +70,9 @@ spec:
             - name: EXECUTOR_APPS_ALLOW_PRIVATE_FETCH
               value: "true"
             - name: EXECUTOR_URL_ALLOW_HTTP_ORIGINS
-              value: '["http://kubernetes-mcp.kubernetes-mcp.svc.cluster.local:8080","http://argocd-mcp.argocd-mcp.svc.cluster.local:3000"]'
+              value: '["https://kubernetes-mcp.kubernetes-mcp.svc.cluster.local:8443","https://zitadel.apps.homeops.wahner.dev","http://argocd-mcp.argocd-mcp.svc.cluster.local:3000"]'
+            - name: NODE_EXTRA_CA_CERTS
+              value: /etc/mcp-trust/ca.crt
             - name: SSO_ALLOWED_DOMAINS
               value: wahner.dev
             - name: SSO_CLIENT_ID
@@ -118,6 +120,9 @@ spec:
               name: data
             - mountPath: /home/executor
               name: home
+            - mountPath: /etc/mcp-trust
+              name: mcp-trust
+              readOnly: true
             - mountPath: /app/motel-data
               name: motel
             - mountPath: /tmp
@@ -146,6 +151,9 @@ spec:
             claimName: executor-data
         - emptyDir: {}
           name: home
+        - configMap:
+            name: kubernetes-mcp-trust
+          name: mcp-trust
         - emptyDir: {}
           name: motel
         - emptyDir: {}
@@ -162,6 +170,15 @@ spec:
   egress:
     - toEndpoints:
         - matchLabels:
+            app.kubernetes.io/component: crawl4ai
+            app.kubernetes.io/name: web-tools
+            k8s:io.kubernetes.pod.namespace: web-tools
+      toPorts:
+        - ports:
+            - port: "11235"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
             app.kubernetes.io/instance: argocd-mcp
             app.kubernetes.io/name: argocd-mcp
             k8s:io.kubernetes.pod.namespace: argocd-mcp
@@ -175,7 +192,7 @@ spec:
             k8s:io.kubernetes.pod.namespace: kubernetes-mcp
       toPorts:
         - ports:
-            - port: "8080"
+            - port: "8443"
               protocol: TCP
     - toEndpoints:
         - matchLabels:
