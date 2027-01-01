@@ -87,7 +87,7 @@ controllers:
       server:
         image:
           repository: ghcr.io/ggml-org/llama.cpp
-          tag: server-vulkan@sha256:8fd5c22632ebc63660ef2b5b32465b3e370b6e5aa60706196a9e52e1444d69fe
+          tag: server-vulkan@sha256:db74662795f9515920258bcf48340b0eed61424df1bd3c859f6e20cf46a9e777
         securityContext: *security
         args:
           - --model
