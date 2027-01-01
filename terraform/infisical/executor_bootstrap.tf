@@ -1,5 +1,5 @@
 variable "executor_bootstrap_start" {
-  description = "Fixed UTC start of a 15-minute create-only grant. Null removes the identity. Issue a single-use, short-lived Universal Auth client secret outside OpenTofu."
+  description = "Fixed UTC start of a 15-minute create-only grant. Null removes only this grant from the existing ZITADEL writer. Issue a single-use, short-lived Universal Auth client secret outside OpenTofu."
   type        = string
   default     = null
 
@@ -12,28 +12,11 @@ variable "executor_bootstrap_start" {
   }
 }
 
-resource "infisical_project_scoped_identity" "executor_bootstrap" {
+resource "infisical_project_identity_specific_privilege" "executor_bootstrap" {
   count = var.executor_bootstrap_start == null ? 0 : 1
 
-  project_id            = var.project_id
-  name                  = "homelab-executor-bootstrap"
-  roles                 = [{ role_slug = "no-access" }]
-  has_delete_protection = false
-}
-
-resource "infisical_identity_universal_auth" "executor_bootstrap" {
-  count = length(infisical_project_scoped_identity.executor_bootstrap)
-
-  identity_id          = infisical_project_scoped_identity.executor_bootstrap[count.index].id
-  access_token_ttl     = 300
-  access_token_max_ttl = 300
-}
-
-resource "infisical_project_identity_specific_privilege" "executor_bootstrap" {
-  count = length(infisical_project_scoped_identity.executor_bootstrap)
-
   project_slug                = local.homelab_slug
-  identity_id                 = infisical_project_scoped_identity.executor_bootstrap[count.index].id
+  identity_id                 = module.organization.identity_ids["zitadel_writer"]
   slug                        = "executor-bootstrap"
   is_temporary                = true
   temporary_mode              = "relative"
