@@ -1,8 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "fa94a2da240000fa3cd5403198e9853fda36f47d",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2027-01-01T17:49:13Z",
-  "subject": "feat(argocd-mcp): stage delegated OAuth with private TLS (#1367)",
-  "body": "* feat(argocd-mcp): stage delegated access with ingress closed\n\n* feat(argocd-mcp): restrict Executor to private TLS with rotating certificates\n\n* fix(argocd-mcp): drop unused ExternalSecret permission\n"
+  "drySha": "11648717d1e82fa5b773c409502b6f16eb74b561",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2027-01-01T09:38:43Z",
+  "subject": "chore(kubernetes-mcp): retire empty scale probe RBAC and project grants"
 }
