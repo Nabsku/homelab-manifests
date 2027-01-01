@@ -293,6 +293,7 @@ spec:
               cpu: "1"
               memory: 2Gi
             limits:
+              cpu: "6"
               memory: 8Gi
           volumeMounts:
             - name: tools
