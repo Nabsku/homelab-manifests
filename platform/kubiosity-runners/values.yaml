@@ -142,7 +142,7 @@ template:
           # D58: Docker storage is requested once, on DinD; the runner keeps its 60Gi limit.
           requests:
             cpu: '1'
-            memory: 4Gi
+            memory: 2Gi
             ephemeral-storage: 1Gi
           limits:
             cpu: '4'
