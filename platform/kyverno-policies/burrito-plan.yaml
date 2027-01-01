@@ -1,0 +1,49 @@
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: burrito-plan
+spec:
+  validationActions: [Deny]
+  failurePolicy: Fail
+  evaluation:
+    background:
+      enabled: false
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [config.terraform.padok.cloud]
+        apiVersions: ["*"]
+        resources: [terraformlayers]
+        operations: [CREATE, UPDATE]
+        scope: Namespaced
+  matchConditions:
+    - name: delegated-plan
+      expression: >-
+        request.namespace == 'burrito-services' &&
+        has(request.userInfo.groups) && 'zitadel-delegated:homelab-admins' in request.userInfo.groups
+  variables:
+    - name: before
+      expression: "oldObject == null ? {} : oldObject.metadata.?annotations.orValue({})"
+    - name: after
+      expression: "object.metadata.?annotations.orValue({})"
+  validations:
+    - expression: >-
+        request.operation == 'UPDATE' && oldObject != null &&
+        object.metadata.name == 'zitadel' && object.spec == oldObject.spec &&
+        object.spec.branch == 'main' && object.spec.path == 'terraform/zitadel' &&
+        object.spec.repository.name == 'homelab-manifests' &&
+        object.spec.repository.namespace == 'burrito-services' &&
+        object.spec.remediationStrategy.autoApply == false &&
+        object.metadata.?labels == oldObject.metadata.?labels &&
+        object.metadata.?finalizers == oldObject.metadata.?finalizers &&
+        object.metadata.?ownerReferences == oldObject.metadata.?ownerReferences &&
+        object.metadata.?generateName == oldObject.metadata.?generateName
+      message: Only the existing manual ZITADEL layer may be replanned without changing its configuration.
+    - expression: >-
+        variables.after[?'api.terraform.padok.cloud/sync-now'].orValue('') == 'true' &&
+        variables.before.all(k, k == 'api.terraform.padok.cloud/sync-now' ||
+          (k in variables.after && variables.after[k] == variables.before[k])) &&
+        variables.after.all(k, k == 'api.terraform.padok.cloud/sync-now' || k in variables.before)
+      message: Only the Burrito sync-now annotation may be set to true.

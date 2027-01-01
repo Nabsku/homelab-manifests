@@ -1,0 +1,7 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: UserInfo
+metadata:
+  name: delegated
+userInfo:
+  username: zitadel-delegated:test
+  groups: ["zitadel-delegated:homelab-admins"]

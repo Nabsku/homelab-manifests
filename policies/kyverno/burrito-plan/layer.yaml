@@ -1,0 +1,15 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformLayer
+metadata:
+  name: zitadel
+  namespace: burrito-services
+  annotations:
+    api.terraform.padok.cloud/sync-now: "true"
+spec:
+  branch: main
+  path: terraform/zitadel
+  repository:
+    name: homelab-manifests
+    namespace: burrito-services
+  remediationStrategy:
+    autoApply: false
