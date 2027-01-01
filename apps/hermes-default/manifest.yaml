@@ -1250,6 +1250,7 @@ data:
                   cpu: "1"
                   memory: 2Gi
                 limits:
+                  cpu: "6"
                   memory: 8Gi
               volumeMounts:
                 - name: tools
@@ -1597,7 +1598,7 @@ data:
         raise SystemExit("Transcription requires the local inference listener")
 kind: ConfigMap
 metadata:
-  name: hermes-revision-2fgchmmf5b
+  name: hermes-revision-b4d8cdfmtt
   namespace: hermes-default
 ---
 apiVersion: v1
@@ -2599,7 +2600,7 @@ spec:
             - infinity
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-2fgchmmf5b
+              value: hermes-revision-b4d8cdfmtt
             - name: TELEGRAM_BOT_TOKEN
               valueFrom:
                 secretKeyRef:
@@ -2675,6 +2676,7 @@ spec:
             timeoutSeconds: 5
           resources:
             limits:
+              cpu: "6"
               memory: 8Gi
             requests:
               cpu: "1"
@@ -3014,7 +3016,7 @@ spec:
                 path: validate.py
               - key: dependencies.py
                 path: dependencies.py
-            name: hermes-revision-2fgchmmf5b
+            name: hermes-revision-b4d8cdfmtt
           name: managed-config
         - configMap:
             name: hermes-hindsight
@@ -3183,7 +3185,7 @@ spec:
             - /hook/rollout.py
           env:
             - name: HERMES_REVISION
-              value: hermes-revision-2fgchmmf5b
+              value: hermes-revision-b4d8cdfmtt
           image: docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
           name: rollout
           resources:
