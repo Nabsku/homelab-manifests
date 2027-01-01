@@ -12,7 +12,7 @@ locals {
       field  = field
       folder = "/kubernetes/${folder}"
     }
-  }]...)
+  } if app != "prometheus"]...)
 }
 
 # Grafana and vmauth must agree on the same API audience.
