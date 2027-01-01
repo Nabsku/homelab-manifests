@@ -1,7 +1,8 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1da36d11c811e926790305b14e76d6d2da617d59",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-31T01:51:41Z",
-  "subject": "chore(deps): Update Hotio image rebuilds"
+  "drySha": "fa94a2da240000fa3cd5403198e9853fda36f47d",
+  "author": "Nabsku <github@wahner.dev>",
+  "date": "2027-01-01T17:49:13Z",
+  "subject": "feat(argocd-mcp): stage delegated OAuth with private TLS (#1367)",
+  "body": "* feat(argocd-mcp): stage delegated access with ingress closed\n\n* feat(argocd-mcp): restrict Executor to private TLS with rotating certificates\n\n* fix(argocd-mcp): drop unused ExternalSecret permission\n"
 }

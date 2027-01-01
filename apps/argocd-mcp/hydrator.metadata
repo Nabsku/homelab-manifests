@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "6c11ad9d3f965036e5c6fbd2d3688ab94913973f",
+  "drySha": "fa94a2da240000fa3cd5403198e9853fda36f47d",
   "commands": [
     "kustomize build ./apps/argocd-mcp --enable-helm"
   ]
