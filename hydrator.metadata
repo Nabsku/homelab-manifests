@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "2fd100f3f4e49f19ff47144d15ccf7a34ecba4b9",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2027-01-01T14:13:04Z",
-  "subject": "Merge pull request #1548 from Nabsku/renovate/ghcr.io-ggml-org-llama.cpp-server-vulkan"
+  "drySha": "11648717d1e82fa5b773c409502b6f16eb74b561",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2027-01-01T09:38:43Z",
+  "subject": "chore(kubernetes-mcp): retire empty scale probe RBAC and project grants"
 }
