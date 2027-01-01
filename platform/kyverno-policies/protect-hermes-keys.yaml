@@ -50,7 +50,10 @@ spec:
             !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hermes/') &&
             !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?inference/') &&
             (request.namespace == 'kubernetes-mcp' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?kubernetesmcp/')) &&
-            (request.namespace == 'web-tools' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?webtools/')) &&
+            (request.namespace == 'web-tools' ||
+              (request.namespace == 'executor' && object.metadata.name == 'executor-deploy' &&
+                d.secretKey == 'CRAWL4AI_API_TOKEN' && d.remoteRef.key == 'WebTools/CRAWL4AI_API_TOKEN') ||
+              !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?webtools/')) &&
             (request.namespace == 'executor' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?executor/')) &&
             (request.namespace == 'argocd-mcp' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?argocdmcp/')) &&
             (request.namespace == 'hindsight' ||

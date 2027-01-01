@@ -16,6 +16,10 @@ spec:
   clusterResourceWhitelist: []
   namespaceResourceWhitelist:
     - group: ""
+      kind: ConfigMap
+    - group: batch
+      kind: Job
+    - group: ""
       kind: PersistentVolumeClaim
     - group: ""
       kind: Service

@@ -26,6 +26,7 @@ resources:
   - iron-foreign.yaml
   - ../../apps/hindsight/external-secret.yaml
   - ../../apps/executor/external-secret.yaml
+  - ../../apps/executor/integrations/external-secret.yaml
   - executor-foreign.yaml
   - ../../apps/web-tools/external-secret.yaml
   - web-tools-foreign.yaml
@@ -51,12 +52,12 @@ results:
   - policy: executor-external-secrets
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [executor-oidc]
+    resources: [executor-oidc, executor-deploy]
     result: pass
   - policy: protect-hermes-keys
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [executor-oidc]
+    resources: [executor-oidc, executor-deploy]
     result: pass
   - policy: application-source
     isValidatingPolicy: true

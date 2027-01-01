@@ -15,3 +15,14 @@ resources:
   - cilium-network-policy.yaml
   - reference-grant.yaml
   - http-route.yaml
+  - integrations/egress.yaml
+  - integrations/external-secret.yaml
+  - integrations/job.yaml
+configMapGenerator:
+  - name: executor-deploy
+    namespace: executor
+    files:
+      - integrations/deploy.py
+      - integrations/crawl4ai/index.ts
+      - integrations/crawl4ai/reader.ts
+      - integrations/crawl4ai/package.json
