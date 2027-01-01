@@ -371,15 +371,6 @@ spec:
               protocol: TCP
     - toEndpoints:
         - matchLabels:
-            k8s:app.kubernetes.io/instance: victorialogs
-            k8s:app.kubernetes.io/name: victoria-logs-single
-            k8s:io.kubernetes.pod.namespace: victorialogs
-      toPorts:
-        - ports:
-            - port: "9428"
-              protocol: TCP
-    - toEndpoints:
-        - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: vmauth
             k8s:io.kubernetes.pod.namespace: monitoring
       toPorts:
@@ -396,7 +387,6 @@ spec:
               protocol: ANY
           rules:
             dns:
-              - matchName: victorialogs.victorialogs.svc.cluster.local
               - matchName: vmauth.monitoring.svc.cluster.local
   endpointSelector:
     matchLabels:
