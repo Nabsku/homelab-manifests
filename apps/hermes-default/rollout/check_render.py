@@ -89,7 +89,7 @@ def check_managed(image: str, data: dict) -> None:
         assert result.returncode == 1 and b"load_managed_config" in result.stderr
 
 
-def render(root: Path, *, smoke: bool = False) -> str:
+def render(root: Path, *, smoke: bool = False, probes=()) -> str:
     data = subprocess.check_output(["kustomize", "build", str(root)])
     objects = json.loads(subprocess.check_output(["yq", "eval-all", "-o=json", "[.]", "-"], input=data))
     (sandbox,) = [obj for obj in objects if obj["kind"] == "Sandbox"]
@@ -305,6 +305,9 @@ def render(root: Path, *, smoke: bool = False) -> str:
     env = job["spec"]["template"]["spec"]["containers"][0]["env"]
     assert name and name.startswith("hermes-revision-")
     assert env == [{"name": "HERMES_REVISION", "value": name}]
+    for path in probes:
+        key = "monitor" if path.name == "monitor.py" else path.name
+        assert config["data"].get(key, "").endswith(f"# probe:{path.relative_to(root)}\n"), path
     return name
 
 
@@ -333,12 +336,11 @@ with tempfile.TemporaryDirectory() as directory:
     cache.write_text(updated)
     assert render(app) == baseline
     cache.write_text(original_cache)
-    cold = {app / "sandbox.yaml", *(app / "config").iterdir(), *(app / "tools").iterdir()} - {live}
-    for path in sorted(cold):
-        original = path.read_bytes()
-        path.write_bytes(original + b"\n")
-        assert render(app) != baseline, path
-        path.write_bytes(original)
     policy = app / "network-policy.yaml"
     policy.write_bytes(policy.read_bytes() + b"\n")
     assert render(app) == baseline
+    cold = {app / "sandbox.yaml", *(app / "config").iterdir(), *(app / "tools").iterdir()} - {live}
+    for path in cold:
+        with path.open("ab") as f:
+            f.write(f"\n# probe:{path.relative_to(app)}\n".encode())
+    assert render(app, probes=cold) != baseline
