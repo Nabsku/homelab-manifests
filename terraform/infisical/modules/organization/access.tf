@@ -130,3 +130,8 @@ resource "infisical_project_identity_specific_privilege" "this" {
 
   depends_on = [infisical_project_identity.this]
 }
+
+output "identity_ids" {
+  description = "Machine identity IDs keyed by the configured identity name."
+  value       = local.identity_ids
+}
