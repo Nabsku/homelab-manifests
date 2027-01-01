@@ -124,7 +124,6 @@ resources:
   - projects/node-feature-discovery.yaml
   - projects/paperless.yaml
   - projects/plugin-barman-cloud.yaml
-  - projects/prometheus-auth.yaml
   - projects/protect-stream.yaml
   - projects/prowlarr.yaml
   - projects/radarr.yaml
