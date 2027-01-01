@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "c62476bcc2e8b8bf3f785bd3d9e91e082edb3c7e",
+  "drySha": "1406bfc6b7827a691b327d5cf5c3af4c66737526",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T21:11:46Z",
-  "subject": "fix(tuppr): use the namespaced Argo CD group and kind schema"
+  "date": "2027-01-01T13:10:01Z",
+  "subject": "perf(hermes-default): set the gateway CPU limit to 6"
 }
