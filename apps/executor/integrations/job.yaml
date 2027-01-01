@@ -41,12 +41,7 @@ spec:
             limits: {cpu: 250m, memory: 128Mi}
           volumeMounts:
             - {name: hook, mountPath: /hook, readOnly: true}
-            - {name: credentials, mountPath: /credentials, readOnly: true}
       volumes:
         - name: hook
           configMap:
             name: executor-deploy
-        - name: credentials
-          secret:
-            secretName: executor-deploy
-            defaultMode: 0444
