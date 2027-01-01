@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1da36d11c811e926790305b14e76d6d2da617d59",
+  "drySha": "b916335729c6e028530a6c2781673b94541edd6c",
   "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-31T01:51:41Z",
-  "subject": "chore(deps): Update Hotio image rebuilds"
+  "date": "2027-01-01T12:41:47Z",
+  "subject": "chore(deps): Update ghcr.io/hotio/sonarr:release-4.0.20.3014 Docker digest to d21d04a"
 }
