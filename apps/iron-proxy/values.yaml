@@ -34,7 +34,7 @@ controllers:
       iron:
         image:
           repository: docker.io/ironsh/iron-proxy
-          tag: 0.67.0@sha256:87fed0c6589777f3cecbe0874b2202b0b063a3a8a637daded3a0880dca883bb9
+          tag: 0.69.0@sha256:d85f50305240089df74e4c8a55026dd235da8c3b034bb9739d07d3771abd2aa3
         args: ["-config", /config/proxy.yaml]
         env:
           IRON_METRICS_LISTEN: 127.0.0.1:9090

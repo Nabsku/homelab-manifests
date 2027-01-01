@@ -11,7 +11,7 @@ kustomize = "5.8.3"
 kyverno = "1.20.0"
 node = "26.15.1"
 # @yarnpkg/libzip 3.2.2 was published without the provenance attestation that 3.2.0 had.
-"npm:renovate" = { version = "45.60.2", trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"] }
+"npm:renovate" = { version = "45.60.5", trust_policy_excludes = ["@yarnpkg/libzip@3.2.2"] }
 opentofu = "1.13.14"
 "pipx:ansible-core" = "2.22.1"
 ruff = "0.17.8"
@@ -25,7 +25,7 @@ zizmor = "1.34.0"
 
 [tasks.validate]
 description = "Run every validation check"
-depends = ["one-document", "no-plan-archives", "commit-messages", "tuppr-compatibility", "renovate-coverage", "kubeconform", "conftest", "kyverno", "argocd-health", "hermes-rollout", "replay-rollouts", "replay-selection", "opentofu", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
+depends = ["one-document", "no-plan-archives", "render-diff-test", "commit-messages", "tuppr-compatibility", "renovate-coverage", "kubeconform", "conftest", "kyverno", "argocd-health", "hermes-rollout", "replay-rollouts", "replay-selection", "opentofu", "tflint", "trivy", "ansible", "gitleaks", "zizmor"]
 
 [tasks.tuppr-compatibility]
 run = [
@@ -320,56 +320,9 @@ python3 -B "$stage/apps/hermes-default/rollout/check_render.py"
 description = "Scan staged changes for secrets"
 run = "gitleaks git --pre-commit --staged --redact --no-banner"
 
+[tasks.render-diff-test]
+run = "bash tests/render-diff.sh"
+
 [tasks.render-diff]
 description = "Diff rendered manifests against BASE (default origin/main), one file per object"
-shell = "bash -c"
-run = '''
-set -euo pipefail
-base="${BASE:-origin/main}"
-out="$PWD/.cache/render-diff"
-rm -rf "$out"
-mkdir -p "$out/rendered/base" "$out/rendered/head"
-git worktree add --quiet --detach "$out/worktree" "$base"
-trap 'git worktree remove --force "$out/worktree"' EXIT
-"$out/worktree/scripts/render.sh" "$out/rendered/base" >/dev/null
-scripts/render.sh "$out/rendered/head" >/dev/null
-for side in base head; do
-  for file in "$out/rendered/$side"/*.yaml; do
-    app="$(basename "$file" .yaml)"
-    mkdir -p "$out/$side/$app"
-    # Secret values never reach the diff or its artifact.
-    yq -i 'with(select(.kind == "Secret" and has("data")); .data[] = "redacted") | with(select(.kind == "Secret" and has("stringData")); .stringData[] = "redacted")' "$file"
-    # yq adds .yml only to names without a dot, so CRD names need it explicitly.
-    (cd "$out/$side/$app" && yq --split-exp '.kind + "_" + (.metadata.namespace // "cluster") + "_" + .metadata.name + ".yml"' "$file")
-  done
-done
-(cd "$out" && diff -ruN base head >diff.patch) || true
-(cd "$out" && diff -rq base head || true) |
-  sed -E 's#^Only in (base|head)/([^:]+): (.*)\.yml$#\2/\3 \1#; s#^Files base/([^ ]+)\.yml and .*#\1 changed#' |
-  awk '{split($1, p, "/"); state = ($2 == "base") ? "removed" : ($2 == "head") ? "added" : "changed"; print p[1] "\t" state "\t" p[2]}' |
-  sort >"$out/changes.tsv"
-# Objects whose change replaces running pods; CNPG and its Barman sidecar restart the database instances.
-: >"$out/restarts.tsv"
-while IFS=$'\t' read -r app state id; do
-  [ "$state" = changed ] || continue
-  case "${id%%_*}" in
-    Deployment | DaemonSet | StatefulSet) path='.spec.template' ;;
-    Cluster) path='select(.apiVersion == "postgresql.cnpg.io/v1") | .spec | pick(["imageName", "imageCatalogRef", "resources", "env", "envFrom", "affinity", "topologySpreadConstraints", "priorityClassName", "schedulerName", "podSecurityContext", "securityContext", "projectedVolumeTemplate", "ephemeralVolumeSource", "ephemeralVolumesSizeLimit", "plugins"])' ;;
-    ObjectStore) path='.spec.instanceSidecarConfiguration' ;;
-    Prometheus | Alertmanager) path='.spec' ;;
-    ProxyClass) path='.spec.statefulSet' ;;
-    *) continue ;;
-  esac
-  if [ "$(yq "$path" "$out/base/$app/$id.yml")" != "$(yq "$path" "$out/head/$app/$id.yml")" ]; then
-    printf '%s\t%s\n' "$app" "$id" >>"$out/restarts.tsv"
-  fi
-done <"$out/changes.tsv"
-# Argo CD Applications to promote: the longest app.yaml directory that owns each rendered file.
-owners="$(for app in apps/*/app.yaml platform/*/app.yaml; do
-  printf '%s\t%s\n' "$(dirname "$app" | tr / -)" "$(yq .name "$app")"
-done | awk -F '\t' '{ print length($1) "\t" $0 }' | sort -rn | cut -f2-)"
-cut -f1 "$out/changes.tsv" | sort -u | while read -r rendered; do
-  awk -F '\t' -v r="$rendered" 'r == $1 || index(r, $1 "-") == 1 { print $2; exit }' <<<"$owners"
-done | sort -u >"$out/promotions.txt"
-printf '%s objects changed\n' "$(wc -l <"$out/changes.tsv" | tr -d ' ')"
-'''
+run = "bash scripts/render-diff.sh"
