@@ -1,6 +1,22 @@
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role
 metadata:
+  name: iron-credential-refresh
+  namespace: iron-proxy
+rules:
+  - apiGroups:
+      - external-secrets.io
+    resourceNames:
+      - iron-credentials
+    resources:
+      - externalsecrets
+    verbs:
+      - get
+      - patch
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-2"
   name: rotate-iron-signer
@@ -23,6 +39,20 @@ rules:
     verbs:
       - get
       - update
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: iron-credential-refresh
+  namespace: iron-proxy
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: iron-credential-refresh
+subjects:
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: zitadel-delegated:homelab-admins
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -198,7 +228,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: iron-proxy
     app.kubernetes.io/service: iron-proxy
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: iron-proxy
   namespace: iron-proxy
 spec:
@@ -225,7 +255,7 @@ metadata:
     app.kubernetes.io/instance: iron-proxy
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: iron-proxy
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: iron-proxy
   namespace: iron-proxy
 spec:
@@ -278,7 +308,7 @@ spec:
                 secretKeyRef:
                   key: token
                   name: iron-paperless
-          image: docker.io/ironsh/iron-proxy:0.65.0@sha256:f27364d022e255a3454f997679f1d8a0eb103eeac56bd58735e20a46ac9488fe
+          image: docker.io/ironsh/iron-proxy:0.67.0@sha256:87fed0c6589777f3cecbe0874b2202b0b063a3a8a637daded3a0880dca883bb9
           name: iron
           readinessProbe:
             failureThreshold: 3

@@ -62,7 +62,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: prometheus-auth
     app.kubernetes.io/service: prometheus-auth
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: prometheus-auth
   namespace: monitoring
 spec:
@@ -100,7 +100,7 @@ metadata:
     app.kubernetes.io/instance: prometheus-auth
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: prometheus-auth
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: prometheus-auth
   namespace: monitoring
 spec:

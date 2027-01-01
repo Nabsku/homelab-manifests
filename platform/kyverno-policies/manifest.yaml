@@ -493,6 +493,46 @@ spec:
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
+  name: iron-credential-refresh
+spec:
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  evaluation:
+    background:
+      enabled: false
+  failurePolicy: Fail
+  matchConditions:
+    - expression: request.namespace == 'iron-proxy' && object.metadata.name == 'iron-credentials' && has(request.userInfo.groups) && 'zitadel-delegated:homelab-admins' in request.userInfo.groups
+      name: delegated-iron-refresh
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - external-secrets.io
+        apiVersions:
+          - '*'
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - externalsecrets
+        scope: Namespaced
+  validationActions:
+    - Deny
+  validations:
+    - expression: request.operation == 'UPDATE' && oldObject != null && object.spec == oldObject.spec && object.metadata.?labels == oldObject.metadata.?labels && object.metadata.?finalizers == oldObject.metadata.?finalizers && object.metadata.?ownerReferences == oldObject.metadata.?ownerReferences && object.metadata.?generateName == oldObject.metadata.?generateName
+      message: A delegated refresh must preserve the existing ExternalSecret and its metadata.
+    - expression: '''force-sync'' in variables.after && variables.after[''force-sync''].matches(''^[0-9]{10}$'') && variables.after[''force-sync''] != variables.before[?''force-sync''].orValue('''') && variables.before.all(k, k == ''force-sync'' || (k in variables.after && variables.after[k] == variables.before[k])) && variables.after.all(k, k == ''force-sync'' || k in variables.before)'
+      message: Only the force-sync annotation may change. Use a new Unix timestamp in seconds.
+  variables:
+    - expression: 'oldObject == null ? {} : oldObject.metadata.?annotations.orValue({})'
+      name: before
+    - expression: object.metadata.?annotations.orValue({})
+      name: after
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
   annotations:
     policies.kyverno.io/description: Every Namespace sets a Pod Security level, and a privileged one states why.
   name: namespace-pod-security
@@ -626,12 +666,27 @@ spec:
             !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hermes/') &&
             !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?inference/') &&
             (request.namespace == 'kubernetes-mcp' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?kubernetesmcp/')) &&
+            (request.namespace == 'web-tools' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?webtools/')) &&
             (request.namespace == 'executor' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?executor/')) &&
             (request.namespace == 'argocd-mcp' || !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?argocdmcp/')) &&
             (request.namespace == 'hindsight' ||
               !d.remoteRef.key.lowerAscii().matches('^(/?kubernetes/)?hindsight/hindsight_api_key$')))
         )
       message: Only the gateway may discover inference clients. Other shared imports require explicit canonical keys outside reserved paths.
+    - expression: |-
+        request.namespace != 'web-tools' || (
+
+          object.metadata.name == 'crawl4ai' &&
+          has(object.spec.secretStoreRef) && object.spec.secretStoreRef.kind == 'ClusterSecretStore' &&
+          object.spec.secretStoreRef.name == 'homelab-infisical' &&
+          has(object.spec.target) && object.spec.target.name == 'crawl4ai' &&
+          object.spec.target.creationPolicy == 'Owner' && object.spec.target.deletionPolicy == 'Retain' &&
+          !has(object.spec.target.template) && !has(object.spec.target.manifest) &&
+          !has(object.spec.dataFrom) && has(object.spec.data) && size(object.spec.data) == 1 &&
+          object.spec.data.all(d, d.secretKey == 'CRAWL4AI_API_TOKEN' && !has(d.sourceRef) &&
+            !has(d.remoteRef.property) && !has(d.remoteRef.version) &&
+            d.remoteRef.key == 'WebTools/CRAWL4AI_API_TOKEN'))
+      message: Only the Crawl4AI API token may be imported into web-tools.
     - expression: |-
         request.namespace != 'argocd-mcp' || (
 
