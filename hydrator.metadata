@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "cc96dc3138ffe15c95107c6f92c1e21ddfde2ab1",
+  "drySha": "2dbc5814aa339604b6acad72da6a69b666546f7c",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2027-01-01T09:32:01Z",
-  "subject": "fix(kubiosity-runners): request 2 GiB for the runner"
+  "date": "2026-12-31T21:21:40Z",
+  "subject": "chore(tuppr): retire the silence check and direct Alertmanager access"
 }

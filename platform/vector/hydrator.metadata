@@ -1,6 +1,6 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "a1e374cf861abf46707afffd8dd5d57814eda941",
+  "drySha": "122fa2eaef1a7e47d4485926a5960edbcb34571d",
   "commands": [
     "kustomize build ./platform/vector --enable-helm"
   ]

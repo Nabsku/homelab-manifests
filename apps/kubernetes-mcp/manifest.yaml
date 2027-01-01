@@ -1,0 +1,368 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: pilot
+  namespace: kubernetes-mcp
+spec:
+  hard:
+    pods: "4"
+---
+apiVersion: v1
+automountServiceAccountToken: false
+kind: ServiceAccount
+metadata:
+  labels:
+    app.kubernetes.io/instance: kubernetes-mcp
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kubernetes-mcp-server
+    app.kubernetes.io/version: 0.2.0
+    helm.sh/chart: kubernetes-mcp-server-0.2.0
+  name: kubernetes-mcp
+  namespace: kubernetes-mcp
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: scale-probe
+  namespace: kubernetes-mcp
+rules: []
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kubernetes-mcp-routine
+rules: []
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: scale-probe
+  namespace: kubernetes-mcp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: scale-probe
+subjects: []
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kubernetes-mcp-routine
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kubernetes-mcp-routine
+subjects: []
+---
+apiVersion: v1
+data:
+  config.toml: |
+    tls_cert = "/etc/tls/tls.crt"
+    tls_key = "/etc/tls/tls.key"
+    authorization_url = "https://zitadel.apps.homeops.wahner.dev"
+    confirmation_fallback = "deny"
+    kubeconfig = "/etc/mcp/kubeconfig"
+    oauth_audience = "405254530666595185"
+    oauth_scopes = ["openid", "profile", "offline_access"]
+    port = "8443"
+    require_oauth = true
+    require_tls = true
+    server_url = "https://kubernetes-mcp.kubernetes-mcp.svc.cluster.local:8443/mcp"
+    toolsets = ["core"]
+
+    [token_exchange]
+      audience = "405254530482045809"
+      requested_token_type = "urn:ietf:params:oauth:token-type:jwt"
+      strategy = "rfc8693"
+kind: ConfigMap
+metadata:
+  labels:
+    app.kubernetes.io/instance: kubernetes-mcp
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kubernetes-mcp-server
+    app.kubernetes.io/version: 0.2.0
+    helm.sh/chart: kubernetes-mcp-server-0.2.0
+  name: kubernetes-mcp
+  namespace: kubernetes-mcp
+---
+apiVersion: v1
+data:
+  kubeconfig: |
+    apiVersion: v1
+    kind: Config
+    clusters:
+      - name: homelab
+        cluster:
+          server: https://kubernetes.default.svc.cluster.local:443
+          certificate-authority: /etc/cluster/ca.crt
+    contexts:
+      - name: homelab
+        context:
+          cluster: homelab
+          user: delegated
+    current-context: homelab
+    users:
+      - name: delegated
+        user: {}
+kind: ConfigMap
+metadata:
+  name: kubernetes-mcp-cluster
+  namespace: kubernetes-mcp
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app.kubernetes.io/instance: kubernetes-mcp
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kubernetes-mcp-server
+    app.kubernetes.io/version: 0.2.0
+    helm.sh/chart: kubernetes-mcp-server-0.2.0
+  name: kubernetes-mcp
+  namespace: kubernetes-mcp
+spec:
+  ports:
+    - name: http
+      port: 8443
+      protocol: TCP
+      targetPort: http
+  selector:
+    app.kubernetes.io/instance: kubernetes-mcp
+    app.kubernetes.io/name: kubernetes-mcp-server
+  type: ClusterIP
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app.kubernetes.io/instance: kubernetes-mcp
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: kubernetes-mcp-server
+    app.kubernetes.io/version: 0.2.0
+    helm.sh/chart: kubernetes-mcp-server-0.2.0
+  name: kubernetes-mcp
+  namespace: kubernetes-mcp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: kubernetes-mcp
+      app.kubernetes.io/name: kubernetes-mcp-server
+  template:
+    metadata:
+      annotations:
+        checksum/config: b57c32d100eb9d34417613a92e297fa87dbac951651138ae32bee983c44a2b3b
+      labels:
+        app.kubernetes.io/instance: kubernetes-mcp
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: kubernetes-mcp-server
+        app.kubernetes.io/version: 0.2.0
+        helm.sh/chart: kubernetes-mcp-server-0.2.0
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - args:
+            - --config
+            - /etc/kubernetes-mcp-server/config.toml
+            - --config-dir
+            - /etc/exchange
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          image: ghcr.io/containers/kubernetes-mcp-server:v0.2.0@sha256:2435ffc744a763df4df29369b222ff4dac98a23ac10493ecf464b7ececd483e0
+          imagePullPolicy: IfNotPresent
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+              scheme: HTTPS
+          name: kubernetes-mcp-server
+          ports:
+            - containerPort: 8443
+              name: http
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+              scheme: HTTPS
+          resources:
+            limits:
+              cpu: 100m
+              memory: 256Mi
+            requests:
+              cpu: 10m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          volumeMounts:
+            - mountPath: /tmp
+              name: tmp
+            - mountPath: /etc/kubernetes-mcp-server
+              name: config
+            - mountPath: /etc/tls
+              name: tls
+              readOnly: true
+            - mountPath: /etc/exchange
+              name: exchange
+              readOnly: true
+            - mountPath: /etc/mcp
+              name: kubeconfig
+              readOnly: true
+            - mountPath: /etc/cluster
+              name: cluster
+              readOnly: true
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      serviceAccountName: kubernetes-mcp
+      volumes:
+        - emptyDir: {}
+          name: tmp
+        - configMap:
+            name: kubernetes-mcp
+          name: config
+        - name: tls
+          secret:
+            secretName: kubernetes-mcp-tls
+        - name: exchange
+          secret:
+            secretName: kubernetes-mcp-exchange
+        - configMap:
+            name: kubernetes-mcp-cluster
+          name: kubeconfig
+        - configMap:
+            name: kube-root-ca.crt
+          name: cluster
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+  name: kubernetes-mcp
+  namespace: kubernetes-mcp
+spec:
+  dnsNames:
+    - kubernetes-mcp.kubernetes-mcp.svc.cluster.local
+  duration: 2160h
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: iron-root-ca
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 384
+  renewBefore: 720h
+  secretName: kubernetes-mcp-tls
+  usages:
+    - digital signature
+    - server auth
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: kubernetes-mcp
+  namespace: kubernetes-mcp
+spec:
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s:k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchName: kubernetes.default.svc.cluster.local
+              - matchName: zitadel.apps.homeops.wahner.dev
+    - toEntities:
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            app.kubernetes.io/component: proxy
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: homelab
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+          serverNames:
+            - zitadel.apps.homeops.wahner.dev
+  endpointSelector:
+    matchLabels:
+      k8s:io.cilium.k8s.policy.serviceaccount: kubernetes-mcp
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            app.kubernetes.io/instance: executor
+            app.kubernetes.io/name: executor
+            k8s:io.kubernetes.pod.namespace: executor
+      toPorts:
+        - ports:
+            - port: "8443"
+              protocol: TCP
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+  name: kubernetes-mcp-exchange
+  namespace: kubernetes-mcp
+spec:
+  data:
+    - remoteRef:
+        key: KubernetesMCP/KUBE_EXCHANGE_OIDC_CLIENT_ID
+      secretKey: clientId
+    - remoteRef:
+        key: KubernetesMCP/KUBE_EXCHANGE_OIDC_CLIENT_SECRET
+      secretKey: clientSecret
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: homelab-infisical
+  target:
+    creationPolicy: Owner
+    deletionPolicy: Retain
+    name: kubernetes-mcp-exchange
+    template:
+      data:
+        exchange.toml: |
+          [token_exchange.client_auth]
+          method = "client_secret_basic"
+          client_id = {{ .clientId | toJson }}
+          client_secret = {{ .clientSecret | toJson }}
+      engineVersion: v2
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-3"
+  name: default-deny
+  namespace: kubernetes-mcp
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
