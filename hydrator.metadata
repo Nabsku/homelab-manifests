@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "2dbc5814aa339604b6acad72da6a69b666546f7c",
+  "drySha": "0b2b53fddb55761e11ad95c4b61de0b4cbc45fc8",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T21:21:40Z",
-  "subject": "chore(tuppr): retire the silence check and direct Alertmanager access"
+  "date": "2027-01-01T17:42:42Z",
+  "subject": "chore(prometheus-auth): retire the native Prometheus UI proxy"
 }
