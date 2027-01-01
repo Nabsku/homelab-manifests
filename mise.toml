@@ -131,6 +131,9 @@ set -euo pipefail
 rm -rf .cache/rendered
 mkdir -p .cache/rendered
 scripts/render.sh .cache/rendered
+if [[ -n ${GITHUB_OUTPUT:-} ]]; then
+  echo 'rendered=true' >>"$GITHUB_OUTPUT"
+fi
 '''
 
 # Schemas generated from the rendered CRDs match the installed releases, including patched CRDs.
@@ -332,7 +335,16 @@ mkdir -p "$out/rendered/base" "$out/rendered/head"
 git worktree add --quiet --detach "$out/worktree" "$base"
 trap 'git worktree remove --force "$out/worktree"' EXIT
 "$out/worktree/scripts/render.sh" "$out/rendered/base" >/dev/null
-scripts/render.sh "$out/rendered/head" >/dev/null
+if [[ -v RENDERED_HEAD ]]; then
+  [[ $RENDERED_HEAD == /* && -d $RENDERED_HEAD ]]
+  files=("$RENDERED_HEAD"/*.yaml)
+  for file in "${files[@]}"; do
+    [[ -f $file && ! -L $file ]]
+  done
+  cp -- "${files[@]}" "$out/rendered/head/"
+else
+  scripts/render.sh "$out/rendered/head" >/dev/null
+fi
 for side in base head; do
   for file in "$out/rendered/$side"/*.yaml; do
     app="$(basename "$file" .yaml)"
