@@ -172,20 +172,6 @@ spec:
                 path: ^/health$
     - fromEndpoints:
         - matchLabels:
-            k8s:io.cilium.k8s.policy.serviceaccount: vector
-            k8s:io.kubernetes.pod.namespace: vector-logs
-      toPorts:
-        - ports:
-            - port: "9428"
-              protocol: TCP
-          rules:
-            http:
-              - method: ^POST$
-                path: ^/insert/jsonline(\?.*)?$
-              - method: ^(GET|HEAD)$
-                path: ^/health$
-    - fromEndpoints:
-        - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-prometheus
             k8s:io.kubernetes.pod.namespace: monitoring
       toPorts:
