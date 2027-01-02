@@ -18,33 +18,3 @@ patches:
   target:
     kind: CustomResourceDefinition
     name: (cluster)?secretstores\.external-secrets\.io
-- patch: |-
-    - op: test
-      path: /rules/10
-      value:
-        apiGroups: [external-secrets.io]
-        resources: [pushsecrets]
-        verbs: [create, update, delete]
-    - op: remove
-      path: /rules/10
-  target:
-    kind: ClusterRole
-    name: external-secrets-controller
-- patch: |-
-    - op: test
-      path: /rules/0/resources/1
-      value: pushsecrets
-    - op: remove
-      path: /rules/0/resources/1
-  target:
-    kind: ClusterRole
-    name: external-secrets-(edit|servicebindings)
-- patch: |-
-    - op: test
-      path: /rules/0/resources/3
-      value: pushsecrets
-    - op: remove
-      path: /rules/0/resources/3
-  target:
-    kind: ClusterRole
-    name: external-secrets-view

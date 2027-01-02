@@ -31,4 +31,5 @@ crds:
   createClusterPushSecret: false
   createPushSecret: true
 processClusterPushSecret: false
-processPushSecret: true
+# Register the API for admission checks before allowing write-back.
+processPushSecret: false
