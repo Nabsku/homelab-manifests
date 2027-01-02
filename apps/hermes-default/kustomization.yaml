@@ -2,6 +2,7 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: hermes-default
 resources:
+  - config/live.yaml
   - network-policy.yaml
   - cilium-network-policy.yaml
   - external-secret.yaml
@@ -42,12 +43,6 @@ configMapGenerator:
       - tools/stage2.py
       - tools/bytecode.py
       - monitor=tools/monitor.py
-  - name: hermes-live
-    envs: [config/live.env]
-    options:
-      disableNameSuffixHash: true
-      annotations:
-        argocd.argoproj.io/hook: Skip
   - name: hermes-rollout
     files:
       - rollout/rollout.py
@@ -71,14 +66,14 @@ configMapGenerator:
       - monitor=tools/monitor.py
     options:
       disableNameSuffixHash: true
-# vars expand after hashing; replacements run before hashing and would evict the Pod.
-vars:
-  - name: REASONING_EFFORT
-    objref: {apiVersion: v1, kind: ConfigMap, name: hermes-live}
-    fieldref: {fieldpath: data.REASONING_EFFORT}
-  - name: CLEANUP_PROGRESS
-    objref: {apiVersion: v1, kind: ConfigMap, name: hermes-live}
-    fieldref: {fieldpath: data.CLEANUP_PROGRESS}
+# Freeze the cold revision before injecting settings that reload in place.
+transformers:
+  - |-
+    apiVersion: builtin
+    kind: HashTransformer
+    metadata:
+      name: cold-revision
+  - rollout/live.yaml
 replacements:
   - source:
       kind: Sandbox
