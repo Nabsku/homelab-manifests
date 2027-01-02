@@ -23,15 +23,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
-      - name: Identify failing validation task
-        shell: bash
-        run: |
-          set -o pipefail
-          mise run validate 2>&1 | tee "$RUNNER_TEMP/validate.log" || {
-            grep -iE 'error|fail|FAILED|leaks found|warn|invalid|missing|denied|violat|forbid|exit code|\[.*\] .*ERR |not found' "$RUNNER_TEMP/validate.log" | grep -ivE 'cancel|interrupt|opentofu|no leaks found' | tail -9 | sed -E 's/\x1b\[[0-9;]*m//g; s/https?:[^ ]+/URL/g; s/[a-zA-Z0-9_=-]{24,}/REDACTED/g; s/[^a-zA-Z0-9 ._:,()\/-]/ /g' | cut -c1-160 | while read -r line; do printf '::error::task %s\n' "$line"; done
-            grep -E 'ERROR|failed|Error|FAIL|FATAL|WARN|[Ee]rror:|FAILED|exit code' "$RUNNER_TEMP/validate.log" | grep -Eo '\[[a-z0-9:-]+\]|[a-zA-Z0-9_-]+\.(tf|yaml|rego|toml|py)|HTTP [0-9]+|[a-zA-Z0-9.-]+\.com' | tail -25 | tr '\n' ' ' | xargs -0 printf '::error::Failed task indicators: %s\n' || true
-            exit 1
-          }
+      - run: mise run validate
         env:
           # Pull requests check their own commit subjects; pushes to main have none to check.
           BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || 'HEAD' }}
