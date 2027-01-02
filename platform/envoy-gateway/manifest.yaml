@@ -86953,9 +86953,6 @@ spec:
     - group: ""
       kind: Service
       name: kube-prometheus-stack-grafana
-    - group: ""
-      kind: Service
-      name: prometheus-auth
 ---
 apiVersion: generators.external-secrets.io/v1alpha1
 kind: Password
