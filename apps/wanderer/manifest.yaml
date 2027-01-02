@@ -250,7 +250,7 @@ spec:
           resources:
             limits: {}
             requests:
-              cpu: 100m
+              cpu: 25m
               memory: 256Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -378,7 +378,7 @@ spec:
           resources:
             limits: {}
             requests:
-              cpu: 100m
+              cpu: 25m
               memory: 256Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -501,7 +501,7 @@ spec:
           resources:
             limits: {}
             requests:
-              cpu: 100m
+              cpu: 75m
               memory: 512Mi
           securityContext:
             allowPrivilegeEscalation: false
