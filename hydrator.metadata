@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "79c08e688e41573a313107afbea49b5b40ecbfb1",
+  "drySha": "d4b17914ddaf38ad6b3216626606667131ab21be",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2027-01-02T12:41:34Z",
-  "subject": "fix(external-secrets): register PushSecret before starting reconciliation"
+  "date": "2027-01-02T12:50:37Z",
+  "subject": "fix(argocd-mcp): classify HTTP failures without logging credentials"
 }

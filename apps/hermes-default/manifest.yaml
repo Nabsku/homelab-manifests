@@ -145,17 +145,6 @@ metadata:
 ---
 apiVersion: v1
 data:
-  CLEANUP_PROGRESS: "false"
-  REASONING_EFFORT: medium
-kind: ConfigMap
-metadata:
-  annotations:
-    argocd.argoproj.io/hook: Skip
-  name: hermes-live
-  namespace: hermes-default
----
-apiVersion: v1
-data:
   bytecode.py: |
     """Seed bytecode from the pinned image only, never from a live profile."""
 
