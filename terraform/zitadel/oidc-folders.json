@@ -9,7 +9,6 @@
   "kube_exchange": "KubernetesMCP",
   "kube_link": "Executor",
   "paperless": "Paperless",
-  "prometheus": "Prometheus",
   "protect_stream": "ProtectStream",
   "radarr": "Radarr",
   "vaultsmith": "Vaultsmith"
