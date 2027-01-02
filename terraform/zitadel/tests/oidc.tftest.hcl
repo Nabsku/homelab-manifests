@@ -12,6 +12,29 @@ variables {
   zitadel_jwt_profile_json        = "{}"
 }
 
+run "platform_membership" {
+  command = plan
+
+  override_resource {
+    target = zitadel_project.this["platform"]
+    values = { id = "456" }
+  }
+
+  override_resource {
+    target = zitadel_machine_user.terraform
+    values = { id = "789" }
+  }
+
+  assert {
+    condition = (
+      zitadel_project_member.terraform_platform.project_id == "456" &&
+      zitadel_project_member.terraform_platform.user_id == "789" &&
+      zitadel_project_member.terraform_platform.roles == toset(["PROJECT_OWNER"])
+    )
+    error_message = "Only the automation user needs project ownership on Homelab platform."
+  }
+}
+
 run "only_configured_clients_publish_credentials" {
   command = plan
 

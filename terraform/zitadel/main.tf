@@ -84,6 +84,13 @@ resource "zitadel_org_member" "terraform" {
   }
 }
 
+resource "zitadel_project_member" "terraform_platform" {
+  org_id     = zitadel_organization.homelab.id
+  project_id = zitadel_project.this["platform"].id
+  user_id    = zitadel_machine_user.terraform.id
+  roles      = ["PROJECT_OWNER"]
+}
+
 resource "zitadel_machine_key" "terraform" {
   org_id   = zitadel_organization.homelab.id
   user_id  = zitadel_machine_user.terraform.id
