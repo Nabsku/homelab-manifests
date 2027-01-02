@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "11648717d1e82fa5b773c409502b6f16eb74b561",
+  "drySha": "211fda80d1278a2d46406ba1573b0fca9cc1a65c",
   "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2027-01-01T09:38:43Z",
-  "subject": "chore(kubernetes-mcp): retire empty scale probe RBAC and project grants"
+  "date": "2027-01-02T12:09:01Z",
+  "subject": "chore(kustomize): normalize all 92 Kustomizations with edit fix"
 }
