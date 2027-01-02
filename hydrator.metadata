@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "1da36d11c811e926790305b14e76d6d2da617d59",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2026-12-31T01:51:41Z",
-  "subject": "chore(deps): Update Hotio image rebuilds"
+  "drySha": "ed232f45a28c09c3c61e23d4942158a774aba3dc",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2027-01-01T18:06:30Z",
+  "subject": "feat(burrito): allow delegated admins to request a ZITADEL plan"
 }
