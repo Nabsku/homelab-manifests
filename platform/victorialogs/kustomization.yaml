@@ -1,13 +1,13 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 helmCharts:
-  - name: victoria-logs-single
-    repo: oci://ghcr.io/victoriametrics/helm-charts
-    version: 0.13.16
-    releaseName: victorialogs
-    namespace: victorialogs
-    valuesFile: values.yaml
-    skipTests: true
+- name: victoria-logs-single
+  namespace: victorialogs
+  releaseName: victorialogs
+  repo: oci://ghcr.io/victoriametrics/helm-charts
+  skipTests: true
+  valuesFile: values.yaml
+  version: 0.13.16
 resources:
-  - data-v2.yaml
-  - network-policy.yaml
+- data-v2.yaml
+- network-policy.yaml

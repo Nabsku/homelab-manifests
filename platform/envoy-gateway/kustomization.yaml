@@ -1,113 +1,114 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-helmCharts:
-  - name: gateway-helm
-    repo: oci://docker.io/envoyproxy
-    version: 1.10.1
-    releaseName: eg
-    namespace: envoy-gateway-system
-    valuesFile: values.yaml
-    skipTests: true
   # Gateway API (standard channel) and Envoy Gateway CRDs for the same release as gateway-helm.
-  - name: gateway-crds-helm
-    repo: oci://docker.io/envoyproxy
-    version: 1.10.1
-    releaseName: eg-crds
-    namespace: envoy-gateway-system
-    valuesInline:
-      crds:
-        gatewayAPI:
-          enabled: true
-          channel: standard
-        envoyGateway:
-          enabled: true
-    skipTests: true
-  - name: ai-gateway-crds-helm
-    repo: oci://docker.io/envoyproxy
-    version: v1.3.0
-    releaseName: aieg-crds
-    namespace: envoy-gateway-system
-    skipTests: true
-  - name: ai-gateway-helm
-    repo: oci://docker.io/envoyproxy
-    version: v1.3.0
-    releaseName: aieg
-    namespace: envoy-gateway-system
-    valuesFile: ai/values.yaml
-    skipTests: true
+helmCharts:
+- name: gateway-helm
+  namespace: envoy-gateway-system
+  releaseName: eg
+  repo: oci://docker.io/envoyproxy
+  skipTests: true
+  valuesFile: values.yaml
+  version: 1.10.1
+- name: gateway-crds-helm
+  namespace: envoy-gateway-system
+  releaseName: eg-crds
+  repo: oci://docker.io/envoyproxy
+  skipTests: true
+  valuesInline:
+    crds:
+      envoyGateway:
+        enabled: true
+      gatewayAPI:
+        channel: standard
+        enabled: true
+  version: 1.10.1
+- name: ai-gateway-crds-helm
+  namespace: envoy-gateway-system
+  releaseName: aieg-crds
+  repo: oci://docker.io/envoyproxy
+  skipTests: true
+  version: v1.3.0
+- name: ai-gateway-helm
+  namespace: envoy-gateway-system
+  releaseName: aieg
+  repo: oci://docker.io/envoyproxy
+  skipTests: true
+  valuesFile: ai/values.yaml
+  version: v1.3.0
 resources:
-  - ai/rbac.yaml
-  - ai/cluster-role.yaml
-  - ai/cluster-role-binding.yaml
-  - ai/role.yaml
-  - ai/role-binding.yaml
-  - ai/seeds.yaml
-  - ai/mcp-seed.yaml
-  - ai/file-seed.yaml
-  - namespace.yaml
-  - envoy-proxy.yaml
-  - envoy-proxy-tailscale.yaml
-  - gatewayclass.yaml
-  - certificate.yaml
-  - http-redirect.yaml
-  - gateway.yaml
-  - gateway-tailscale.yaml
-  - envoy-proxy-inference.yaml
-  - ai/gateway-config.yaml
-  - gateway-inference.yaml
-  - ai/inference-clients.yaml
-  - ai/inference-cluster.yaml
-  - ai/jwks/config-map.yaml
-  - ai/jwks/service-account.yaml
-  - ai/jwks/role.yaml
-  - ai/jwks/role-binding.yaml
-  - ai/jwks/cron-job.yaml
-  - ai/inference-tailnet.yaml
-  - ai/backend-amd.yaml
-  - ai/service-amd.yaml
-  - ai/backend-intel-adl.yaml
-  - ai/service-intel-adl.yaml
-  - ai/backend-intel-cml.yaml
-  - ai/service-intel-cml.yaml
-  - ai/backend-gemma-intel-cml.yaml
-  - ai/service-gemma-intel-cml.yaml
-  - ai/backend-gemma-intel-adl.yaml
-  - ai/service-gemma-intel-adl.yaml
-  - ai/backend-gemma-amd.yaml
-  - ai/service-gemma-amd.yaml
-  - ai/inference-client-traffic.yaml
-  - ai/inference-upload.yaml
-  - ai/speech-to-text.yaml
-  - service-inference-tailnet.yaml
-  - tailscale-routes/httproute-argocd-tailscale.yaml
-  - tailscale-routes/httproute-burrito.yaml
-  - tailscale-routes/referencegrant-argocd-tailscale-gateway.yaml
-  - tailscale-routes/referencegrant-monitoring-tailscale-gateway.yaml
-  - tailscale-routes/referencegrant-burrito-system-tailscale-gateway.yaml
+- ai/rbac.yaml
+- ai/cluster-role.yaml
+- ai/cluster-role-binding.yaml
+- ai/role.yaml
+- ai/role-binding.yaml
+- ai/seeds.yaml
+- ai/mcp-seed.yaml
+- ai/file-seed.yaml
+- namespace.yaml
+- envoy-proxy.yaml
+- envoy-proxy-tailscale.yaml
+- gatewayclass.yaml
+- certificate.yaml
+- http-redirect.yaml
+- gateway.yaml
+- gateway-tailscale.yaml
+- envoy-proxy-inference.yaml
+- ai/gateway-config.yaml
+- gateway-inference.yaml
+- ai/inference-clients.yaml
+- ai/inference-cluster.yaml
+- ai/jwks/config-map.yaml
+- ai/jwks/service-account.yaml
+- ai/jwks/role.yaml
+- ai/jwks/role-binding.yaml
+- ai/jwks/cron-job.yaml
+- ai/inference-tailnet.yaml
+- ai/backend-amd.yaml
+- ai/service-amd.yaml
+- ai/backend-intel-adl.yaml
+- ai/service-intel-adl.yaml
+- ai/backend-intel-cml.yaml
+- ai/service-intel-cml.yaml
+- ai/backend-gemma-intel-cml.yaml
+- ai/service-gemma-intel-cml.yaml
+- ai/backend-gemma-intel-adl.yaml
+- ai/service-gemma-intel-adl.yaml
+- ai/backend-gemma-amd.yaml
+- ai/service-gemma-amd.yaml
+- ai/inference-client-traffic.yaml
+- ai/inference-upload.yaml
+- ai/speech-to-text.yaml
+- service-inference-tailnet.yaml
+- tailscale-routes/httproute-argocd-tailscale.yaml
+- tailscale-routes/httproute-burrito.yaml
+- tailscale-routes/referencegrant-argocd-tailscale-gateway.yaml
+- tailscale-routes/referencegrant-monitoring-tailscale-gateway.yaml
+- tailscale-routes/referencegrant-burrito-system-tailscale-gateway.yaml
 configMapGenerator:
-  - name: inference-jwks-script
-    namespace: envoy-gateway-system
-    files: [ai/jwks/sync.py]
-patches:
+- files:
+  - ai/jwks/sync.py
+  name: inference-jwks-script
+  namespace: envoy-gateway-system
   # No InferencePool API or pool reader on the shared controller.
-  - patch: |-
-      $patch: delete
-      apiVersion: rbac.authorization.k8s.io/v1
-      kind: ClusterRole
-      metadata:
-        name: envoy-ai-gateway-inference-pool-reader:envoy-gateway-system
-  - patch: |-
-      $patch: delete
-      apiVersion: rbac.authorization.k8s.io/v1
-      kind: ClusterRoleBinding
-      metadata:
-        name: envoy-ai-gateway-inference-pool-reader-binding:envoy-gateway-system
-  - target:
-      group: apiextensions.k8s.io
-      version: v1
-      kind: CustomResourceDefinition
-      name: .*
-    patch: |-
-      - op: add
-        path: /metadata/annotations/argocd.argoproj.io~1sync-options
-        value: ServerSideApply=true
+patches:
+- patch: |-
+    $patch: delete
+    apiVersion: rbac.authorization.k8s.io/v1
+    kind: ClusterRole
+    metadata:
+      name: envoy-ai-gateway-inference-pool-reader:envoy-gateway-system
+- patch: |-
+    $patch: delete
+    apiVersion: rbac.authorization.k8s.io/v1
+    kind: ClusterRoleBinding
+    metadata:
+      name: envoy-ai-gateway-inference-pool-reader-binding:envoy-gateway-system
+- patch: |-
+    - op: add
+      path: /metadata/annotations/argocd.argoproj.io~1sync-options
+      value: ServerSideApply=true
+  target:
+    group: apiextensions.k8s.io
+    kind: CustomResourceDefinition
+    name: .*
+    version: v1

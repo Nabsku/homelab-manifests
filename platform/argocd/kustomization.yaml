@@ -1,24 +1,24 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - hydrator-repository-write.yaml
-  - notifications-external-secret.yaml
-  - grafana-dashboard.yaml
+- hydrator-repository-write.yaml
+- notifications-external-secret.yaml
+- grafana-dashboard.yaml
 # dashboard.json is Argo CD's examples/dashboard.json from the release in values.yaml.
 configurations:
-  - kustomizeconfig.yaml
+- kustomizeconfig.yaml
 configMapGenerator:
-  - name: grafana-dashboard-argocd
-    namespace: monitoring
-    options:
-      labels:
-        grafana_dashboard: "1"
-    files:
-      - argocd.json=dashboard.json
+- files:
+  - argocd.json=dashboard.json
+  name: grafana-dashboard-argocd
+  namespace: monitoring
+  options:
+    labels:
+      grafana_dashboard: "1"
 helmCharts:
-  - name: argo-cd
-    repo: https://argoproj.github.io/argo-helm
-    version: 10.21.1
-    releaseName: argocd
-    namespace: argocd
-    valuesFile: values.yaml
+- name: argo-cd
+  namespace: argocd
+  releaseName: argocd
+  repo: https://argoproj.github.io/argo-helm
+  valuesFile: values.yaml
+  version: 10.21.1

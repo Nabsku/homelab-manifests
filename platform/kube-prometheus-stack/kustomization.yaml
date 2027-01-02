@@ -1,42 +1,42 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - kube-state-metrics-rollout.yaml
-  - kube-state-metrics-preview-service.yaml
-  - kube-state-metrics-analysis.yaml
-  - arc-controller-pod-monitor.yaml
-  - arc-listener-pod-monitor.yaml
-  - kubiosity-arc-listener-pod-monitor.yaml
-  - kubiosity-ci-arc-listener-pod-monitor.yaml
-  - argocd-pod-monitor.yaml
-  - burrito-pod-monitor.yaml
-  - envoy-pod-monitor.yaml
-  - gitops-promoter-service-monitor.yaml
-  - gitops-promoter-metrics-reader.yaml
-  - arc-health.yaml
-  - backup-health.yaml
-  - burrito-health.yaml
-  - cert-manager-health.yaml
-  - gitops-health.yaml
-  - kubiosity-published-health-probe.yaml
-  - kubiosity-health.yaml
-  - kyverno-health.yaml
-  - longhorn-health.yaml
-  - rollout-health.yaml
-  - homelab-argocd-health-probe.yaml
-  - homelab-grafana-health-probe.yaml
-  - homelab-zitadel-health-probe.yaml
-  - service-health.yaml
-  - proxmox-hosts-scrape-config.yaml
-  - proxmox-host-health.yaml
-  - prometheus-trim-pvc.yaml
-  - alertmanager-external-secret.yaml
-  - grafana-dashboards
+- kube-state-metrics-rollout.yaml
+- kube-state-metrics-preview-service.yaml
+- kube-state-metrics-analysis.yaml
+- arc-controller-pod-monitor.yaml
+- arc-listener-pod-monitor.yaml
+- kubiosity-arc-listener-pod-monitor.yaml
+- kubiosity-ci-arc-listener-pod-monitor.yaml
+- argocd-pod-monitor.yaml
+- burrito-pod-monitor.yaml
+- envoy-pod-monitor.yaml
+- gitops-promoter-service-monitor.yaml
+- gitops-promoter-metrics-reader.yaml
+- arc-health.yaml
+- backup-health.yaml
+- burrito-health.yaml
+- cert-manager-health.yaml
+- gitops-health.yaml
+- kubiosity-published-health-probe.yaml
+- kubiosity-health.yaml
+- kyverno-health.yaml
+- longhorn-health.yaml
+- rollout-health.yaml
+- homelab-argocd-health-probe.yaml
+- homelab-grafana-health-probe.yaml
+- homelab-zitadel-health-probe.yaml
+- service-health.yaml
+- proxmox-hosts-scrape-config.yaml
+- proxmox-host-health.yaml
+- prometheus-trim-pvc.yaml
+- alertmanager-external-secret.yaml
+- grafana-dashboards
 helmCharts:
-  - name: kube-prometheus-stack
-    repo: https://prometheus-community.github.io/helm-charts
-    version: 96.3.1
-    releaseName: kube-prometheus-stack
-    namespace: monitoring
-    valuesFile: values.yaml
-    includeCRDs: true
+- includeCRDs: true
+  name: kube-prometheus-stack
+  namespace: monitoring
+  releaseName: kube-prometheus-stack
+  repo: https://prometheus-community.github.io/helm-charts
+  valuesFile: values.yaml
+  version: 96.3.1

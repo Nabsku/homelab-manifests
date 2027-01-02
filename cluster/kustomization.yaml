@@ -1,163 +1,163 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - root-application.yaml
-  - runtime-class-kata.yaml
-  - kubernetes-access/kubernetes-diagnostics.yaml
-  - kubernetes-access/kubernetes-routine-operations.yaml
-  - kubernetes-access/kubernetes-delegated-operations.yaml
-  - kubernetes-access/zitadel-kubernetes-diagnostics.yaml
-  - kubernetes-access/zitadel-kubernetes-operations.yaml
-  - kubernetes-access/zitadel-kubernetes-delegated-operations.yaml
-  - kubernetes-access/zitadel-kubernetes-admin.yaml
-  - worker-role-labeler/service-account.yaml
-  - worker-role-labeler/cluster-role.yaml
-  - worker-role-labeler/cluster-role-binding.yaml
-  - worker-role-labeler/cron-job.yaml
-  - namespaces/agent-sandbox-system.yaml
-  - namespaces/arc-systems.yaml
-  - namespaces/argo-rollouts.yaml
-  - namespaces/argocd.yaml
-  - namespaces/argocd-mcp.yaml
-  - namespaces/burrito-system.yaml
-  - namespaces/cert-manager.yaml
-  - namespaces/chaski.yaml
-  - namespaces/cloudflared.yaml
-  - namespaces/cnpg-system.yaml
-  - namespaces/control-plane-metrics.yaml
-  - namespaces/digarr.yaml
-  - namespaces/executor.yaml
-  - namespaces/github-runners.yaml
-  - namespaces/gpu-amd-check.yaml
-  - namespaces/gpu-intel-check.yaml
-  - namespaces/grafana-operator.yaml
-  - namespaces/hermes-default.yaml
-  - namespaces/iron-proxy.yaml
-  - namespaces/hindsight.yaml
-  - namespaces/hindsight-check.yaml
-  - namespaces/hindsight-rehearsal.yaml
-  - namespaces/homepage.yaml
-  - namespaces/jellystat.yaml
-  - namespaces/kubernetes-mcp.yaml
-  - namespaces/kubiosity-ci-store.yaml
-  - namespaces/kubiosity-runners.yaml
-  - namespaces/kyverno.yaml
-  - namespaces/longhorn.yaml
-  - namespaces/metrics-server.yaml
-  - namespaces/monitoring.yaml
-  - namespaces/node-exporter.yaml
-  - namespaces/node-feature-discovery.yaml
-  - namespaces/paperless.yaml
-  - namespaces/promoter-system.yaml
-  - namespaces/protect-stream.yaml
-  - namespaces/prowlarr.yaml
-  - namespaces/sabnzbd.yaml
-  - namespaces/soci-image-repair.yaml
-  - namespaces/speech-to-text.yaml
-  - namespaces/system-upgrade.yaml
-  - namespaces/tailscale-relay.yaml
-  - namespaces/tailscale.yaml
-  - namespaces/topolvm.yaml
-  - namespaces/vaapi-device-plugin.yaml
-  - namespaces/vaultsmith.yaml
-  - namespaces/vector-logs.yaml
-  - namespaces/victorialogs.yaml
-  - namespaces/wanderer.yaml
-  - namespaces/web-tools.yaml
-  - namespaces/zitadel.yaml
-  - projects/agent-sandbox.yaml
-  - projects/amd-gpu-dra.yaml
-  - projects/arc-controller.yaml
-  - projects/argo-rollouts.yaml
-  - projects/argocd.yaml
-  - projects/argocd-mcp.yaml
-  - projects/backblaze-metrics.yaml
-  - projects/bazarr.yaml
-  - projects/blackbox-exporter.yaml
-  - projects/bookshelf.yaml
-  - projects/burrito-services.yaml
-  - projects/burrito.yaml
-  - projects/approver-policy-config.yaml
-  - projects/approver-policy.yaml
-  - projects/cert-manager-config.yaml
-  - projects/cert-manager.yaml
-  - projects/chaski.yaml
-  - projects/cilium-networking.yaml
-  - projects/cilium.yaml
-  - projects/cloudflared.yaml
-  - projects/cloudnative-pg.yaml
-  - projects/control-plane-metrics.yaml
-  - projects/descheduler.yaml
-  - projects/digarr.yaml
-  - projects/executor.yaml
-  - projects/envoy-gateway.yaml
-  - projects/external-secrets-config.yaml
-  - projects/external-secrets.yaml
-  - projects/github-runners.yaml
-  - projects/gitops-promoter.yaml
-  - projects/gpu-amd-check.yaml
-  - projects/gpu-intel-check.yaml
-  - projects/grafana-operator.yaml
-  - projects/grafana.yaml
-  - projects/hermes-default.yaml
-  - projects/intel-gpu-dra.yaml
-  - projects/iron-proxy.yaml
-  - projects/hindsight.yaml
-  - projects/hindsight-check.yaml
-  - projects/hindsight-rehearsal.yaml
-  - projects/homelab-etcd-backup.yaml
-  - projects/homepage.yaml
-  - projects/jellyfin.yaml
-  - projects/jellystat.yaml
-  - projects/kube-prometheus-stack.yaml
-  - projects/kubelet-serving-cert-approver.yaml
-  - projects/kubernetes-mcp.yaml
-  - projects/kubiosity-ci-runners.yaml
-  - projects/kubiosity-ci-store.yaml
-  - projects/kubiosity-runners.yaml
-  - projects/kyverno-policies.yaml
-  - projects/kyverno.yaml
-  - projects/longhorn-config.yaml
-  - projects/longhorn.yaml
-  - projects/metrics-server.yaml
-  - projects/node-exporter.yaml
-  - projects/node-feature-discovery.yaml
-  - projects/paperless.yaml
-  - projects/plugin-barman-cloud.yaml
-  - projects/protect-stream.yaml
-  - projects/prowlarr.yaml
-  - projects/radarr.yaml
-  - projects/recyclarr.yaml
-  - projects/sabnzbd.yaml
-  - projects/seerr.yaml
-  - projects/soci-image-repair.yaml
-  - projects/sonarr.yaml
-  - projects/speech-to-text.yaml
-  - projects/tailscale-config.yaml
-  - projects/tailscale-operator.yaml
-  - projects/tailscale-peer-relay.yaml
-  - projects/topolvm.yaml
-  - projects/trust-manager-config.yaml
-  - projects/trust-manager.yaml
-  - projects/tuppr-upgrades.yaml
-  - projects/tuppr.yaml
-  - projects/vaapi-device-plugin.yaml
-  - projects/vaultsmith.yaml
-  - projects/vector.yaml
-  - projects/victorialogs.yaml
-  - projects/vmauth.yaml
-  - projects/wanderer.yaml
-  - projects/web-tools.yaml
-  - projects/zitadel.yaml
-  - policies/victorialogs-internal-services.yaml
-  - policies/victorialogs-internal-services-binding.yaml
-  - applicationsets/apps.yaml
-  - applicationsets/platform.yaml
-  - applications/argocd.yaml
+- root-application.yaml
+- runtime-class-kata.yaml
+- kubernetes-access/kubernetes-diagnostics.yaml
+- kubernetes-access/kubernetes-routine-operations.yaml
+- kubernetes-access/kubernetes-delegated-operations.yaml
+- kubernetes-access/zitadel-kubernetes-diagnostics.yaml
+- kubernetes-access/zitadel-kubernetes-operations.yaml
+- kubernetes-access/zitadel-kubernetes-delegated-operations.yaml
+- kubernetes-access/zitadel-kubernetes-admin.yaml
+- worker-role-labeler/service-account.yaml
+- worker-role-labeler/cluster-role.yaml
+- worker-role-labeler/cluster-role-binding.yaml
+- worker-role-labeler/cron-job.yaml
+- namespaces/agent-sandbox-system.yaml
+- namespaces/arc-systems.yaml
+- namespaces/argo-rollouts.yaml
+- namespaces/argocd.yaml
+- namespaces/argocd-mcp.yaml
+- namespaces/burrito-system.yaml
+- namespaces/cert-manager.yaml
+- namespaces/chaski.yaml
+- namespaces/cloudflared.yaml
+- namespaces/cnpg-system.yaml
+- namespaces/control-plane-metrics.yaml
+- namespaces/digarr.yaml
+- namespaces/executor.yaml
+- namespaces/github-runners.yaml
+- namespaces/gpu-amd-check.yaml
+- namespaces/gpu-intel-check.yaml
+- namespaces/grafana-operator.yaml
+- namespaces/hermes-default.yaml
+- namespaces/iron-proxy.yaml
+- namespaces/hindsight.yaml
+- namespaces/hindsight-check.yaml
+- namespaces/hindsight-rehearsal.yaml
+- namespaces/homepage.yaml
+- namespaces/jellystat.yaml
+- namespaces/kubernetes-mcp.yaml
+- namespaces/kubiosity-ci-store.yaml
+- namespaces/kubiosity-runners.yaml
+- namespaces/kyverno.yaml
+- namespaces/longhorn.yaml
+- namespaces/metrics-server.yaml
+- namespaces/monitoring.yaml
+- namespaces/node-exporter.yaml
+- namespaces/node-feature-discovery.yaml
+- namespaces/paperless.yaml
+- namespaces/promoter-system.yaml
+- namespaces/protect-stream.yaml
+- namespaces/prowlarr.yaml
+- namespaces/sabnzbd.yaml
+- namespaces/soci-image-repair.yaml
+- namespaces/speech-to-text.yaml
+- namespaces/system-upgrade.yaml
+- namespaces/tailscale-relay.yaml
+- namespaces/tailscale.yaml
+- namespaces/topolvm.yaml
+- namespaces/vaapi-device-plugin.yaml
+- namespaces/vaultsmith.yaml
+- namespaces/vector-logs.yaml
+- namespaces/victorialogs.yaml
+- namespaces/wanderer.yaml
+- namespaces/web-tools.yaml
+- namespaces/zitadel.yaml
+- projects/agent-sandbox.yaml
+- projects/amd-gpu-dra.yaml
+- projects/arc-controller.yaml
+- projects/argo-rollouts.yaml
+- projects/argocd.yaml
+- projects/argocd-mcp.yaml
+- projects/backblaze-metrics.yaml
+- projects/bazarr.yaml
+- projects/blackbox-exporter.yaml
+- projects/bookshelf.yaml
+- projects/burrito-services.yaml
+- projects/burrito.yaml
+- projects/approver-policy-config.yaml
+- projects/approver-policy.yaml
+- projects/cert-manager-config.yaml
+- projects/cert-manager.yaml
+- projects/chaski.yaml
+- projects/cilium-networking.yaml
+- projects/cilium.yaml
+- projects/cloudflared.yaml
+- projects/cloudnative-pg.yaml
+- projects/control-plane-metrics.yaml
+- projects/descheduler.yaml
+- projects/digarr.yaml
+- projects/executor.yaml
+- projects/envoy-gateway.yaml
+- projects/external-secrets-config.yaml
+- projects/external-secrets.yaml
+- projects/github-runners.yaml
+- projects/gitops-promoter.yaml
+- projects/gpu-amd-check.yaml
+- projects/gpu-intel-check.yaml
+- projects/grafana-operator.yaml
+- projects/grafana.yaml
+- projects/hermes-default.yaml
+- projects/intel-gpu-dra.yaml
+- projects/iron-proxy.yaml
+- projects/hindsight.yaml
+- projects/hindsight-check.yaml
+- projects/hindsight-rehearsal.yaml
+- projects/homelab-etcd-backup.yaml
+- projects/homepage.yaml
+- projects/jellyfin.yaml
+- projects/jellystat.yaml
+- projects/kube-prometheus-stack.yaml
+- projects/kubelet-serving-cert-approver.yaml
+- projects/kubernetes-mcp.yaml
+- projects/kubiosity-ci-runners.yaml
+- projects/kubiosity-ci-store.yaml
+- projects/kubiosity-runners.yaml
+- projects/kyverno-policies.yaml
+- projects/kyverno.yaml
+- projects/longhorn-config.yaml
+- projects/longhorn.yaml
+- projects/metrics-server.yaml
+- projects/node-exporter.yaml
+- projects/node-feature-discovery.yaml
+- projects/paperless.yaml
+- projects/plugin-barman-cloud.yaml
+- projects/protect-stream.yaml
+- projects/prowlarr.yaml
+- projects/radarr.yaml
+- projects/recyclarr.yaml
+- projects/sabnzbd.yaml
+- projects/seerr.yaml
+- projects/soci-image-repair.yaml
+- projects/sonarr.yaml
+- projects/speech-to-text.yaml
+- projects/tailscale-config.yaml
+- projects/tailscale-operator.yaml
+- projects/tailscale-peer-relay.yaml
+- projects/topolvm.yaml
+- projects/trust-manager-config.yaml
+- projects/trust-manager.yaml
+- projects/tuppr-upgrades.yaml
+- projects/tuppr.yaml
+- projects/vaapi-device-plugin.yaml
+- projects/vaultsmith.yaml
+- projects/vector.yaml
+- projects/victorialogs.yaml
+- projects/vmauth.yaml
+- projects/wanderer.yaml
+- projects/web-tools.yaml
+- projects/zitadel.yaml
+- policies/victorialogs-internal-services.yaml
+- policies/victorialogs-internal-services-binding.yaml
+- applicationsets/apps.yaml
+- applicationsets/platform.yaml
+- applications/argocd.yaml
 # One PromotionStrategy per Application, read from the app.yaml files through symlinks.
 helmGlobals:
   chartHome: .
 helmCharts:
-  - name: promotions
-    releaseName: promotions
-    namespace: promoter-system
+- name: promotions
+  namespace: promoter-system
+  releaseName: promotions

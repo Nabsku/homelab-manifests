@@ -2,17 +2,19 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: argocd-mcp
 helmCharts:
-  - name: app-template
-    repo: oci://ghcr.io/bjw-s-labs/helm
-    version: 5.5.2
-    releaseName: argocd-mcp
-    namespace: argocd-mcp
-    valuesFile: values.yaml
-    skipTests: true
+- name: app-template
+  namespace: argocd-mcp
+  releaseName: argocd-mcp
+  repo: oci://ghcr.io/bjw-s-labs/helm
+  skipTests: true
+  valuesFile: values.yaml
+  version: 5.5.2
 resources:
-  - certificate.yaml
-  - network-policy.yaml
-  - cilium-network-policy.yaml
+- certificate.yaml
+- network-policy.yaml
+- cilium-network-policy.yaml
 configMapGenerator:
-  - name: mcp-tls-config
-    files: [envoy.yaml, listener-sds.yaml]
+- files:
+  - envoy.yaml
+  - listener-sds.yaml
+  name: mcp-tls-config

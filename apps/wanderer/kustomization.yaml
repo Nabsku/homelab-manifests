@@ -1,41 +1,41 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 helmCharts:
-  - name: wanderer
-    repo: oci://ghcr.io/nabsku/charts
-    version: 0.4.6
-    releaseName: wanderer
-    namespace: wanderer
-    valuesFile: values.yaml
-    skipTests: true
+- name: wanderer
+  namespace: wanderer
+  releaseName: wanderer
+  repo: oci://ghcr.io/nabsku/charts
+  skipTests: true
+  valuesFile: values.yaml
+  version: 0.4.6
 resources:
-  - http-route.yaml
-  - pocketbase-http-route.yaml
-  - config
+- http-route.yaml
+- pocketbase-http-route.yaml
+- config
 patches:
-  - target:
-      kind: Deployment
-      name: wanderer-web
-    patch: |-
-      - op: test
-        path: /spec/template/spec/initContainers/0/name
-        value: wait-for-dependencies
-      - op: add
-        path: /spec/template/spec/initContainers/0/resources
-        value:
-          requests:
-            cpu: 5m
-            memory: 16Mi
-  - target:
-      kind: StatefulSet
-      name: wanderer-database
-    patch: |-
-      - op: test
-        path: /spec/template/spec/initContainers/0/name
-        value: wait-for-search
-      - op: add
-        path: /spec/template/spec/initContainers/0/resources
-        value:
-          requests:
-            cpu: 5m
-            memory: 16Mi
+- patch: |-
+    - op: test
+      path: /spec/template/spec/initContainers/0/name
+      value: wait-for-dependencies
+    - op: add
+      path: /spec/template/spec/initContainers/0/resources
+      value:
+        requests:
+          cpu: 5m
+          memory: 16Mi
+  target:
+    kind: Deployment
+    name: wanderer-web
+- patch: |-
+    - op: test
+      path: /spec/template/spec/initContainers/0/name
+      value: wait-for-search
+    - op: add
+      path: /spec/template/spec/initContainers/0/resources
+      value:
+        requests:
+          cpu: 5m
+          memory: 16Mi
+  target:
+    kind: StatefulSet
+    name: wanderer-database
