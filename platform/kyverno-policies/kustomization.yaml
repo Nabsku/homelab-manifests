@@ -11,6 +11,7 @@ resources:
   - exception-talos-control-plane-images.yaml
   - exception-tuppr-upgrade-jobs.yaml
   - executor-external-secrets.yaml
+  - executor-push-secret.yaml
   - hermes-external-secrets.yaml
   - httproute-gateways.yaml
   - inference-route-writer.yaml

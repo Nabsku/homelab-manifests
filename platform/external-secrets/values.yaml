@@ -29,6 +29,6 @@ crds:
   annotations:
     argocd.argoproj.io/sync-options: Replace=true
   createClusterPushSecret: false
-  createPushSecret: false
+  createPushSecret: true
 processClusterPushSecret: false
-processPushSecret: false
+processPushSecret: true

@@ -107,11 +107,21 @@ results:
     isValidatingPolicy: true
     kind: Role
     resources: [writes-pushsecrets]
+    result: pass
+  - policy: no-secret-write-back
+    isValidatingPolicy: true
+    kind: ClusterRole
+    resources: [cluster-push-status, all-eso-resources]
     result: fail
   - policy: no-secret-write-back
     isValidatingPolicy: true
     kind: CustomResourceDefinition
     resources: [pushsecrets.external-secrets.io]
+    result: pass
+  - policy: no-secret-write-back
+    isValidatingPolicy: true
+    kind: CustomResourceDefinition
+    resources: [clusterpushsecrets.external-secrets.io]
     result: fail
   - policy: container-requests
     isValidatingPolicy: true

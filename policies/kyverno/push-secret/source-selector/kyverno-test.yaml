@@ -1,0 +1,14 @@
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: push-secret-source-selector
+policies:
+  - ../../../../platform/kyverno-policies/executor-push-secret.yaml
+resources:
+  - resource.yaml
+results:
+  - policy: executor-push-secret
+    isValidatingPolicy: true
+    kind: PushSecret
+    resources: [executor-bootstrap]
+    result: fail

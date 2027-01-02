@@ -6,6 +6,9 @@ metadata:
   labels:
     rbac.kyverno.io/aggregate-to-reports-controller: "true"
 rules:
+  - apiGroups: [external-secrets.io]
+    resources: [pushsecrets]
+    verbs: [get, list, watch]
   - apiGroups: [argoproj.io]
     resources: [applications]
     verbs: [get, list, watch]
