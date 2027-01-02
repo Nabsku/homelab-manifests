@@ -4,11 +4,32 @@ metadata:
   name: delegated-burrito-plan
 policies:
   - ../../../platform/kyverno-policies/burrito-plan.yaml
+  - ../../../platform/kyverno-policies/burrito-apply.yaml
 resources:
+  - checked.yaml
+  - unchecked.yaml
   - layer.yaml
   - ../../../platform/burrito-services/terraform-layer-foundation.yaml
 userinfo: delegated.yaml
 results:
+  - policy: burrito-apply
+    isValidatingPolicy: true
+    kind: TerraformRun
+    operation: CREATE
+    resources: [checked]
+    result: pass
+  - policy: burrito-apply
+    isValidatingPolicy: true
+    kind: TerraformRun
+    operation: CREATE
+    resources: [unchecked]
+    result: fail
+  - policy: burrito-apply
+    isValidatingPolicy: true
+    kind: TerraformRun
+    operation: UPDATE
+    resources: [checked]
+    result: fail
   - policy: burrito-plan
     isValidatingPolicy: true
     kind: TerraformLayer
