@@ -18,6 +18,3 @@ configMapGenerator:
   - envoy.yaml
   - listener-sds.yaml
   name: mcp-tls-config
-- files:
-  - auth-diagnostics.cjs
-  name: mcp-auth-diagnostics
