@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "04139583eef105ac17e86db5b023f7b921aa4c86",
+  "drySha": "79c08e688e41573a313107afbea49b5b40ecbfb1",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2027-01-02T09:13:08Z",
-  "subject": "fix(burrito): restore full ZITADEL plans"
+  "date": "2027-01-02T12:41:34Z",
+  "subject": "fix(external-secrets): register PushSecret before starting reconciliation"
 }

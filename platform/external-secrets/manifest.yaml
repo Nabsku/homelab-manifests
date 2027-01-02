@@ -24065,7 +24065,6 @@ rules:
       - clustersecretstores
       - externalsecrets
       - clusterexternalsecrets
-      - pushsecrets
     verbs:
       - get
       - list
@@ -24085,9 +24084,6 @@ rules:
       - clusterexternalsecrets
       - clusterexternalsecrets/status
       - clusterexternalsecrets/finalizers
-      - pushsecrets
-      - pushsecrets/status
-      - pushsecrets/finalizers
     verbs:
       - get
       - update
@@ -24483,6 +24479,7 @@ spec:
       containers:
         - args:
             - --enable-cluster-push-secret-reconciler=false
+            - --enable-push-secret-reconciler=false
             - --concurrent=1
             - --metrics-addr=:8080
             - --loglevel=info
