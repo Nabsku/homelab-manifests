@@ -48,9 +48,9 @@ test the upgrade from the deployed revision in the required
 [`Production replay` check](tests/upgrade/README.md#rendered-promotions).
 
 `mise generate git-pre-commit --write --task=pre-commit` installs a pre-commit
-hook that runs the checks that need no rendering: one YAML document per file,
-the repository Conftest policies, zizmor, and gitleaks on staged changes. It
-takes a few seconds; the rendered checks stay in `mise run validate`.
+hook that checks the staged contents of changed YAML files for one document
+per file. It also runs the repository Conftest policies, zizmor, and gitleaks
+on staged changes. `mise run validate` keeps the full YAML and render checks.
 
 Same-repository pull requests reuse the render diff to scan only references absent from
 the base, once per reference. No new references means no Grype job. Nightly and

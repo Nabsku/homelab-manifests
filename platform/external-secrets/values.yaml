@@ -29,6 +29,7 @@ crds:
   annotations:
     argocd.argoproj.io/sync-options: Replace=true
   createClusterPushSecret: false
-  createPushSecret: false
+  createPushSecret: true
 processClusterPushSecret: false
+# Register the API for admission checks before allowing write-back.
 processPushSecret: false

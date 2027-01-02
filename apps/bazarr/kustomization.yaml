@@ -1,25 +1,25 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 helmCharts:
-  - name: app-template
-    repo: oci://ghcr.io/bjw-s-labs/helm
-    version: 5.4.0
-    releaseName: bazarr
-    namespace: sabnzbd
-    valuesFile: values.yaml
-    skipTests: true
-    apiVersions:
-      - gateway.networking.k8s.io/v1/HTTPRoute
-      - gateway.networking.k8s.io/v1beta1/ReferenceGrant
+- apiVersions:
+  - gateway.networking.k8s.io/v1/HTTPRoute
+  - gateway.networking.k8s.io/v1beta1/ReferenceGrant
+  name: app-template
+  namespace: sabnzbd
+  releaseName: bazarr
+  repo: oci://ghcr.io/bjw-s-labs/helm
+  skipTests: true
+  valuesFile: values.yaml
+  version: 5.4.0
 resources:
-  - storage-class.yaml
-  - persistent-volume-claim.yaml
-patches:
+- storage-class.yaml
+- persistent-volume-claim.yaml
   # The chart names its automatic grant after the route; retain the existing identity.
-  - target:
-      kind: ReferenceGrant
-      name: bazarr
-    patch: |-
-      - op: replace
-        path: /metadata/name
-        value: bazarr-gateway
+patches:
+- patch: |-
+    - op: replace
+      path: /metadata/name
+      value: bazarr-gateway
+  target:
+    kind: ReferenceGrant
+    name: bazarr

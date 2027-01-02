@@ -87,6 +87,14 @@ description = "Keep one YAML document per file"
 shell = "bash -c"
 run = '''
 set -euo pipefail
+paths=$(mktemp)
+trap 'rm -f -- "$paths"' EXIT
+if [[ -n ${MISE_PRE_COMMIT:-} ]]; then
+  git diff --cached --name-only --diff-filter=ACMRT -z -- '*.yaml' '*.yml' >"$paths"
+else
+  git ls-files -z -- '*.yaml' '*.yml' >"$paths"
+fi
+
 status=0
 while IFS= read -r -d '' file; do
   # Helm source is not YAML; the Kyverno test fixture is a resource stream.
@@ -94,7 +102,7 @@ while IFS= read -r -d '' file; do
     cluster/promotions/templates/*|policies/kyverno/resources.yaml) continue ;;
   esac
   if [[ -n ${MISE_PRE_COMMIT:-} ]]; then
-    documents="$(git show ":$file" | yq eval-all '[document_index] | length' -)"
+    documents="$(git cat-file blob ":0:$file" | yq eval-all '[document_index] | length' -)"
   else
     documents="$(yq eval-all '[document_index] | length' "./$file")"
   fi
@@ -102,7 +110,7 @@ while IFS= read -r -d '' file; do
     printf '%s: expected one YAML document, found %s\n' "$file" "$documents" >&2
     status=1
   fi
-done < <(git ls-files -z -- '*.yaml' '*.yml')
+done <"$paths"
 exit "$status"
 '''
 
@@ -269,7 +277,7 @@ for stack in infrastructure/terraform infrastructure/terraform-cloudflare infras
 done
 tofu -chdir=infrastructure/modules fmt -check -recursive
 TF_DATA_DIR="$data/terraform-zitadel" tofu -chdir=terraform/zitadel test -no-color
-tofu -chdir=terraform/infisical test -no-color
+TF_DATA_DIR="$data/terraform-infisical" tofu -chdir=terraform/infisical test -no-color
 bash terraform/infisical/tests/review.sh
 bash terraform/infisical/tests/freshness.sh
 python3 -B -m unittest discover -s platform/burrito-services -v

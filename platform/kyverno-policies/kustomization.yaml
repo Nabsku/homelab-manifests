@@ -1,21 +1,22 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - burrito-plan.yaml
-  - burrito-apply.yaml
-  - application-source.yaml
-  - cluster-role-reports.yaml
-  - container-requests.yaml
-  - exception-built-in-namespaces.yaml
-  - exception-operator-created-workloads.yaml
-  - exception-talos-control-plane-images.yaml
-  - exception-tuppr-upgrade-jobs.yaml
-  - executor-external-secrets.yaml
-  - hermes-external-secrets.yaml
-  - httproute-gateways.yaml
-  - inference-route-writer.yaml
-  - iron-credential-refresh.yaml
-  - image-digest.yaml
-  - namespace-pod-security.yaml
-  - no-secret-write-back.yaml
-  - protect-hermes-keys.yaml
+- burrito-plan.yaml
+- burrito-apply.yaml
+- application-source.yaml
+- cluster-role-reports.yaml
+- container-requests.yaml
+- exception-built-in-namespaces.yaml
+- exception-operator-created-workloads.yaml
+- exception-talos-control-plane-images.yaml
+- exception-tuppr-upgrade-jobs.yaml
+- executor-external-secrets.yaml
+- executor-push-secret.yaml
+- hermes-external-secrets.yaml
+- httproute-gateways.yaml
+- inference-route-writer.yaml
+- iron-credential-refresh.yaml
+- image-digest.yaml
+- namespace-pod-security.yaml
+- no-secret-write-back.yaml
+- protect-hermes-keys.yaml

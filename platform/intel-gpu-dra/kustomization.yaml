@@ -1,85 +1,85 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - namespace.yaml
-  - network-policy.yaml
+- namespace.yaml
+- network-policy.yaml
 helmCharts:
-  - name: intel-gpu-resource-driver-chart
-    repo: oci://ghcr.io/intel
-    version: 0.13.0
-    releaseName: intel-gpu-dra
-    namespace: intel-gpu-dra
-    valuesFile: values.yaml
-    skipTests: true
+- name: intel-gpu-resource-driver-chart
+  namespace: intel-gpu-dra
+  releaseName: intel-gpu-dra
+  repo: oci://ghcr.io/intel
+  skipTests: true
+  valuesFile: values.yaml
+  version: 0.13.0
 images:
-  - name: ghcr.io/intel/intel-gpu-resource-driver
-    newTag: v0.13.0@sha256:e1f385048a7ef5b2d0f3c7e5978612d74e47176037a2230be45f328a9201b3c1
-patches:
+- name: ghcr.io/intel/intel-gpu-resource-driver
+  newTag: v0.13.0@sha256:e1f385048a7ef5b2d0f3c7e5978612d74e47176037a2230be45f328a9201b3c1
   # Discover the GPU without exposing container or VM allocations.
-  - patch: |-
-      $patch: delete
-      apiVersion: resource.k8s.io/v1
-      kind: DeviceClass
-      metadata:
-        name: gpu.intel.com
-  - patch: |-
-      $patch: delete
-      apiVersion: resource.k8s.io/v1
-      kind: DeviceClass
-      metadata:
-        name: gpu-vfio.intel.com
-  - patch: |-
-      apiVersion: apps/v1
-      kind: DaemonSet
-      metadata:
-        name: intel-gpu-resource-driver-kubelet-plugin
-        namespace: intel-gpu-dra
-      spec:
-        template:
-          spec:
-            containers:
-              - name: kubelet-plugin
-                securityContext:
-                  allowPrivilegeEscalation: false
-                volumeMounts:
-                  - mountPath: /etc/cdi
-                    $patch: delete
-                  - mountPath: /sysfs
-                    name: sysfs
-                    readOnly: true
-            volumes:
-              - name: cdi
-                $patch: delete
-              - name: varruncdi
-                hostPath:
-                  path: /var/run/cdi
-                  type: DirectoryOrCreate
-  - target:
-      kind: ValidatingAdmissionPolicy
-      name: resourceslices-policy-dra-kubelet-plugin-gpu
-    patch: |-
-      - op: add
-        path: /spec/validations/-
-        value:
-          expression: >-
-            (request.operation == "DELETE" ? oldObject : object).spec.driver == "gpu.intel.com"
-          message: The Intel plugin may only manage its own ResourceSlices.
-  - target:
-      group: rbac.authorization.k8s.io
-      kind: ClusterRole
-      name: intel-gpu-resource-driver-role
-    patch: |-
-      - op: test
-        path: /rules/1
-        value:
-          apiGroups: [""]
-          resources: ["pods"]
-          verbs: ["list", "watch"]
-      - op: remove
-        path: /rules/1
-  - target:
-      group: rbac.authorization.k8s.io
-      kind: ClusterRole(Binding)?
-    patch: |-
-      - op: remove
-        path: /metadata/namespace
+patches:
+- patch: |-
+    $patch: delete
+    apiVersion: resource.k8s.io/v1
+    kind: DeviceClass
+    metadata:
+      name: gpu.intel.com
+- patch: |-
+    $patch: delete
+    apiVersion: resource.k8s.io/v1
+    kind: DeviceClass
+    metadata:
+      name: gpu-vfio.intel.com
+- patch: |-
+    apiVersion: apps/v1
+    kind: DaemonSet
+    metadata:
+      name: intel-gpu-resource-driver-kubelet-plugin
+      namespace: intel-gpu-dra
+    spec:
+      template:
+        spec:
+          containers:
+            - name: kubelet-plugin
+              securityContext:
+                allowPrivilegeEscalation: false
+              volumeMounts:
+                - mountPath: /etc/cdi
+                  $patch: delete
+                - mountPath: /sysfs
+                  name: sysfs
+                  readOnly: true
+          volumes:
+            - name: cdi
+              $patch: delete
+            - name: varruncdi
+              hostPath:
+                path: /var/run/cdi
+                type: DirectoryOrCreate
+- patch: |-
+    - op: add
+      path: /spec/validations/-
+      value:
+        expression: >-
+          (request.operation == "DELETE" ? oldObject : object).spec.driver == "gpu.intel.com"
+        message: The Intel plugin may only manage its own ResourceSlices.
+  target:
+    kind: ValidatingAdmissionPolicy
+    name: resourceslices-policy-dra-kubelet-plugin-gpu
+- patch: |-
+    - op: test
+      path: /rules/1
+      value:
+        apiGroups: [""]
+        resources: ["pods"]
+        verbs: ["list", "watch"]
+    - op: remove
+      path: /rules/1
+  target:
+    group: rbac.authorization.k8s.io
+    kind: ClusterRole
+    name: intel-gpu-resource-driver-role
+- patch: |-
+    - op: remove
+      path: /metadata/namespace
+  target:
+    group: rbac.authorization.k8s.io
+    kind: ClusterRole(Binding)?

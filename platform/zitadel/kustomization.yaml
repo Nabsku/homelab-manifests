@@ -1,23 +1,23 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - preview-service.yaml
-  - rollout.yaml
-  - backup-object-store.yaml
-  - database-v2.yaml
-  - external-secret-masterkey.yaml
-  - external-secret-firstinstance.yaml
-  - external-secret-login-service-key.yaml
-  - external-secret-db-b2.yaml
-  - http-route.yaml
-  - reference-grant.yaml
-  - pod-monitor.yaml
-  - scheduled-backup-v2.yaml
+- preview-service.yaml
+- rollout.yaml
+- backup-object-store.yaml
+- database-v2.yaml
+- external-secret-masterkey.yaml
+- external-secret-firstinstance.yaml
+- external-secret-login-service-key.yaml
+- external-secret-db-b2.yaml
+- http-route.yaml
+- reference-grant.yaml
+- pod-monitor.yaml
+- scheduled-backup-v2.yaml
 helmCharts:
-  - name: zitadel
-    repo: https://charts.zitadel.com
-    version: 10.5.0
-    releaseName: zitadel
-    namespace: zitadel
-    includeCRDs: true
-    valuesFile: values.yaml
+- includeCRDs: true
+  name: zitadel
+  namespace: zitadel
+  releaseName: zitadel
+  repo: https://charts.zitadel.com
+  valuesFile: values.yaml
+  version: 10.5.0

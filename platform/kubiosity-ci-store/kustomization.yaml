@@ -1,37 +1,37 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - storage-class.yaml
-  - data-v2.yaml
-  - external-secret.yaml
-  - service.yaml
-  - bootstrap.yaml
-  - network-policy.yaml
-  - cilium-network-policy.yaml
+- storage-class.yaml
+- data-v2.yaml
+- external-secret.yaml
+- service.yaml
+- bootstrap.yaml
+- network-policy.yaml
+- cilium-network-policy.yaml
 helmCharts:
-  - name: seaweedfs
-    repo: https://seaweedfs.github.io/seaweedfs/helm
-    version: 4.58.0
-    releaseName: kubiosity-ci-store
-    namespace: kubiosity-ci-store
-    includeCRDs: true
-    valuesFile: values.yaml
+- includeCRDs: true
+  name: seaweedfs
+  namespace: kubiosity-ci-store
+  releaseName: kubiosity-ci-store
+  repo: https://seaweedfs.github.io/seaweedfs/helm
+  valuesFile: values.yaml
+  version: 4.58.0
 configMapGenerator:
-  - name: kubiosity-ci-store-bootstrap
-    namespace: kubiosity-ci-store
-    files:
-      - bootstrap.sh
-      - lifecycle.json
+- files:
+  - bootstrap.sh
+  - lifecycle.json
+  name: kubiosity-ci-store-bootstrap
+  namespace: kubiosity-ci-store
 generatorOptions:
   disableNameSuffixHash: true
 # The all-in-one chart always renders an SFTP Secret with new random credentials; SFTP is off.
 patches:
-  - target:
-      kind: Secret
+- patch: |-
+    $patch: delete
+    apiVersion: v1
+    kind: Secret
+    metadata:
       name: kubiosity-ci-store-seaweedfs-sftp-secret
-    patch: |-
-      $patch: delete
-      apiVersion: v1
-      kind: Secret
-      metadata:
-        name: kubiosity-ci-store-seaweedfs-sftp-secret
+  target:
+    kind: Secret
+    name: kubiosity-ci-store-seaweedfs-sftp-secret

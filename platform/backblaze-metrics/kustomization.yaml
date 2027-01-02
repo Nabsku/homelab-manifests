@@ -1,28 +1,28 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - external-secret.yaml
-  - deployment.yaml
-  - service.yaml
-  - service-monitor.yaml
-  - cilium-network-policy.yaml
-  - grafana-dashboard.yaml
+- external-secret.yaml
+- deployment.yaml
+- service.yaml
+- service-monitor.yaml
+- cilium-network-policy.yaml
+- grafana-dashboard.yaml
 configurations:
-  - kustomizeconfig.yaml
+- kustomizeconfig.yaml
 configMapGenerator:
-  - name: backblaze-metrics-scripts
-    namespace: monitoring
-    files:
-      - collect.sh
-    literals:
-      - |
-        aws-config=[default]
-        s3 =
-            addressing_style = path
-  - name: grafana-dashboard-backblaze
-    namespace: monitoring
-    options:
-      labels:
-        grafana_dashboard: "1"
-    files:
-      - backblaze.json=dashboard.json
+- files:
+  - collect.sh
+  literals:
+  - |
+    aws-config=[default]
+    s3 =
+        addressing_style = path
+  name: backblaze-metrics-scripts
+  namespace: monitoring
+- files:
+  - backblaze.json=dashboard.json
+  name: grafana-dashboard-backblaze
+  namespace: monitoring
+  options:
+    labels:
+      grafana_dashboard: "1"
