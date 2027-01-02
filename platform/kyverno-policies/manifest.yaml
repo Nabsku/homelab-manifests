@@ -146,6 +146,39 @@ spec:
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
+  name: burrito-apply
+spec:
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  evaluation:
+    background:
+      enabled: false
+  failurePolicy: Fail
+  matchConditions:
+    - expression: request.namespace == 'burrito-services' && has(request.userInfo.groups) && 'zitadel-delegated:homelab-admins' in request.userInfo.groups
+      name: delegated-apply
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - config.terraform.padok.cloud
+        apiVersions:
+          - '*'
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - terraformruns
+        scope: Namespaced
+  validationActions:
+    - Deny
+  validations:
+    - expression: request.operation == 'CREATE' && object.spec.action == 'apply' && object.spec.layer.namespace == request.namespace && object.spec.layer.name == 'zitadel' && object.metadata.?labels.orValue({})[?'burrito.homelab.wahner.dev/delegated-apply'].orValue('') == 'zitadel'
+      message: Only a new ZITADEL apply with the delegated plan check is allowed.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
   name: burrito-plan
 spec:
   autogen:
