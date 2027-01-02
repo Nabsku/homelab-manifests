@@ -11,3 +11,6 @@ rules:
     resources: [terraformlayers]
     resourceNames: [zitadel]
     verbs: [patch]
+  - apiGroups: [config.terraform.padok.cloud]
+    resources: [terraformruns]
+    verbs: [create, patch]
