@@ -65,6 +65,12 @@ cleanupController:
       release: kube-prometheus-stack
 reportsController:
   replicas: 1
+  rbac:
+    coreClusterRole:
+      extraResources:
+        - apiGroups: [external-secrets.io]
+          resources: [pushsecrets]
+          verbs: [get, list, watch]
   resources:
     requests:
       cpu: 200m
