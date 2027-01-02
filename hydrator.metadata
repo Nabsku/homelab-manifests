@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "594a28e338dc89a2a0c46a4bfb136e824771018e",
+  "drySha": "04139583eef105ac17e86db5b023f7b921aa4c86",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2027-01-02T09:37:11Z",
-  "subject": "fix(ci): recognize the exact Kyverno dummy bulk destination"
+  "date": "2027-01-02T09:13:08Z",
+  "subject": "fix(burrito): restore full ZITADEL plans"
 }
