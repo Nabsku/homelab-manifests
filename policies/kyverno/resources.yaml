@@ -167,8 +167,38 @@ metadata:
   namespace: demo
 rules:
   - apiGroups: [external-secrets.io]
-    resources: [pushsecrets/status]
+    resources: [pushsecrets, pushsecrets/status]
+    verbs: [get, update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: cluster-push-status
+rules:
+  - apiGroups: [external-secrets.io]
+    resources: [clusterpushsecrets/status]
+    verbs: [update]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: all-eso-resources
+rules:
+  - apiGroups: [external-secrets.io]
+    resources: ["*"]
     verbs: [get]
+---
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: clusterpushsecrets.external-secrets.io
+spec:
+  group: external-secrets.io
+  names:
+    kind: ClusterPushSecret
+    plural: clusterpushsecrets
+  scope: Cluster
+  versions: []
 ---
 apiVersion: apiextensions.k8s.io/v1
 kind: CustomResourceDefinition

@@ -1,0 +1,23 @@
+apiVersion: external-secrets.io/v1alpha1
+kind: PushSecret
+metadata:
+  name: executor-bootstrap
+  namespace: demo
+spec:
+  updatePolicy: IfNotExists
+  deletionPolicy: None
+  secretStoreRefs:
+    - kind: ClusterSecretStore
+      name: homelab-infisical
+  selector:
+    secret:
+      name: executor-bootstrap-output
+  data:
+    - match:
+        secretKey: EXECUTOR_ORGANIZATION
+        remoteRef:
+          remoteKey: Executor/EXECUTOR_ORGANIZATION
+    - match:
+        secretKey: EXECUTOR_ACCESS_TOKEN
+        remoteRef:
+          remoteKey: Executor/EXECUTOR_ACCESS_TOKEN
