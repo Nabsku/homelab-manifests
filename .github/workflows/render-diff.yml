@@ -73,7 +73,7 @@ jobs:
     permissions:
       contents: read
       packages: read
-    uses: ./.github/workflows/scan-images.yml
+    uses: $/.github/workflows/scan-images.yml
     with:
       images: ${{ needs.render-diff.outputs.images }}
 
