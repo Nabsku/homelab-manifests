@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "8bb628ad823b01604a4ae165d142d3770f10d90c",
-  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
-  "date": "2027-01-01T23:30:06Z",
-  "subject": "chore(deps): Update docker.io/amazon/aws-cli Docker tag to v2.44.10"
+  "drySha": "11648717d1e82fa5b773c409502b6f16eb74b561",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2027-01-01T09:38:43Z",
+  "subject": "chore(kubernetes-mcp): retire empty scale probe RBAC and project grants"
 }
