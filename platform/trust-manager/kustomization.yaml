@@ -1,66 +1,66 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - retired-iron-source.yaml
-  - retired-iron-source-binding.yaml
-  - retired-iron-target.yaml
-  - retired-iron-target-binding.yaml
+- retired-iron-source.yaml
+- retired-iron-source-binding.yaml
+- retired-iron-target.yaml
+- retired-iron-target-binding.yaml
 helmCharts:
-  - name: trust-manager
-    repo: https://charts.jetstack.io
-    version: v0.26.0
-    releaseName: trust-manager
-    namespace: cert-manager
-    valuesFile: values.yaml
-    skipTests: true
+- name: trust-manager
+  namespace: cert-manager
+  releaseName: trust-manager
+  repo: https://charts.jetstack.io
+  skipTests: true
+  valuesFile: values.yaml
+  version: v0.26.0
 patches:
-  - target:
-      kind: Role
-      name: trust-manager-role
-      namespace: cert-manager
-    patch: |-
-      - op: replace
-        path: /rules/0/verbs
-        value: [get, list, watch]
-  - target:
-      kind: Role
-      name: trust-manager-role
-      namespace: argo-rollouts|hermes-default|homepage|monitoring|promoter-system|system-upgrade|vector-logs
-    patch: |-
-      - op: replace
-        path: /rules/0/verbs
-        value: [get, list, watch, create]
-      - op: add
-        path: /rules/-
-        value:
-          apiGroups: [""]
-          resources: [configmaps]
-          resourceNames: [monitoring-trust]
-          verbs: [patch, delete]
-  - target:
-      kind: Role
-      name: trust-manager-role
-      namespace: hermes-default
-    patch: |-
-      - op: add
-        path: /rules/-
-        value:
-          apiGroups: [""]
-          resources: [configmaps]
-          resourceNames: [iron-trust]
-          verbs: [patch, delete]
-  - target:
-      kind: Role
-      name: trust-manager-role
-      namespace: executor
-    patch: |-
-      - op: replace
-        path: /rules/0/verbs
-        value: [get, list, watch, create]
-      - op: add
-        path: /rules/-
-        value:
-          apiGroups: [""]
-          resources: [configmaps]
-          resourceNames: [kubernetes-mcp-trust]
-          verbs: [patch, delete]
+- patch: |-
+    - op: replace
+      path: /rules/0/verbs
+      value: [get, list, watch]
+  target:
+    kind: Role
+    name: trust-manager-role
+    namespace: cert-manager
+- patch: |-
+    - op: replace
+      path: /rules/0/verbs
+      value: [get, list, watch, create]
+    - op: add
+      path: /rules/-
+      value:
+        apiGroups: [""]
+        resources: [configmaps]
+        resourceNames: [monitoring-trust]
+        verbs: [patch, delete]
+  target:
+    kind: Role
+    name: trust-manager-role
+    namespace: argo-rollouts|hermes-default|homepage|monitoring|promoter-system|system-upgrade|vector-logs
+- patch: |-
+    - op: add
+      path: /rules/-
+      value:
+        apiGroups: [""]
+        resources: [configmaps]
+        resourceNames: [iron-trust]
+        verbs: [patch, delete]
+  target:
+    kind: Role
+    name: trust-manager-role
+    namespace: hermes-default
+- patch: |-
+    - op: replace
+      path: /rules/0/verbs
+      value: [get, list, watch, create]
+    - op: add
+      path: /rules/-
+      value:
+        apiGroups: [""]
+        resources: [configmaps]
+        resourceNames: [kubernetes-mcp-trust]
+        verbs: [patch, delete]
+  target:
+    kind: Role
+    name: trust-manager-role
+    namespace: executor

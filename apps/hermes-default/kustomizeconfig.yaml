@@ -1,6 +1,3 @@
-varReference:
-  - kind: ConfigMap
-    path: data/config.yaml
 # Resolve the same cold revision in the Pod and the PostSync Job.
 nameReference:
   - kind: ConfigMap

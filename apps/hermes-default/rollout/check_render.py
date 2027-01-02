@@ -63,7 +63,7 @@ def check_image(image: str, script: str, bytecode: str) -> None:
 
 
 def check_managed(image: str, data: dict) -> None:
-    if not changed("config/live.env", "config/config.yaml", "config/validate.py", "config/dependencies.py", "rollout/check_dependencies.py"):
+    if not changed("config/live.yaml", "rollout/live.yaml", "config/config.yaml", "config/validate.py", "config/dependencies.py", "rollout/check_dependencies.py"):
         return
     with tempfile.TemporaryDirectory() as directory:
         config = Path(directory)
@@ -267,17 +267,21 @@ def render(root: Path, *, smoke: bool = False, probes=()) -> str:
     assert {item["path"]: item["key"] for item in managed["configMap"]["items"]} == {
         k: k for k in ("config.yaml", "validate.py", "dependencies.py")
     }
-    settings = dict(line.split("=", 1) for line in (root / "config/live.env").read_text().splitlines())
-    assert set(settings) == {"REASONING_EFFORT", "CLEANUP_PROGRESS"}
-    assert settings["REASONING_EFFORT"] in {"low", "medium", "high"}
-    assert settings["CLEANUP_PROGRESS"] in {"true", "false"}
+    assert all(obj["kind"] != "HermesSettings" for obj in objects)
+    settings = json.loads(subprocess.check_output(["yq", "-o=json", ".", str(root / "config/live.yaml")]))
+    effort = settings["agent"]["reasoning_effort"]
+    cleanup = settings["display"]["cleanup_progress"]
+    assert effort in {"low", "medium", "high"} and isinstance(cleanup, bool)
+    assert set(settings["agent"]) == {"reasoning_effort"}
+    assert set(settings["display"]) == {"cleanup_progress"}
     expected = (root / "config/config.yaml").read_text()
-    for key, value in settings.items():
-        expected = expected.replace(f"$({key})", value)
-    assert "$(" not in expected and config["data"]["config.yaml"] == expected
-    policy_doc = json.loads(subprocess.check_output(["yq", "-o=json", ".", "-"], input=expected.encode()))
-    assert policy_doc["agent"]["reasoning_effort"] == settings["REASONING_EFFORT"]
-    assert policy_doc["display"]["cleanup_progress"] is (settings["CLEANUP_PROGRESS"] == "true")
+    expected = expected.replace("$(REASONING_EFFORT)", effort).replace("$(CLEANUP_PROGRESS)", json.dumps(cleanup))
+    actual = config["data"]["config.yaml"]
+    assert "$(" not in actual
+    policy_doc = json.loads(subprocess.check_output(["yq", "-o=json", ".", "-"], input=actual.encode()))
+    assert policy_doc == json.loads(subprocess.check_output(["yq", "-o=json", ".", "-"], input=expected.encode()))
+    assert policy_doc["agent"]["reasoning_effort"] == effort
+    assert policy_doc["display"]["cleanup_progress"] is cleanup
     for container in (preflight, gateway):
         assert {"name": "managed-config", "mountPath": "/etc/hermes", "readOnly": True} in container["volumeMounts"]
     assert '"$py" -B - < /etc/hermes/validate.py' in preflight["args"][0]
@@ -314,7 +318,7 @@ def render(root: Path, *, smoke: bool = False, probes=()) -> str:
             assert "/" not in resource and "*" not in resource and resource != "secrets"
     name = revision(pod)
     env = job["spec"]["template"]["spec"]["containers"][0]["env"]
-    assert name and name.startswith("hermes-revision-")
+    assert name and re.fullmatch(r"hermes-revision-[a-z0-9]{10}", name)
     assert env == [{"name": "HERMES_REVISION", "value": name}]
     for path in probes:
         key = "monitor" if path.name == "monitor.py" else path.name
@@ -325,12 +329,16 @@ def render(root: Path, *, smoke: bool = False, probes=()) -> str:
 with tempfile.TemporaryDirectory() as directory:
     app = shutil.copytree(Path(__file__).resolve().parents[1], Path(directory) / "app")
     baseline = render(app, smoke=True)
-    live = app / "config/live.env"
+    live = app / "config/live.yaml"
     original_settings = live.read_text()
-    alternate = "low" if "REASONING_EFFORT=high" in original_settings else "high"
-    cleanup = "false" if "CLEANUP_PROGRESS=true" in original_settings else "true"
-    live.write_text(f"REASONING_EFFORT={alternate}\nCLEANUP_PROGRESS={cleanup}\n")
-    assert render(app) == baseline
+    alternate = "low" if "reasoning_effort: high" in original_settings else "high"
+    cleanup = "false" if "cleanup_progress: true" in original_settings else "true"
+    effort_only = re.sub(r"reasoning_effort: \w+", f"reasoning_effort: {alternate}", original_settings)
+    cleanup_only = re.sub(r"cleanup_progress: \w+", f"cleanup_progress: {cleanup}", original_settings)
+    assert original_settings not in (effort_only, cleanup_only)
+    for settings in (effort_only, cleanup_only):
+        live.write_text(settings)
+        assert render(app) == baseline
     policy = app / "config/config.yaml"
     original_policy = policy.read_text()
     policy.write_text(original_policy.replace("allow_tool_override: false", "allow_tool_override: true"))

@@ -1,65 +1,65 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - canary-service.yaml
-  - rollout.yaml
-  - canary-health.yaml
+- canary-service.yaml
+- rollout.yaml
+- canary-health.yaml
 helmCharts:
-  - name: app-template
-    repo: oci://ghcr.io/bjw-s-labs/helm
-    version: 5.4.0
-    releaseName: protect-stream
-    namespace: protect-stream
-    valuesFile: values.yaml
-    skipTests: true
-    apiVersions:
-      - gateway.networking.k8s.io/v1/HTTPRoute
-      - gateway.networking.k8s.io/v1beta1/ReferenceGrant
-patches:
+- apiVersions:
+  - gateway.networking.k8s.io/v1/HTTPRoute
+  - gateway.networking.k8s.io/v1beta1/ReferenceGrant
+  name: app-template
+  namespace: protect-stream
+  releaseName: protect-stream
+  repo: oci://ghcr.io/bjw-s-labs/helm
+  skipTests: true
+  valuesFile: values.yaml
+  version: 5.4.0
   # Preserve the immutable selector and keep the Service selecting old pods during adoption.
-  - target:
-      kind: Deployment
-      name: protect-stream
-    patch: |-
-      - op: replace
-        path: /spec/selector/matchLabels
-        value:
-          app.kubernetes.io/name: protect-stream
-  - target:
-      kind: Service
-      name: protect-stream
-    patch: |-
-      - op: replace
-        path: /spec/selector
-        value:
-          app.kubernetes.io/name: protect-stream
   # The chart names its automatic grant after the route; retain the existing identity.
-  - target:
-      kind: ReferenceGrant
-      name: protect-stream
-    patch: |-
-      - op: replace
-        path: /metadata/name
-        value: protect-stream-gateway
-      - op: add
-        path: /spec/to/-
-        value:
-          group: ""
-          kind: Service
-          name: protect-stream-canary
-  - target:
-      kind: HTTPRoute
-      name: protect-stream
-    patch: |-
-      - op: add
-        path: /spec/rules/0/backendRefs/0/weight
-        value: 100
-      - op: add
-        path: /spec/rules/0/backendRefs/-
-        value:
-          group: ""
-          kind: Service
-          name: protect-stream-canary
-          namespace: protect-stream
-          port: 8080
-          weight: 0
+patches:
+- patch: |-
+    - op: replace
+      path: /spec/selector/matchLabels
+      value:
+        app.kubernetes.io/name: protect-stream
+  target:
+    kind: Deployment
+    name: protect-stream
+- patch: |-
+    - op: replace
+      path: /spec/selector
+      value:
+        app.kubernetes.io/name: protect-stream
+  target:
+    kind: Service
+    name: protect-stream
+- patch: |-
+    - op: replace
+      path: /metadata/name
+      value: protect-stream-gateway
+    - op: add
+      path: /spec/to/-
+      value:
+        group: ""
+        kind: Service
+        name: protect-stream-canary
+  target:
+    kind: ReferenceGrant
+    name: protect-stream
+- patch: |-
+    - op: add
+      path: /spec/rules/0/backendRefs/0/weight
+      value: 100
+    - op: add
+      path: /spec/rules/0/backendRefs/-
+      value:
+        group: ""
+        kind: Service
+        name: protect-stream-canary
+        namespace: protect-stream
+        port: 8080
+        weight: 0
+  target:
+    kind: HTTPRoute
+    name: protect-stream

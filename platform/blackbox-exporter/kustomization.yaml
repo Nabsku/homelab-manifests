@@ -1,15 +1,15 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - rollout.yaml
-  - preview-service.yaml
-  - analysis.yaml
-  - cilium-network-policy.yaml
+- rollout.yaml
+- preview-service.yaml
+- analysis.yaml
+- cilium-network-policy.yaml
 helmCharts:
-  - name: prometheus-blackbox-exporter
-    repo: https://prometheus-community.github.io/helm-charts
-    version: 13.0.1
-    releaseName: blackbox-exporter
-    namespace: monitoring
-    valuesFile: values.yaml
-    skipTests: true
+- name: prometheus-blackbox-exporter
+  namespace: monitoring
+  releaseName: blackbox-exporter
+  repo: https://prometheus-community.github.io/helm-charts
+  skipTests: true
+  valuesFile: values.yaml
+  version: 13.0.1

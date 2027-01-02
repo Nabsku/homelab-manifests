@@ -1,20 +1,20 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - service-account.yaml
-  - role.yaml
-  - role-binding.yaml
+- service-account.yaml
+- role.yaml
+- role-binding.yaml
 helmCharts:
-  - name: external-secrets
-    repo: https://charts.external-secrets.io
-    version: 3.0.0
-    releaseName: external-secrets
-    namespace: external-secrets
-    includeCRDs: true
-    valuesFile: values.yaml
-patches:
+- includeCRDs: true
+  name: external-secrets
+  namespace: external-secrets
+  releaseName: external-secrets
+  repo: https://charts.external-secrets.io
+  valuesFile: values.yaml
+  version: 3.0.0
   # Apply the fork's v1 Infisical schema without replacing the chart's CRDs.
-  - path: infisical-jwt-patch.yaml
-    target:
-      kind: CustomResourceDefinition
-      name: (cluster)?secretstores\.external-secrets\.io
+patches:
+- path: infisical-jwt-patch.yaml
+  target:
+    kind: CustomResourceDefinition
+    name: (cluster)?secretstores\.external-secrets\.io

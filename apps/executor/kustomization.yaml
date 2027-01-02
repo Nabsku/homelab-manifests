@@ -1,17 +1,17 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 helmCharts:
-  - name: app-template
-    repo: oci://ghcr.io/bjw-s-labs/helm
-    version: 5.5.2
-    releaseName: executor
-    namespace: executor
-    valuesFile: values.yaml
-    skipTests: true
+- name: app-template
+  namespace: executor
+  releaseName: executor
+  repo: oci://ghcr.io/bjw-s-labs/helm
+  skipTests: true
+  valuesFile: values.yaml
+  version: 5.5.2
 resources:
-  - data.yaml
-  - external-secret.yaml
-  - network-policy.yaml
-  - cilium-network-policy.yaml
-  - reference-grant.yaml
-  - http-route.yaml
+- data.yaml
+- external-secret.yaml
+- network-policy.yaml
+- cilium-network-policy.yaml
+- reference-grant.yaml
+- http-route.yaml

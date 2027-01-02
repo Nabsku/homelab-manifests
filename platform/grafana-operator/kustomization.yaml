@@ -1,10 +1,10 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 helmCharts:
-  - name: grafana-operator
-    repo: oci://ghcr.io/grafana/helm-charts
-    version: 5.26.0
-    releaseName: grafana-operator
-    namespace: grafana-operator
-    includeCRDs: true
-    valuesFile: values.yaml
+- includeCRDs: true
+  name: grafana-operator
+  namespace: grafana-operator
+  releaseName: grafana-operator
+  repo: oci://ghcr.io/grafana/helm-charts
+  valuesFile: values.yaml
+  version: 5.26.0

@@ -2,30 +2,33 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: iron-proxy
 helmCharts:
-  - name: app-template
-    repo: oci://ghcr.io/bjw-s-labs/helm
-    version: 5.5.2
-    releaseName: iron-proxy
-    namespace: iron-proxy
-    valuesFile: values.yaml
-    skipTests: true
+- name: app-template
+  namespace: iron-proxy
+  releaseName: iron-proxy
+  repo: oci://ghcr.io/bjw-s-labs/helm
+  skipTests: true
+  valuesFile: values.yaml
+  version: 5.5.2
 resources:
-  - network-policy.yaml
-  - cilium-network-policy.yaml
-  - credentials.yaml
-  - refresh-role.yaml
-  - refresh-binding.yaml
-  - api-secret.yaml
-  - paperless-secret.yaml
-  - bootstrap.yaml
-  - ca.yaml
-  - issuer.yaml
-  - listener.yaml
-  - signing-ca.yaml
-  - rotate-signer.yaml
-  - signer-role.yaml
-  - signer-binding.yaml
-  - signer-alert.yaml
+- network-policy.yaml
+- cilium-network-policy.yaml
+- credentials.yaml
+- refresh-role.yaml
+- refresh-binding.yaml
+- api-secret.yaml
+- paperless-secret.yaml
+- bootstrap.yaml
+- ca.yaml
+- issuer.yaml
+- listener.yaml
+- signing-ca.yaml
+- rotate-signer.yaml
+- signer-role.yaml
+- signer-binding.yaml
+- signer-alert.yaml
 configMapGenerator:
-  - name: iron-config
-    files: [proxy.yaml, envoy.yaml, listener-sds.yaml]
+- files:
+  - proxy.yaml
+  - envoy.yaml
+  - listener-sds.yaml
+  name: iron-config

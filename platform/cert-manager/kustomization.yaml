@@ -1,12 +1,12 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - retired-approver.yaml
-  - retired-approver-binding.yaml
+- retired-approver.yaml
+- retired-approver-binding.yaml
 helmCharts:
-  - name: cert-manager
-    repo: https://charts.jetstack.io
-    version: v1.22.0
-    releaseName: cert-manager
-    namespace: cert-manager
-    valuesFile: values.yaml
+- name: cert-manager
+  namespace: cert-manager
+  releaseName: cert-manager
+  repo: https://charts.jetstack.io
+  valuesFile: values.yaml
+  version: v1.22.0
