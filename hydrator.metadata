@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "78b55f578c3296ac770822fd2558ca1deece0f5e",
+  "drySha": "b7881ed0b79fa4408f63db32bb18eaba66405164",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2027-01-02T07:28:39Z",
-  "subject": "feat(burrito): bind delegated applies to the pending ZITADEL plan"
+  "date": "2027-01-02T08:31:01Z",
+  "subject": "feat(zitadel): grant automation ownership of Homelab platform"
 }
