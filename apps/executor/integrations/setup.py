@@ -14,10 +14,7 @@ def main(root=Path('/bootstrap')):
     password = (root / 'owner-password').read_text()
     require(set(config) <= {'owner_email', 'admin_email', 'organization_name', 'fresh',
                             'admin_only', 'adoption'}, 'Unknown identity field')
-    save = None
-    if config.get('admin_only') is not True:
-        save = writer.login(*[(root / key).read_text().strip() for key in
-                              ('project-id', 'client-id', 'client-secret')])
+    save = None if config.get('admin_only') is True else writer.preflight()
     bootstrap.bootstrap(config, password, save)
     print('Executor bootstrap request completed; verify membership after SSO')
 

@@ -27,6 +27,7 @@ resources:
   - ../../apps/hindsight/external-secret.yaml
   - ../../apps/executor/external-secret.yaml
   - ../../apps/executor/integrations/external-secret.yaml
+  - ../../apps/executor/bootstrap/input.yaml
   - executor-foreign.yaml
   - ../../apps/web-tools/external-secret.yaml
   - web-tools-foreign.yaml
@@ -52,12 +53,12 @@ results:
   - policy: executor-external-secrets
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [executor-oidc, executor-deploy]
+    resources: [executor-oidc, executor-deploy, executor-bootstrap]
     result: pass
   - policy: protect-hermes-keys
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [executor-oidc, executor-deploy]
+    resources: [executor-oidc, executor-deploy, executor-bootstrap]
     result: pass
   - policy: application-source
     isValidatingPolicy: true

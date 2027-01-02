@@ -2,10 +2,10 @@ name: Executor provisioning
 
 on:
   pull_request:
-    paths: [apps/executor/integrations/**, executor/**, .github/workflows/executor-reader.yml]
+    paths: [apps/executor/**, executor/**, .github/workflows/executor-reader.yml]
   push:
     branches: [main]
-    paths: [apps/executor/integrations/**, executor/**, .github/workflows/executor-reader.yml]
+    paths: [apps/executor/**, executor/**, .github/workflows/executor-reader.yml]
 
 permissions:
   contents: read

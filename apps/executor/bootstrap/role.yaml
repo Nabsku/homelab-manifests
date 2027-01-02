@@ -1,0 +1,10 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: executor-bootstrap
+  namespace: executor
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [executor-bootstrap-output]
+    verbs: [get, patch]

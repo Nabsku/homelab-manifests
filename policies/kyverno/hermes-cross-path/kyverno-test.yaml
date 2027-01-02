@@ -15,11 +15,12 @@ resources:
   - iron-wrong-key.yaml
   - ../executor-cross-path.yaml
   - executor-deploy.yaml
+  - executor-bootstrap.yaml
 results:
   - policy: executor-external-secrets
     isValidatingPolicy: true
     kind: ExternalSecret
-    resources: [executor-oidc, executor-deploy]
+    resources: [executor-oidc, executor-deploy, executor-bootstrap]
     result: fail
   - policy: hermes-external-secrets
     isValidatingPolicy: true

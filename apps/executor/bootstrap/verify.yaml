@@ -1,0 +1,59 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: executor-bootstrap-verify
+  namespace: executor
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+spec:
+  activeDeadlineSeconds: 300
+  backoffLimit: 0
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: executor-bootstrap-verify
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      dnsConfig:
+        options:
+          - name: ndots
+            value: "1"
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10000
+        runAsGroup: 10000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: bootstrap
+          image: docker.io/library/python:3.13-slim@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f
+          command: [python3, -I, -B, /hook/verify.py]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {cpu: 250m, memory: 128Mi}
+          volumeMounts:
+            - {name: hook, mountPath: /hook, readOnly: true}
+            - {name: source, mountPath: /source, readOnly: true}
+            - {name: runtime, mountPath: /runtime, readOnly: true}
+      volumes:
+        - name: source
+          secret:
+            secretName: executor-bootstrap-output
+        - name: runtime
+          secret:
+            secretName: executor-deploy
+            items:
+              - {key: EXECUTOR_ORGANIZATION, path: EXECUTOR_ORGANIZATION}
+              - {key: EXECUTOR_ACCESS_TOKEN, path: EXECUTOR_ACCESS_TOKEN}
+        - name: hook
+          configMap:
+            name: executor-bootstrap

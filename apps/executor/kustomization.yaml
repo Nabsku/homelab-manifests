@@ -8,6 +8,9 @@ helmCharts:
     namespace: executor
     valuesFile: values.yaml
     skipTests: true
+components:
+  - integrations
+  - bootstrap
 resources:
   - data.yaml
   - external-secret.yaml
@@ -17,6 +20,16 @@ resources:
   - http-route.yaml
   - integrations/job.yaml
 configMapGenerator:
+  - name: executor-bootstrap
+    namespace: executor
+    options:
+      disableNameSuffixHash: true
+    files:
+      - integrations/setup.py
+      - integrations/bootstrap.py
+      - integrations/writer.py
+      - integrations/deploy.py
+      - bootstrap/verify.py
   - name: executor-deploy
     namespace: executor
     files:
