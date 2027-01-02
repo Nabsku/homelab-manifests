@@ -9,9 +9,11 @@ permissions:
 jobs:
   render-diff:
     name: Render diff
+    if: github.event.pull_request.head.repo.full_name == github.repository
     outputs:
       body: ${{ steps.summary.outputs.body }}
       changed: ${{ steps.summary.outputs.changed }}
+      images: ${{ steps.images.outputs.refs }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -23,6 +25,10 @@ jobs:
         env:
           # The merge's first parent includes earlier stack layers and cannot move during the run.
           BASE: HEAD^1
+      - id: images
+        run: |
+          refs=$(jq -Rsc 'split("\n") | map(select(length > 0))' .cache/render-diff/images.txt)
+          echo "refs=$refs" >>"$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: render-diff
@@ -60,6 +66,16 @@ jobs:
           } >comment.md
           echo "body=$(jq -Rs . <comment.md)" >>"$GITHUB_OUTPUT"
           echo "changed=$(test -s "$changes" && echo yes || echo no)" >>"$GITHUB_OUTPUT"
+
+  scan:
+    needs: render-diff
+    if: github.event.pull_request.head.repo.full_name == github.repository && needs.render-diff.outputs.images != '[]'
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/scan-images.yml
+    with:
+      images: ${{ needs.render-diff.outputs.images }}
 
   comment:
     needs: render-diff

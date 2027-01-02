@@ -52,8 +52,9 @@ hook that runs the checks that need no rendering: one YAML document per file,
 the repository Conftest policies, zizmor, and gitleaks on staged changes. It
 takes a few seconds; the rendered checks stay in `mise run validate`.
 
-[`scripts/scan-images.sh`](scripts/scan-images.sh) scans every rendered image
-with Grype. It runs after each merge and weekly, and reports findings in the
-workflow summary without failing on them.
+Same-repository pull requests reuse the render diff to scan only references absent from
+the base, once per reference. No new references means no Grype job. Weekly and
+manual scans cover all images, including tags whose contents changed without a
+manifest edit. Findings are advisory; failures to scan fail the scan job.
 
 <sub>Layout inspired by <a href="https://github.com/onedr0p/home-ops">onedr0p/home-ops</a>.</sub>

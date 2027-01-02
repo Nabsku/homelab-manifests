@@ -1,8 +1,11 @@
 name: Image scan
 
 on:
-  push:
-    branches: [main]
+  workflow_call:
+    inputs:
+      images:
+        type: string
+        required: true
   schedule:
     - cron: '17 4 * * 0'
   workflow_dispatch:
@@ -13,12 +16,13 @@ permissions:
   packages: read
 
 concurrency:
-  group: image-scan
+  group: image-scan-${{ github.event.pull_request.number || github.event_name }}
   cancel-in-progress: true
 
 jobs:
   scan:
     name: Image scan
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -29,7 +33,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
-      - run: ./scripts/scan-images.sh "$RUNNER_TEMP/image-scan"
+      - name: Scan images
+        env:
+          IMAGES: ${{ inputs.images }}
+        run: |
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
+            jq -er '.[] | strings | select(length > 0)' <<<"$IMAGES" >"$RUNNER_TEMP/pr-images.txt"
+            set -- "$RUNNER_TEMP/pr-images.txt"
+          fi
+          ./scripts/scan-images.sh "$RUNNER_TEMP/image-scan" "$@"
       - if: always()
         run: cat "$RUNNER_TEMP/image-scan/summary.md" >>"$GITHUB_STEP_SUMMARY"
       - if: always()
