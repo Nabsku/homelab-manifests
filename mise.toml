@@ -245,21 +245,28 @@ if [[ "$checks" != "$tested" ]]; then
   diff <(printf '%s\n' "$checks") <(printf '%s\n' "$tested") >&2 || true
   exit 1
 fi
-status=0
+cases=$(mktemp)
+trap 'rm -f -- "$cases"' EXIT
+failed=0
 for dir in tests/argocd-health/*/; do
-  count="$(yq '.tests | length' "$dir/health_test.yaml")"
-  for ((i = 0; i < count; i++)); do
-    input="$dir$(yq ".tests[$i].inputPath" "$dir/health_test.yaml")"
-    want="$(yq ".tests[$i].healthStatus.status + \": \" + .tests[$i].healthStatus.message" "$dir/health_test.yaml")"
-    out="$(argocd admin settings resource-overrides health "$input" --argocd-cm-path "$cm" 2>/dev/null)"
-    got="$(sed -n 's/^STATUS: //p' <<<"$out"): $(sed -n 's/^MESSAGE: //p' <<<"$out")"
+  yq -e -N -0 '.tests | select(kind == "seq") | .[] |
+    [.inputPath, .healthStatus.status, .healthStatus.message] | .[]' "${dir}health_test.yaml" >"$cases" || {
+    printf 'Invalid or empty health suite: %s\n' "$dir" >&2
+    exit 1
+  }
+  while IFS= read -r -d '' path; do
+    IFS= read -r -d '' status
+    IFS= read -r -d '' message
+    input="$dir$path"
+    want="STATUS: $status"$'\n'"MESSAGE: $message"
+    got=$(argocd admin settings resource-overrides health "$input" --argocd-cm-path "$cm" --loglevel error)
     if [[ "$got" != "$want" ]]; then
       printf '%s\n  want %s\n  got  %s\n' "$input" "$want" "$got" >&2
-      status=1
+      failed=1
     fi
-  done
+  done <"$cases"
 done
-exit "$status"
+exit "$failed"
 '''
 
 [tasks.opentofu]
