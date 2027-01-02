@@ -26,7 +26,7 @@ controllers:
       server:
         image:
           repository: searxng/searxng
-          tag: latest@sha256:3ff41d050c343b737391140544310d7b4f0a99a27a7d6c0ea49e826a06e51efc
+          tag: latest@sha256:aea004fd5a798763c4549a0f454413a2b0e651e742365d4183d9dea1dcc3266e
         securityContext: &security
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
