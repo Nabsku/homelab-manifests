@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "d4b17914ddaf38ad6b3216626606667131ab21be",
+  "drySha": "b1280336036f314cd7debce56e577a243350ab69",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2027-01-02T12:50:37Z",
-  "subject": "fix(argocd-mcp): classify HTTP failures without logging credentials"
+  "date": "2027-01-02T14:02:27Z",
+  "subject": "chore(argocd-mcp): remove temporary authentication diagnostics"
 }
