@@ -11,6 +11,13 @@ spec:
   destinations:
     - server: https://kubernetes.default.svc
       namespace: burrito-services
+  clusterResourceWhitelist:
+    - group: admissionregistration.k8s.io
+      kind: ValidatingAdmissionPolicy
+      name: burrito-zitadel-apply
+    - group: admissionregistration.k8s.io
+      kind: ValidatingAdmissionPolicyBinding
+      name: burrito-zitadel-apply
   namespaceResourceWhitelist:
     - group: rbac.authorization.k8s.io
       kind: Role

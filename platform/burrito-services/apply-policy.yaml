@@ -1,0 +1,64 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: burrito-zitadel-apply
+spec:
+  failurePolicy: Fail
+  paramKind:
+    apiVersion: config.terraform.padok.cloud/v1alpha1
+    kind: TerraformLayer
+  matchConstraints:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: burrito-services
+    objectSelector:
+      matchLabels:
+        burrito.homelab.wahner.dev/delegated-apply: zitadel
+    resourceRules:
+      - apiGroups: [config.terraform.padok.cloud]
+        apiVersions: ["*"]
+        resources: [terraformruns]
+        operations: [CREATE, UPDATE]
+        scope: Namespaced
+  matchConditions:
+    - name: delegated
+      expression: >-
+        has(request.userInfo.groups) && 'zitadel-delegated:homelab-admins' in request.userInfo.groups
+  variables:
+    - name: plan
+      expression: params.status.lastRun
+    - name: artifact
+      expression: object.spec.artifact
+  validations:
+    - expression: >-
+        request.operation == 'CREATE' && object.spec.action == 'apply' &&
+        object.spec.layer.namespace == request.namespace && object.spec.layer.name == 'zitadel' &&
+        params.metadata.name == 'zitadel' && params.metadata.namespace == request.namespace &&
+        params.spec.branch == 'main' && params.spec.path == 'terraform/zitadel' &&
+        params.spec.repository.name == 'homelab-manifests' &&
+        params.spec.repository.namespace == request.namespace &&
+        params.spec.remediationStrategy.autoApply == false
+      message: Only a new apply of the manual ZITADEL layer is allowed.
+    - expression: >-
+        params.status.state == 'ApplyNeeded' && variables.plan.action == 'plan' &&
+        variables.plan.name == variables.artifact.run &&
+        variables.artifact.run.matches('^zitadel-plan-[a-z0-9]+$') &&
+        variables.artifact.attempt.matches('^[0-9]+$') &&
+        params.metadata.annotations['runner.terraform.padok.cloud/plan-run'] ==
+          variables.artifact.run + '/' + variables.artifact.attempt &&
+        object.spec.layer.revision.matches('^[a-f0-9]{40}$') &&
+        object.spec.layer.revision == variables.plan.commit &&
+        variables.plan.commit == params.metadata.annotations['runner.terraform.padok.cloud/plan-commit'] &&
+        variables.plan.commit == params.metadata.annotations['webhook.terraform.padok.cloud/branch-commit']
+      message: The run, attempt and revision must match the pending plan on main.
+    - expression: >-
+        object.metadata.name == variables.artifact.run + '-apply-' + variables.artifact.attempt &&
+        !has(object.metadata.generateName) && !has(object.metadata.finalizers) &&
+        !has(object.metadata.annotations) && size(object.metadata.labels) == 2 &&
+        object.metadata.labels['burrito/managed-by'] == 'layer-f9dfd9a03eb51884' &&
+        size(object.metadata.ownerReferences) == 1 &&
+        object.metadata.ownerReferences.all(o,
+          o.apiVersion == 'config.terraform.padok.cloud/v1alpha1' && o.kind == 'TerraformLayer' &&
+          o.name == 'zitadel' && o.uid == params.metadata.uid &&
+          !o.?controller.orValue(false) && !o.?blockOwnerDeletion.orValue(false))
+      message: Use the unique plan-attempt name and the ZITADEL layer as the sole owner.
