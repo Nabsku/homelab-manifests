@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "11648717d1e82fa5b773c409502b6f16eb74b561",
-  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2027-01-01T09:38:43Z",
-  "subject": "chore(kubernetes-mcp): retire empty scale probe RBAC and project grants"
+  "drySha": "8f42ded7734d868666c15774cf52f726be62f0c0",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2027-01-02T09:41:41Z",
+  "subject": "feat(argocd-mcp): enable delegated OAuth access"
 }

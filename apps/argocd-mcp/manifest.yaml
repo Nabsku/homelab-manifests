@@ -88,7 +88,7 @@ metadata:
   name: argocd-mcp
   namespace: argocd-mcp
 spec:
-  replicas: 0
+  replicas: 1
   revisionHistoryLimit: 3
   selector:
     matchLabels:
@@ -115,10 +115,14 @@ spec:
           env:
             - name: ARGOCD_BASE_URL
               value: https://argocd.apps.homeops.wahner.dev
+            - name: ARGOCD_TOKEN_EXCHANGE_AUDIENCE
+              value: "388739520557744976"
             - name: ARGOCD_TOKEN_EXCHANGE_REQUESTED_TOKEN_TYPE
               value: jwt
             - name: MCP_BIND_ADDRESS
               value: 127.0.0.1
+            - name: MCP_OAUTH_AUDIENCE
+              value: "406649595871954302"
             - name: MCP_OAUTH_ISSUER
               value: https://zitadel.apps.homeops.wahner.dev
             - name: MCP_OAUTH_TOKEN_TYPE_CHECK
