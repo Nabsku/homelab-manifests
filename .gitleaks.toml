@@ -1,6 +1,14 @@
 [extend]
 useDefault = true
 
+[[allowlists]]
+description = "Kyverno negative test: rejected bulk export destination, not a credential"
+condition = "AND"
+targetRules = ["generic-api-key"]
+paths = ['''^policies/kyverno/push-secret/bulk/resource\.yaml$''']
+regexTarget = "match"
+regexes = ['''^remoteKey: Executor/OTHER$''']
+
 # Helm checksum annotations hold SHA-256 digests of rendered configuration, not secret values.
 [[allowlists]]
 description = "Helm checksum annotations"
