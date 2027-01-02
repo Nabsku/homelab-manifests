@@ -146,6 +146,83 @@ spec:
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
+  name: burrito-apply
+spec:
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  evaluation:
+    background:
+      enabled: false
+  failurePolicy: Fail
+  matchConditions:
+    - expression: request.namespace == 'burrito-services' && has(request.userInfo.groups) && 'zitadel-delegated:homelab-admins' in request.userInfo.groups
+      name: delegated-apply
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - config.terraform.padok.cloud
+        apiVersions:
+          - '*'
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - terraformruns
+        scope: Namespaced
+  validationActions:
+    - Deny
+  validations:
+    - expression: request.operation == 'CREATE' && object.spec.action == 'apply' && object.spec.layer.namespace == request.namespace && object.spec.layer.name == 'zitadel' && object.metadata.?labels.orValue({})[?'burrito.homelab.wahner.dev/delegated-apply'].orValue('') == 'zitadel'
+      message: Only a new ZITADEL apply with the delegated plan check is allowed.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: burrito-plan
+spec:
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  evaluation:
+    background:
+      enabled: false
+  failurePolicy: Fail
+  matchConditions:
+    - expression: request.namespace == 'burrito-services' && has(request.userInfo.groups) && 'zitadel-delegated:homelab-admins' in request.userInfo.groups
+      name: delegated-plan
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - config.terraform.padok.cloud
+        apiVersions:
+          - '*'
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - terraformlayers
+        scope: Namespaced
+  validationActions:
+    - Deny
+  validations:
+    - expression: request.operation == 'UPDATE' && oldObject != null && object.metadata.name == 'zitadel' && object.spec == oldObject.spec && object.spec.branch == 'main' && object.spec.path == 'terraform/zitadel' && object.spec.repository.name == 'homelab-manifests' && object.spec.repository.namespace == 'burrito-services' && object.spec.remediationStrategy.autoApply == false && object.metadata.?labels == oldObject.metadata.?labels && object.metadata.?finalizers == oldObject.metadata.?finalizers && object.metadata.?ownerReferences == oldObject.metadata.?ownerReferences && object.metadata.?generateName == oldObject.metadata.?generateName
+      message: Only the existing manual ZITADEL layer may be replanned without changing its configuration.
+    - expression: |-
+        variables.after[?'api.terraform.padok.cloud/sync-now'].orValue('') == 'true' && variables.before.all(k, k == 'api.terraform.padok.cloud/sync-now' ||
+
+          (k in variables.after && variables.after[k] == variables.before[k])) &&
+        variables.after.all(k, k == 'api.terraform.padok.cloud/sync-now' || k in variables.before)
+      message: Only the Burrito sync-now annotation may be set to true.
+  variables:
+    - expression: 'oldObject == null ? {} : oldObject.metadata.?annotations.orValue({})'
+      name: before
+    - expression: object.metadata.?annotations.orValue({})
+      name: after
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
   annotations:
     policies.kyverno.io/description: Every container and init container sets CPU and memory requests.
   name: container-requests
