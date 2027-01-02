@@ -7,7 +7,7 @@ on:
         type: string
         required: true
   schedule:
-    - cron: '17 4 * * 0'
+    - cron: '17 4 * * *'
   workflow_dispatch:
 
 permissions:
