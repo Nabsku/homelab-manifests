@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "a9fabd3af702d0b6cacdda8f74b7810890d3a49f",
-  "author": "Nabsku <github@wahner.dev>",
-  "date": "2027-01-01T14:12:30Z",
-  "subject": "Merge pull request #1517 from Nabsku/renovate/docker.io-ironsh-iron-proxy-0.x"
+  "drySha": "ed232f45a28c09c3c61e23d4942158a774aba3dc",
+  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
+  "date": "2027-01-01T18:06:30Z",
+  "subject": "feat(burrito): allow delegated admins to request a ZITADEL plan"
 }

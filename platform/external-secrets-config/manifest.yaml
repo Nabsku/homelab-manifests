@@ -16,7 +16,6 @@ spec:
   conditions:
     - namespaces:
         - argocd
-        - argocd-mcp
         - burrito-services
         - cert-manager
         - chaski
@@ -45,6 +44,7 @@ spec:
         - tailscale
         - vaultsmith
         - wanderer
+        - web-tools
         - zitadel
   provider:
     infisical:
