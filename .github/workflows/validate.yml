@@ -28,7 +28,7 @@ jobs:
         run: |
           set -o pipefail
           mise run validate 2>&1 | tee "$RUNNER_TEMP/validate.log" || {
-            tail -25 "$RUNNER_TEMP/validate.log" | sed -E 's/\x1b\[[0-9;]*m//g; s/https?:[^ ]+/URL/g; s/[a-zA-Z0-9_=-]{24,}/REDACTED/g; s/[^a-zA-Z0-9 ._:,()\/-]/ /g' | cut -c1-160 | while read -r line; do printf '::error::task %s\n' "$line"; done
+            grep -iE 'error|fail|FAILED|leaks found|warn|invalid|missing|denied|violat|forbid|exit code|\[.*\] .*ERR |not found' "$RUNNER_TEMP/validate.log" | grep -ivE 'cancel|interrupt|opentofu|no leaks found' | tail -9 | sed -E 's/\x1b\[[0-9;]*m//g; s/https?:[^ ]+/URL/g; s/[a-zA-Z0-9_=-]{24,}/REDACTED/g; s/[^a-zA-Z0-9 ._:,()\/-]/ /g' | cut -c1-160 | while read -r line; do printf '::error::task %s\n' "$line"; done
             grep -E 'ERROR|failed|Error|FAIL|FATAL|WARN|[Ee]rror:|FAILED|exit code' "$RUNNER_TEMP/validate.log" | grep -Eo '\[[a-z0-9:-]+\]|[a-zA-Z0-9_-]+\.(tf|yaml|rego|toml|py)|HTTP [0-9]+|[a-zA-Z0-9.-]+\.com' | tail -25 | tr '\n' ' ' | xargs -0 printf '::error::Failed task indicators: %s\n' || true
             exit 1
           }
