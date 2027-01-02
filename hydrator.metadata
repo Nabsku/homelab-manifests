@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "78b55f578c3296ac770822fd2558ca1deece0f5e",
+  "drySha": "594a28e338dc89a2a0c46a4bfb136e824771018e",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2027-01-02T07:28:39Z",
-  "subject": "feat(burrito): bind delegated applies to the pending ZITADEL plan"
+  "date": "2027-01-02T09:37:11Z",
+  "subject": "fix(ci): recognize the exact Kyverno dummy bulk destination"
 }
