@@ -1,0 +1,25 @@
+apiVersion: builtin
+kind: ReplacementTransformer
+metadata:
+  name: live-settings
+replacements:
+  # HashTransformer already named this generation. Do not hash the live values again.
+  - sourceValue: "false"
+    targets:
+      - select: {kind: ConfigMap, name: hermes-revision}
+        fieldPaths: [metadata.annotations.internal\.config\.kubernetes\.io/needsHashSuffix]
+  - source: {kind: HermesSettings, name: hermes-live, fieldPath: agent.reasoning_effort}
+    targets:
+      - select: {kind: ConfigMap, name: hermes-revision}
+        fieldPaths: [data.config\.yaml.agent.reasoning_effort]
+  # Copy the mapping so cleanup_progress remains a YAML boolean.
+  - source: {kind: HermesSettings, name: hermes-live, fieldPath: display}
+    targets:
+      - select: {kind: ConfigMap, name: hermes-revision}
+        fieldPaths: [data.config\.yaml.display]
+  # Structured replacements strip the final newline from the mounted file.
+  - sourceValue: ""
+    targets:
+      - select: {kind: ConfigMap, name: hermes-revision}
+        fieldPaths: [data.config\.yaml]
+        options: {delimiter: "\n", index: 1000000}

@@ -1,0 +1,10 @@
+apiVersion: homeops.wahner.dev/v1
+kind: HermesSettings
+metadata:
+  name: hermes-live
+  annotations:
+    config.kubernetes.io/local-config: "true"
+agent:
+  reasoning_effort: medium
+display:
+  cleanup_progress: false
