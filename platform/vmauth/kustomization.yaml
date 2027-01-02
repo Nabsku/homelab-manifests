@@ -2,41 +2,42 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: monitoring
 helmCharts:
-  - name: victoria-metrics-auth
-    repo: oci://ghcr.io/victoriametrics/helm-charts
-    version: 0.49.0
-    releaseName: vmauth
-    namespace: monitoring
-    valuesFile: values.yaml
-    skipTests: true
+- name: victoria-metrics-auth
+  namespace: monitoring
+  releaseName: vmauth
+  repo: oci://ghcr.io/victoriametrics/helm-charts
+  skipTests: true
+  valuesFile: values.yaml
+  version: 0.49.0
 resources:
-  - bootstrap.yaml
-  - ca.yaml
-  - issuer.yaml
-  - listener.yaml
-  - alerts.yaml
-  - network-policy.yaml
-  - prometheus-ingress.yaml
-  - alertmanager-ingress.yaml
-  - probe.yaml
-  - probe-network-policy.yaml
-  - job.yaml
-  - grafana-backends.yaml
-  - grafana-alertmanager-deny.yaml
-  - external-secret.yaml
+- bootstrap.yaml
+- ca.yaml
+- issuer.yaml
+- listener.yaml
+- alerts.yaml
+- network-policy.yaml
+- prometheus-ingress.yaml
+- alertmanager-ingress.yaml
+- probe.yaml
+- probe-network-policy.yaml
+- job.yaml
+- grafana-backends.yaml
+- grafana-alertmanager-deny.yaml
+- external-secret.yaml
 configMapGenerator:
-  - name: vmauth-probe
-    files: [verify.py]
-patches:
+- files:
+  - verify.py
+  name: vmauth-probe
   # The chart derives Service ports from proxy listeners, not httpInternalListenAddr.
-  - target:
-      kind: Service
-      name: vmauth
-    patch: |-
-      - op: add
-        path: /spec/ports/-
-        value:
-          name: metrics
-          port: 8428
-          protocol: TCP
-          targetPort: 8428
+patches:
+- patch: |-
+    - op: add
+      path: /spec/ports/-
+      value:
+        name: metrics
+        port: 8428
+        protocol: TCP
+        targetPort: 8428
+  target:
+    kind: Service
+    name: vmauth

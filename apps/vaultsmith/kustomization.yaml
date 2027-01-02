@@ -1,40 +1,40 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - external-secret-passwords.yaml
-  - external-secret-auth.yaml
-  - external-secret-valkey-stable.yaml
-  - http-route.yaml
-  - http-route-legacy-http.yaml
-  - reference-grant.yaml
-  - policy-configmap.yaml
-  - valkey-pvc.yaml
+- external-secret-passwords.yaml
+- external-secret-auth.yaml
+- external-secret-valkey-stable.yaml
+- http-route.yaml
+- http-route-legacy-http.yaml
+- reference-grant.yaml
+- policy-configmap.yaml
+- valkey-pvc.yaml
 helmCharts:
-  - name: vaultsmith
-    repo: oci://ghcr.io/forgeplane-io/charts
-    version: 1.0.3
-    releaseName: vaultsmith
-    namespace: vaultsmith
-    includeCRDs: true
-    valuesFile: values.yaml
+- includeCRDs: true
+  name: vaultsmith
+  namespace: vaultsmith
+  releaseName: vaultsmith
+  repo: oci://ghcr.io/forgeplane-io/charts
+  valuesFile: values.yaml
+  version: 1.0.3
 patches:
-  - target:
-      kind: Pod
-      name: vaultsmith-test
-    patch: |-
-      - op: add
-        path: /spec/containers/0/resources
-        value:
-          requests:
-            cpu: 5m
-            memory: 16Mi
-  - target:
-      kind: Pod
-      name: vaultsmith-valkey-test-auth-existing
-    patch: |-
-      - op: add
-        path: /spec/containers/0/resources
-        value:
-          requests:
-            cpu: 5m
-            memory: 16Mi
+- patch: |-
+    - op: add
+      path: /spec/containers/0/resources
+      value:
+        requests:
+          cpu: 5m
+          memory: 16Mi
+  target:
+    kind: Pod
+    name: vaultsmith-test
+- patch: |-
+    - op: add
+      path: /spec/containers/0/resources
+      value:
+        requests:
+          cpu: 5m
+          memory: 16Mi
+  target:
+    kind: Pod
+    name: vaultsmith-valkey-test-auth-existing

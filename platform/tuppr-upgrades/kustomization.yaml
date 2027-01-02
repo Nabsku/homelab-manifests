@@ -1,20 +1,20 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - talos-upgrade.yaml
-  - kubernetes-upgrade.yaml
-  - media-service-account.yaml
-  - media-role.yaml
-  - media-role-binding.yaml
-  - storage-role.yaml
-  - storage-role-binding.yaml
-  - recovery-cluster-role.yaml
-  - recovery-cluster-role-binding.yaml
-  - media-recovery.yaml
+- talos-upgrade.yaml
+- kubernetes-upgrade.yaml
+- media-service-account.yaml
+- media-role.yaml
+- media-role-binding.yaml
+- storage-role.yaml
+- storage-role-binding.yaml
+- recovery-cluster-role.yaml
+- recovery-cluster-role-binding.yaml
+- media-recovery.yaml
 configMapGenerator:
-  - name: tuppr-media
-    namespace: system-upgrade
-    files:
-      - media.py
-    options:
-      disableNameSuffixHash: true
+- files:
+  - media.py
+  name: tuppr-media
+  namespace: system-upgrade
+  options:
+    disableNameSuffixHash: true

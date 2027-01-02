@@ -1,35 +1,35 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 components:
-  - components/prometheus-query
+- components/prometheus-query
 patches:
-  - target:
-      kind: ConfigMap
-      name: prometheus-query
-    patch: |-
-      - op: add
-        path: /metadata/namespace
-        value: promoter-system
+- patch: |-
+    - op: add
+      path: /metadata/namespace
+      value: promoter-system
+  target:
+    kind: ConfigMap
+    name: prometheus-query
 resources:
-  - external-secret-github-app.yaml
-  - network-policy.yaml
-  - scm-provider.yaml
-  - git-repository.yaml
-  - grafana-dashboard.yaml
+- external-secret-github-app.yaml
+- network-policy.yaml
+- scm-provider.yaml
+- git-repository.yaml
+- grafana-dashboard.yaml
 configurations:
-  - kustomizeconfig.yaml
+- kustomizeconfig.yaml
 configMapGenerator:
-  - name: grafana-dashboard-gitops-promoter
-    namespace: monitoring
-    options:
-      labels:
-        grafana_dashboard: "1"
-    files:
-      - gitops-promoter.json=dashboard.json
+- files:
+  - gitops-promoter.json=dashboard.json
+  name: grafana-dashboard-gitops-promoter
+  namespace: monitoring
+  options:
+    labels:
+      grafana_dashboard: "1"
 helmCharts:
-  - name: gitops-promoter
-    repo: https://argoproj-labs.github.io/gitops-promoter-helm/
-    version: 0.30.0
-    releaseName: gitops-promoter
-    namespace: promoter-system
-    valuesFile: values.yaml
+- name: gitops-promoter
+  namespace: promoter-system
+  releaseName: gitops-promoter
+  repo: https://argoproj-labs.github.io/gitops-promoter-helm/
+  valuesFile: values.yaml
+  version: 0.30.0

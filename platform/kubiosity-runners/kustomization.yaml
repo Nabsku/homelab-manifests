@@ -1,19 +1,19 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - external-secret.yaml
-  - ci-store-external-secret.yaml
-  - ghcr-pull-external-secret.yaml
-  - network-policy-deny-ingress.yaml
-  - network-policy-kubiosity-listener-deny-ingress.yaml
-  - network-policy-kubiosity-allow-prometheus-listener-metrics.yaml
-  - network-policy-kubiosity-allow-ci-store.yaml
-  - cilium-network-policy.yaml
+- external-secret.yaml
+- ci-store-external-secret.yaml
+- ghcr-pull-external-secret.yaml
+- network-policy-deny-ingress.yaml
+- network-policy-kubiosity-listener-deny-ingress.yaml
+- network-policy-kubiosity-allow-prometheus-listener-metrics.yaml
+- network-policy-kubiosity-allow-ci-store.yaml
+- cilium-network-policy.yaml
 helmCharts:
-  - name: gha-runner-scale-set
-    repo: oci://ghcr.io/actions/actions-runner-controller-charts
-    version: 0.15.1
-    releaseName: kubiosity-amd64
-    namespace: kubiosity-runners
-    includeCRDs: true
-    valuesFile: values.yaml
+- includeCRDs: true
+  name: gha-runner-scale-set
+  namespace: kubiosity-runners
+  releaseName: kubiosity-amd64
+  repo: oci://ghcr.io/actions/actions-runner-controller-charts
+  valuesFile: values.yaml
+  version: 0.15.1

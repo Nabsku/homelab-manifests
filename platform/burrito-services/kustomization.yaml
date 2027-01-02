@@ -1,34 +1,34 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - apply-policy.yaml
-  - apply-binding.yaml
-  - plan-role.yaml
-  - plan-binding.yaml
-  - external-secrets-externalsecret-burrito-github-token.yaml
-  - external-secrets-externalsecret-cloudflare-terraform-inputs.yaml
-  - terraform-layer-cloudflare-hooks.yaml
-  - external-secrets-externalsecret-foundation-terraform-inputs.yaml
-  - terraform-layer-foundation.yaml
-  - external-secrets-externalsecret-proxmox-access-terraform-inputs.yaml
-  - terraform-layer-proxmox-access.yaml
-  - external-secrets-externalsecret-unifi-terraform-inputs.yaml
-  - terraform-layer-unifi.yaml
-  - external-secrets-externalsecret-zitadel-terraform-inputs.yaml
-  - external-secrets-externalsecret-zitadel-state.yaml
-  - terraform-repository.yaml
-  - terraform-layer.yaml
-  - zitadel-run-owner.yaml
+- apply-policy.yaml
+- apply-binding.yaml
+- plan-role.yaml
+- plan-binding.yaml
+- external-secrets-externalsecret-burrito-github-token.yaml
+- external-secrets-externalsecret-cloudflare-terraform-inputs.yaml
+- terraform-layer-cloudflare-hooks.yaml
+- external-secrets-externalsecret-foundation-terraform-inputs.yaml
+- terraform-layer-foundation.yaml
+- external-secrets-externalsecret-proxmox-access-terraform-inputs.yaml
+- terraform-layer-proxmox-access.yaml
+- external-secrets-externalsecret-unifi-terraform-inputs.yaml
+- terraform-layer-unifi.yaml
+- external-secrets-externalsecret-zitadel-terraform-inputs.yaml
+- external-secrets-externalsecret-zitadel-state.yaml
+- terraform-repository.yaml
+- terraform-layer.yaml
+- zitadel-run-owner.yaml
 configMapGenerator:
-  - name: zitadel-prerequisites
-    namespace: burrito-services
-    files:
-      - prerequisites.py
-    options:
-      disableNameSuffixHash: true
-  - name: proxmox-ca
-    namespace: burrito-services
-    files:
-      - proxmox-ca.crt
-    options:
-      disableNameSuffixHash: true
+- files:
+  - prerequisites.py
+  name: zitadel-prerequisites
+  namespace: burrito-services
+  options:
+    disableNameSuffixHash: true
+- files:
+  - proxmox-ca.crt
+  name: proxmox-ca
+  namespace: burrito-services
+  options:
+    disableNameSuffixHash: true

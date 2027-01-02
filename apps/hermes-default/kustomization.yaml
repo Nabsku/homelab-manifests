@@ -2,125 +2,125 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: hermes-default
 resources:
-  - config/live.yaml
-  - network-policy.yaml
-  - cilium-network-policy.yaml
-  - external-secret.yaml
-  - telegram-secret.yaml
-  - mail-secret.yaml
-  - workspace.yaml
-  - state.yaml
-  - tools-cache.yaml
-  - sandbox.yaml
-  - image-cache.yaml
-  - kubernetes/account.yaml
-  - kubernetes/role.yaml
-  - kubernetes/binding.yaml
-  - kubernetes/view-binding.yaml
-  - kubernetes/egress.yaml
-  - rollout/account.yaml
-  - rollout/role.yaml
-  - rollout/binding.yaml
-  - rollout/egress.yaml
-  - rollout/job.yaml
+- config/live.yaml
+- network-policy.yaml
+- cilium-network-policy.yaml
+- external-secret.yaml
+- telegram-secret.yaml
+- mail-secret.yaml
+- workspace.yaml
+- state.yaml
+- tools-cache.yaml
+- sandbox.yaml
+- image-cache.yaml
+- kubernetes/account.yaml
+- kubernetes/role.yaml
+- kubernetes/binding.yaml
+- kubernetes/view-binding.yaml
+- kubernetes/egress.yaml
+- rollout/account.yaml
+- rollout/role.yaml
+- rollout/binding.yaml
+- rollout/egress.yaml
+- rollout/job.yaml
 configurations:
-  - kustomizeconfig.yaml
-configMapGenerator:
+- kustomizeconfig.yaml
   # The Pod mounts only the managed files. A cold edit isolates the entire generation.
-  - name: hermes-revision
-    files:
-      - sandbox.yaml
-      - config/hindsight.json
-      - config/config.yaml
-      - config/validate.py
-      - config/dependencies.py
-      - tools/mise.toml
-      - tools/mise.lock
-      - tools/gh
-      - tools/gitconfig
-      - tools/iron.yaml
-      - tools/inference-sds.yaml
-      - tools/stage2.py
-      - tools/bytecode.py
-      - monitor=tools/monitor.py
-  - name: hermes-rollout
-    files:
-      - rollout/rollout.py
-    options:
-      disableNameSuffixHash: true
-  - name: hermes-hindsight
-    files:
-      - config.json=config/hindsight.json
-    options:
-      disableNameSuffixHash: true
-  - name: hermes-tools
-    files:
-      - tools/mise.toml
-      - tools/mise.lock
-      - tools/gh
-      - tools/gitconfig
-      - tools/iron.yaml
-      - tools/inference-sds.yaml
-      - tools/stage2.py
-      - tools/bytecode.py
-      - monitor=tools/monitor.py
-    options:
-      disableNameSuffixHash: true
+configMapGenerator:
+- files:
+  - sandbox.yaml
+  - config/hindsight.json
+  - config/config.yaml
+  - config/validate.py
+  - config/dependencies.py
+  - tools/mise.toml
+  - tools/mise.lock
+  - tools/gh
+  - tools/gitconfig
+  - tools/iron.yaml
+  - tools/inference-sds.yaml
+  - tools/stage2.py
+  - tools/bytecode.py
+  - monitor=tools/monitor.py
+  name: hermes-revision
+- files:
+  - rollout/rollout.py
+  name: hermes-rollout
+  options:
+    disableNameSuffixHash: true
+- files:
+  - config.json=config/hindsight.json
+  name: hermes-hindsight
+  options:
+    disableNameSuffixHash: true
+- files:
+  - tools/mise.toml
+  - tools/mise.lock
+  - tools/gh
+  - tools/gitconfig
+  - tools/iron.yaml
+  - tools/inference-sds.yaml
+  - tools/stage2.py
+  - tools/bytecode.py
+  - monitor=tools/monitor.py
+  name: hermes-tools
+  options:
+    disableNameSuffixHash: true
 # Freeze the cold revision before injecting settings that reload in place.
 transformers:
-  - |-
-    apiVersion: builtin
-    kind: HashTransformer
-    metadata:
-      name: cold-revision
-  - rollout/live.yaml
+- |-
+  apiVersion: builtin
+  kind: HashTransformer
+  metadata:
+    name: cold-revision
+- rollout/live.yaml
 replacements:
-  - source:
+- source:
+    fieldPath: spec.podTemplate.spec.containers.[name=gateway].image
+    kind: Sandbox
+    name: hermes-default
+    options:
+      delimiter: ':'
+      index: 2
+  targets:
+  - fieldPaths:
+    - spec.podTemplate.spec.initContainers.[name=preflight].env.[name=IMAGE_DIGEST].value
+    - spec.podTemplate.spec.containers.[name=gateway].env.[name=IMAGE_DIGEST].value
+    select:
+      kind: Sandbox
+- source:
+    fieldPath: spec.template.spec.initContainers.[name=prepare-tools].image
+    kind: DaemonSet
+    name: hermes-image-cache
+  targets:
+  - fieldPaths:
+    - spec.podTemplate.spec.initContainers.[name=prepare-tools].image
+    options:
+      create: true
+    select:
       kind: Sandbox
       name: hermes-default
-      fieldPath: spec.podTemplate.spec.containers.[name=gateway].image
-      options:
-        delimiter: ":"
-        index: 2
-    targets:
-      - select:
-          kind: Sandbox
-        fieldPaths:
-          - spec.podTemplate.spec.initContainers.[name=preflight].env.[name=IMAGE_DIGEST].value
-          - spec.podTemplate.spec.containers.[name=gateway].env.[name=IMAGE_DIGEST].value
-  - source:
+- source:
+    fieldPath: spec.podTemplate.spec.initContainers.[name=iron-client].image
+    kind: Sandbox
+    name: hermes-default
+  targets:
+  - fieldPaths:
+    - spec.template.spec.initContainers.[name=iron-client].image
+    options:
+      create: true
+    select:
       kind: DaemonSet
       name: hermes-image-cache
-      fieldPath: spec.template.spec.initContainers.[name=prepare-tools].image
-    targets:
-      - select:
-          kind: Sandbox
-          name: hermes-default
-        fieldPaths:
-          - spec.podTemplate.spec.initContainers.[name=prepare-tools].image
-        options:
-          create: true
-  - source:
-      kind: Sandbox
-      name: hermes-default
-      fieldPath: spec.podTemplate.spec.initContainers.[name=iron-client].image
-    targets:
-      - select:
-          kind: DaemonSet
-          name: hermes-image-cache
-        fieldPaths:
-          - spec.template.spec.initContainers.[name=iron-client].image
-        options:
-          create: true
-  - source:
-      kind: Sandbox
-      name: hermes-default
-      fieldPath: spec.podTemplate.spec.containers.[name=gateway].image
-    targets:
-      - select:
-          kind: DaemonSet
-          name: hermes-image-cache
-        fieldPaths:
-          - spec.template.spec.containers.[name=gateway].image
-        options:
-          create: true
+- source:
+    fieldPath: spec.podTemplate.spec.containers.[name=gateway].image
+    kind: Sandbox
+    name: hermes-default
+  targets:
+  - fieldPaths:
+    - spec.template.spec.containers.[name=gateway].image
+    options:
+      create: true
+    select:
+      kind: DaemonSet
+      name: hermes-image-cache

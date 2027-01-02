@@ -1,36 +1,36 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 helmCharts:
-  - name: topolvm
-    repo: https://topolvm.github.io/topolvm
-    version: 17.4.0
-    releaseName: topolvm
-    namespace: topolvm-system
-    includeCRDs: true
-    valuesFile: values.yaml
-patches:
+- includeCRDs: true
+  name: topolvm
+  namespace: topolvm-system
+  releaseName: topolvm
+  repo: https://topolvm.github.io/topolvm
+  valuesFile: values.yaml
+  version: 17.4.0
   # The chart emits snapshotter permissions even when snapshots are disabled.
-  - target:
-      group: rbac.authorization.k8s.io
-      kind: "(Cluster)?Role(Binding)?"
-      name: ".*snapshotter.*"
-    patch: |-
-      $patch: delete
-      apiVersion: rbac.authorization.k8s.io/v1
-      kind: Role
-      metadata:
-        name: unused
-replacements:
+patches:
+- patch: |-
+    $patch: delete
+    apiVersion: rbac.authorization.k8s.io/v1
+    kind: Role
+    metadata:
+      name: unused
+  target:
+    group: rbac.authorization.k8s.io
+    kind: (Cluster)?Role(Binding)?
+    name: .*snapshotter.*
   # Use the chart's pinned lvmd image for host namespace access.
-  - source:
+replacements:
+- source:
+    fieldPath: spec.template.spec.containers.[name=lvmd].image
+    kind: DaemonSet
+    name: topolvm-lvmd-0
+  targets:
+  - fieldPaths:
+    - spec.template.spec.initContainers.[name=activate-local-lvm].image
+    options:
+      create: true
+    select:
       kind: DaemonSet
       name: topolvm-lvmd-0
-      fieldPath: spec.template.spec.containers.[name=lvmd].image
-    targets:
-      - select:
-          kind: DaemonSet
-          name: topolvm-lvmd-0
-        fieldPaths:
-          - spec.template.spec.initContainers.[name=activate-local-lvm].image
-        options:
-          create: true

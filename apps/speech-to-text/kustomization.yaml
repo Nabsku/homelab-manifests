@@ -1,62 +1,62 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 helmCharts:
-  - name: app-template
-    repo: oci://ghcr.io/bjw-s-labs/helm
-    version: 5.5.2
-    releaseName: speech-to-text
-    namespace: speech-to-text
-    valuesFile: values.yaml
-    skipTests: true
+- name: app-template
+  namespace: speech-to-text
+  releaseName: speech-to-text
+  repo: oci://ghcr.io/bjw-s-labs/helm
+  skipTests: true
+  valuesFile: values.yaml
+  version: 5.5.2
 resources:
-  - network-policy.yaml
-  - inference-ingress.yaml
-  - downloads.yaml
-  - class-amd.yaml
-  - class-intel.yaml
-  - claim-amd.yaml
-  - claim-intel-adl.yaml
-  - claim-intel-cml.yaml
+- network-policy.yaml
+- inference-ingress.yaml
+- downloads.yaml
+- class-amd.yaml
+- class-intel.yaml
+- claim-amd.yaml
+- claim-intel-adl.yaml
+- claim-intel-cml.yaml
 patches:
-  - target:
-      kind: Deployment
-      name: speech-to-text-(gemma-)?intel-cml
-    patch: |-
-      - op: add
-        path: /spec/template/spec/resourceClaims
-        value: [{name: gpu, resourceClaimName: intel-cml}]
-  - target:
-      kind: Deployment
-      name: speech-to-text-intel-cml
-    patch: |-
-      - op: add
-        path: /metadata/annotations
-        value: {argocd.argoproj.io/sync-wave: "1"}
-  - target:
-      kind: Deployment
-      name: speech-to-text-(gemma-)?intel-adl
-    patch: |-
-      - op: add
-        path: /spec/template/spec/resourceClaims
-        value: [{name: gpu, resourceClaimName: intel-adl}]
-  - target:
-      kind: Deployment
-      name: speech-to-text-intel-adl
-    patch: |-
-      - op: add
-        path: /metadata/annotations
-        value: {argocd.argoproj.io/sync-wave: "2"}
-  - target:
-      kind: Deployment
-      name: speech-to-text-(gemma-)?amd
-    patch: |-
-      - op: add
-        path: /spec/template/spec/resourceClaims
-        value: [{name: gpu, resourceClaimName: amd}]
-  - target:
-      kind: Deployment
-      name: speech-to-text-amd
-    patch: |-
-      - op: add
-        path: /metadata/annotations
-        value: {argocd.argoproj.io/sync-wave: "3"}
+- patch: |-
+    - op: add
+      path: /spec/template/spec/resourceClaims
+      value: [{name: gpu, resourceClaimName: intel-cml}]
+  target:
+    kind: Deployment
+    name: speech-to-text-(gemma-)?intel-cml
+- patch: |-
+    - op: add
+      path: /metadata/annotations
+      value: {argocd.argoproj.io/sync-wave: "1"}
+  target:
+    kind: Deployment
+    name: speech-to-text-intel-cml
+- patch: |-
+    - op: add
+      path: /spec/template/spec/resourceClaims
+      value: [{name: gpu, resourceClaimName: intel-adl}]
+  target:
+    kind: Deployment
+    name: speech-to-text-(gemma-)?intel-adl
+- patch: |-
+    - op: add
+      path: /metadata/annotations
+      value: {argocd.argoproj.io/sync-wave: "2"}
+  target:
+    kind: Deployment
+    name: speech-to-text-intel-adl
+- patch: |-
+    - op: add
+      path: /spec/template/spec/resourceClaims
+      value: [{name: gpu, resourceClaimName: amd}]
+  target:
+    kind: Deployment
+    name: speech-to-text-(gemma-)?amd
+- patch: |-
+    - op: add
+      path: /metadata/annotations
+      value: {argocd.argoproj.io/sync-wave: "3"}
+  target:
+    kind: Deployment
+    name: speech-to-text-amd

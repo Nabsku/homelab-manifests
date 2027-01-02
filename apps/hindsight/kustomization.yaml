@@ -1,53 +1,53 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 helmCharts:
-  - name: hindsight
-    repo: oci://images.hindsight.ai/charts
-    version: 1.4.1
-    releaseName: hindsight
-    namespace: hindsight
-    valuesFile: values.yaml
-    skipTests: true
+- name: hindsight
+  namespace: hindsight
+  releaseName: hindsight
+  repo: oci://images.hindsight.ai/charts
+  skipTests: true
+  valuesFile: values.yaml
+  version: 1.4.1
 resources:
-  - database-network-policy.yaml
-  - db-b2-external-secret.yaml
-  - backup-object-store.yaml
-  - database.yaml
-  - extensions.yaml
-  - database-v2.yaml
-  - scheduled-backup.yaml
-  - codex-pvc.yaml
-  - external-secret.yaml
-  - network-policy.yaml
-  - reranker.yaml
-  - reranker-service.yaml
-  - reranker-network-policy.yaml
-  - cilium-network-policy.yaml
-  - http-route.yaml
-  - reference-grant.yaml
-patches:
+- database-network-policy.yaml
+- db-b2-external-secret.yaml
+- backup-object-store.yaml
+- database.yaml
+- extensions.yaml
+- database-v2.yaml
+- scheduled-backup.yaml
+- codex-pvc.yaml
+- external-secret.yaml
+- network-policy.yaml
+- reranker.yaml
+- reranker-service.yaml
+- reranker-network-policy.yaml
+- cilium-network-policy.yaml
+- http-route.yaml
+- reference-grant.yaml
   # The upstream chart assumes an external password and builds a connection URL.
   # Use libpq credentials without interpolating the password into the new database URL.
-  - target:
-      kind: Deployment
+patches:
+- patch: |-
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
       name: hindsight-api
-    patch: |-
-      apiVersion: apps/v1
-      kind: Deployment
-      metadata:
-        name: hindsight-api
-      spec:
-        template:
-          spec:
-            containers:
-              - name: api
-                env:
-                  - name: POSTGRES_PASSWORD
-                    $patch: delete
-                  - name: HINDSIGHT_API_DATABASE_URL
-                    value: postgresql://hindsight@hindsight-db-rw.hindsight/hindsight_v2
-                  - name: PGPASSWORD
-                    valueFrom:
-                      secretKeyRef:
-                        name: hindsight-db-app
-                        key: password
+    spec:
+      template:
+        spec:
+          containers:
+            - name: api
+              env:
+                - name: POSTGRES_PASSWORD
+                  $patch: delete
+                - name: HINDSIGHT_API_DATABASE_URL
+                  value: postgresql://hindsight@hindsight-db-rw.hindsight/hindsight_v2
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: hindsight-db-app
+                      key: password
+  target:
+    kind: Deployment
+    name: hindsight-api

@@ -1,19 +1,19 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - storage-class.yaml
-  - sonarr-config-v2.yaml
-  - media-library-v2.yaml
-  - external-secret.yaml
-  - http-route.yaml
-  - reference-grant.yaml
-  - network-policy.yaml
-  - cilium-network-policy.yaml
+- storage-class.yaml
+- sonarr-config-v2.yaml
+- media-library-v2.yaml
+- external-secret.yaml
+- http-route.yaml
+- reference-grant.yaml
+- network-policy.yaml
+- cilium-network-policy.yaml
 helmCharts:
 - name: app-template
-  repo: oci://ghcr.io/bjw-s-labs/helm
-  version: 5.4.0
-  releaseName: sonarr
   namespace: sabnzbd
-  valuesFile: values.yaml
+  releaseName: sonarr
+  repo: oci://ghcr.io/bjw-s-labs/helm
   skipTests: true
+  valuesFile: values.yaml
+  version: 5.4.0
