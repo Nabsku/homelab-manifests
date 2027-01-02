@@ -106,6 +106,14 @@
       "automerge": false
     },
     {
+      "description": "Track Executor beta and stable releases without architecture suffixes",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["ghcr.io/usefulsoftwareco/executor-selfhost"],
+      "versioning": "semver",
+      "ignoreUnstable": false,
+      "allowedVersions": "/^\\d+\\.\\d+\\.\\d+(-beta\\.\\d+)?$/"
+    },
+    {
       "description": "Recognize Cilium Envoy releases with changing build timestamps and hashes",
       "matchDatasources": ["docker"],
       "matchPackageNames": ["quay.io/cilium/cilium-envoy"],
