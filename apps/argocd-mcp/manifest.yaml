@@ -1,4 +1,59 @@
 apiVersion: v1
+data:
+  envoy.yaml: |
+    node:
+      id: mcp-listener
+      cluster: argocd-mcp
+    static_resources:
+      listeners:
+        - name: mcp-tls
+          address:
+            socket_address: {address: 0.0.0.0, port_value: 8443}
+          filter_chains:
+            - transport_socket:
+                name: envoy.transport_sockets.tls
+                typed_config:
+                  "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.DownstreamTlsContext
+                  common_tls_context:
+                    tls_params: {tls_minimum_protocol_version: TLSv1_2}
+                    tls_certificate_sds_secret_configs:
+                      - name: mcp-listener
+                        sds_config:
+                          resource_api_version: V3
+                          path_config_source:
+                            path: /config/listener-sds.yaml
+              filters:
+                - name: envoy.filters.network.tcp_proxy
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.tcp_proxy.v3.TcpProxy
+                    stat_prefix: connect
+                    cluster: mcp
+      clusters:
+        - name: mcp
+          connect_timeout: 2s
+          type: STATIC
+          load_assignment:
+            cluster_name: mcp
+            endpoints:
+              - lb_endpoints:
+                  - endpoint:
+                      address:
+                        socket_address: {address: 127.0.0.1, port_value: 3000}
+  listener-sds.yaml: |
+    resources:
+      - "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.Secret
+        name: mcp-listener
+        tls_certificate:
+          certificate_chain: {filename: /listener/tls.crt}
+          private_key: {filename: /listener/tls.key}
+          watched_directory:
+            path: /listener
+kind: ConfigMap
+metadata:
+  name: mcp-tls-config-2k96dt28g7
+  namespace: argocd-mcp
+---
+apiVersion: v1
 kind: Service
 metadata:
   labels:
@@ -6,15 +61,15 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: argocd-mcp
     app.kubernetes.io/service: argocd-mcp
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: argocd-mcp
   namespace: argocd-mcp
 spec:
   ports:
-    - name: http
-      port: 3000
+    - name: https
+      port: 8443
       protocol: TCP
-      targetPort: http
+      targetPort: 8443
   selector:
     app.kubernetes.io/controller: main
     app.kubernetes.io/instance: argocd-mcp
@@ -29,7 +84,7 @@ metadata:
     app.kubernetes.io/instance: argocd-mcp
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: argocd-mcp
-    helm.sh/chart: app-template-5.4.0
+    helm.sh/chart: app-template-5.5.2
   name: argocd-mcp
   namespace: argocd-mcp
 spec:
@@ -55,25 +110,38 @@ spec:
             - http
             - --stateless
             - --json-response
-            - --allow-unauthenticated
             - --allowed-host-header
             - argocd-mcp.argocd-mcp.svc.cluster.local
           env:
             - name: ARGOCD_BASE_URL
-              value: http://argocd-server.argocd.svc.cluster.local
-            - name: ARGOCD_TOKEN_REGISTRY_PATH
-              value: /credentials/registry.json
+              value: https://argocd.apps.homeops.wahner.dev
+            - name: ARGOCD_TOKEN_EXCHANGE_AUDIENCE
+              value: "388739520557744976"
+            - name: ARGOCD_TOKEN_EXCHANGE_REQUESTED_TOKEN_TYPE
+              value: jwt
             - name: MCP_BIND_ADDRESS
-              value: 0.0.0.0
-          image: ghcr.io/argoproj-labs/mcp-for-argocd:0.9.1@sha256:93dd25194e0d34c4364deda3c907e39049d2023f84f262005359d529e46e0ff9
+              value: 127.0.0.1
+            - name: MCP_OAUTH_AUDIENCE
+              value: "406649595871954302"
+            - name: MCP_OAUTH_ISSUER
+              value: https://zitadel.apps.homeops.wahner.dev
+            - name: MCP_OAUTH_TOKEN_TYPE_CHECK
+              value: scope
+            - name: MCP_PUBLIC_URL
+              value: https://argocd-mcp.argocd-mcp.svc.cluster.local:8443/mcp
+          image: ghcr.io/nabsku/argocd-mcp:pr167-e434729f3f80-53139632700-1@sha256:b20032c6f7f4706117e1655e95e9cb77f603514501caaf326f6ef8384143a020
           name: server
           ports:
             - containerPort: 3000
               name: http
           readinessProbe:
             httpGet:
+              httpHeaders:
+                - name: Host
+                  value: argocd-mcp.argocd-mcp.svc.cluster.local
               path: /healthz
-              port: http
+              port: 8443
+              scheme: HTTPS
           resources:
             limits:
               memory: 384Mi
@@ -86,9 +154,36 @@ spec:
               drop:
                 - ALL
             readOnlyRootFilesystem: true
+        - args:
+            - -c
+            - /config/envoy.yaml
+            - --concurrency
+            - "1"
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:16e0d4dac937ffa34103aa6ba1013dc2030b9de2a249273c8d23c7c5c2989664
+          name: tls
+          readinessProbe:
+            failureThreshold: 3
+            initialDelaySeconds: 0
+            periodSeconds: 10
+            tcpSocket:
+              port: 8443
+            timeoutSeconds: 1
+          resources:
+            requests:
+              cpu: 25m
+              memory: 64Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
           volumeMounts:
-            - mountPath: /credentials
-              name: credentials
+            - mountPath: /config
+              name: config
+              readOnly: true
+            - mountPath: /listener
+              name: listener
               readOnly: true
       dnsConfig:
         options:
@@ -109,10 +204,37 @@ spec:
       serviceAccountName: default
       terminationGracePeriodSeconds: 30
       volumes:
-        - name: credentials
+        - configMap:
+            name: mcp-tls-config-2k96dt28g7
+          name: config
+        - name: listener
           secret:
-            defaultMode: 288
-            secretName: argocd-mcp
+            secretName: argocd-mcp-tls
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-4"
+  name: argocd-mcp
+  namespace: argocd-mcp
+spec:
+  dnsNames:
+    - argocd-mcp.argocd-mcp.svc.cluster.local
+  duration: 2160h
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: iron-root-ca
+  privateKey:
+    algorithm: ECDSA
+    rotationPolicy: Always
+    size: 384
+  renewBefore: 720h
+  secretName: argocd-mcp-tls
+  usages:
+    - digital signature
+    - server auth
 ---
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
@@ -133,16 +255,21 @@ spec:
               protocol: ANY
           rules:
             dns:
-              - matchName: argocd-server.argocd.svc.cluster.local
+              - matchName: argocd.apps.homeops.wahner.dev
+              - matchName: zitadel.apps.homeops.wahner.dev
     - toEndpoints:
         - matchLabels:
-            app.kubernetes.io/instance: argocd
-            app.kubernetes.io/name: argocd-server
-            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/component: proxy
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: homelab
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
       toPorts:
         - ports:
-            - port: "8080"
+            - port: "10443"
               protocol: TCP
+          serverNames:
+            - zitadel.apps.homeops.wahner.dev
+            - argocd.apps.homeops.wahner.dev
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: argocd-mcp
@@ -154,33 +281,8 @@ spec:
             k8s:io.kubernetes.pod.namespace: executor
       toPorts:
         - ports:
-            - port: "3000"
+            - port: "8443"
               protocol: TCP
----
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
-  annotations:
-    argocd.argoproj.io/sync-wave: "-2"
-  name: argocd-mcp
-  namespace: argocd-mcp
-spec:
-  data:
-    - remoteRef:
-        key: ArgoCDMCP/ARGOCD_API_TOKEN
-      secretKey: token
-  refreshInterval: 1h
-  secretStoreRef:
-    kind: ClusterSecretStore
-    name: homelab-infisical
-  target:
-    creationPolicy: Owner
-    deletionPolicy: Retain
-    name: argocd-mcp
-    template:
-      data:
-        registry.json: '[{"baseUrl":"http://argocd-server.argocd.svc.cluster.local","token":{{ .token | toJson }}}]'
-      engineVersion: v2
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy

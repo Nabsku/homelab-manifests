@@ -573,34 +573,6 @@ spec:
                 path: ^/api/v1/query(\?.*)?$
     - fromEndpoints:
         - matchLabels:
-            app.kubernetes.io/instance: prometheus-auth
-            app.kubernetes.io/name: prometheus-auth
-            k8s:io.cilium.k8s.policy.serviceaccount: default
-            k8s:io.kubernetes.pod.namespace: monitoring
-      toPorts:
-        - ports:
-            - port: "9090"
-              protocol: TCP
-          rules:
-            http:
-              - method: ^(GET|HEAD)$
-                path: ^/(query|graph|alerts|rules|config|flags|status|targets|version|metrics)?(\?.*)?$
-              - method: ^(GET|HEAD)$
-                path: ^/((service|alertmanager)-discovery|tsdb-status|-/(ready|healthy))(\?.*)?$
-              - method: ^GET$
-                path: ^/((assets|static)/[^?]+|favicon\.(ico|svg)|manifest\.json)(\?.*)?$
-              - method: ^GET$
-                path: ^/api/v1/(alerts|alertmanagers|rules|features|notifications(/live)?)(\?.*)?$
-              - method: ^GET$
-                path: ^/api/v1/(targets(/metadata|/relabel_steps)?|scrape_pools(/config)?)(\?.*)?$
-              - method: ^GET$
-                path: ^/api/v1/(metadata|label/[^/?]+/values|status/[a-z_]+(/blocks)?)(\?.*)?$
-              - method: ^(GET|POST)$
-                path: ^/api/v1/(query(_range)?(_cost)?|query_exemplars|format_query|parse_query)(\?.*)?$
-              - method: ^(GET|POST)$
-                path: ^/api/v1/(labels|series|search/(metric_names|label_names|label_values))(\?.*)?$
-    - fromEndpoints:
-        - matchLabels:
             k8s:io.cilium.k8s.policy.serviceaccount: kube-prometheus-stack-prometheus
             k8s:io.kubernetes.pod.namespace: monitoring
       toPorts:

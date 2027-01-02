@@ -6,6 +6,14 @@ metadata:
   name: kyverno-policies:reports
 rules:
   - apiGroups:
+      - external-secrets.io
+    resources:
+      - pushsecrets
+    verbs:
+      - get
+      - list
+      - watch
+  - apiGroups:
       - argoproj.io
     resources:
       - applications
@@ -146,6 +154,83 @@ spec:
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
+  name: burrito-apply
+spec:
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  evaluation:
+    background:
+      enabled: false
+  failurePolicy: Fail
+  matchConditions:
+    - expression: request.namespace == 'burrito-services' && has(request.userInfo.groups) && 'zitadel-delegated:homelab-admins' in request.userInfo.groups
+      name: delegated-apply
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - config.terraform.padok.cloud
+        apiVersions:
+          - '*'
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - terraformruns
+        scope: Namespaced
+  validationActions:
+    - Deny
+  validations:
+    - expression: request.operation == 'CREATE' && object.spec.action == 'apply' && object.spec.layer.namespace == request.namespace && object.spec.layer.name == 'zitadel' && object.metadata.?labels.orValue({})[?'burrito.homelab.wahner.dev/delegated-apply'].orValue('') == 'zitadel'
+      message: Only a new ZITADEL apply with the delegated plan check is allowed.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: burrito-plan
+spec:
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  evaluation:
+    background:
+      enabled: false
+  failurePolicy: Fail
+  matchConditions:
+    - expression: request.namespace == 'burrito-services' && has(request.userInfo.groups) && 'zitadel-delegated:homelab-admins' in request.userInfo.groups
+      name: delegated-plan
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - config.terraform.padok.cloud
+        apiVersions:
+          - '*'
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - terraformlayers
+        scope: Namespaced
+  validationActions:
+    - Deny
+  validations:
+    - expression: request.operation == 'UPDATE' && oldObject != null && object.metadata.name == 'zitadel' && object.spec == oldObject.spec && object.spec.branch == 'main' && object.spec.path == 'terraform/zitadel' && object.spec.repository.name == 'homelab-manifests' && object.spec.repository.namespace == 'burrito-services' && object.spec.remediationStrategy.autoApply == false && object.metadata.?labels == oldObject.metadata.?labels && object.metadata.?finalizers == oldObject.metadata.?finalizers && object.metadata.?ownerReferences == oldObject.metadata.?ownerReferences && object.metadata.?generateName == oldObject.metadata.?generateName
+      message: Only the existing manual ZITADEL layer may be replanned without changing its configuration.
+    - expression: |-
+        variables.after[?'api.terraform.padok.cloud/sync-now'].orValue('') == 'true' && variables.before.all(k, k == 'api.terraform.padok.cloud/sync-now' ||
+
+          (k in variables.after && variables.after[k] == variables.before[k])) &&
+        variables.after.all(k, k == 'api.terraform.padok.cloud/sync-now' || k in variables.before)
+      message: Only the Burrito sync-now annotation may be set to true.
+  variables:
+    - expression: 'oldObject == null ? {} : oldObject.metadata.?annotations.orValue({})'
+      name: before
+    - expression: object.metadata.?annotations.orValue({})
+      name: after
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
   annotations:
     policies.kyverno.io/description: Every container and init container sets CPU and memory requests.
   name: container-requests
@@ -250,6 +335,52 @@ spec:
           d.secretKey == 'SSO_' + k && d.remoteRef.key == 'Executor/EXECUTOR_OIDC_' + k &&
           !has(d.sourceRef) && !has(d.remoteRef.property) && !has(d.remoteRef.version)))
       message: Supply both Executor OIDC fields without source overrides or bulk reads.
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: executor-push-secret
+spec:
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - external-secrets.io
+        apiVersions:
+          - '*'
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - pushsecrets
+  validationActions:
+    - Deny
+  validations:
+    - expression: request.namespace in variables.allowedNamespaces && object.metadata.name == 'executor-bootstrap' && object.apiVersion == 'external-secrets.io/v1alpha1'
+      message: Only executor/executor-bootstrap may push secrets.
+    - expression: has(object.spec.updatePolicy) && object.spec.updatePolicy == 'IfNotExists' && has(object.spec.deletionPolicy) && object.spec.deletionPolicy == 'None' && !has(object.spec.template) && !has(object.spec.dataTo) && !has(object.spec.selector.generatorRef) && has(object.spec.selector.secret) && has(object.spec.selector.secret.name) && object.spec.selector.secret.name == 'executor-bootstrap-output' && !has(object.spec.selector.secret.selector)
+      message: Push only the named bootstrap output, without templates, bulk exports, overwrites or deletions.
+    - expression: |-
+        size(object.spec.secretStoreRefs) == 1 && object.spec.secretStoreRefs.all(s,
+
+          has(s.kind) && s.kind == 'ClusterSecretStore' && has(s.name) && s.name == 'homelab-infisical' &&
+          !has(s.labelSelector))
+      message: Target only the homelab-infisical ClusterSecretStore by name.
+    - expression: |-
+        has(object.spec.data) && size(object.spec.data) == 2 && variables.keys.all(k, object.spec.data.exists(d,
+
+          has(d.match.secretKey) && d.match.secretKey == k && d.match.remoteRef.remoteKey == 'Executor/' + k &&
+          !has(d.match.remoteRef.property) && !has(d.metadata) &&
+          (!has(d.conversionStrategy) || d.conversionStrategy == 'None')))
+      message: Map both bootstrap keys unchanged to their own Executor paths without properties or provider metadata.
+  variables:
+    - expression: '[''executor'']'
+      name: allowedNamespaces
+    - expression: '[''EXECUTOR_ORGANIZATION'', ''EXECUTOR_ACCESS_TOKEN'']'
+      name: keys
 ---
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
@@ -493,6 +624,46 @@ spec:
 apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
+  name: iron-credential-refresh
+spec:
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  evaluation:
+    background:
+      enabled: false
+  failurePolicy: Fail
+  matchConditions:
+    - expression: request.namespace == 'iron-proxy' && object.metadata.name == 'iron-credentials' && has(request.userInfo.groups) && 'zitadel-delegated:homelab-admins' in request.userInfo.groups
+      name: delegated-iron-refresh
+  matchConstraints:
+    resourceRules:
+      - apiGroups:
+          - external-secrets.io
+        apiVersions:
+          - '*'
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - externalsecrets
+        scope: Namespaced
+  validationActions:
+    - Deny
+  validations:
+    - expression: request.operation == 'UPDATE' && oldObject != null && object.spec == oldObject.spec && object.metadata.?labels == oldObject.metadata.?labels && object.metadata.?finalizers == oldObject.metadata.?finalizers && object.metadata.?ownerReferences == oldObject.metadata.?ownerReferences && object.metadata.?generateName == oldObject.metadata.?generateName
+      message: A delegated refresh must preserve the existing ExternalSecret and its metadata.
+    - expression: '''force-sync'' in variables.after && variables.after[''force-sync''].matches(''^[0-9]{10}$'') && variables.after[''force-sync''] != variables.before[?''force-sync''].orValue('''') && variables.before.all(k, k == ''force-sync'' || (k in variables.after && variables.after[k] == variables.before[k])) && variables.after.all(k, k == ''force-sync'' || k in variables.before)'
+      message: Only the force-sync annotation may change. Use a new Unix timestamp in seconds.
+  variables:
+    - expression: 'oldObject == null ? {} : oldObject.metadata.?annotations.orValue({})'
+      name: before
+    - expression: object.metadata.?annotations.orValue({})
+      name: after
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
   annotations:
     policies.kyverno.io/description: Every Namespace sets a Pod Security level, and a privileged one states why.
   name: namespace-pod-security
@@ -524,10 +695,13 @@ apiVersion: policies.kyverno.io/v1
 kind: ValidatingPolicy
 metadata:
   annotations:
-    policies.kyverno.io/description: 'No External Secrets write-back: no PushSecret CRDs or RBAC, so no PushSecret can exist.'
+    policies.kyverno.io/description: Forbid ClusterPushSecret CRDs and RBAC; PushSecret must remain namespaced.
   name: no-secret-write-back
 spec:
-  failurePolicy: Ignore
+  autogen:
+    validatingAdmissionPolicy:
+      enabled: true
+  failurePolicy: Fail
   matchConstraints:
     resourceRules:
       - apiGroups:
@@ -552,16 +726,21 @@ spec:
   validationActions:
     - Deny
   validations:
-    - expression: object.kind != 'CustomResourceDefinition' || !(object.spec.names.kind in ['PushSecret', 'ClusterPushSecret'])
-      message: External Secrets write-back CRDs are not allowed.
+    - expression: |-
+        object.kind != 'CustomResourceDefinition' || (
+
+          object.spec.names.kind != 'ClusterPushSecret' && object.spec.names.plural != 'clusterpushsecrets' &&
+          (!(object.spec.names.kind == 'PushSecret' || object.spec.names.plural == 'pushsecrets') ||
+            (object.spec.scope == 'Namespaced' && object.spec.group == 'external-secrets.io' &&
+             object.spec.names.kind == 'PushSecret' && object.spec.names.plural == 'pushsecrets')))
+      message: Only the namespaced External Secrets PushSecret CRD is allowed for write-back.
     - expression: |-
         !variables.rules.exists(r, has(r.resources) && r.resources != null &&
 
-          r.resources.exists(x, x.split('/')[0].lowerAscii() in variables.writeBack))
-      message: RBAC for External Secrets write-back is not allowed.
+          r.resources.exists(x, x.split('/')[0].lowerAscii() == 'clusterpushsecrets' ||
+            (x.split('/')[0] == '*' && 'external-secrets.io' in r.apiGroups)))
+      message: Do not grant ClusterPushSecret access or wildcard External Secrets resources.
   variables:
-    - expression: '[''pushsecrets'', ''clusterpushsecrets'']'
-      name: writeBack
     - expression: 'object.kind in [''Role'', ''ClusterRole''] && has(object.rules) && object.rules != null ? object.rules : []'
       name: rules
 ---
