@@ -8,6 +8,9 @@ git worktree add --quiet --detach "$out/worktree" "$base"
 trap 'git worktree remove --force "$out/worktree"' EXIT
 "$out/worktree/scripts/render.sh" "$out/rendered/base" >/dev/null
 scripts/render.sh "$out/rendered/head" >/dev/null
+bash scripts/image-list.sh "$out/rendered/base" "$out/worktree" >"$out/base-images.txt"
+bash scripts/image-list.sh "$out/rendered/head" "$PWD" >"$out/head-images.txt"
+LC_ALL=C comm -13 "$out/base-images.txt" "$out/head-images.txt" >"$out/images.txt"
 for side in base head; do
   for file in "$out/rendered/$side"/*.yaml; do
     app="$(basename "$file" .yaml)"

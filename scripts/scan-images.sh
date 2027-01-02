@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Usage: scripts/scan-images.sh OUTPUT_DIRECTORY
-# Scans every image in the rendered manifests with Grype. Findings are reported,
+# Usage: scripts/scan-images.sh OUTPUT_DIRECTORY [IMAGE_LIST]
+# Scan a PR list or, with no list, all rendered images. Findings are reported,
 # not enforced; the script fails only when an image cannot be scanned.
 set -euo pipefail
 
@@ -10,14 +10,14 @@ output="$(cd "$1" && pwd)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 
-mkdir "$tmp/rendered"
-"$root/scripts/render.sh" "$tmp/rendered"
-yq eval-all --no-doc '
-  (.. | select(tag == "!!map") | (.containers[]?, .initContainers[]?) | select(tag == "!!map") | .image),
-  (select(.kind == "Cluster") | .spec.imageName),
-  (select(.kind == "Prometheus" or .kind == "Alertmanager") | .spec.image)
-' "$tmp"/rendered/*.yaml "$root"/platform/cilium/bootstrap/*.yaml |
-  grep -v '^null$' | sort -u >"$output/images.txt"
+if (( $# == 2 )); then
+  cp "$2" "$output/images.txt"
+else
+  mkdir "$tmp/rendered"
+  "$root/scripts/render.sh" "$tmp/rendered"
+  bash "$root/scripts/image-list.sh" "$tmp/rendered" "$root" >"$output/images.txt"
+fi
+test -s "$output/images.txt"
 
 grype db update
 summary="$output/summary.md"
@@ -31,7 +31,7 @@ while IFS= read -r image; do
   index=$((index + 1))
   report="$output/$index.json"
   printf 'scan: %s\n' "$image"
-  if ! grype --from registry --platform linux/amd64 --output json --file "$report" "$image" </dev/null; then
+  if ! grype --from registry --platform linux/amd64 --output json --file "$report" -- "$image" </dev/null; then
     printf '| %s | scan failed | | | |\n' "$image" >>"$summary"
     failed=$((failed + 1))
     continue

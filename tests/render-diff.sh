@@ -7,7 +7,7 @@ trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
 git init -q
 mkdir -p scripts apps/old platform/keep cluster
-cp "$repo/scripts/render.sh" scripts/
+cp "$repo/scripts/"{render.sh,image-list.sh} scripts/
 for root in apps/old platform/keep; do
   echo "name: ${root##*/}" >"$root/app.yaml"
   echo 'resources: [objects.yaml]' >"$root/kustomization.yaml"
@@ -41,15 +41,23 @@ kind: Deployment
 metadata: {name: worker, labels: {version: old}}
 spec: {template: {metadata: {labels: {app: worker}}}}
 YAML
+mkdir -p platform/cilium/bootstrap
+echo 'spec: {containers: [{image: net:v1}]}' >platform/cilium/bootstrap/net.yaml
 touch cluster/.keep
 git add .
 git -c user.name=test -c user.email=test@example.org commit -qm base
+export BASE=HEAD
+rm platform/cilium/bootstrap/net.yaml
+bash "$repo/scripts/render-diff.sh"
+test -f .cache/render-diff/images.txt
+test ! -s .cache/render-diff/images.txt
 mv apps/old apps/new
 echo 'name: new' >apps/new/app.yaml
 sed 's/not-for-publication/changed-private-value/' apps/new/objects.yaml >platform/keep/objects.yaml
 sed -i.bak 's/example:v1/example:v2/;s/version: old/version: new/' apps/web-blue/child/objects.yaml
-export BASE=HEAD
+echo 'spec: {containers: [{image: net:v2}, {image: example:v2}]}' >platform/cilium/bootstrap/net.yaml
 bash "$repo/scripts/render-diff.sh"
+printf 'example:v2\nnet:v2\n' | diff -u - .cache/render-diff/images.txt
 cd .cache/render-diff
 diff -u - changes.tsv <<'EXPECTED'
 apps-new	added	ConfigMap_cluster_config
