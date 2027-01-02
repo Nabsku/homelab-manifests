@@ -35,7 +35,6 @@ controllers:
           - argocd-mcp.argocd-mcp.svc.cluster.local
         env:
           MCP_BIND_ADDRESS: "127.0.0.1"
-          NODE_OPTIONS: "--require=/diagnostics/auth-diagnostics.cjs"
           MCP_OAUTH_ISSUER: https://zitadel.apps.homeops.wahner.dev
           MCP_OAUTH_AUDIENCE: "406649595871954302"
           MCP_PUBLIC_URL: https://argocd-mcp.argocd-mcp.svc.cluster.local:8443/mcp
@@ -91,14 +90,6 @@ service:
         port: 8443
         targetPort: 8443
 persistence:
-  diagnostics:
-    type: configMap
-    name: mcp-auth-diagnostics
-    advancedMounts:
-      main:
-        server:
-          - path: /diagnostics
-            readOnly: true
   config:
     type: configMap
     name: mcp-tls-config
