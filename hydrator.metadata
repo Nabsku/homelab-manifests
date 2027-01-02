@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "6e18e9a092af8598a870520c2d5e34fd11c2a45c",
-  "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-31T15:03:46Z",
-  "subject": "test(vmauth): verify Alertmanager read rules against an isolated backend"
+  "drySha": "8bb628ad823b01604a4ae165d142d3770f10d90c",
+  "author": "renovate[bot] <29139614+renovate[bot]@users.noreply.github.com>",
+  "date": "2027-01-01T23:30:06Z",
+  "subject": "chore(deps): Update docker.io/amazon/aws-cli Docker tag to v2.44.10"
 }
