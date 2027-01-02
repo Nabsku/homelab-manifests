@@ -53,7 +53,7 @@ the repository Conftest policies, zizmor, and gitleaks on staged changes. It
 takes a few seconds; the rendered checks stay in `mise run validate`.
 
 Same-repository pull requests reuse the render diff to scan only references absent from
-the base, once per reference. No new references means no Grype job. Weekly and
+the base, once per reference. No new references means no Grype job. Nightly and
 manual scans cover all images, including tags whose contents changed without a
 manifest edit. Findings are advisory; failures to scan fail the scan job.
 
