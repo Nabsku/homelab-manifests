@@ -1,0 +1,36 @@
+name: Executor provisioning
+
+on:
+  pull_request:
+    paths: [apps/executor/**, executor/**, .github/workflows/executor-reader.yml]
+  push:
+    branches: [main]
+    paths: [apps/executor/**, executor/**, .github/workflows/executor-reader.yml]
+
+permissions:
+  contents: read
+
+env:
+  EXECUTOR_NO_UPDATE_CHECK: "1"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node --test executor/reader.test.mjs
+      - name: Build and verify in a disposable local Executor
+        run: |
+          set -euo pipefail
+          source executor/cli.sh
+          export HOME="$tmp"
+          trap 'executor service stop' EXIT
+          python3 -B -m unittest discover -s executor
+          node executor/check.mjs

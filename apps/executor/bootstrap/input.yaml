@@ -1,0 +1,24 @@
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: executor-bootstrap
+  namespace: executor
+  annotations:
+    argocd.argoproj.io/sync-wave: "-2"
+spec:
+  refreshPolicy: Periodic
+  refreshInterval: 1h
+  secretStoreRef:
+    name: homelab-infisical
+    kind: ClusterSecretStore
+  target:
+    name: executor-bootstrap
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: identity.json
+      remoteRef:
+        key: Executor/EXECUTOR_BOOTSTRAP_IDENTITY
+    - secretKey: owner-password
+      remoteRef:
+        key: Executor/EXECUTOR_OWNER_PASSWORD

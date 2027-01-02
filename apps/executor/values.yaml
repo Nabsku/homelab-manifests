@@ -33,7 +33,7 @@ controllers:
           SSO_ALLOWED_DOMAINS: wahner.dev
           EXECUTOR_APPS_ALLOW_PRIVATE_FETCH: "true"
           NODE_EXTRA_CA_CERTS: /etc/mcp-trust/ca.crt
-          EXECUTOR_URL_ALLOW_HTTP_ORIGINS: '["https://argocd-mcp.argocd-mcp.svc.cluster.local:8443","https://kubernetes-mcp.kubernetes-mcp.svc.cluster.local:8443","https://zitadel.apps.homeops.wahner.dev"]'
+          EXECUTOR_URL_ALLOW_HTTP_ORIGINS: '["https://argocd-mcp.argocd-mcp.svc.cluster.local:8443","https://kubernetes-mcp.kubernetes-mcp.svc.cluster.local:8443","https://zitadel.apps.homeops.wahner.dev","http://crawl4ai.web-tools.svc.cluster.local:11235"]'
           SSO_CLIENT_ID:
             valueFrom:
               secretKeyRef:

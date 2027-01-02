@@ -16,6 +16,20 @@ spec:
   clusterResourceWhitelist: []
   namespaceResourceWhitelist:
     - group: ""
+      kind: Secret
+    - group: ""
+      kind: ServiceAccount
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding
+    - group: external-secrets.io
+      kind: PushSecret
+    - group: ""
+      kind: ConfigMap
+    - group: batch
+      kind: Job
+    - group: ""
       kind: PersistentVolumeClaim
     - group: ""
       kind: Service

@@ -1,1 +1,8 @@
 name: executor
+spec:
+  ignoreDifferences:
+    - group: ""
+      kind: Secret
+      name: executor-bootstrap-output
+      namespace: executor
+      jsonPointers: [/data]

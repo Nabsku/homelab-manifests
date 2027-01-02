@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "apps": {
+    "crawl4ai": {
+      "name": "Crawl4AI",
+      "managedBy": "homelab/executor-reader",
+      "files": {
+        "index.ts": "index.ts",
+        "reader.ts": "reader.ts",
+        "package.json": "package.json"
+      },
+      "account": {
+        "requirement": "crawl4ai",
+        "provider": "Crawl4AI",
+        "host": "crawl4ai.web-tools.svc.cluster.local:11235",
+        "method": "bearerToken",
+        "label": "Crawl4AI (GitOps)",
+        "fields": {"token": "CRAWL4AI_API_TOKEN"}
+      }
+    }
+  },
+  "mappings": {}
+}
