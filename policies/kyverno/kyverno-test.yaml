@@ -31,7 +31,7 @@ resources:
   - ../../apps/web-tools/external-secret.yaml
   - web-tools-foreign.yaml
   - web-tools-wrong-key.yaml
-  - ../../apps/argocd-mcp/external-secret.yaml
+  - argocd-mcp-legacy.yaml
   - ../../apps/kubernetes-mcp/external-secret.yaml
   - kubernetes-mcp-foreign.yaml
   - kubernetes-mcp-wrong-key.yaml

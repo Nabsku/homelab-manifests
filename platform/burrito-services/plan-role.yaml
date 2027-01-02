@@ -1,0 +1,16 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: burrito-plan
+  namespace: burrito-services
+rules:
+  - apiGroups: [config.terraform.padok.cloud]
+    resources: [terraformlayers, terraformruns]
+    verbs: [get, list]
+  - apiGroups: [config.terraform.padok.cloud]
+    resources: [terraformlayers]
+    resourceNames: [zitadel]
+    verbs: [patch]
+  - apiGroups: [config.terraform.padok.cloud]
+    resources: [terraformruns]
+    verbs: [create, patch]

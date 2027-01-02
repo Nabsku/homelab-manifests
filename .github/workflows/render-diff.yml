@@ -5,18 +5,20 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   render-diff:
     name: Render diff
+    outputs:
+      body: ${{ steps.summary.outputs.body }}
+      changed: ${{ steps.summary.outputs.changed }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
-      - uses: jdx/mise-action@52c224d3fd1306f28093070a2459b5ad26d3fcf7 # v5.8.0
+      - uses: jdx/mise-action@186c1e6956aee58542de6e7351b962c1cfdb5f59 # v5.9.0
       - run: mise run render-diff
         env:
           # The merge's first parent includes earlier stack layers and cannot move during the run.
@@ -25,12 +27,10 @@ jobs:
         with:
           name: render-diff
           path: .cache/render-diff/diff.patch
-      - name: Comment
-        # Pull requests from forks get a read-only token.
-        if: github.event.pull_request.head.repo.full_name == github.repository
+          if-no-files-found: error
+      - name: Prepare comment
+        id: summary
         env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           changes=.cache/render-diff/changes.tsv
@@ -58,7 +58,25 @@ jobs:
               printf '\nNo rendered changes.\n'
             fi
           } >comment.md
-          if [ -s "$changes" ]; then
+          echo "body=$(jq -Rs . <comment.md)" >>"$GITHUB_OUTPUT"
+          echo "changed=$(test -s "$changes" && echo yes || echo no)" >>"$GITHUB_OUTPUT"
+
+  comment:
+    needs: render-diff
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    permissions:
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BODY: ${{ needs.render-diff.outputs.body }}
+          CHANGED: ${{ needs.render-diff.outputs.changed }}
+        run: |
+          jq -er 'strings | select(length > 0)' <<<"$BODY" >comment.md
+          if [ "$CHANGED" = yes ]; then
             gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file comment.md --edit-last --create-if-none
           else
             # Update an earlier comment, but do not add one to pull requests that never changed rendered output.

@@ -1,0 +1,12 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRun
+metadata:
+  name: unchecked
+  namespace: burrito-services
+  labels:
+    example: test
+spec:
+  action: apply
+  layer:
+    name: zitadel
+    namespace: burrito-services

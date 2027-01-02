@@ -1,0 +1,12 @@
+apiVersion: config.terraform.padok.cloud/v1alpha1
+kind: TerraformRun
+metadata:
+  name: checked
+  namespace: burrito-services
+  labels:
+    burrito.homelab.wahner.dev/delegated-apply: zitadel
+spec:
+  action: apply
+  layer:
+    name: zitadel
+    namespace: burrito-services

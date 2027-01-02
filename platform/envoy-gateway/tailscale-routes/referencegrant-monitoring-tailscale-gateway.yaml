@@ -12,6 +12,3 @@ spec:
     - group: ""
       kind: Service
       name: kube-prometheus-stack-grafana
-    - group: ""
-      kind: Service
-      name: prometheus-auth

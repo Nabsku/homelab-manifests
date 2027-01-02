@@ -25,7 +25,7 @@ spec:
             app.kubernetes.io/instance: argocd-mcp
       toPorts:
         - ports:
-            - {port: "3000", protocol: TCP}
+            - {port: "8443", protocol: TCP}
     - toEndpoints:
         - matchLabels:
             "k8s:io.kubernetes.pod.namespace": kubernetes-mcp
