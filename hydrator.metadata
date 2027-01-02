@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "ed232f45a28c09c3c61e23d4942158a774aba3dc",
-  "author": "Nabsku <12911176+Nabsku@users.noreply.github.com>",
-  "date": "2027-01-01T18:06:30Z",
-  "subject": "feat(burrito): allow delegated admins to request a ZITADEL plan"
+  "drySha": "82de9d32342012e387483dcb386a12cad5bb16e4",
+  "author": "Hermes Agent <hermes@localhost>",
+  "date": "2027-01-02T08:10:38Z",
+  "subject": "feat(burrito): allow delegated ZITADEL plan applies"
 }
