@@ -1,7 +1,7 @@
 {
   "repoURL": "https://github.com/Nabsku/homelab-manifests.git",
-  "drySha": "e338194d4033c1845d1dec4368f04181bc55a78f",
+  "drySha": "ed969a4c0b1bce2206c16bbe6ff2b2cdc18d9260",
   "author": "Hermes Agent <hermes@localhost>",
-  "date": "2026-12-21T21:07:42Z",
-  "subject": "test(whisper-check): compare five speech models on Vulkan"
+  "date": "2027-01-02T13:16:23Z",
+  "subject": "fix(kyverno): allow PushSecret reporting"
 }
