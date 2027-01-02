@@ -22,6 +22,7 @@ spec:
         - cloudflared
         - burrito-system
         - descheduler
+        - envoy-gateway-system
         - github-runners
         - kubiosity-runners
         - kubiosity-ci-store
@@ -30,6 +31,7 @@ spec:
         - homepage
         - digarr
         - executor
+        - kubernetes-mcp
         - hermes-default
         - iron-proxy
         - hindsight
@@ -42,6 +44,7 @@ spec:
         - tailscale
         - vaultsmith
         - wanderer
+        - web-tools
         - zitadel
   provider:
     infisical:

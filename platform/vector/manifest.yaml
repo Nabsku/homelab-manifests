@@ -65,17 +65,110 @@ data:
       victorialogs:
         type: http
         inputs: [log_fields]
-        uri: http://victorialogs.victorialogs.svc.cluster.local:9428/insert/jsonline?_stream_fields=cluster,namespace,container&_msg_field=message&_time_field=timestamp
+        uri: http://127.0.0.1:19428/insert/jsonline?_stream_fields=cluster,namespace,container&_msg_field=message&_time_field=timestamp
         compression: gzip
         encoding:
           codec: json
         framing:
           method: newline_delimited
         healthcheck:
-          uri: http://victorialogs.victorialogs.svc.cluster.local:9428/health
+          uri: http://127.0.0.1:19428/health
 kind: ConfigMap
 metadata:
-  name: vector-md7f4c5hfc
+  name: vector-29t9kfkfmc
+  namespace: vector-logs
+---
+apiVersion: v1
+data:
+  envoy.yaml: |
+    node: {id: victorialogs-ingest, cluster: victorialogs-ingest}
+    static_resources:
+      listeners:
+        - name: victorialogs
+          address:
+            socket_address: {address: 127.0.0.1, port_value: 19428}
+          filter_chains:
+            - filters:
+                - name: envoy.filters.network.http_connection_manager
+                  typed_config:
+                    "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                    stat_prefix: victorialogs
+                    route_config:
+                      name: victorialogs
+                      virtual_hosts:
+                        - name: victorialogs
+                          domains: ["127.0.0.1:19428"]
+                          routes:
+                            - match:
+                                path: /insert/jsonline
+                                headers:
+                                  - name: ":method"
+                                    string_match: {exact: POST}
+                              route: &ingest
+                                cluster: vmauth
+                                host_rewrite_literal: vmauth.monitoring.svc
+                                regex_rewrite:
+                                  pattern: {regex: "^/"}
+                                  substitution: /victorialogs/
+                                timeout: 30s
+                            - match:
+                                path: /health
+                                headers:
+                                  - name: ":method"
+                                    string_match: {safe_regex: {regex: "GET|HEAD"}}
+                              route: *ingest
+                    http_filters:
+                      - name: envoy.filters.http.credential_injector
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.credential_injector.v3.CredentialInjector
+                          overwrite: true
+                          credential:
+                            name: envoy.http.injected_credentials.generic
+                            typed_config:
+                              "@type": type.googleapis.com/envoy.extensions.http.injected_credentials.generic.v3.Generic
+                              header_value_prefix: "Bearer "
+                              credential:
+                                name: monitoring
+                                sds_config:
+                                  resource_api_version: V3
+                                  path_config_source: {path: /config/token.yaml, poll_interval: 5s}
+                      - name: envoy.filters.http.router
+                        typed_config:
+                          "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+      clusters:
+        - name: vmauth
+          type: STRICT_DNS
+          dns_lookup_family: V4_ONLY
+          connect_timeout: 5s
+          load_assignment:
+            cluster_name: vmauth
+            endpoints:
+              - lb_endpoints:
+                  - endpoint:
+                      address:
+                        socket_address: {address: vmauth.monitoring.svc.cluster.local, port_value: 8427}
+          transport_socket:
+            name: envoy.transport_sockets.tls
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+              sni: vmauth.monitoring.svc
+              auto_sni_san_validation: true
+              common_tls_context:
+                tls_params:
+                  tls_minimum_protocol_version: TLSv1_3
+                  tls_maximum_protocol_version: TLSv1_3
+                  signature_algorithms: [mldsa65]
+                validation_context:
+                  trusted_ca: {filename: /etc/monitoring/ca.crt}
+  token.yaml: |
+    resources:
+      - "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.Secret
+        name: monitoring
+        generic_secret:
+          secret: {filename: /var/run/secrets/kubernetes.io/serviceaccount/token}
+kind: ConfigMap
+metadata:
+  name: victorialogs-ingest-g88gkhk585
   namespace: vector-logs
 ---
 apiVersion: apps/v1
@@ -84,6 +177,7 @@ metadata:
   name: vector
   namespace: vector-logs
 spec:
+  minReadySeconds: 20
   selector:
     matchLabels:
       app.kubernetes.io/name: vector
@@ -104,7 +198,7 @@ spec:
               fi
               VECTOR_CUTOVER_AT="$(cat /state/cutover)"
               export VECTOR_CUTOVER_AT
-              exec vector --config /etc/vector/vector.yaml
+              exec vector --require-healthy true --config /etc/vector/vector.yaml
           command:
             - /bin/sh
             - -ec
@@ -117,7 +211,7 @@ spec:
           name: vector
           resources:
             requests:
-              cpu: 10m
+              cpu: 25m
               memory: 128Mi
           securityContext:
             allowPrivilegeEscalation: false
@@ -166,6 +260,39 @@ spec:
           volumeMounts:
             - mountPath: /state
               name: state
+        - args:
+            - -c
+            - /config/envoy.yaml
+            - --concurrency
+            - "1"
+            - --disable-hot-restart
+          image: docker.io/envoyproxy/envoy:distroless-v1.40.2@sha256:16e0d4dac937ffa34103aa6ba1013dc2030b9de2a249273c8d23c7c5c2989664
+          name: victorialogs-ingest
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+          restartPolicy: Always
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - mountPath: /config
+              name: victorialogs-ingest
+              readOnly: true
+            - mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              name: monitoring-identity
+              readOnly: true
+            - mountPath: /etc/monitoring
+              name: monitoring-trust
+              readOnly: true
       nodeSelector:
         kubernetes.io/arch: amd64
         kubernetes.io/os: linux
@@ -187,6 +314,19 @@ spec:
           key: homelab.wahner.dev/runtime
           value: kata
       volumes:
+        - configMap:
+            name: victorialogs-ingest-g88gkhk585
+          name: victorialogs-ingest
+        - configMap:
+            name: monitoring-trust
+          name: monitoring-trust
+        - name: monitoring-identity
+          projected:
+            sources:
+              - serviceAccountToken:
+                  audience: vmauth.monitoring.svc
+                  expirationSeconds: 600
+                  path: token
         - hostPath:
             path: /var/log/pods
             type: Directory
@@ -196,7 +336,7 @@ spec:
             type: DirectoryOrCreate
           name: state
         - configMap:
-            name: vector-md7f4c5hfc
+            name: vector-29t9kfkfmc
           name: config
         - name: api
           projected:
@@ -231,12 +371,11 @@ spec:
               protocol: TCP
     - toEndpoints:
         - matchLabels:
-            k8s:app.kubernetes.io/instance: victorialogs
-            k8s:app.kubernetes.io/name: victoria-logs-single
-            k8s:io.kubernetes.pod.namespace: victorialogs
+            k8s:io.cilium.k8s.policy.serviceaccount: vmauth
+            k8s:io.kubernetes.pod.namespace: monitoring
       toPorts:
         - ports:
-            - port: "9428"
+            - port: "8427"
               protocol: TCP
     - toEndpoints:
         - matchLabels:
@@ -248,7 +387,7 @@ spec:
               protocol: ANY
           rules:
             dns:
-              - matchName: victorialogs.victorialogs.svc.cluster.local
+              - matchName: vmauth.monitoring.svc.cluster.local
   endpointSelector:
     matchLabels:
       app.kubernetes.io/name: vector
